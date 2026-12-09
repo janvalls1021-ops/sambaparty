@@ -631,7 +631,7 @@ async function loop(){
     const QS=new URLSearchParams(location.search),PRACT=QS.get('jocs');
     const forcedMg=PRACT?Minigames.GAMES[(G.round-1+(+QS.get('des')||0))%Minigames.GAMES.length].id:QS.get('mg');
     if(PRACT){const gi=Minigames.GAMES.findIndex(g=>g.id===forcedMg);await banner('Prova '+(gi+1)+' de '+Minigames.GAMES.length,Minigames.GAMES[gi].name,'#7b61ff',1800)}
-    const ranked=await Minigames.play(G.players.filter(p=>p.online||p.bot),{ui,sfx:n=>Sfx.play(n)},forcedMg);
+    const ranked=await Minigames.play(G.players.filter(p=>p.online||p.bot),{ui,sfx:n=>Sfx.play(n),practice:!!PRACT},forcedMg);
     if(PRACT){$('#hMsg').style.visibility='';ranked.forEach((p,i)=>{p.dice=diceFor(i)});ranked.forEach((p,i)=>ui(p,'watch',{msg:(i+1)+'è lloc · ve la següent prova!'}));await podium(ranked);continue}
     $('#hMsg').style.visibility='';
     ranked.forEach((p,i)=>p.dice=diceFor(i));
