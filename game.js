@@ -58,8 +58,8 @@ const PTS=(()=>{
   for(let n=0;n<N;n++){const tg=L[L.length-1]*n/(N-1);while(j<L.length-1&&L[j]<tg)j++;out.push(DENSE[j])}
   out[LAST]=SUMMIT;return out;
 })();
-const zoneOfY=y=>y>2300?0:y>1760?1:y>1225?2:y>700?3:4;
-const ZONE_OF=PTS.map(p=>zoneOfY(p[1]));
+const ZSTART=[0,9,19,28,37];
+const ZONE_OF=LAYOUT.split('').map((_,i)=>ZSTART.filter(z=>z<=i).length-1);
 
 function hwAt(y){
   if(y>=ROWS[0][0])return ROWS[0][1];
@@ -256,31 +256,11 @@ function say(b,s){const m=$('#hMsg');m.innerHTML=`<b>${esc(b)}</b><span>${esc(s|
 function center(html,nodim){const c=$('#hCenter');c.innerHTML=html||'';c.style.background=html&&!nodim?'radial-gradient(circle,rgba(11,40,60,.35),rgba(11,40,60,.6))':'transparent'}
 async function banner(txt,sub,color,ms){center(`<div class="ban" style="background:${color||'#ff5a5f'}">${esc(txt)}${sub?`<small>${esc(sub)}</small>`:''}</div>`);await sleep(ms||1500);const b=$('#hCenter .ban');if(b){b.classList.add('out');await sleep(330)}center('')}
 
-/* càmera */
-let cam={x:800,y:2300,z:1};
-function applyCam(){
-  const B=board();if(!B)return;
-  const bw=B.clientWidth,bh=B.clientHeight;
-  const s=cam.z==='all'?Math.min(bw/WW,bh/WH)*1.0:(bw/(WW*0.6))*cam.z;
-  let tx=bw/2-cam.x*s, ty=bh/2-cam.y*s;
-  const mw=WW*s,mh=WH*s;
-  tx=mw<=bw?(bw-mw)/2:Math.min(0,Math.max(bw-mw,tx));
-  ty=mh<=bh?(bh-mh)/2:Math.min(0,Math.max(bh-mh,ty));
-  $('#world').style.transform=`translate(${tx}px,${ty}px) scale(${s})`;
-}
-function camTo(x,y,z){cam={x,y,z:z||1};applyCam()}
-function camOn(p,z){const [x,y]=PTS[p.pos];camTo(x,y-90,z)}
-
-/* fitxes */
-function tokPos(p){
-  const here=G.players.filter(q=>q.pos===p.pos),k=here.indexOf(p),n=here.length;
-  const [x,y]=PTS[p.pos];
-  const off=n>1?(k-(n-1)/2)*46:0;
-  return [x-48+off,y-292+ (n>1?(k%2)*14:0)];
-}
-function placeAll(){G.players.forEach(p=>{const [x,y]=tokPos(p);p.el.style.transform=`translate(${x}px,${y}px)`;p.el.style.zIndex=Math.round(PTS[p.pos][1])})}
-function hop(p,h,ms){p.el.querySelector('.in').animate([{transform:'translateY(0) scaleY(1)'},{transform:`translateY(-${h||60}px) scaleY(1.04)`,offset:.45},{transform:'translateY(0) scaleY(.9)',offset:.85},{transform:'translateY(0) scaleY(1)'}],{duration:ms||300,easing:'ease-out'})}
-function setMe(p){G.players.forEach(q=>q.el.classList.toggle('me',q===p))}
+/* càmera i fitxes (tauler 3D) */
+function camOn(p,z){if(window.Board3D&&Board3D.ready)Board3D.focus(p,z)}
+function overview(){if(window.Board3D&&Board3D.ready)Board3D.overview()}
+function placeAll(){if(window.Board3D&&Board3D.ready)Board3D.place()}
+function setMe(p){if(window.Board3D&&Board3D.ready)Board3D.setActive(p)}
 
 function drawRank(cur){
   const list=[...G.players].sort((a,b)=>b.pos-a.pos);
@@ -312,11 +292,11 @@ async function rollDice(p,dice,title,sub){
   say(title||(p.name+', tira els daus!'),sub||('Daus: '+diceTxt(dice)+' · prem el botó del mòbil'));
   center(`<div><div class="dset">${dice.map(s=>cubeHTML(s)).join('')}</div></div>`);
   await waitAct(p,'roll',true);
-  ui(p,'watch',{msg:'Mira la tele!'});
+  ui(p,'watch',{msg:'Mira la tele!'});Sfx.play('roll');
   const vals=dice.map(s=>rnd(s));
   const cubes=[...document.querySelectorAll('#hCenter .cube')];
   cubes.forEach((c,i)=>{const L=LABELS[dice[i]];const opts=L.map((v,k)=>v===vals[i]?k:-1).filter(k=>k>=0);landCube(c,pickR(opts))});
-  await sleep(1600);
+  await sleep(1500);Sfx.play('land');await sleep(100);
   const sum=vals.reduce((a,b)=>a+b,0);
   $('#hCenter>div').insertAdjacentHTML('beforeend',`<div class="dtot">${dice.length>1?vals.join(' + ')+' = ':''}${sum}</div>`);
   ui(p,'rolled',{vals});
@@ -333,7 +313,7 @@ async function faceDice(p,cands){
   await waitAct(p,'roll',true);
   ui(p,'watch',{msg:'Mira la tele!'});
   const f=Math.floor(Math.random()*6);
-  landCube($('#hCenter .cube'),f);
+  Sfx.play('roll');landCube($('#hCenter .cube'),f);setTimeout(()=>Sfx.play('land'),1500);
   await sleep(1800);
   const o=faces[f];
   $('#hCenter>div').insertAdjacentHTML('beforeend',`<div class="dtot">${esc(o.name)}!</div>`);
@@ -359,7 +339,7 @@ function onAct(p,d){const f=waiters.get(p.id+':'+d.a);if(f)f(d.v)}
 /* ================= PROVA: REFLEXOS ================= */
 async function reflex(list,title,color){
   await banner(title||'Prova: Reflexos!','Quan es posi VERD, premeu el botó del mòbil',color||'#7b61ff',2000);
-  say('Atents...','No premeu fins que es posi verd!');
+  say('Atents...','No premeu fins que es posi verd!');Sfx.play('ready');
   list.forEach(p=>ui(p,'reflex',{phase:'wait'}));
   G.players.filter(p=>!list.includes(p)).forEach(p=>ui(p,'watch',{msg:'Mira la tele: duel en marxa!'}));
   center(`<div class="reflex wait" style="position:absolute;inset:0"><div class="ban" style="background:#ff5a5f">Atents...</div></div>`,true);
@@ -370,7 +350,7 @@ async function reflex(list,title,color){
   }));
   await sleep(1800+Math.random()*2800);
   center(`<div class="reflex go" style="position:absolute;inset:0"><div class="ban" style="background:#2ec4b6">ARA!</div></div>`,true);
-  say('ARA!','');
+  say('ARA!','');Sfx.play('go');
   list.forEach(p=>{if(!early.has(p))ui(p,'reflex',{phase:'go'})});
   list.forEach(p=>{if(p.bot&&!early.has(p)){const ms=220+Math.random()*420;setTimeout(()=>{const f=waiters.get(p.id+':press');if(f)f(Math.round(ms))},ms)}});
   await Promise.race([Promise.all(listen),sleep(5000)]);
@@ -381,6 +361,7 @@ async function reflex(list,title,color){
   return ranked;
 }
 async function podium(ranked){
+  Sfx.play('fanfare');
   const col=['#ffb400','#b9c3c9','#d98c4a'],hh=[150,105,75],order=[1,0,2].filter(i=>i<ranked.length);
   center(`<div><div class="podium">${order.map(i=>`<div class="pd"><span class="nm">${esc(ranked[i].name)}</span>${figOf(ranked[i]).replace('class="fig"','class="fig'+(i===0?' jump':'')+'"')}<div class="base" style="height:${hh[i]}px;background:${col[i]}">${i+1}</div></div>`).join('')}</div>
   <div class="card2" style="margin-top:16px;font-size:22px">${ranked.map((p,i)=>`${i+1}. ${esc(p.name)} <span style="opacity:.6">(${esc(p.lastMs)})</span> → ${diceTxt(p.dice)}`).join('<br>')}</div></div>`);
@@ -391,7 +372,8 @@ async function podium(ranked){
 /* ================= MOVIMENT ================= */
 const seenZone=new Set([0]);
 async function stepTo(p,np){
-  p.pos=np;placeAll();hop(p,70,300);camOn(p);await sleep(300);
+  Sfx.play('hop');
+  await Board3D.hop(p,np);
 }
 async function moveBy(p,steps){
   const dir=steps>0?1:-1;
@@ -402,16 +384,11 @@ async function moveBy(p,steps){
   }
   drawRank(p);
   const z=ZONE_OF[p.pos];
-  if(!seenZone.has(z)){seenZone.add(z);await banner(ZONES[z].name,p.name+' és el primer a arribar-hi',ZONES[z].color,1800)}
+  if(!seenZone.has(z)){seenZone.add(z);Sfx.play('zone');await banner(ZONES[z].name,p.name+' és el primer a arribar-hi',ZONES[z].color,1800)}
 }
 async function flySwap(a,b){
-  camTo((PTS[a.pos][0]+PTS[b.pos][0])/2,(PTS[a.pos][1]+PTS[b.pos][1])/2-80,0.7);
-  await sleep(700);
-  [a,b].forEach(p=>p.el.style.transition='transform 1.1s cubic-bezier(.5,0,.3,1)');
-  const t=a.pos;a.pos=b.pos;b.pos=t;placeAll();
-  [a,b].forEach(p=>hop(p,260,1100));
-  await sleep(1200);
-  [a,b].forEach(p=>p.el.style.transition='');
+  Sfx.play('swap');
+  await Board3D.swap(a,b);
   drawRank(a);
 }
 function chestSVG(){
@@ -428,8 +405,8 @@ const CHESTS=[
 ];
 async function resolve(p,rank){
   const t=LAYOUT[p.pos];
-  if(t==='A'){say(p.name+': avança 3!','Casella verda');hop(p,90,500);await sleep(800);await moveBy(p,Math.min(3,LAST-1-p.pos))}
-  else if(t==='R'){say(p.name+': retrocedeix 3!','Casella vermella');await sleep(800);await moveBy(p,-Math.min(3,p.pos))}
+  if(t==='A'){say(p.name+': avança 3!','Casella verda');Sfx.play('good');await sleep(800);await moveBy(p,Math.min(3,LAST-1-p.pos))}
+  else if(t==='R'){say(p.name+': retrocedeix 3!','Casella vermella');Sfx.play('bad');await sleep(800);await moveBy(p,-Math.min(3,p.pos))}
   else if(t==='I'){
     const others=G.players.filter(x=>x!==p&&x.pos<LAST);if(!others.length)return;
     const o=await faceDice(p,others);
@@ -451,7 +428,7 @@ async function resolve(p,rank){
   else if(t==='C'){
     say('Cofre sorpresa!',p.name+' l\'obre...');
     center(chestSVG());await sleep(1100);
-    $('#hCenter .chest').classList.add('open');await sleep(900);
+    $('#hCenter .chest').classList.add('open');Sfx.play('chest');await sleep(900);
     const ch=pickR(CHESTS);
     center(`<div style="display:grid;justify-items:center;gap:10px">${chestSVG().replace('class="chest"','class="chest open"')}<div class="card2">${esc(ch.t)}</div></div>`);
     await sleep(2200);center('');
@@ -472,7 +449,7 @@ async function turn(p,rank){
   const s=await rollDice(p,dice);
   say(p.name+' avança '+Math.min(s,LAST-p.pos),'');
   await moveBy(p,Math.min(s,LAST-p.pos));
-  if(p.pos===LAST){await banner('Al cim!',p.name+': a la propera ronda, treu '+NEED+' o més per guanyar','#ff5a5f',2200);return}
+  if(p.pos===LAST){Sfx.play('fanfare');await banner('Al cim!',p.name+': a la propera ronda, treu '+NEED+' o més per guanyar','#ff5a5f',2200);return}
   await sleep(300);
   await resolve(p,rank);
   await sleep(500);
@@ -481,7 +458,7 @@ async function loop(){
   while(!G.winner){
     G.round++;
     $('#hRound').textContent='Ronda '+G.round;
-    camTo(800,1300,'all');setMe(null);
+    overview();setMe(null);
     await sleep(1200);
     const ranked=await reflex(G.players.filter(p=>p.online||p.bot));
     ranked.forEach((p,i)=>p.dice=diceFor(i));
@@ -498,7 +475,7 @@ async function loop(){
     }
   }
   const w=G.winner;
-  camOn(w,1.3);
+  camOn(w,1.5);Sfx.play('win');Board3D.celebrate(w);
   say(w.name+' guanya SambaParty!','Enhorabona!');
   center(`<div style="display:grid;justify-items:center"><div class="ban" style="background:#ffb400">${esc(w.name)} guanya!</div><div style="height:380px;margin-top:10px" class="jump">${figOf(w).replace('class="fig"','class="fig" style="height:380px;width:auto"')}</div></div>`);
   confetti();
@@ -514,23 +491,24 @@ function confetti(){
 
 /* ================= API ================= */
 window.Game={
-  start(players){
+  async start(players){
     css();
     G={players,round:0,winner:null};
     const sp=Math.max(0,Math.min(LAST,parseInt(new URLSearchParams(location.search).get('pos')||'0',10)||0));
     players.forEach(p=>{p.pos=sp;p.dice=null});
     let el=$('#game');
     if(!el){el=document.createElement('section');el.id='game';document.body.appendChild(el)}
-    el.innerHTML=`<div id="board"><div id="world">${worldSVG()}</div>
-      <div class="hud" id="hTop"><span class="pill" id="hRound">Ronda 1</span><span class="pill" id="hZone" style="background:${ZONES[0].color}">${ZONES[0].name}</span></div>
+    el.innerHTML=`<div id="board">
+      <div class="hud" id="hTop"><span class="pill" id="hRound">Ronda 1</span><span style="display:flex;gap:8px"><span class="pill" id="hZone" style="background:${ZONES[0].color}">${ZONES[0].name}</span><button class="pill" id="hMute" style="pointer-events:auto;border:0;cursor:pointer;min-height:0">So: sí</button></span></div>
       <div class="hud" id="hCenter"></div>
-      <div class="hud" id="hMsg"><b>SambaParty</b><span>Que comenci la festa!</span></div></div>
+      <div class="hud" id="hMsg"><b>SambaParty</b><span>Carregant l'illa...</span></div></div>
       <div class="side"><h3>Classificació</h3><div id="gRank"></div></div>`;
-    const W=$('#world');
-    players.forEach(p=>{const t=document.createElement('div');t.className='tok';t.innerHTML=`<div class="in">${figOf(p)}</div>`;W.appendChild(t);p.el=t});
-    placeAll();drawRank(null);
-    camTo(800,2300,1);
-    window.addEventListener('resize',applyCam);
+    $('#hMute').onclick=()=>{const on=Sfx.toggle();$('#hMute').textContent='So: '+(on?'sí':'no')};
+    drawRank(null);
+    Sfx.start();
+    const TI={};for(const k in TYPE)TI[k]={fill:TYPE[k].fill,side:TYPE[k].side,label:k==='N'?undefined:k==='S'?'GO':TYPE[k].txt};
+    await Board3D.init($('#board'),players,LAYOUT,TI,ZSTART);
+    say('SambaParty','Que comenci la festa!');
     loop();
   },
   onAct,
