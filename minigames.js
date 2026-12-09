@@ -308,21 +308,20 @@ async function pintura(list){
 
 /* =============== 8. RESPOSTA RARA =============== */
 const RARA=[
-  'Una cosa de fusta','Una excusa per arribar tard a classe','El pitjor regal d\'aniversari','Un esport que hauria de ser olímpic',
-  'Una cosa que portaries a una illa deserta','Què diries a un pingüí si el trobessis a la Diagonal','Un nom per a una mascota',
-  'Una cosa que no faries mai en un entrenament','Què hi ha a la motxilla d\'un monitor d\'esplai','Un superpoder inútil',
-  'El pitjor nom per a un equip de bàsquet','Una cosa que trobaries sota el llit','Un plat que mai demanaries en un restaurant',
-  'Una frase que no voldries sentir del teu entrenador','Una cosa que fa soroll'
+  'Un objecte de fusta','Una capital d\'Europa','Un animal que viu al mar','Una cosa que trobes a la cuina','Un esport',
+  'Una fruita','Una cosa que es pot portar al cap','Un instrument musical','Un país d\'Amèrica','Una cosa de color vermell',
+  'Un animal amb potes','Una professió','Una cosa que hi ha a la platja','Un menjar que es pot fregir','Una cosa que fa soroll',
+  'Una eina','Un mitjà de transport','Una cosa que cap dins d\'una motxilla','Un ocell','Una part del cos'
 ];
-const BOT_RARA=['una cullera pensativa','un pop amb corbata','la meva àvia en patinet','un iogurt de pernil','una piscina de gelatina','un cactus que parla francès','el veí del cinquè','un ascensor rancuniós','mitjons per a gallines'];
+const BOT_RARA=['ornitorinc','xilòfon','Liechtenstein','escuradents','boomerang','quimono','periscopi','espàtula','granota','Andorra'];
 async function rara(list){
   const pts=new Map(list.map(p=>[p,0])),qs=pickN(RARA,3);let n=0;
   for(const q of qs){
     n++;info('Ronda '+n+' de '+qs.length+' · guanya la resposta més rara');foot(list,null,p=>pts.get(p)+' pts');
-    body(`<div style="display:grid;justify-items:center;gap:16px"><div class="big" style="font-size:clamp(34px,4.4vw,64px);max-width:950px">“${esc(q)}”</div><div style="font:800 20px Nunito;opacity:.85">Escriviu la resposta més rara que se us acudeixi</div></div>`);
+    body(`<div style="display:grid;justify-items:center;gap:16px"><div class="big" style="font-size:clamp(34px,4.4vw,64px);max-width:950px">“${esc(q)}”</div><div style="font:800 20px Nunito;opacity:.85">Una sola paraula: la més rara que encaixi amb la consigna!</div></div>`);
     const ans=new Map();
-    mgAll(list,{g:'text',title:q+' · escriu la resposta més rara'});
-    listen((p,d)=>{if(d.a==='text'&&!ans.has(p)&&String(d.v).trim()){ans.set(p,String(d.v).slice(0,80));mg(p,{g:'msg',msg:'Resposta enviada! Mira la tele'});foot(list,x=>ans.has(x)?'ok':'',x=>pts.get(x)+' pts')}});
+    mgAll(list,{g:'word',title:q,sub:'Una sola paraula, la més rara que encaixi'});
+    listen((p,d)=>{if(d.a==='text'&&!ans.has(p)&&String(d.v).trim()){ans.set(p,String(d.v).trim().split(/\s+/)[0].slice(0,30));mg(p,{g:'msg',msg:'Resposta enviada! Mira la tele'});foot(list,x=>ans.has(x)?'ok':'',x=>pts.get(x)+' pts')}});
     list.filter(p=>p.bot).forEach(p=>setTimeout(()=>{if(!ans.has(p))ans.set(p,BOT_RARA[Math.floor(Math.random()*BOT_RARA.length)])},3000+Math.random()*15000));
     await timerBar(35000,()=>ans.size>=list.length);stop();
     const entries=shuffle([...ans.entries()]);
@@ -332,8 +331,8 @@ async function rara(list){
     let order=null,comment='';
     if(window.AI&&AI.on()){
       info('La IA està decidint...');
-      const r=await AI.json(`Ets el jutge divertit d'un joc de festa entre amics universitaris catalans. La consigna era: "${q}". Respostes:\n${entries.map(([p,t],i)=>L[i]+': '+t).join('\n')}\nOrdena-les de la més rara, original i graciosa a la menys. Respon NOMÉS amb JSON: {"ordre":["A","B",...],"comentari":"una frase curta i graciosa en català sobre la guanyadora"}`);
-      if(r&&Array.isArray(r.ordre)){order=r.ordre.map(x=>L.indexOf(String(x).trim().toUpperCase()[0])).filter(i=>i>=0&&i<entries.length);entries.forEach((_,i)=>{if(!order.includes(i))order.push(i)});comment=r.comentari||''}
+      const r=await AI.json(`Ets el jutge divertit d'un joc de festa entre amics universitaris catalans. La consigna era: "${q}". Cada jugador havia d'escriure UNA paraula que encaixi amb la consigna i que sigui com més rara i inesperada millor. Respostes:\n${entries.map(([p,t],i)=>L[i]+': '+t).join('\n')}\nPrimer descarta les que NO encaixin amb la consigna. Ordena les vàlides de la més rara i original a la més típica, i posa les no vàlides al final. Respon NOMÉS amb JSON: {"ordre":["A","B",...],"no_valides":["C"],"comentari":"una frase curta i graciosa en català sobre la guanyadora"}`);
+      if(r&&Array.isArray(r.ordre)){order=r.ordre.map(x=>L.indexOf(String(x).trim().toUpperCase()[0])).filter(i=>i>=0&&i<entries.length);entries.forEach((_,i)=>{if(!order.includes(i))order.push(i)});comment=r.comentari||'';const bad=(r.no_valides||[]).map(x=>L.indexOf(String(x).trim().toUpperCase()[0]));bad.forEach(i=>{if(i>=0)entries[i].bad=true})}
     }
     if(!order){ /* votació entre vosaltres */
       info('Voteu al mòbil la resposta més rara (no pots votar la teva)');
@@ -346,10 +345,10 @@ async function rara(list){
       order=entries.map((_,i)=>i).sort((a,b)=>cnt[b]-cnt[a]);
       comment=cnt[order[0]]+' vots';
     }
-    order.forEach((i,k)=>{const p=entries[i][0];pts.set(p,pts.get(p)+Math.max(1,list.length-k)*10)});
+    order.forEach((i,k)=>{const p=entries[i][0];if(!entries[i].bad)pts.set(p,pts.get(p)+Math.max(1,list.length-k)*10)});
     const w=entries[order[0]];X.sfx('fanfare');
     mgAll(list,{g:'msg',msg:'Guanya '+w[0].name+': '+w[1]});
-    await table(order.map(i=>({p:entries[i][0],txt:entries[i][1]})),'Guanya '+w[0].name+(comment?' · '+comment:''),4800);
+    await table(order.map(i=>({p:entries[i][0],txt:entries[i][1]+(entries[i].bad?' (no val)':'')})),'Guanya '+w[0].name+(comment?' · '+comment:''),4800);
   }
   const ranked=rankBy(list,p=>pts.get(p));ranked.forEach(p=>p.mgLabel=pts.get(p)+' pts');return ranked;
 }
@@ -633,6 +632,13 @@ window.Minigames={
       };
       draw();
       const iv=setInterval(()=>{const e=$('#ct');if(!e){clearInterval(iv);return}const l=Math.max(0,d.secs-Math.floor((Date.now()-t0)/1000));e.textContent=l+'s';if(!l&&!sent){sent=true;send('chain',words);clearInterval(iv)}},500);
+      return;
+    }
+    if(d.g==='word'){
+      box.innerHTML=`<h2>${esc(d.title)}</h2><p>${esc(d.sub||'')}</p><input id="tv" autocomplete="off" autocapitalize="off" maxlength="30" placeholder="Una paraula"><div class="row"><button id="tb">Enviar</button></div><div class="msg" id="tm"></div>`;
+      const go=()=>{const v=$('#tv').value.trim();if(!v)return;if(/\s/.test(v)){$('#tm').textContent='Només una paraula!';return}send('text',v)};
+      $('#tv').addEventListener('input',()=>{$('#tv').value=$('#tv').value.replace(/\s+/g,'');$('#tm').textContent=''});
+      $('#tb').onclick=go;$('#tv').addEventListener('keydown',e=>{if(e.key==='Enter')go()});$('#tv').focus();
       return;
     }
     if(d.g==='text'){
