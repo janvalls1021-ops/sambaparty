@@ -182,36 +182,71 @@ async function quies(list){
 
 /* =============== 5. PREGUNTA RÀPIDA =============== */
 const QUIZ=[
+  /* geografia */
   ['Quina és la capital d\'Austràlia?','Canberra|Sydney|Melbourne|Perth'],
   ['Quina és la capital del Canadà?','Ottawa|Toronto|Mont-real|Vancouver'],
   ['Quina és la capital de Mongòlia?','Ulan Bator|Astana|Bixkek|Taixkent'],
+  ['Quin és el riu més llarg d\'Europa?','Volga|Danubi|Rin|Dnièper'],
+  ['Quin és el país més gran d\'Àfrica?','Algèria|República Democràtica del Congo|Sudan|Líbia'],
+  ['Quin és l\'oceà més profund?','Pacífic|Atlàntic|Índic|Àrtic'],
+  ['Quin país té més illes del món?','Suècia|Indonèsia|Filipines|Noruega'],
+  ['En quin país és Machu Picchu?','Perú|Bolívia|Xile|Equador'],
+  ['Quin és el llac més gran d\'Àfrica?','Victòria|Tanganyika|Malawi|Txad'],
+  ['Quina és la muntanya més alta de Catalunya?','Pica d\'Estats|Puigmal|Canigó|Aneto'],
+  /* història */
+  ['En quin any va caure el mur de Berlín?','1989|1991|1985|1979'],
+  ['En quin any va començar la Primera Guerra Mundial?','1914|1912|1917|1918'],
+  ['En quin any es va prendre la Bastilla?','1789|1792|1776|1815'],
+  ['Qui va ser el primer emperador romà?','August|Juli Cèsar|Neró|Calígula'],
+  ['En quin any va arribar l\'home a la Lluna?','1969|1965|1972|1959'],
+  ['Quina civilització va construir Tenochtitlan?','Asteca|Maia|Inca|Olmeca'],
+  ['Quin any es va dissoldre la Unió Soviètica?','1991|1989|1993|1985'],
+  /* ciència i cos humà */
   ['Quin és el símbol químic del potassi?','K|P|Po|Pt'],
   ['Quin metall és líquid a temperatura ambient?','Mercuri|Gal·li|Cesi|Plom'],
   ['Quin és el gas més abundant a l\'atmosfera?','Nitrogen|Oxigen|Argó|Diòxid de carboni'],
-  ['Qui va pintar "El jardí de les delícies"?','El Bosco|Brueghel|Durer|Goya'],
+  ['Quin és el planeta més calent del sistema solar?','Venus|Mercuri|Mart|Júpiter'],
+  ['Quina velocitat té la llum, aproximadament?','300.000 km/s|30.000 km/s|3.000 km/s|3.000.000 km/s'],
+  ['Quin és l\'os més petit del cos humà?','Estrep|Martell|Enclusa|Pisiforme'],
+  ['Quin és el nervi més llarg del cos humà?','Ciàtic|Femoral|Vague|Radial'],
+  ['Quin planeta té més llunes conegudes?','Saturn|Júpiter|Urà|Neptú'],
+  ['Quina és l\'única lletra que no surt a la taula periòdica?','J|Q|W|X'],
+  /* natura i animals */
+  ['Quants cors té un pop?','3|1|2|4'],
+  ['Quin és l\'animal terrestre més ràpid?','Guepard|Lleó|Antílop|Llebre'],
+  ['Quin és el mamífer més gran del món?','Balena blava|Elefant africà|Orca|Catxalot'],
+  ['Quantes potes té una aranya?','8|6|10|12'],
+  ['Quin ocell no pot volar?','Kiwi|Albatros|Colibrí|Còndor'],
+  /* art, literatura i música */
+  ['Qui va pintar "El jardí de les delícies"?','El Bosco|Brueghel|Dürer|Goya'],
   ['Qui va pintar la volta de la Capella Sixtina?','Miquel Àngel|Rafael|Leonardo da Vinci|Botticelli'],
   ['Qui va dissenyar el Palau de la Música Catalana?','Domènech i Montaner|Gaudí|Puig i Cadafalch|Jujol'],
   ['Qui va escriure "Tirant lo Blanc"?','Joanot Martorell|Ausiàs March|Ramon Llull|Jacint Verdaguer'],
   ['Qui va escriure "Cien años de soledad"?','Gabriel García Márquez|Mario Vargas Llosa|Julio Cortázar|Isabel Allende'],
   ['Qui va compondre "Les quatre estacions"?','Vivaldi|Bach|Mozart|Händel'],
-  ['En quin any va caure el mur de Berlín?','1989|1991|1985|1979'],
-  ['En quin any va començar la Primera Guerra Mundial?','1914|1912|1917|1918'],
-  ['En quin any es va prendre la Bastilla?','1789|1792|1776|1815'],
-  ['Quin és el planeta més calent del sistema solar?','Venus|Mercuri|Mart|Júpiter'],
-  ['Quin és el riu més llarg d\'Europa?','Volga|Danubi|Rin|Dnièper'],
-  ['Quin és el país més gran d\'Àfrica?','Algèria|República Democràtica del Congo|Sudan|Líbia'],
-  ['Quin és el desert càlid més gran del món?','Sàhara|Kalahari|Gobi|Aràbic'],
-  ['Quin és l\'oceà més profund?','Pacífic|Atlàntic|Índic|Àrtic'],
-  ['Quants cors té un pop?','3|1|2|4'],
-  ['Quin país té més fusos horaris (comptant territoris)?','França|Rússia|Estats Units|Xina'],
-  ['Quina llengua té més parlants nadius?','Xinès mandarí|Anglès|Castellà|Hindi'],
-  ['On és el museu de l\'Ermitatge?','Sant Petersburg|Moscou|Viena|Praga'],
-  ['Quina velocitat té la llum, aproximadament?','300.000 km/s|30.000 km/s|3.000 km/s|3.000.000 km/s'],
   ['Quin pintor es va tallar un tros d\'orella?','Van Gogh|Gauguin|Picasso|Dalí'],
-  ['En quins Jocs es va córrer la primera marató olímpica?','Atenes 1896|París 1900|Londres 1908|Estocolm 1912'],
-  ['Quin és el nervi més llarg del cos humà?','Ciàtic|Femoral|Vague|Radial'],
+  ['Qui va escriure "1984"?','George Orwell|Aldous Huxley|Ray Bradbury|H. G. Wells'],
+  ['De quin grup era Freddie Mercury?','Queen|The Rolling Stones|Led Zeppelin|The Who'],
+  ['Quants instruments de corda té un quartet de corda?','4|3|5|6'],
+  /* cinema i tele */
+  ['Quina pel·lícula va guanyar el primer Oscar d\'animació?','Shrek|Toy Story|Buscant en Nemo|El rei lleó'],
+  ['Qui va dirigir "Parc Juràssic"?','Steven Spielberg|James Cameron|George Lucas|Ridley Scott'],
+  ['Com es diu el cafè de la sèrie "Friends"?','Central Perk|Monk\'s Café|Luke\'s|The Max'],
+  ['Quin actor fa de Jack a "Titanic"?','Leonardo DiCaprio|Brad Pitt|Matt Damon|Johnny Depp'],
+  /* menjar i curiositats */
+  ['De quin país és originari el formatge feta?','Grècia|Turquia|Itàlia|Xipre'],
+  ['Quina espècia és la més cara del món?','Safrà|Vainilla|Cardamom|Canyella'],
+  ['De quina planta s\'obté el tequila?','Agave|Cactus|Canya de sucre|Blat de moro'],
+  ['Quin país va inventar el croissant (kipferl)?','Àustria|França|Bèlgica|Suïssa'],
+  /* tecnologia i llengua */
+  ['Què vol dir la "www" d\'una web?','World Wide Web|World Web Wire|Wide Web World|Web World Wide'],
+  ['Quin any va sortir el primer iPhone?','2007|2005|2009|2010'],
+  ['Quina llengua té més parlants nadius?','Xinès mandarí|Anglès|Castellà|Hindi'],
+  ['Quantes lletres té l\'alfabet grec?','24|26|22|28'],
+  /* esport (pocs) */
   ['Quin és l\'únic esport que s\'ha practicat a la Lluna?','Golf|Beisbol|Futbol|Tennis'],
-  ['Quin és l\'os més petit del cos humà?','Estrep|Martell|Enclusa|Pisiforme']
+  ['Quants jugadors té un equip de vòlei a la pista?','6|5|7|8'],
+  ['On es van fer els Jocs Olímpics de 1992?','Barcelona|Atlanta|Seül|Sydney']
 ];
 async function quiz(list){
   const pts=new Map(list.map(p=>[p,0])),qs=pickN(QUIZ,6),L=['A','B','C','D'],LC=['#ff5a5f','#ffb400','#2ec4b6','#3a86ff'];
@@ -532,8 +567,8 @@ const GAMES=[
   {id:'paraules',name:'De paraula a paraula',desc:'Connecteu dues paraules amb el mínim de passes',color:'#3a86ff',run:paraules},
   {id:'surf',name:'Surf esquivant',desc:'Inclina el mòbil per esquivar roques i taurons',color:'#19b5c9',run:surf},
   {id:'equilibri',name:'Equilibri del coco',desc:'Inclina el mòbil perquè el coco no caigui',color:'#2e9e4f',run:equilibri},
-  {id:'dibuixa',name:'Dibuixa tu',desc:'Un dibuixa al mòbil i els altres endevinen',color:'#ff8fab',run:dibuixa},
-  {id:'tir',name:'Tir de cocos',desc:'Apunta amb el dit i dispara a les dianes',color:'#f77f00',run:tir}
+  {id:'dibuixa',name:'Dibuixa tu',desc:'Un dibuixa al mòbil i els altres endevinen',color:'#ff8fab',run:dibuixa}
+
 ];
 /* proves guardades per més endavant: reflexos, memòria, qui és */
 const SPARE={reflexos,memoria,quies};
@@ -635,16 +670,16 @@ window.Minigames={
       return;
     }
     if(d.g==='word'){
-      box.innerHTML=`<h2>${esc(d.title)}</h2><p>${esc(d.sub||'')}</p><input id="tv" autocomplete="off" autocapitalize="off" maxlength="30" placeholder="Una paraula"><div class="row"><button id="tb">Enviar</button></div><div class="msg" id="tm"></div>`;
-      const go=()=>{const v=$('#tv').value.trim();if(!v)return;if(/\s/.test(v)){$('#tm').textContent='Només una paraula!';return}send('text',v)};
-      $('#tv').addEventListener('input',()=>{$('#tv').value=$('#tv').value.replace(/\s+/g,'');$('#tm').textContent=''});
-      $('#tb').onclick=go;$('#tv').addEventListener('keydown',e=>{if(e.key==='Enter')go()});$('#tv').focus();
+      box.innerHTML=`<h2>${esc(d.title)}</h2><p>${esc(d.sub||'')}</p><input id="txv" autocomplete="off" autocapitalize="off" maxlength="30" placeholder="Una paraula"><div class="row"><button id="tb">Enviar</button></div><div class="msg" id="tm"></div>`;
+      const go=()=>{const v=$('#txv').value.trim();if(!v)return;if(/\s/.test(v)){$('#tm').textContent='Només una paraula!';return}send('text',v)};
+      $('#txv').addEventListener('input',()=>{$('#txv').value=$('#txv').value.replace(/\s+/g,'');$('#tm').textContent=''});
+      $('#tb').onclick=go;$('#txv').addEventListener('keydown',e=>{if(e.key==='Enter')go()});$('#txv').focus();
       return;
     }
     if(d.g==='text'){
-      box.innerHTML=`<h2>${esc(d.title)}</h2><input id="tv" autocomplete="off" autocapitalize="off" placeholder="Escriu la resposta"><div class="row"><button id="tb">Enviar</button></div>`;
-      const go=()=>{const v=$('#tv').value.trim();if(v){send('text',v);$('#tv').value=''}};
-      $('#tb').onclick=go;$('#tv').addEventListener('keydown',e=>{if(e.key==='Enter')go()});$('#tv').focus();
+      box.innerHTML=`<h2>${esc(d.title)}</h2><input id="txv" autocomplete="off" autocapitalize="off" placeholder="Escriu la resposta"><div class="row"><button id="tb">Enviar</button></div>`;
+      const go=()=>{const v=$('#txv').value.trim();if(v){send('text',v);$('#txv').value=''}};
+      $('#tb').onclick=go;$('#txv').addEventListener('keydown',e=>{if(e.key==='Enter')go()});$('#txv').focus();
       return;
     }
   }

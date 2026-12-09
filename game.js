@@ -423,16 +423,16 @@ async function gateEvent(p,gt,left){
   Sfx.play('rumble');Board3D.focusTile(gt.g,.8);
   await banner('Barrera!','Per obrir-la cal treure '+gt.need+' o més amb un dau','#8a5a2b',1900);
   let v=await rollDice(p,[6],p.name+': tira contra la barrera!','Cal treure '+gt.need+' o més');
-  if(new URLSearchParams(location.search).get('dbg')==='fail')v=0;
+  {const dg=new URLSearchParams(location.search).get('dbg');if(dg==='fail')v=0;if(dg==='ok')v=6}
   if(v>=gt.need){
-    gt.open=true;Sfx.play('crash');say('La barrera es trenca!',p.name+' obre el pas per a tothom');
-    await Board3D.openGate(gt.k);await sleep(400);return left;
+    gt.open=true;say('Ve un T-Rex!',p.name+' l\'ha despertat i rebenta la barrera');Sfx.play('rumble');setTimeout(()=>Sfx.play('crash'),2050);
+    await Board3D.openGate(gt.k);say('Barrera oberta!','El pas és lliure per a tothom');await sleep(400);return left;
   }
   say('La barrera aguanta...','S\'obre la comporta i surt una bola gegant!');
   await sleep(900);
   const victims=G.players.filter(x=>!x.inV&&x.pos>=gt.g-5&&x.pos<=gt.g-1);
   Sfx.play('rumble');
-  await Board3D.boulder(gt.k,victims,5);
+  await Board3D.cine(1);await Board3D.boulder(gt.k,victims,5);await Board3D.cine(0);
   Sfx.play('crash');
   gt.need=Math.max(1,gt.need-1);Board3D.setGateNeed(gt.k,gt.need);
   drawRank(p);
@@ -546,23 +546,29 @@ async function resolve(p,rank){
 /* ================= PRESENTACIÓ ================= */
 async function intro(){
   $('#hMsg').style.visibility='hidden';
-  uiAll('watch',{msg:'Mira la tele: comença SambaParty!'});
-  const ZD=['Surf i palmeres','Lianes i dinosaures','Barques i cascades','Vagonetes i cristalls','Guèisers de lava... i el cim!'];
-  await banner('SambaParty','Benvinguts a l\'illa','#ff5a5f',1800);
-  for(let k=0;k<5;k++){Board3D.focusTile(Math.min(LAST-1,ZSTART[k]+4),.4);await sleep(700);await banner(ZONES[k].name,ZD[k],ZONES[k].color,1500)}
   overview();
   const auto=new URLSearchParams(location.search).get('auto');
-  center(`<div class="card2" style="pointer-events:auto;max-width:860px;font-size:20px;text-align:left;font-family:Nunito,sans-serif;font-weight:800">
-    <div style="font:400 48px 'Lilita One';text-align:center;color:#ff5a5f">SambaParty</div>
-    <div style="display:flex;justify-content:center;gap:8px;margin:6px 0 10px;flex-wrap:wrap">${G.players.map(p=>`<div style="height:150px">${figOf(p).replace('class="fig"','class="fig" style="height:150px;width:auto"')}</div>`).join('')}</div>
+  const ready=new Set();
+  center(`<div class="card2" style="pointer-events:auto;max-width:900px;font-size:20px;text-align:left;font-family:Nunito,sans-serif;font-weight:800">
+    <div style="font:400 52px 'Lilita One';text-align:center;color:#ff5a5f">SambaParty</div>
+    <div style="display:flex;justify-content:center;gap:10px;margin:6px 0 10px;flex-wrap:wrap">${G.players.map(p=>`<div style="text-align:center"><div id="rf-${p.id}" style="height:150px;opacity:.45;transition:opacity .3s,transform .3s">${figOf(p).replace('class="fig"','class="fig" style="height:150px;width:auto"')}</div><div id="rs-${p.id}" style="font:400 17px 'Lilita One';color:#8a99a8">esperant...</div></div>`).join('')}</div>
     <div style="display:grid;gap:8px">
       <div>🎮 Cada ronda hi ha una prova al mòbil: com millor quedes, millors daus.</div>
-      <div>🚧 A l'entrada de cada zona hi ha una barrera: treu el número o vigila la bola gegant.</div>
+      <div>🚧 Al 70% del camí hi ha una barrera: treu el número o vigila la bola gegant.</div>
       <div>🌋 Arriba al cim i, al torn següent, treu 6 o més per guanyar.</div>
     </div>
-    <div style="text-align:center;margin-top:16px"><button id="goStart" style="min-height:64px;font-size:26px;padding:0 48px">Començar!</button></div>
+    <div style="text-align:center;margin-top:16px"><div id="rdy" style="font:400 22px 'Lilita One';color:#1f2d3d;margin-bottom:8px">Premeu "Estic llest!" al mòbil</div><button id="goStart" disabled style="min-height:64px;font-size:26px;padding:0 48px;opacity:.5">Començar!</button><div><a id="goAny" href="#" style="font-size:14px;color:#8a99a8">començar sense esperar</a></div></div>
   </div>`);
-  await new Promise(res=>{$('#goStart').onclick=()=>{Sfx.play('fanfare');res()};if(auto==='1')setTimeout(res,1500)});
+  let go;const started=new Promise(r=>go=r);
+  const upd=()=>{const n=G.players.length-ready.size;$('#rdy').textContent=n?`Esperant ${n} jugador${n>1?'s':''}...`:'Tothom a punt!';
+    if(!n){const b=$('#goStart');b.disabled=false;b.style.opacity=1;if(auto==='1')setTimeout(go,800)}};
+  G.players.forEach(p=>{ui(p,'ready',{name:p.name});waitAct(p,'ready',true,36e5).then(()=>{if(ready.has(p))return;ready.add(p);Sfx.play('ready');const f=$('#rf-'+p.id),t=$('#rs-'+p.id);if(f){f.style.opacity=1;f.style.transform='translateY(-8px)'}if(t){t.textContent='LLEST ✓';t.style.color='#2ec4b6'}ui(p,'watch',{msg:'Llest! Mira la tele'});upd()})});
+  upd();
+  $('#goStart').onclick=()=>{if(!$('#goStart').disabled)go()};
+  $('#goAny').onclick=e=>{e.preventDefault();go()};
+  await started;
+  waiters.forEach((f,k)=>{if(k.endsWith(':ready'))f(true)});
+  Sfx.play('fanfare');uiAll('watch',{msg:'Comença SambaParty!'});
   center('');$('#hMsg').style.visibility='';
 }
 
@@ -665,6 +671,7 @@ window.Game={
     const box=$('#pGame');if(!box)return;
     $('#pIn').hidden=true;box.hidden=false;
     if(d.mode==='mg'){Minigames.phone(d,sendAct,box);return}
+    if(d.mode==='ready'){box.innerHTML=`<h2>Hola, ${esc(d.name||'')}!</h2><p>Quan estiguis a punt, prem el botó</p><button class="big" id="rdyB" style="background:#2ec4b6">Estic llest!</button>`;$('#rdyB').onclick=()=>{sendAct('ready',1);box.innerHTML='<h2>Llest!</h2><p>Esperant els altres...</p>'};return}
     if(d.mode==='watch'){box.innerHTML=`<h2>SambaParty</h2><p>${esc(d.msg||'Mira la tele!')}</p>`}
     else if(d.mode==='reflex'){
       if(d.phase==='wait'){
