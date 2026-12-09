@@ -165,6 +165,13 @@ input{font:800 18px Nunito,system-ui,sans-serif;width:100%;min-height:52px;paddi
 {
 const $=s=>document.querySelector(s);
 const PFX='sambaparty-v1-',MAX=6,MIN=2;
+/* STUN per trobar-se i TURN de relleu per quan la tele i el mòbil són a xarxes diferents (wifi / 4G-5G) */
+const PEER_OPTS={config:{iceServers:[
+  {urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},
+  {urls:'turn:openrelay.metered.ca:80',username:'openrelayproject',credential:'openrelayproject'},
+  {urls:'turn:openrelay.metered.ca:443',username:'openrelayproject',credential:'openrelayproject'},
+  {urls:'turn:openrelay.metered.ca:443?transport=tcp',username:'openrelayproject',credential:'openrelayproject'}
+]}};
 const COLORS=['#ff5a5f','#ffb400','#2ec4b6','#7b61ff','#ff8fab','#3a86ff'];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
@@ -188,7 +195,7 @@ function startTV(){
   if(demo&&!players.length){players=CHARS.slice(0,Math.min(demo,MAX)).map(c=>({id:'bot-'+c.id,char:c.id,name:c.name,color:c.color,bot:true,online:true}));renderTV()}
   if(typeof Peer==='undefined'){tvStatus('Sense connexió per als mòbils');return}
   const c=newCode();
-  tvPeer=new Peer(PFX+c);
+  tvPeer=new Peer(PFX+c,PEER_OPTS);
   tvPeer.on('open',()=>{
     $('#code').textContent=c;
     const url=location.origin+location.pathname+'?sala='+c;
@@ -280,10 +287,12 @@ $('#pJoin').addEventListener('submit',e=>{
   if(code.length!==4){$('#pMsg').textContent='El codi té 4 lletres.';return}
   $('#pMsg').textContent='Connectant…';$('#bJoin').disabled=true;
   if(phPeer)phPeer.destroy();
-  phPeer=new Peer();
+  phPeer=new Peer(PEER_OPTS);
   phPeer.on('open',()=>{
     conn=phPeer.connect(PFX+code,{reliable:true});
-    conn.on('open',()=>conn.send({t:'hello',id:myId}));
+    let opened=false;
+    conn.on('open',()=>{opened=true;conn.send({t:'hello',id:myId})});
+    setTimeout(()=>{if(!opened){$('#bJoin').disabled=false;$('#pMsg').textContent='No s\'ha pogut connectar. Prova de connectar el mòbil a la mateixa wifi que la tele i torna-ho a provar.'}},15000);
     conn.on('data',onPhone);
     conn.on('close',()=>{$('#pMsg2').textContent='S\'ha perdut la connexió amb la tele.'});
   });
