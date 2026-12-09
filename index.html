@@ -157,7 +157,8 @@ input{font:800 18px Nunito,system-ui,sans-serif;width:100%;min-height:52px;paddi
   </div>
 </section>
 
-<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script src="net.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="chars.js"></script>
 <script src="game.js"></script>
@@ -193,26 +194,24 @@ function startTV(){
   show('tv');renderTV();
   const demo=parseInt(new URLSearchParams(location.search).get('demo')||'0',10);
   if(demo&&!players.length){players=CHARS.slice(0,Math.min(demo,MAX)).map(c=>({id:'bot-'+c.id,char:c.id,name:c.name,color:c.color,bot:true,online:true}));renderTV()}
-  if(typeof Peer==='undefined'){tvStatus('Sense connexió per als mòbils');return}
+  if(typeof SPNet==='undefined'||typeof mqtt==='undefined'){tvStatus('Sense connexió per als mòbils');return}
   const c=newCode();
-  tvPeer=new Peer(PFX+c,PEER_OPTS);
-  tvPeer.on('open',()=>{
-    $('#code').textContent=c;
-    const url=location.origin+location.pathname+'?sala='+c;
-    $('#joinUrl').textContent=url.replace(/^https?:\/\//,'');
-    $('#qr').innerHTML='';
-    if(window.QRCode)new QRCode($('#qr'),{text:url,width:180,height:180});
-    tvStatus('Esperant jugadors…');
-  });
-  tvPeer.on('error',e=>{
-    if(e.type==='unavailable-id'){tvPeer.destroy();startTV();return}
-    tvStatus('Error de connexió ('+e.type+')');
-  });
-  tvPeer.on('disconnected',()=>{tvStatus('Reconnectant…');try{tvPeer.reconnect()}catch(e){}});
-  tvPeer.on('connection',conn=>{
-    conns.add(conn);
-    conn.on('data',d=>onTV(conn,d));
-    conn.on('close',()=>{conns.delete(conn);const p=players.find(p=>p.conn===conn);if(p){p.online=false;renderTV()}});
+  tvStatus('Connectant…');
+  SPNet.host(c,{
+    onReady(){
+      $('#code').textContent=c;
+      const url=location.origin+location.pathname+'?sala='+c;
+      $('#joinUrl').textContent=url.replace(/^https?:\/\//,'');
+      $('#qr').innerHTML='';
+      if(window.QRCode)new QRCode($('#qr'),{text:url,width:180,height:180});
+      tvStatus('Esperant jugadors…');
+    },
+    onError(){tvStatus('No hi ha connexió a internet')},
+    onConn(conn){
+      conns.add(conn);
+      conn.on('data',d=>onTV(conn,d));
+      conn.on('close',()=>{conns.delete(conn);const p=players.find(p=>p.conn===conn);if(p){p.online=false;renderTV()}});
+    }
   });
 }
 function freeColor(){const used=players.map(p=>p.color);return COLORS.find(c=>!used.includes(c))||COLORS[0]}
@@ -286,19 +285,16 @@ $('#pJoin').addEventListener('submit',e=>{
   const code=$('#iCode').value.trim().toUpperCase();
   if(code.length!==4){$('#pMsg').textContent='El codi té 4 lletres.';return}
   $('#pMsg').textContent='Connectant…';$('#bJoin').disabled=true;
-  if(phPeer)phPeer.destroy();
-  phPeer=new Peer(PEER_OPTS);
-  phPeer.on('open',()=>{
-    conn=phPeer.connect(PFX+code,{reliable:true});
-    let opened=false;
-    conn.on('open',()=>{opened=true;conn.send({t:'hello',id:myId})});
-    setTimeout(()=>{if(!opened){$('#bJoin').disabled=false;$('#pMsg').textContent='No s\'ha pogut connectar. Prova de connectar el mòbil a la mateixa wifi que la tele i torna-ho a provar.'}},15000);
-    conn.on('data',onPhone);
-    conn.on('close',()=>{$('#pMsg2').textContent='S\'ha perdut la connexió amb la tele.'});
-  });
-  phPeer.on('error',err=>{
+  if(conn&&conn.close)conn.close();
+  conn=SPNet.join(code,myId);
+  let opened=false;
+  conn.on('open',()=>{opened=true;conn.send({t:'hello',id:myId})});
+  conn.on('data',onPhone);
+  conn.on('close',()=>{$('#pMsg2').textContent='S\'ha perdut la connexió amb la tele.'});
+  conn.on('error',err=>{
+    if(opened)return;
     $('#bJoin').disabled=false;
-    $('#pMsg').textContent=err.type==='peer-unavailable'?'No trobo aquesta sala. Revisa el codi.':'Error de connexió ('+err.type+').';
+    $('#pMsg').textContent=err.type==='peer-unavailable'?'No trobo aquesta sala. Revisa el codi i que la tele estigui oberta.':'No hi ha connexió a internet.';
   });
 });
 $('#chars').addEventListener('click',e=>{
