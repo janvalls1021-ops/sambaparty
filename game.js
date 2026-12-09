@@ -12,12 +12,14 @@ const figOf=p=>{const c=charOf(p);return charSVG(c||{name:p.name,color:p.color,h
 
 /* ================= REGLES ================= */
 /* S sortida · N normal · A +3 · R −3 · I intercanvi · D duel · C cofre · F cim */
-const LAYOUT='SNNANONRNCNN'+'NATDNLNRNCIN'+'NINABNKRNCDN'+'NDNTAVNRICNN'+'NKAGRNCNARNF';
+const LAYOUT='SNNANZNRNCNN'+'NETDNLNJNCIN'+'NINHBPPPDKCN'+'NDNTAVNRICNM'+'NKEWJNCNHMNF';
 const N=LAYOUT.length, LAST=N-1, NEED=6;
 const TYPE={
   S:{fill:'#ffffff',side:'#c9d6dc',txt:''},N:{fill:'#fff3d1',side:'#d9b46a',txt:''},
-  A:{fill:'#2ec4b6',side:'#1b8a80',txt:'+3'},R:{fill:'#ff5a5f',side:'#b8343a',txt:'−3'},
-  I:{fill:'#7b61ff',side:'#4c38b8',txt:'⇄'},D:{fill:'#f77f00',side:'#b05a00',txt:'VS'},
+  A:{fill:'#2ec4b6',side:'#1b8a80',txt:'+3'},E:{fill:'#22b07d',side:'#167553',txt:'+4'},H:{fill:'#139a4c',side:'#0b6331',txt:'+5'},
+  R:{fill:'#ff8a5f',side:'#b8583a',txt:'−3'},J:{fill:'#ff5a5f',side:'#b8343a',txt:'−4'},M:{fill:'#d62839',side:'#8f1a26',txt:'−5'},
+  Z:{fill:'#1f1f27',side:'#000000',txt:'LIMO'},W:{fill:'#3a86ff',side:'#2257b0',txt:'TOBOGAN'},P:{fill:'#b8864b',side:'#6b4a2e',txt:'PONT'},
+  I:{fill:'#7b61ff',side:'#4c38b8',txt:'OVNI'},D:{fill:'#f77f00',side:'#b05a00',txt:'VS'},
   C:{fill:'#ffb400',side:'#b07c00',txt:'?'},F:{fill:'#ffffff',side:'#c9d6dc',txt:''},
   L:{fill:'#3f9f50',side:'#25672f',txt:'LIANA'},O:{fill:'#19b5c9',side:'#0e7f9e',txt:'SURF'},B:{fill:'#a0612c',side:'#5e3d27',txt:'BARCA'},
   V:{fill:'#6b7a85',side:'#3d4254',txt:'VAGÓ'},G:{fill:'#e8452c',side:'#8f2a1a',txt:'GÈISER'},
@@ -471,13 +473,26 @@ const CHESTS=[
 let FORCE=new URLSearchParams(location.search).get('force');
 async function resolve(p,rank){
   let t=LAYOUT[p.pos];if(FORCE){t=FORCE;FORCE=null}
-  if(t==='A'){say(p.name+': avança 3!','Casella verda');Sfx.play('good');await sleep(800);await moveBy(p,Math.min(3,LAST-1-p.pos))}
-  else if(t==='R'){say(p.name+': retrocedeix 3!','Casella vermella');Sfx.play('bad');await sleep(800);await moveBy(p,-Math.min(3,p.pos))}
+  const PLUS={A:3,E:4,H:5},MINUS={R:3,J:4,M:5};
+  if(PLUS[t]){const n=PLUS[t];say('Trampolí!',p.name+' rebota '+n+' caselles endavant');Sfx.play('good');await sleep(600);
+    const to=capFwd(p.pos,Math.min(n,LAST-1-p.pos));Sfx.play('whoosh');await Board3D.trampoline(p,to,n);drawRank(p);await zoneCheck(p)}
+  else if(MINUS[t]){const n=MINUS[t];say('Compte, un goril·la!',p.name+' rep una puntada: '+n+' enrere');Sfx.play('rumble');
+    await Board3D.gorilla(p,Math.max(0,p.pos-n));Sfx.play('bad');drawRank(p)}
+  else if(t==='Z'){say('Limusina!',p.name+' puja al cotxe: 10 caselles endavant');Sfx.play('fanfare');await sleep(500);
+    const to=capFwd(p.pos,10);await Board3D.limo(p,to);drawRank(p);await zoneCheck(p)}
+  else if(t==='W'){say('Tobogan!',p.name+' baixa tobogan avall: 10 caselles enrere');Sfx.play('whoosh');await sleep(500);
+    await Board3D.slide(p,Math.max(0,p.pos-10));Sfx.play('splash');drawRank(p)}
+  else if(t==='P'){
+    const on=G.players.filter(x=>!x.inV&&LAYOUT[x.pos]==='P');
+    if(on.length>=2){say('El pont es trenca!',on.map(x=>x.name).join(', ')+' cauen al riu');Sfx.play('crash');
+      const first=LAYOUT.indexOf('P');await Board3D.bridgeBreak(on,Math.max(0,first-3));Sfx.play('splash');drawRank(p)}
+    else{say('Pont penjant...','Si algú més hi cau mentre hi ets, el pont es trencarà!');Sfx.play('ready');await sleep(1800)}
+  }
   else if(t==='I'){
     const others=G.players.filter(x=>x!==p&&x.pos<LAST&&!x.inV);if(!others.length)return;
     const o=await faceDice(p,others);
-    say(p.name+' ⇄ '+o.name,'Canvien de lloc!');
-    await flySwap(p,o);
+    say('Un OVNI!',p.name+' i '+o.name+' són abduïts i canvien de lloc');Sfx.play('whoosh');
+    await Board3D.ufoSwap(p,o);drawRank(p);
   }
   else if(t==='D'){
     const others=G.players.filter(x=>x!==p);if(!others.length)return;
@@ -486,10 +501,12 @@ async function resolve(p,rank){
     const v=await waitAct(p,'pick',()=>pickR(others).id);ui(p,'watch',{msg:'Mira la tele!'});
     const o=others.find(c=>c.id===v)||others[0];
     center(`<div class="vs" style="animation:banIn .5s">${figOf(p)}<b>VS</b>${figOf(o)}</div>`);await sleep(2200);center('');
-    const r=await reflex([p,o],'Duel!','#f77f00');
-    const w=r[0];
-    await banner(w.name+' guanya!','Avança 3 caselles','#2ec4b6',1600);
-    if(w.pos<LAST)await moveBy(w,Math.min(3,LAST-1-w.pos));
+    await banner('Duel!',p.name+' ha de guanyar 2 cops seguits. Si guanya: +5 per a '+p.name+' i −5 per a '+o.name,'#f77f00',2600);
+    let won=0;
+    for(let r=0;r<2;r++){const res=await reflex([p,o],'Duel · ronda '+(r+1)+' de 2','#f77f00');if(res[0]===p){won++;await banner(p.name+' guanya la ronda!',r===0?'Falta una més!':'','#2ec4b6',1300)}else break}
+    if(won===2){await banner(p.name+' guanya el duel!','+5 per a '+p.name+' · −5 per a '+o.name,'#2ec4b6',1800);
+      if(p.pos<LAST)await moveBy(p,Math.min(5,LAST-1-p.pos));if(o.pos>0&&o.pos<LAST&&!o.inV)await moveBy(o,-Math.min(5,o.pos))}
+    else await banner(o.name+' aguanta!','El duel no té premi: ningú es mou','#8a99a8',1800);
   }
   else if(t==='O'){
     say(p.name+' agafa la taula de surf!','Treu 4 o més per pujar a l\'onada');await sleep(600);
@@ -499,18 +516,18 @@ async function resolve(p,rank){
   }
   else if(t==='B'){
     say(p.name+' puja a la barca!','Els ràpids són traïdors...');await sleep(600);
-    const v=await rollDice(p,[6],p.name+': navega pel riu!','1-2: el corrent t\'arrossega 3 enrere · 3-6: avances el que treguis');
-    if(v<=2){Sfx.play('splash');say('El corrent t\'arrossega!','3 caselles enrere');await flyTo(p,Math.max(0,p.pos-3),8)}
+    const v=await rollDice(p,[6],p.name+': navega pel riu!','1-2: el corrent t\'arrossega 5 enrere · 3-6: avances el que treguis');
+    if(v<=2){Sfx.play('splash');say('El corrent t\'arrossega!','5 caselles enrere');await flyTo(p,Math.max(0,p.pos-5),8)}
     else{say('Bona remada!',p.name+' avança '+v);await flyTo(p,capFwd(p.pos,v),8)}
   }
   else if(t==='V'){
-    say(p.name+' puja a la vagoneta!','Tria un túnel al mòbil: un et porta 6 endavant, l\'altre 4 enrere');
+    say(p.name+' puja a la vagoneta!','Tria un túnel al mòbil: un et porta 3 endavant, l\'altre 3 enrere');
     ui(p,'pick',{title:'Quin túnel tries?',opts:[{id:'e',name:'Túnel esquerre'},{id:'d',name:'Túnel dret'}]});
     const ch=await waitAct(p,'pick',()=>Math.random()<.5?'e':'d');ui(p,'watch',{msg:'Mira la tele!'});
     const good=Math.random()<.5?'e':'d';
     await banner(ch==='e'?'Túnel esquerre':'Túnel dret','Avall que fa baixada!','#6b7a85',1400);
-    if(ch===good){Sfx.play('good');say('Túnel bo!',p.name+' avança 6');await flyTo(p,capFwd(p.pos,6),12)}
-    else{Sfx.play('bad');say('Carreró sense sortida!',p.name+' torna 4 enrere');await flyTo(p,Math.max(0,p.pos-4),12)}
+    if(ch===good){Sfx.play('good');say('Túnel bo!',p.name+' avança 3');await flyTo(p,capFwd(p.pos,3),12)}
+    else{Sfx.play('bad');say('Carreró sense sortida!',p.name+' torna 3 enrere');await flyTo(p,Math.max(0,p.pos-3),12)}
   }
   else if(t==='G'){
     say('Guèiser de lava!','Treu 4 o més per sortir disparat endavant');await sleep(600);
