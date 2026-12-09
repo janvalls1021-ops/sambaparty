@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SambaParty</title>
+<meta name="claude:search" content="SambaParty és un joc de festa per a 2 a 6 jugadors inspirat en els jocs de tauler d'illa tropical. La pantalla gran mostra un codi de sala i un QR, i cada jugador s'hi uneix amb el mòbil, que fa de comandament. Estil illa tropical amb mar turquesa, sorra i palmeres.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: festiu, de sobretaula amb amics, com un joc de consola
+   IDEA: l'illa d'un party game, la tele és el tauler i el mòbil el comandament
+   PICTURE: illa amb palmera sobre mar turquesa; targetes de jugadors com fitxes
+   COLOUR and TYPE: mar turquesa, sorra, corall d'accent; Lilita One + Nunito
+   LAYOUT: tele en dues columnes (entrar / jugadors); mòbil en una columna */
+:root{color-scheme:light dark;--sky:light-dark(#7fd6f5,#0d2a4a);--sea:light-dark(#19b5c9,#0b5f7a);--sand:#ffd98a;--ink:#0b3c5d;--coral:#ff5a5f;--card:#fffdf6}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;background:linear-gradient(var(--sky) 0 55%,var(--sea) 55%);overflow-x:clip}
+h1,h2,.big{font-family:"Lilita One",system-ui,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button{font:800 18px Nunito,system-ui,sans-serif;min-height:52px;padding:0 26px;border:0;border-radius:16px;background:var(--coral);color:#fff;cursor:pointer;box-shadow:0 5px 0 #c23b40}
+button:active{transform:translateY(3px);box-shadow:0 2px 0 #c23b40}
+button:disabled{background:#b9c3c9;box-shadow:0 5px 0 #8d979c;cursor:not-allowed}
+button.alt{background:#fff;color:var(--ink);box-shadow:0 5px 0 #c7d3d9}
+button:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+input{font:800 18px Nunito,system-ui,sans-serif;width:100%;min-height:52px;padding:0 16px;border:3px solid #d8e3e8;border-radius:14px;background:#fff;color:var(--ink)}
+.card{background:var(--card);border-radius:26px;padding:clamp(18px,3vw,32px);box-shadow:0 10px 0 rgba(11,60,93,.18)}
+.msg{min-height:1.5em;font-weight:800;color:#c23b40}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#home{min-height:100vh;display:grid;place-items:center;padding:24px 16px;text-align:center}
+#home h1{font-size:clamp(52px,12vw,104px);color:#fff;text-shadow:0 5px 0 var(--coral),0 10px 0 rgba(11,60,93,.25)}
+#home .isl{width:min(380px,82vw);display:block;margin:6px auto 0}
+#home .acts{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;margin-top:18px}
+#home p{color:#fff;font-weight:800;margin:10px 0 0}
+</style>
+<section id="home">
+  <div>
+    <h1>SambaParty</h1>
+    <svg class="isl" viewBox="0 0 380 190" aria-hidden="true">
+      <ellipse cx="190" cy="168" rx="170" ry="20" fill="#0e8fa3" opacity=".5"/>
+      <ellipse cx="190" cy="152" rx="150" ry="34" fill="#f2c66d"/>
+      <ellipse cx="190" cy="144" rx="132" ry="26" fill="#ffd98a"/>
+      <path d="M200 146 C196 110 204 80 222 50" stroke="#8a5a2b" stroke-width="10" fill="none" stroke-linecap="round"/>
+      <g fill="#2e9e4f"><path d="M222 50 C190 30 160 40 146 62 C176 50 198 52 222 50Z"/><path d="M222 50 C250 26 284 32 298 54 C270 44 246 46 222 50Z"/><path d="M222 50 C214 18 230 4 252 2 C236 18 230 32 222 50Z"/><path d="M222 50 C196 56 184 78 186 98 C198 76 208 62 222 50Z"/><path d="M222 50 C248 58 262 80 258 100 C248 78 236 64 222 50Z"/></g>
+      <circle cx="216" cy="56" r="6" fill="#7a4a1e"/><circle cx="228" cy="58" r="6" fill="#7a4a1e"/>
+      <circle cx="118" cy="132" r="9" fill="#ff5a5f"/><circle cx="148" cy="138" r="9" fill="#ffb400"/><circle cx="262" cy="136" r="9" fill="#7b61ff"/>
+    </svg>
+    <div class="acts">
+      <button id="bTV">Obrir a la tele</button>
+      <button id="bPh" class="alt">Unir-me amb el mòbil</button>
+    </div>
+    <p>De 2 a 6 jugadors</p>
+  </div>
+</section>
+
+<style>
+#tv{min-height:100vh;padding:clamp(18px,3vw,40px);display:grid;gap:24px;grid-template-columns:minmax(0,340px) minmax(0,1fr);align-items:start;max-width:1240px;margin:0 auto}
+#tv>header{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+#tv>header h1{font-size:clamp(36px,5vw,56px);color:#fff;text-shadow:0 4px 0 var(--coral)}
+#tv .st{background:#fff;border-radius:99px;padding:8px 18px;font-weight:800}
+.join{text-align:center}
+.join h2{font-size:22px}
+.join .big{font-size:clamp(56px,8vw,84px);letter-spacing:.08em;color:var(--coral);margin:8px 0}
+#qr{display:grid;place-items:center;min-height:180px;margin:10px auto}
+#qr img,#qr canvas{border:8px solid #fff;border-radius:12px}
+#joinUrl{font-size:14px;overflow-wrap:anywhere;opacity:.8}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.slot{border-radius:22px;padding:18px 10px;text-align:center;background:rgba(255,255,255,.55);border:3px dashed rgba(11,60,93,.25);min-height:170px;display:grid;place-content:center;gap:8px}
+.slot.on{background:var(--card);border:3px solid transparent;box-shadow:0 8px 0 rgba(11,60,93,.18)}
+.slot.off{opacity:.55}
+.av{width:84px;height:84px;border-radius:50%;margin:0 auto;display:grid;place-items:center;font:400 40px "Lilita One",sans-serif;color:#fff;box-shadow:inset 0 -6px 0 rgba(0,0,0,.18)}
+.slot .nm{font-weight:800;font-size:19px;overflow-wrap:anywhere}
+.slot small{font-size:14px;opacity:.7}
+.hop{animation:hop .6s ease}
+@keyframes hop{30%{transform:translateY(-22px) rotate(-6deg)}60%{transform:translateY(0) rotate(4deg)}}
+.foot{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;margin-top:22px}
+.foot b{font-size:19px}
+@media(max-width:760px){#tv{grid-template-columns:minmax(0,1fr)}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<section id="tv" hidden>
+  <header><h1>SambaParty</h1><span class="st" id="tvSt">Connectant…</span></header>
+  <div class="card join">
+    <h2>Entra amb el mòbil</h2>
+    <div class="big" id="code">····</div>
+    <div id="qr"></div>
+    <div id="joinUrl"></div>
+  </div>
+  <div>
+    <div class="grid" id="slots"></div>
+    <div class="card foot">
+      <b id="count">0 de 6 jugadors</b>
+      <button id="bStart" disabled>Començar partida</button>
+    </div>
+  </div>
+</section>
+
+<style>
+#phone{min-height:100vh;display:grid;place-items:start center;padding:24px 16px}
+#phone .card{width:min(440px,100%)}
+#phone h1{font-size:40px;color:#fff;text-align:center;text-shadow:0 4px 0 var(--coral);margin-bottom:16px}
+#phone label{display:block;font-weight:800;margin:14px 0 6px}
+.cols{display:flex;gap:10px;flex-wrap:wrap}
+.cols button{width:52px;padding:0;border-radius:50%;box-shadow:inset 0 -5px 0 rgba(0,0,0,.18)}
+.cols button[aria-pressed=true]{outline:4px solid var(--ink);outline-offset:3px}
+#pJoin>button{width:100%;margin-top:20px}
+#pIn{text-align:center}
+#pIn .av{width:120px;height:120px;font-size:58px;margin:8px auto 14px}
+#pIn h2{font-size:30px}
+#pIn p{margin:6px 0 20px}
+#pIn button{width:100%;min-height:76px;font-size:22px}
+</style>
+<section id="phone" hidden>
+  <div>
+    <h1>SambaParty</h1>
+    <form class="card" id="pJoin">
+      <label for="iCode">Codi de la sala</label>
+      <input id="iCode" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="ABCD">
+      <label for="iName">El teu nom</label>
+      <input id="iName" maxlength="14" autocomplete="nickname" placeholder="Com et diuen?">
+      <label>Color</label>
+      <div class="cols" id="cols"></div>
+      <button type="submit" id="bJoin">Entrar</button>
+      <div class="msg" id="pMsg" role="status"></div>
+    </form>
+    <div class="card" id="pIn" hidden>
+      <div class="av" id="pAv"></div>
+      <h2 id="pName"></h2>
+      <p id="pTxt">Ets dins! Mira la tele.</p>
+      <button id="bWave">Saluda 👋</button>
+      <div class="msg" id="pMsg2" role="status"></div>
+    </div>
+  </div>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const PFX='sambaparty-v1-',MAX=6,MIN=2;
+const COLORS=['#ff5a5f','#ffb400','#2ec4b6','#7b61ff','#ff8fab','#3a86ff'];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+function show(id){for(const s of ['home','tv','phone'])$('#'+s).hidden=s!==id}
+
+/* ---------- TELE ---------- */
+let players=[],started=false,tvPeer=null;
+function newCode(){const L='ABCDEFGHJKLMNPQRSTUVWXYZ';let c='';for(let i=0;i<4;i++)c+=L[Math.floor(Math.random()*L.length)];return c}
+function tvStatus(t){$('#tvSt').textContent=t}
+function startTV(){
+  show('tv');renderTV();
+  const c=newCode();
+  tvPeer=new Peer(PFX+c);
+  tvPeer.on('open',()=>{
+    $('#code').textContent=c;
+    const url=location.origin+location.pathname+'?sala='+c;
+    $('#joinUrl').textContent=url.replace(/^https?:\/\//,'');
+    $('#qr').innerHTML='';
+    if(window.QRCode)new QRCode($('#qr'),{text:url,width:180,height:180});
+    tvStatus('Esperant jugadors…');
+  });
+  tvPeer.on('error',e=>{
+    if(e.type==='unavailable-id'){tvPeer.destroy();startTV();return}
+    tvStatus('Error de connexió ('+e.type+')');
+  });
+  tvPeer.on('disconnected',()=>{tvStatus('Reconnectant…');try{tvPeer.reconnect()}catch(e){}});
+  tvPeer.on('connection',conn=>{
+    conn.on('data',d=>onTV(conn,d));
+    conn.on('close',()=>{const p=players.find(p=>p.conn===conn);if(p){p.online=false;renderTV()}});
+  });
+}
+function freeColor(want){
+  const used=players.map(p=>p.color);
+  if(COLORS.includes(want)&&!used.includes(want))return want;
+  return COLORS.find(c=>!used.includes(c))||COLORS[0];
+}
+function onTV(conn,d){
+  if(!d||typeof d!=='object')return;
+  if(d.t==='join'){
+    let p=players.find(p=>p.id===d.id);
+    if(!p){
+      if(started){conn.send({t:'no',why:'La partida ja ha començat.'});return}
+      if(players.length>=MAX){conn.send({t:'no',why:'La sala és plena (màxim 6).'});return}
+      p={id:String(d.id),name:String(d.name||'Jugador').slice(0,14),color:freeColor(d.color)};
+      players.push(p);
+    }
+    p.conn=conn;p.online=true;
+    conn.send({t:'ok',color:p.color,name:p.name,started});
+    renderTV();hop(p.id);
+  }else if(d.t==='wave'){
+    const p=players.find(p=>p.conn===conn);if(p)hop(p.id);
+  }else if(d.t==='leave'){
+    players=players.filter(p=>p.conn!==conn);renderTV();
+  }
+}
+function renderTV(){
+  let h='';
+  for(let i=0;i<MAX;i++){
+    const p=players[i];
+    if(p)h+=`<div class="slot on${p.online?'':' off'}" data-id="${esc(p.id)}"><div class="av" style="background:${p.color}">${esc(p.name[0]||'?').toUpperCase()}</div><div class="nm">${esc(p.name)}</div>${p.online?'':'<small>Desconnectat</small>'}</div>`;
+    else h+=`<div class="slot"><small>Lloc lliure</small></div>`;
+  }
+  $('#slots').innerHTML=h;
+  const on=players.filter(p=>p.online).length;
+  $('#count').textContent=on+' de '+MAX+' jugadors'+(on<MIN?' · en falten '+(MIN-on):'');
+  $('#bStart').disabled=started||on<MIN;
+}
+function hop(id){
+  const el=[...document.querySelectorAll('.slot.on')].find(s=>s.dataset.id===id);
+  if(!el)return;el.classList.remove('hop');void el.offsetWidth;el.classList.add('hop');
+}
+$('#bStart').addEventListener('click',()=>{
+  started=true;renderTV();
+  for(const p of players)if(p.online)try{p.conn.send({t:'start'})}catch(e){}
+  tvStatus('Partida començada! El tauler arriba aviat 🌴');
+});
+
+/* ---------- MÒBIL ---------- */
+let myId=store.get('sp-id');
+if(!myId){myId=Math.random().toString(36).slice(2,10);store.set('sp-id',myId)}
+let myColor=store.get('sp-color')||COLORS[0],conn=null,phPeer=null;
+function renderCols(){
+  $('#cols').innerHTML=COLORS.map(c=>`<button type="button" style="background:${c}" data-c="${c}" aria-label="Color" aria-pressed="${c===myColor}"></button>`).join('');
+}
+function startPhone(code){
+  show('phone');
+  if(code)$('#iCode').value=code.toUpperCase();
+  $('#iName').value=store.get('sp-name')||'';
+  renderCols();
+}
+$('#cols').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;myColor=b.dataset.c;renderCols()});
+$('#pJoin').addEventListener('submit',e=>{
+  e.preventDefault();
+  const code=$('#iCode').value.trim().toUpperCase(),name=$('#iName').value.trim();
+  if(code.length!==4){$('#pMsg').textContent='El codi té 4 lletres.';return}
+  if(!name){$('#pMsg').textContent='Posa el teu nom.';return}
+  store.set('sp-name',name);store.set('sp-color',myColor);
+  $('#pMsg').textContent='Connectant…';$('#bJoin').disabled=true;
+  if(phPeer)phPeer.destroy();
+  phPeer=new Peer();
+  phPeer.on('open',()=>{
+    conn=phPeer.connect(PFX+code,{reliable:true});
+    conn.on('open',()=>conn.send({t:'join',id:myId,name,color:myColor}));
+    conn.on('data',onPhone);
+    conn.on('close',()=>{$('#pMsg2').textContent='S\'ha perdut la connexió amb la tele.'});
+  });
+  phPeer.on('error',err=>{
+    $('#bJoin').disabled=false;
+    $('#pMsg').textContent=err.type==='peer-unavailable'?'No trobo aquesta sala. Revisa el codi.':'Error de connexió ('+err.type+').';
+  });
+});
+function onPhone(d){
+  if(!d||typeof d!=='object')return;
+  if(d.t==='no'){$('#pMsg').textContent=d.why;$('#bJoin').disabled=false;return}
+  if(d.t==='ok'){
+    $('#pJoin').hidden=true;$('#pIn').hidden=false;
+    $('#pAv').style.background=d.color;$('#pAv').textContent=(d.name[0]||'?').toUpperCase();
+    $('#pName').textContent=d.name;
+    $('#pTxt').textContent=d.started?'La partida ha començat!':'Ets dins! Mira la tele.';
+  }
+  if(d.t==='start')$('#pTxt').textContent='La partida ha començat! 🌴';
+}
+$('#bWave').addEventListener('click',()=>{if(conn&&conn.open)conn.send({t:'wave'})});
+
+/* ---------- INICI ---------- */
+$('#bTV').addEventListener('click',startTV);
+$('#bPh').addEventListener('click',()=>startPhone(''));
+const sala=new URLSearchParams(location.search).get('sala');
+if(sala)startPhone(sala);else show('home');
+}
+</script>
+</body>
+</html>
