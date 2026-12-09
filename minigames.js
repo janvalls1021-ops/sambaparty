@@ -45,7 +45,7 @@ function css(){
 .qopts div b{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;font-size:22px;flex:none}
 .qopts div.ok{background:#2ec4b6}
 .draw{width:min(440px,56vh);aspect-ratio:1;background:#fffdf6;border-radius:26px;box-shadow:0 10px 0 rgba(0,0,0,.3)}
-.draw path,.draw circle,.draw ellipse,.draw rect{fill:none;stroke:#1f2d3d;stroke-width:6;stroke-linecap:round;stroke-linejoin:round}
+.draw path,.draw circle,.draw ellipse{stroke:#1f2d3d;stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round}
 .tbl{display:grid;gap:8px;width:min(720px,100%)}
 .tbl div{display:grid;grid-template-columns:50px minmax(0,1fr) auto;gap:12px;align-items:center;background:rgba(255,255,255,.12);border-radius:14px;padding:6px 14px;font:400 24px "Lilita One"}
 /* mòbil */
@@ -182,30 +182,30 @@ async function quies(list){
 
 /* =============== 5. PREGUNTA RÀPIDA =============== */
 const QUIZ=[
-  ['Quants jugadors té un equip de bàsquet a la pista?',['5','4','6','7']],
-  ['Quants jugadors per equip hi ha a la pista en voleibol?',['6','5','7','4']],
-  ['Quina distància té una marató?','42,195 km|40 km|42 km|45,5 km'],
-  ['On es van fer els Jocs Olímpics del 1992?','Barcelona|Atlanta|Seül|Madrid'],
-  ['Quants anells té el símbol olímpic?','5|4|6|7'],
-  ['Quina és la llargada d\'una piscina olímpica?','50 m|25 m|100 m|33 m'],
-  ['Quantes kcal aporta 1 g de greix?','9|4|7|12'],
-  ['Quantes kcal aporta 1 g de proteïna?','4|9|7|2'],
-  ['On es faran els Jocs Olímpics d\'estiu del 2028?','Los Angeles|Brisbane|París|Tòquio'],
-  ['Quin òrgan produeix la insulina?','Pàncrees|Fetge|Ronyó|Melsa'],
-  ['Quina fórmula clàssica estima la freqüència cardíaca màxima?','220 − edat|200 − edat|180 + edat|220 + edat'],
-  ['Quants jugadors té un equip de futbol sala a la pista?','5|6|7|4'],
-  ['Quants jugadors per equip hi ha a la pista en hoquei patins?','5|6|4|7'],
-  ['Quina proteïna de la sang transporta l\'oxigen?','Hemoglobina|Insulina|Col·lagen|Queratina'],
-  ['Quin país va guanyar el Mundial de futbol del 2010?','Espanya|Països Baixos|Alemanya|Brasil'],
-  ['A quina ciutat té la seu el Comitè Olímpic Internacional?','Lausana|Ginebra|Atenes|París'],
-  ['Quants quilòmetres fa, aproximadament, una mitja marató?','21,1 km|20 km|25 km|18,5 km'],
-  ['Quin és el múscul més gran del cos humà?','Gluti major|Quàdriceps|Pectoral|Bessó'],
-  ['Quants ossos té un adult, aproximadament?','206|180|250|312'],
-  ['En pàdel, quantes vegades pot botar la pilota al teu camp abans de tornar-la?','1|2|0|3'],
-  ['Quants punts val un tir lliure en bàsquet?','1|2|3|0'],
-  ['Quants minuts dura una part d\'un partit de futbol?','45|40|30|50'],
-  ['Quina és l\'alçada oficial de la cistella de bàsquet?','3,05 m|2,90 m|3,20 m|3,00 m'],
-  ['Quants sets cal guanyar en un partit masculí de Grand Slam de tennis?','3|2|4|5']
+  ['En quins Jocs es va córrer la primera marató olímpica?','Atenes 1896|París 1900|Londres 1908|Estocolm 1912'],
+  ['La distància de 42,195 km de la marató ve dels Jocs de...','Londres 1908|Atenes 1896|Amsterdam 1928|Berlín 1936'],
+  ['Quin és el múscul principal de la inspiració?','Diafragma|Intercostals externs|Escalè|Recte de l\'abdomen'],
+  ['Quin és l\'os més llarg del cos humà?','Fèmur|Tíbia|Húmer|Peroné'],
+  ['Quin és l\'os més petit del cos humà?','Estrep|Martell|Enclusa|Pisiforme'],
+  ['Quin és el nervi més llarg del cos humà?','Ciàtic|Femoral|Vague|Radial'],
+  ['Quin tipus de fibra muscular predomina en un maratonià d\'elit?','Tipus I (lentes)|Tipus IIx|Tipus IIa|Totes igual'],
+  ['Quin sistema energètic domina en un esprint de 8-10 segons?','ATP-fosfocreatina|Glicòlisi aeròbica|Oxidació de greixos|Cicle de Krebs'],
+  ['Quin és el rècord mundial masculí dels 100 m llisos?','9,58 s|9,63 s|9,69 s|9,72 s'],
+  ['On es van fer els primers Jocs Olímpics d\'hivern (1924)?','Chamonix|Sankt Moritz|Lake Placid|Oslo'],
+  ['Quin país ha organitzat més Jocs Olímpics d\'estiu?','Estats Units|Regne Unit|França|Grècia'],
+  ['Quina és l\'articulació més mòbil del cos humà?','Espatlla|Maluc|Genoll|Turmell'],
+  ['Quina d\'aquestes proves forma part del decatló?','400 m|200 m|800 m|3.000 m obstacles'],
+  ['Quina prova NO forma part de l\'heptatló femení?','Salt amb perxa|Llançament de javelina|800 m|Salt de llargada'],
+  ['En quin any va inventar James Naismith el bàsquet?','1891|1905|1878|1920'],
+  ['Qui va inventar el voleibol?','William G. Morgan|James Naismith|Walter Camp|Pierre de Coubertin'],
+  ['Quina cèl·lula de la sang és clau en la coagulació?','Plaquetes|Limfòcits|Eritròcits|Neutròfils'],
+  ['En quina unitat s\'expressa habitualment el VO2 màxim?','ml/kg/min|l/h|mmol/l|bpm'],
+  ['Quin és l\'únic esport que s\'ha practicat a la Lluna?','Golf|Beisbol|Futbol|Tennis'],
+  ['Quina vitamina sintetitza la pell amb la llum del sol?','Vitamina D|Vitamina C|Vitamina B12|Vitamina K'],
+  ['Quin lòbul del cervell processa principalment la visió?','Occipital|Frontal|Temporal|Parietal'],
+  ['Qui té més títols de Grand Slam individual masculí?','Novak Djokovic|Rafael Nadal|Roger Federer|Pete Sampras'],
+  ['Quin múscul forma part dels isquiotibials?','Bíceps femoral|Recte femoral|Vast intern|Sartori'],
+  ['Quin és l\'òrgan que emmagatzema el glucogen a més del múscul?','Fetge|Pàncrees|Melsa|Ronyó']
 ];
 async function quiz(list){
   const pts=new Map(list.map(p=>[p,0])),qs=pickN(QUIZ,6),L=['A','B','C','D'],LC=['#ff5a5f','#ffb400','#2ec4b6','#3a86ff'];
@@ -262,37 +262,36 @@ async function calcula(list){
 }
 
 /* =============== 7. PINTURILLO =============== */
+/* dibuixos: cada peça es traça i després s'omple de color. p=path, c=cercle "cx cy r", e=el·lipse "cx cy rx ry" */
 const DRAW=[
-  {w:['sol'],d:['M100 100m-34 0a34 34 0 1 0 68 0a34 34 0 1 0-68 0','M100 30V8','M100 170v22','M30 100H8','M170 100h22','M50 50L35 35','M150 50l15-15','M50 150l-15 15','M150 150l15 15']},
-  {w:['casa'],d:['M45 95v75h110V95','M30 100l70-60 70 60','M85 170v-40h30v40','M60 115h18v18H60z','M122 115h18v18h-18z']},
-  {w:['arbre','arbol'],d:['M90 180v-60h20v60','M100 125c-50 0-60-40-35-60-10-30 30-50 45-30 25-20 60 5 45 35 25 25 0 60-55 55z']},
-  {w:['peix','pez','pescado'],d:['M40 100c30-45 90-45 120 0-30 45-90 45-120 0z','M160 100l30-28v56z','M70 92a4 4 0 1 0 1 0','M100 75c8 15 8 35 0 50']},
-  {w:['cor','corazon'],d:['M100 170C40 125 25 90 45 65c18-22 45-15 55 8 10-23 37-30 55-8 20 25 5 60-55 105z']},
-  {w:['estrella'],d:['M100 25l21 48 52 5-39 35 11 51-45-27-45 27 11-51-39-35 52-5z']},
-  {w:['lluna','luna'],d:['M125 30a75 75 0 1 0 45 120a60 60 0 1 1-45-120z']},
-  {w:['paraigua','paraguas'],d:['M30 100a70 70 0 0 1 140 0','M30 100c10-12 25-12 35 0 10-12 25-12 35 0 10-12 25-12 35 0 10-12 25-12 35 0','M100 100v60c0 15-22 15-22 0']},
-  {w:['ulleres','gafas'],d:['M60 105m-32 0a32 32 0 1 0 64 0a32 32 0 1 0-64 0','M140 105m-32 0a32 32 0 1 0 64 0a32 32 0 1 0-64 0','M92 100c5-8 11-8 16 0','M28 100L10 80','M172 100l18-20']},
-  {w:['vaixell','barca','barco','veler'],d:['M30 140h140l-25 30H55z','M100 140V30','M100 35l55 95h-55','M95 45l-45 85h45']},
-  {w:['muntanya','montana','muntanyes','montanas'],d:['M10 170l60-110 40 70 25-40 55 80z','M55 88l15-28 15 28-8-6-7 8-7-8z']},
-  {w:['cotxe','coche','auto'],d:['M20 135v-25l25-5 25-30h60l25 30 25 5v25z','M60 145m-16 0a16 16 0 1 0 32 0a16 16 0 1 0-32 0','M145 145m-16 0a16 16 0 1 0 32 0a16 16 0 1 0-32 0','M78 82v23','M110 82v23']},
-  {w:['gat','gato'],d:['M100 120m-50 0a50 45 0 1 0 100 0a50 45 0 1 0-100 0','M58 95l-8-50 35 30','M142 95l8-50-35 30','M80 115a4 4 0 1 0 1 0','M120 115a4 4 0 1 0 1 0','M95 132l5 5 5-5','M60 135H25','M60 145l-32 10','M140 135h35','M140 145l32 10']},
-  {w:['bicicleta','bici'],d:['M50 135m-32 0a32 32 0 1 0 64 0a32 32 0 1 0-64 0','M150 135m-32 0a32 32 0 1 0 64 0a32 32 0 1 0-64 0','M50 135l35-50h50l15 50','M85 85l25 50 40-50','M80 75h20','M135 85l-5-20h20']},
-  {w:['pilota','pelota','bola','balon'],d:['M100 100m-60 0a60 60 0 1 0 120 0a60 60 0 1 0-120 0','M40 100h120','M100 40v120','M58 58c25 25 25 59 0 84','M142 58c-25 25-25 59 0 84']}
+  {w:['cohet','coet','cohete','nau','nau espacial','cohetes'],d:[['p','M100 20C130 50 135 110 125 150H75C65 110 70 50 100 20Z','#f2f2f2'],['p','M100 20C112 32 118 42 120 50H80C82 42 88 32 100 20Z','#ff5a5f'],['c','100 82 14','#5bc0eb'],['p','M75 118L48 165L78 150Z','#ff5a5f'],['p','M125 118L152 165L122 150Z','#ff5a5f'],['p','M84 152Q100 205 116 152Z','#ffb400'],['p','M92 152Q100 180 108 152Z','#ff7a1a']]},
+  {w:['far','faro'],d:[['p','M20 178Q40 168 60 178T100 178T140 178T180 178V195H20Z','#19b5c9'],['p','M80 172L90 62H110L120 172Z','#ffffff'],['p','M84 138H116L118 154H82Z','#ff5a5f'],['p','M87 100H113L115 116H85Z','#ff5a5f'],['p','M88 40H112V62H88Z','#ffd166'],['p','M84 40L100 20L116 40Z','#ff5a5f'],['p','M88 51L38 34L38 68Z','#fff3b0'],['p','M112 51L162 34L162 68Z','#fff3b0']]},
+  {w:['cactus'],d:[['p','M70 150H130L122 186H78Z','#d98c4a'],['p','M88 150V62Q100 38 112 62V150Z','#3cb35c'],['p','M88 112H72Q60 112 60 100V80Q60 70 68 70Q76 70 76 80V96H88Z','#3cb35c'],['p','M112 96H128Q140 96 140 84V64Q140 54 132 54Q124 54 124 64V80H112Z','#3cb35c'],['c','100 52 7','#ff8fab'],['p','M95 82l-5-2M105 102l5-2M95 126l-5 2M105 70l5-2',null]]},
+  {w:['pop','pulpo','polp'],d:[['p','M70 98C60 130 84 140 66 168','#b388ff'],['p','M88 100C84 136 102 142 90 172','#b388ff'],['p','M112 100C116 136 98 142 110 172','#b388ff'],['p','M130 98C140 130 116 140 134 168','#b388ff'],['p','M58 102C50 38 150 38 142 102Z','#b388ff'],['c','84 80 7','#1f2d3d'],['c','116 80 7','#1f2d3d'],['p','M88 94Q100 104 112 94',null]]},
+  {w:['castell','castillo'],d:[['p','M50 100H150V172H50Z','#c9d6dc'],['p','M50 100V88H62V100H74V88H86V100H98V88H110V100H122V88H134V100H150V88',null],['p','M28 172V70H60V172Z','#b0bec5'],['p','M140 172V70H172V172Z','#b0bec5'],['p','M24 70L44 32L64 70Z','#ff5a5f'],['p','M136 70L156 32L176 70Z','#ff5a5f'],['p','M86 172V136Q100 118 114 136V172Z','#8a5a2b'],['p','M44 32V14L60 20L44 26','#ffd166'],['p','M156 32V14L172 20L156 26','#ffd166']]},
+  {w:['tortuga'],d:[['p','M55 128Q50 152 62 152Q72 152 70 128Z','#9be38b'],['p','M130 128Q128 152 140 152Q152 152 146 128Z','#9be38b'],['p','M40 130C40 66 160 66 160 130Z','#3cb35c'],['p','M70 130L80 100L100 90L120 100L130 130M80 100L100 116L120 100M100 116V130',null],['c','172 116 14','#9be38b'],['c','176 112 2.5','#1f2d3d'],['p','M40 126L24 134L40 136Z','#9be38b']]},
+  {w:['hamburguesa','burger','hamburger'],d:[['p','M40 96C40 48 160 48 160 96Z','#f4a259'],['p','M38 100Q50 92 62 100T86 100T110 100T134 100T162 100V108H38Z','#6cbf5a'],['p','M42 108H158L140 124L120 110L100 126L80 110L60 124Z','#ffd166'],['p','M40 118H160V136Q160 142 154 142H46Q40 142 40 136Z','#7a4a1e'],['p','M40 146H160V158Q160 168 150 168H50Q40 168 40 158Z','#f4a259'],['c','80 70 2.5','#fff'],['c','100 62 2.5','#fff'],['c','120 70 2.5','#fff'],['c','96 80 2.5','#fff'],['c','132 82 2.5','#fff'],['c','66 84 2.5','#fff']]},
+  {w:['pingui','pinguino','pinguins'],d:[['p','M56 100Q38 132 60 152Z','#1f2d3d'],['p','M144 100Q162 132 140 152Z','#1f2d3d'],['e','100 110 45 66','#1f2d3d'],['e','100 124 30 48','#ffffff'],['c','88 76 7','#ffffff'],['c','112 76 7','#ffffff'],['c','89 77 3','#1f2d3d'],['c','111 77 3','#1f2d3d'],['p','M90 88L110 88L100 102Z','#ffb400'],['p','M76 174Q88 186 100 174Z','#ffb400'],['p','M100 174Q112 186 124 174Z','#ffb400']]},
+  {w:['guitarra','guitarres'],d:[['p','M100 94C78 94 72 114 82 124C54 132 58 176 100 179C142 176 146 132 118 124C128 114 122 94 100 94Z','#d98c4a'],['c','100 144 11','#5e3d27'],['p','M95 98V30H105V98Z','#8a5a2b'],['p','M91 30V10H109V30Z','#5e3d27'],['p','M86 164H114',null],['p','M98 30V164M102 30V164',null]]},
+  {w:['dinosaure','dinosaurio','dino','trex','t rex','tiranosaure'],d:[['p','M40 140Q60 120 80 120L90 80Q95 55 125 55Q150 55 155 75L150 90L120 92L118 110Q130 130 120 150L125 175H110L105 155H85L82 175H68L70 150Q50 150 40 140Z','#6cbf5a'],['c','135 68 4','#1f2d3d'],['p','M118 112L132 118L126 126',null],['p','M128 90L131 96L134 90L137 96L140 90',null],['p','M92 78L84 68L96 73M98 64L94 52L104 59M108 58L108 46L116 55','#ffd166']]},
+  {w:['bicicleta','bici'],d:[['c','52 138 30','#ffffff'],['c','148 138 30','#ffffff'],['c','52 138 4','#1f2d3d'],['c','148 138 4','#1f2d3d'],['p','M52 138L86 88H134L148 138M86 88L108 138L134 88M108 138H52',null],['p','M78 78H98','#ff5a5f'],['p','M134 88L128 66H146','#ff5a5f']]},
+  {w:['sol','platja','sol i platja'],d:[['p','M0 150Q50 140 100 150T200 150V200H0Z','#19b5c9'],['p','M0 170H200V200H0Z','#f4d48c'],['c','100 80 32','#ffd166'],['p','M100 32V14M100 128V146M52 80H34M148 80H166M66 46L54 34M134 46L146 34M66 114L54 126M134 114L146 126',null],['p','M86 76a4 4 0 1 0 1 0M114 76a4 4 0 1 0 1 0M86 92Q100 104 114 92',null]]}
 ];
 async function pintura(list){
-  const pts=new Map(list.map(p=>[p,0])),rounds=pickN(DRAW,4);let n=0;
+  const pts=new Map(list.map(p=>[p,0])),rounds=pickN(DRAW,4);/* ~17 s per dibuix */let n=0;
   for(const dr of rounds){
     n++;info('Dibuix '+n+' de '+rounds.length+' · escriviu què és!');foot(list,null,p=>pts.get(p)+' pts');
-    body(`<svg class="draw" viewBox="0 0 200 200">${dr.d.map((d,i)=>`<path id="dp${i}" d="${d}" pathLength="1" style="stroke-dasharray:1;stroke-dashoffset:1"/>`).join('')}</svg>`);
+    const el=(x,i)=>{const [t,a,f]=x,st=`stroke-dasharray:1;stroke-dashoffset:1;fill:${f||'none'};fill-opacity:0`;if(t==='c'){const [cx,cy,r]=a.split(' ');return `<circle id="dp${i}" cx="${cx}" cy="${cy}" r="${r}" pathLength="1" style="${st}"/>`}if(t==='e'){const [cx,cy,rx,ry]=a.split(' ');return `<ellipse id="dp${i}" cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" pathLength="1" style="${st}"/>`}return `<path id="dp${i}" d="${a}" pathLength="1" style="${st}"/>`};
+    body(`<svg class="draw" viewBox="0 0 200 200">${dr.d.map(el).join('')}</svg>`);
     const got=new Map(),t0=Date.now(),D=16000;
     mgAll(list,{g:'text',title:'Què és el dibuix?'});
     listen((p,d)=>{if(d.a!=='text'||got.has(p))return;if(dr.w.includes(norm(d.v))||dr.w.some(w=>norm(d.v).split(' ').includes(w))){got.set(p,Date.now());mg(p,{g:'msg',msg:'Correcte!'});X.sfx('good');foot(list,q=>got.has(q)?'ok':'',q=>pts.get(q)+' pts')}else mg(p,{g:'text',title:'No... torna-ho a provar!'})});
     list.filter(p=>p.bot).forEach(p=>{if(Math.random()<.75)setTimeout(()=>{if(!got.has(p)){got.set(p,Date.now());foot(list,q=>got.has(q)?'ok':'',q=>pts.get(q)+' pts')}},4000+Math.random()*10000)});
     /* el dibuix es fa traç a traç */
     const per=(D*.75)/dr.d.length;
-    (async()=>{for(let i=0;i<dr.d.length;i++){const e=$('#dp'+i);if(!e)return;e.style.transition=`stroke-dashoffset ${per}ms linear`;e.style.strokeDashoffset='0';await sleep(per)}})();
+    (async()=>{for(let i=0;i<dr.d.length;i++){const e=$('#dp'+i);if(!e)return;e.style.transition=`stroke-dashoffset ${per*.7}ms linear, fill-opacity ${per*.3}ms ease ${per*.7}ms`;e.style.strokeDashoffset='0';e.style.fillOpacity='1';await sleep(per)}})();
     await timerBar(D,()=>got.size>=list.length);stop();
-    dr.d.forEach((_,i)=>{const e=$('#dp'+i);if(e){e.style.transition='none';e.style.strokeDashoffset='0'}});
+    dr.d.forEach((_,i)=>{const e=$('#dp'+i);if(e){e.style.transition='none';e.style.strokeDashoffset='0';e.style.fillOpacity='1'}});
     [...got.entries()].forEach(([p,t])=>pts.set(p,pts.get(p)+Math.max(20,100-Math.round((t-t0)/170))));
     info('Era: '+dr.w[0].toUpperCase());foot(list,q=>got.has(q)?'ok':'bad',q=>pts.get(q)+' pts');
     mgAll(list,{g:'msg',msg:'Era: '+dr.w[0]});
@@ -301,16 +300,98 @@ async function pintura(list){
   const ranked=rankBy(list,p=>pts.get(p));ranked.forEach(p=>p.mgLabel=pts.get(p)+' pts');return ranked;
 }
 
+/* =============== 8. RESPOSTA RARA =============== */
+const RARA=[
+  'Una cosa de fusta','Una excusa per arribar tard a classe','El pitjor regal d\'aniversari','Un esport que hauria de ser olímpic',
+  'Una cosa que portaries a una illa deserta','Què diries a un pingüí si el trobessis a la Diagonal','Un nom per a una mascota',
+  'Una cosa que no faries mai en un entrenament','Què hi ha a la motxilla d\'un monitor d\'esplai','Un superpoder inútil',
+  'El pitjor nom per a un equip de bàsquet','Una cosa que trobaries sota el llit','Un plat que mai demanaries en un restaurant',
+  'Una frase que no voldries sentir del teu entrenador','Una cosa que fa soroll'
+];
+const BOT_RARA=['una cullera pensativa','un pop amb corbata','la meva àvia en patinet','un iogurt de pernil','una piscina de gelatina','un cactus que parla francès','el veí del cinquè','un ascensor rancuniós','mitjons per a gallines'];
+async function rara(list){
+  const pts=new Map(list.map(p=>[p,0])),qs=pickN(RARA,3);let n=0;
+  for(const q of qs){
+    n++;info('Ronda '+n+' de '+qs.length+' · guanya la resposta més rara');foot(list,null,p=>pts.get(p)+' pts');
+    body(`<div style="display:grid;justify-items:center;gap:16px"><div class="big" style="font-size:clamp(34px,4.4vw,64px);max-width:950px">“${esc(q)}”</div><div style="font:800 20px Nunito;opacity:.85">Escriviu la resposta més rara que se us acudeixi</div></div>`);
+    const ans=new Map();
+    mgAll(list,{g:'text',title:q+' · escriu la resposta més rara'});
+    listen((p,d)=>{if(d.a==='text'&&!ans.has(p)&&String(d.v).trim()){ans.set(p,String(d.v).slice(0,80));mg(p,{g:'msg',msg:'Resposta enviada! Mira la tele'});foot(list,x=>ans.has(x)?'ok':'',x=>pts.get(x)+' pts')}});
+    list.filter(p=>p.bot).forEach(p=>setTimeout(()=>{if(!ans.has(p))ans.set(p,BOT_RARA[Math.floor(Math.random()*BOT_RARA.length)])},3000+Math.random()*15000));
+    await timerBar(35000,()=>ans.size>=list.length);stop();
+    const entries=shuffle([...ans.entries()]);
+    if(!entries.length){body('<div class="big">Ningú ha respost!</div>');await sleep(1500);continue}
+    const L='ABCDEFGH';
+    body(`<div style="display:grid;gap:10px;width:min(900px,100%)">${entries.map(([p,t],i)=>`<div style="background:rgba(255,255,255,.14);border-radius:16px;padding:12px 18px;font:400 28px 'Lilita One'"><b style="color:#ffd166">${L[i]}</b> · ${esc(t)}</div>`).join('')}</div>`);
+    let order=null,comment='';
+    if(window.AI&&AI.on()){
+      info('La IA està decidint...');
+      const r=await AI.json(`Ets el jutge divertit d'un joc de festa entre amics universitaris catalans. La consigna era: "${q}". Respostes:\n${entries.map(([p,t],i)=>L[i]+': '+t).join('\n')}\nOrdena-les de la més rara, original i graciosa a la menys. Respon NOMÉS amb JSON: {"ordre":["A","B",...],"comentari":"una frase curta i graciosa en català sobre la guanyadora"}`);
+      if(r&&Array.isArray(r.ordre)){order=r.ordre.map(x=>L.indexOf(String(x).trim().toUpperCase()[0])).filter(i=>i>=0&&i<entries.length);entries.forEach((_,i)=>{if(!order.includes(i))order.push(i)});comment=r.comentari||''}
+    }
+    if(!order){ /* votació entre vosaltres */
+      info('Voteu al mòbil la resposta més rara (no pots votar la teva)');
+      const votes=new Map();
+      list.forEach(p=>mg(p,{g:'choice',title:'Quina és la més rara?',opts:entries.map(([q2,t],i)=>({id:String(i),name:L[i]+' · '+t})).filter((o,i)=>entries[i][0]!==p)}));
+      listen((p,d)=>{if(d.a==='choice'&&!votes.has(p)){votes.set(p,+d.v);mg(p,{g:'msg',msg:'Vot enviat!'})}});
+      list.filter(p=>p.bot).forEach(p=>setTimeout(()=>{if(!votes.has(p)){const c=entries.map((e,i)=>i).filter(i=>entries[i][0]!==p);votes.set(p,c[Math.floor(Math.random()*c.length)])}},1500+Math.random()*6000));
+      await timerBar(20000,()=>votes.size>=list.length);stop();
+      const cnt=entries.map((_,i)=>[...votes.values()].filter(v=>v===i).length);
+      order=entries.map((_,i)=>i).sort((a,b)=>cnt[b]-cnt[a]);
+      comment=cnt[order[0]]+' vots';
+    }
+    order.forEach((i,k)=>{const p=entries[i][0];pts.set(p,pts.get(p)+Math.max(1,list.length-k)*10)});
+    const w=entries[order[0]];X.sfx('fanfare');
+    mgAll(list,{g:'msg',msg:'Guanya '+w[0].name+': '+w[1]});
+    await table(order.map(i=>({p:entries[i][0],txt:entries[i][1]})),'Guanya '+w[0].name+(comment?' · '+comment:''),4800);
+  }
+  const ranked=rankBy(list,p=>pts.get(p));ranked.forEach(p=>p.mgLabel=pts.get(p)+' pts');return ranked;
+}
+
+/* =============== 9. DE PARAULA A PARAULA =============== */
+const PAIRS=[['vaixell','formiga'],['platja','neu'],['pilota','lluna'],['gat','avió'],['pizza','muntanya'],['rellotge','peix'],['guitarra','bosc'],['cotxe','mar'],['llibre','foc'],['sabata','estrella'],['pa','tren'],['bicicleta','xocolata'],['hospital','festa'],['ordinador','platan'],['volcà','gelat']];
+const BOT_W=['aigua','mar','sol','casa','arbre','foc','vent','terra','llum','cel','fusta','sal','sorra','roda','camí'];
+async function paraules(list){
+  const pts=new Map(list.map(p=>[p,0])),rounds=pickN(PAIRS,2);let n=0;
+  for(const [a,b] of rounds){
+    n++;info('Ronda '+n+' de '+rounds.length+' · connecteu les paraules amb el mínim de passes');foot(list,null,p=>pts.get(p)+' pts');
+    body(`<div style="display:grid;justify-items:center;gap:18px"><div class="big" style="font-size:clamp(40px,6vw,90px)"><span style="color:#ffd166">${esc(a.toUpperCase())}</span> → … → <span style="color:#2ec4b6">${esc(b.toUpperCase())}</span></div><div style="font:800 20px Nunito;opacity:.85;max-width:760px;text-align:center">Al mòbil, escriviu paraules relacionades una darrere l'altra fins que la darrera es pugui relacionar amb ${esc(b)}. Com menys paraules, millor!</div><div id="prog" class="mgFoot"></div></div>`);
+    const res=new Map(),prog=new Map(),t0=Date.now();
+    mgAll(list,{g:'chain',a,b,secs:60});
+    const showProg=()=>{const e=$('#prog');if(e)e.innerHTML=list.map(p=>`<span class="chip ${res.has(p)?'ok':''}">${headHTML(p,28)}${esc(p.name)} · ${res.has(p)?res.get(p).c.length+' paraules':(prog.get(p)||0)+'...'}</span>`).join('')};
+    showProg();
+    listen((p,d)=>{if(d.a==='prog'){prog.set(p,d.v|0);showProg()}if(d.a==='chain'&&!res.has(p)&&Array.isArray(d.v)){res.set(p,{c:d.v.map(x=>String(x).slice(0,30)).filter(Boolean).slice(0,12),t:Date.now()-t0});mg(p,{g:'msg',msg:'Cadena enviada!'});showProg()}});
+    list.filter(p=>p.bot).forEach(p=>setTimeout(()=>{if(!res.has(p)){res.set(p,{c:pickN(BOT_W,2+Math.floor(Math.random()*4)),t:Date.now()-t0});showProg()}},12000+Math.random()*40000));
+    await timerBar(60000,()=>res.size>=list.length);stop();
+    mgAll(list,{g:'msg',msg:'Temps! Mira la tele'});
+    const entries=[...res.entries()];
+    let valid=new Map(entries.map(([p])=>[p,{ok:true,why:''}]));
+    if(entries.length&&window.AI&&AI.on()){
+      info('La IA revisa les cadenes...');
+      body('<div class="big">La IA revisa les cadenes...</div>');
+      const r=await AI.json(`Joc de paraules en català. Cada jugador havia d'anar de "${a}" a "${b}" amb paraules on cada parella consecutiva estigui clarament relacionada (significat, associació habitual, part-tot, lloc, etc.). Sigues just però generós. Cadenes:\n${entries.map(([p,r],i)=>(i+1)+': '+[a,...r.c,b].join(' → ')).join('\n')}\nRespon NOMÉS JSON: {"resultats":[{"n":1,"valida":true,"motiu":"frase curta en català"}]}`);
+      if(r&&Array.isArray(r.resultats))r.resultats.forEach(x=>{const e=entries[(x.n|0)-1];if(e)valid.set(e[0],{ok:!!x.valida,why:x.motiu||''})});
+    }
+    const ord=entries.sort((x,y)=>{const vx=valid.get(x[0]).ok,vy=valid.get(y[0]).ok;if(vx!==vy)return vx?-1:1;return x[1].c.length-y[1].c.length||x[1].t-y[1].t});
+    ord.forEach(([p],k)=>{if(valid.get(p).ok)pts.set(p,pts.get(p)+Math.max(1,list.length-k)*10+20)});
+    X.sfx('fanfare');
+    body(`<div style="display:grid;gap:10px;width:min(980px,100%)">${ord.map(([p,r])=>{const v=valid.get(p);return `<div style="display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;background:${v.ok?'rgba(46,196,182,.35)':'rgba(255,90,95,.3)'};border-radius:16px;padding:10px 16px">${headHTML(p,40)}<span style="font:400 22px 'Lilita One'">${esc([a,...r.c,b].join(' → '))}${v.why?`<br><small style="font:700 14px Nunito;opacity:.85">${esc(v.why)}</small>`:''}</span><b style="font:400 24px 'Lilita One'">${v.ok?r.c.length+' paraules':'no val'}</b></div>`}).join('')||'<div class="big">Ningú ha enviat cap cadena</div>'}</div>`);
+    await sleep(6500);
+  }
+  const ranked=rankBy(list,p=>pts.get(p));ranked.forEach(p=>p.mgLabel=pts.get(p)+' pts');return ranked;
+}
+
 /* =============== catàleg =============== */
 const GAMES=[
-  {id:'reflexos',name:'Reflexos',desc:'5 rondes: premeu quan es posi verd',color:'#7b61ff',run:reflexos},
   {id:'cursa',name:'Cursa de cocos',desc:'Toqueu el botó tan ràpid com pugueu',color:'#f77f00',run:cursa},
-  {id:'memoria',name:'Memòria de colors',desc:'Repetiu la seqüència, cada cop més llarga',color:'#3a86ff',run:memoria},
-  {id:'quies',name:'Qui és?',desc:'Endevineu qui és abans que ningú',color:'#ff5a5f',run:quies},
-  {id:'quiz',name:'Pregunta ràpida',desc:'Esport i cos humà: encerteu i correu',color:'#2ec4b6',run:quiz},
+  {id:'quiz',name:'Pregunta difícil',desc:'Només per a cracks de l\'esport i el cos humà',color:'#2ec4b6',run:quiz},
   {id:'calcula',name:'Calcula',desc:'Qui s\'acosta més al número guanya',color:'#ffb400',run:calcula},
-  {id:'pintura',name:'Pinturillo',desc:'Endevineu el dibuix mentre es fa',color:'#e8452c',run:pintura}
+  {id:'pintura',name:'Pinturillo',desc:'Endevineu el dibuix mentre es fa',color:'#e8452c',run:pintura},
+  {id:'rara',name:'Resposta rara',desc:'La resposta més estranya guanya',color:'#7b61ff',run:rara},
+  {id:'paraules',name:'De paraula a paraula',desc:'Connecteu dues paraules amb el mínim de passes',color:'#3a86ff',run:paraules}
 ];
+/* proves guardades per més endavant: reflexos, memòria, qui és */
+const SPARE={reflexos,memoria,quies};
 let last=[];
 window.Minigames={
   GAMES,
@@ -318,7 +399,7 @@ window.Minigames={
     X=ctx;
     const pool=GAMES.filter(g=>!last.includes(g.id));
     const g=forced?GAMES.find(x=>x.id===forced)||pool[0]:pool[Math.floor(Math.random()*pool.length)];
-    last=[g.id,...last].slice(0,3);
+    last=[g.id,...last].slice(0,2);
     screen(g.name,g.desc,g.color);
     body(`<div class="big">${esc(g.name)}<br><small style="font:800 22px Nunito;opacity:.85">${esc(g.desc)}</small></div>`);
     mgAll(list,{g:'msg',msg:'Prova: '+g.name+' · '+g.desc});
@@ -357,6 +438,19 @@ window.Minigames={
     if(d.g==='number'){
       box.innerHTML=`<h2>Calcula</h2><p>${esc(d.q)}</p><input id="nv" type="number" inputmode="numeric" placeholder="El teu número"><div class="row"><button id="nb">Enviar</button></div>`;
       $('#nb').onclick=()=>{const v=$('#nv').value.trim();if(v!=='')send('number',v)};
+      return;
+    }
+    if(d.g==='chain'){
+      const words=[];let sent=false;const t0=Date.now();
+      const draw=()=>{box.innerHTML=`<h2>${esc(d.a)} → … → ${esc(d.b)}</h2><p id="ct">${d.secs}s</p><div style="font:400 20px 'Lilita One';margin:6px 0 12px;line-height:1.5">${[d.a,...words].map(esc).join(' → ')} → <span style="opacity:.5">${esc(d.b)}</span></div><input id="cw" autocomplete="off" autocapitalize="off" placeholder="Següent paraula"><div class="row"><button id="ca">Afegir</button><button id="cu" class="alt">Desfer</button></div><div class="row"><button id="cs" style="background:#2ec4b6">Arribo a ${esc(d.b)}!</button></div>`;
+        const add=()=>{const v=$('#cw').value.trim();if(v&&words.length<12){words.push(v);send('prog',words.length);draw();$('#cw').focus()}};
+        $('#ca').onclick=add;$('#cw').addEventListener('keydown',e=>{if(e.key==='Enter')add()});
+        $('#cu').onclick=()=>{words.pop();send('prog',words.length);draw()};
+        $('#cs').onclick=()=>{if(sent)return;sent=true;send('chain',words);box.innerHTML='<h2>Cadena enviada!</h2><p>'+[d.a,...words,d.b].map(esc).join(' → ')+'</p>'};
+        $('#cw').focus();
+      };
+      draw();
+      const iv=setInterval(()=>{const e=$('#ct');if(!e){clearInterval(iv);return}const l=Math.max(0,d.secs-Math.floor((Date.now()-t0)/1000));e.textContent=l+'s';if(!l&&!sent){sent=true;send('chain',words);clearInterval(iv)}},500);
       return;
     }
     if(d.g==='text'){

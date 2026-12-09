@@ -12,7 +12,7 @@ const figOf=p=>{const c=charOf(p);return charSVG(c||{name:p.name,color:p.color,h
 
 /* ================= REGLES ================= */
 /* S sortida · N normal · A +3 · R −3 · I intercanvi · D duel · C cofre · F cim */
-const LAYOUT='SNNANONRN'+'NANDNLNRCN'+'NINABNRCN'+'NDNAVNRIN'+'NCAGRNNF';
+const LAYOUT='SNNANONRN'+'NATDNLNRCN'+'NINABKRCN'+'NDTAVNRIN'+'NKAGRNNF';
 const N=LAYOUT.length, LAST=N-1, NEED=6;
 const TYPE={
   S:{fill:'#ffffff',side:'#c9d6dc',txt:''},N:{fill:'#fff3d1',side:'#d9b46a',txt:''},
@@ -20,7 +20,8 @@ const TYPE={
   I:{fill:'#7b61ff',side:'#4c38b8',txt:'⇄'},D:{fill:'#f77f00',side:'#b05a00',txt:'VS'},
   C:{fill:'#ffb400',side:'#b07c00',txt:'?'},F:{fill:'#ffffff',side:'#c9d6dc',txt:''},
   L:{fill:'#3f9f50',side:'#25672f',txt:'LIANA'},O:{fill:'#19b5c9',side:'#0e7f9e',txt:'SURF'},B:{fill:'#a0612c',side:'#5e3d27',txt:'BARCA'},
-  V:{fill:'#6b7a85',side:'#3d4254',txt:'VAGÓ'},G:{fill:'#e8452c',side:'#8f2a1a',txt:'GÈISER'}
+  V:{fill:'#6b7a85',side:'#3d4254',txt:'VAGÓ'},G:{fill:'#e8452c',side:'#8f2a1a',txt:'GÈISER'},
+  K:{fill:'#2e2424',side:'#120d0b',txt:'VOLCÀ'},T:{fill:'#c9a46a',side:'#7a5a3a',txt:'DINO'}
 };
 function diceFor(rank){return rank===0?[6,6]:rank===1?[6,3]:rank===2?[6,2]:[6]}
 const diceTxt=d=>d.map(x=>'d'+x).join(' + ');
@@ -266,7 +267,7 @@ function setMe(p){if(window.Board3D&&Board3D.ready)Board3D.setActive(p)}
 
 function drawRank(cur){
   const list=[...G.players].sort((a,b)=>b.pos-a.pos);
-  $('#gRank').innerHTML='<ol>'+list.map(p=>`<li class="${p===cur?'now':''}"><span class="hd2">${charOf(p)?`<img src="${charOf(p).img}" alt="">`:`<b style="display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:${p.color};color:#fff">${esc(p.name[0])}</b>`}</span><span>${esc(p.name)}<small>${p.pos===LAST?'Al cim!':ZONES[ZONE_OF[p.pos]].name+' · '+p.pos}</small><div class="bar"><i style="width:${Math.round(p.pos/LAST*100)}%"></i></div></span><span class="dc">${p.dice?diceTxt(p.dice):''}</span></li>`).join('')+'</ol>';
+  $('#gRank').innerHTML='<ol>'+list.map(p=>`<li class="${p===cur?'now':''}"><span class="hd2">${charOf(p)?`<img src="${charOf(p).img}" alt="">`:`<b style="display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:${p.color};color:#fff">${esc(p.name[0])}</b>`}</span><span>${esc(p.name)}<small>${p.inV?'Dins el volcà '+(p.inV.step+1)+'/9':p.pos===LAST?'Al cim!':ZONES[ZONE_OF[p.pos]].name+' · '+p.pos}</small><div class="bar"><i style="width:${Math.round(p.pos/LAST*100)}%"></i></div></span><span class="dc">${p.dice?diceTxt(p.dice):''}</span></li>`).join('')+'</ol>';
 }
 
 /* ================= DAUS 3D ================= */
@@ -290,7 +291,7 @@ function landCube(el,face){
 }
 async function rollDice(p,dice,title,sub){
   ui(p,'roll',{dice,label:title});
-  setMe(p);camOn(p);
+  setMe(p);if(p.inV)Board3D.focusVolcano();else camOn(p);
   say(title||(p.name+', tira els daus!'),sub||('Daus: '+diceTxt(dice)+' · prem el botó del mòbil'));
   center(`<div><div class="dset">${dice.map(s=>cubeHTML(s)).join('')}</div></div>`);
   await waitAct(p,'roll',true);
@@ -321,6 +322,18 @@ async function faceDice(p,cands){
   $('#hCenter>div').insertAdjacentHTML('beforeend',`<div class="dtot">${esc(o.name)}!</div>`);
   await sleep(1200);center('');
   return o;
+}
+
+const PTERO=`<svg viewBox="0 0 100 100" width="88%" height="88%"><path d="M50 52L8 30L30 58Z" fill="#b08ac0" stroke="#1f2d3d" stroke-width="3"/><path d="M50 52L92 30L70 58Z" fill="#b08ac0" stroke="#1f2d3d" stroke-width="3"/><ellipse cx="50" cy="55" rx="10" ry="16" fill="#8a6a9a" stroke="#1f2d3d" stroke-width="3"/><path d="M50 40L60 22L50 26L36 18Z" fill="#8a6a9a" stroke="#1f2d3d" stroke-width="3"/><circle cx="52" cy="32" r="2.5" fill="#1f2d3d"/></svg>`;
+const TREX=`<svg viewBox="0 0 100 100" width="88%" height="88%"><path d="M18 70Q30 56 44 56L48 36Q52 20 72 20Q88 20 90 34L86 44L68 45L66 56Q74 70 68 80L71 92H62L58 80H48L46 92H37L39 80Q26 80 18 70Z" fill="#4f8f2f" stroke="#1f2d3d" stroke-width="3"/><circle cx="76" cy="30" r="3" fill="#1f2d3d"/><path d="M70 44L72 48L75 44L78 48L81 44" stroke="#fff" stroke-width="2" fill="none"/></svg>`;
+async function dinoDice(p){
+  ui(p,'roll',{dice:[],label:'Tira el dau dels dinosaures!'});setMe(p);camOn(p);
+  const faces=['ptero','trex','ptero','trex','ptero','trex'];
+  center(`<div class="dset"><div class="cube spin hd" style="--s:170px">${faces.map((f,i)=>`<div class="face f${i}" style="background:${f==='ptero'?'#e9dcf5':'#dff1d0'}">${f==='ptero'?PTERO:TREX}</div>`).join('')}</div></div>`);
+  await waitAct(p,'roll',true);ui(p,'watch',{msg:'Mira la tele!'});
+  const f=Math.floor(Math.random()*6);Sfx.play('roll');landCube($('#hCenter .cube'),f);await sleep(1600);Sfx.play('land');
+  $('#hCenter>div').insertAdjacentHTML('beforeend',`<div class="dtot">${faces[f]==='ptero'?'Pterodàctil!':'T-Rex!'}</div>`);
+  await sleep(1300);center('');return faces[f];
 }
 
 /* ================= COMUNICACIÓ ================= */
@@ -415,7 +428,7 @@ async function gateEvent(p,gt,left){
   }
   say('La barrera aguanta...','S\'obre la comporta i surt una bola gegant!');
   await sleep(900);
-  const victims=G.players.filter(x=>x.pos>=gt.g-5&&x.pos<=gt.g-1);
+  const victims=G.players.filter(x=>!x.inV&&x.pos>=gt.g-5&&x.pos<=gt.g-1);
   Sfx.play('rumble');
   await Board3D.boulder(gt.k,victims,5);
   Sfx.play('crash');
@@ -453,12 +466,13 @@ const CHESTS=[
   {t:'El que va primer retrocedeix 3',f:async p=>{const lead=[...G.players].filter(x=>x!==p&&x.pos<LAST).sort((a,b)=>b.pos-a.pos)[0];if(lead){say(lead.name+' retrocedeix 3!');await moveBy(lead,-Math.min(3,lead.pos))}}},
   {t:'Tothom menys tu retrocedeix 2',f:async p=>{for(const x of G.players)if(x!==p&&x.pos<LAST&&x.pos>0)await moveBy(x,-Math.min(2,x.pos))}}
 ];
+let FORCE=new URLSearchParams(location.search).get('force');
 async function resolve(p,rank){
-  const t=LAYOUT[p.pos];
+  let t=LAYOUT[p.pos];if(FORCE&&t==='N'){t=FORCE;FORCE=null}
   if(t==='A'){say(p.name+': avança 3!','Casella verda');Sfx.play('good');await sleep(800);await moveBy(p,Math.min(3,LAST-1-p.pos))}
   else if(t==='R'){say(p.name+': retrocedeix 3!','Casella vermella');Sfx.play('bad');await sleep(800);await moveBy(p,-Math.min(3,p.pos))}
   else if(t==='I'){
-    const others=G.players.filter(x=>x!==p&&x.pos<LAST);if(!others.length)return;
+    const others=G.players.filter(x=>x!==p&&x.pos<LAST&&!x.inV);if(!others.length)return;
     const o=await faceDice(p,others);
     say(p.name+' ⇄ '+o.name,'Canvien de lloc!');
     await flySwap(p,o);
@@ -503,6 +517,19 @@ async function resolve(p,rank){
     if(v>=4){say('Cap amunt!',p.name+' surt disparat 3 endavant');await flyTo(p,capFwd(p.pos,3),40)}
     else{say('Massa calent!',p.name+' surt disparat 4 enrere');await flyTo(p,Math.max(0,p.pos-4),40)}
   }
+  else if(t==='K'){
+    Sfx.play('rumble');
+    await banner('Casella del volcà!','El canó et dispara dins el volcà: 9 caselles per sortir','#2e2424',2000);
+    p.inV={from:p.pos,step:0};
+    Sfx.play('crash');await Board3D.toVolcano(p);Sfx.play('splash');
+    say(p.name+' és dins el volcà!','Als propers torns, avança per les 9 caselles de dins per sortir');drawRank(p);await sleep(1800);
+  }
+  else if(t==='T'){
+    say('Casella dels dinosaures!','Pterodàctil: 7 endavant · T-Rex: 7 enrere');await sleep(800);
+    const kind=await dinoDice(p);
+    if(kind==='ptero'){Sfx.play('whoosh');say('Un pterodàctil s\'emporta '+p.name+'!','7 caselles endavant');await Board3D.ptero(p,capFwd(p.pos,7));drawRank(p);await zoneCheck(p)}
+    else{Sfx.play('rumble');say('GRRRR! El T-Rex!',p.name+' fuig 7 caselles enrere');await Board3D.trex(p,Math.max(0,p.pos-7));drawRank(p)}
+  }
   else if(t==='C'){
     say('Cofre sorpresa!',p.name+' l\'obre...');
     center(chestSVG());await sleep(1100);
@@ -514,11 +541,48 @@ async function resolve(p,rank){
   }
 }
 
+/* ================= PRESENTACIÓ ================= */
+async function intro(){
+  $('#hMsg').style.visibility='hidden';
+  uiAll('watch',{msg:'Mira la tele: comença SambaParty!'});
+  const ZD=['Surf i palmeres','Lianes i dinosaures','Barques i cascades','Vagonetes i cristalls','Guèisers de lava... i el cim!'];
+  await banner('SambaParty','Benvinguts a l\'illa','#ff5a5f',1800);
+  for(let k=0;k<5;k++){Board3D.focusTile(Math.min(LAST-1,ZSTART[k]+4),.4);await sleep(700);await banner(ZONES[k].name,ZD[k],ZONES[k].color,1500)}
+  overview();
+  const auto=new URLSearchParams(location.search).get('auto');
+  center(`<div class="card2" style="pointer-events:auto;max-width:860px;font-size:20px;text-align:left;font-family:Nunito,sans-serif;font-weight:800">
+    <div style="font:400 48px 'Lilita One';text-align:center;color:#ff5a5f">SambaParty</div>
+    <div style="display:flex;justify-content:center;gap:8px;margin:6px 0 10px;flex-wrap:wrap">${G.players.map(p=>`<div style="height:150px">${figOf(p).replace('class="fig"','class="fig" style="height:150px;width:auto"')}</div>`).join('')}</div>
+    <div style="display:grid;gap:8px">
+      <div>🎮 Cada ronda hi ha una prova al mòbil: com millor quedes, millors daus.</div>
+      <div>🚧 A l'entrada de cada zona hi ha una barrera: treu el número o vigila la bola gegant.</div>
+      <div>🌋 Arriba al cim i, al torn següent, treu 6 o més per guanyar.</div>
+    </div>
+    <div style="text-align:center;margin-top:16px"><button id="goStart" style="min-height:64px;font-size:26px;padding:0 48px">Començar!</button></div>
+  </div>`);
+  await new Promise(res=>{$('#goStart').onclick=()=>{Sfx.play('fanfare');res()};if(auto==='1')setTimeout(res,1500)});
+  center('');$('#hMsg').style.visibility='';
+}
+
 /* ================= RONDA ================= */
 async function turn(p,rank){
   drawRank(p);setMe(p);camOn(p);
   await sleep(700);
   const dice=diceFor(rank);
+  if(p.inV){
+    Board3D.focusVolcano();
+    const s=await rollDice(p,dice,p.name+' és dins el volcà!','Daus: '+diceTxt(dice)+' · cal arribar a la sortida (9)');
+    Board3D.focusVolcano();
+    const total=p.inV.step+s;
+    await Board3D.vHop(p,Math.min(8,total));
+    if(total>=9){
+      const left=total-9;
+      await banner('Surts del volcà!',left?'Et queden '+left+' caselles per avançar':'Tornes a la casella on eres','#ff5a1f',1800);
+      Sfx.play('whoosh');await Board3D.fromVolcano(p);drawRank(p);
+      if(left>0){await advance(p,left,rank);await resolve(p,rank)}
+    }else{say('Encara dins el volcà','Casella '+(total+1)+' de 9');drawRank(p);await sleep(1400)}
+    return;
+  }
   if(p.pos===LAST){
     const s=await rollDice(p,dice,p.name+' al cim: treu '+NEED+' o més!','Daus: '+diceTxt(dice));
     if(s>=NEED){G.winner=p;return}
@@ -588,6 +652,7 @@ window.Game={
     Sfx.start();
     const TI={};for(const k in TYPE)TI[k]={fill:TYPE[k].fill,side:TYPE[k].side,label:k==='N'?undefined:k==='S'?'GO':TYPE[k].txt};
     await Board3D.init($('#board'),players,LAYOUT,TI,ZSTART);
+    await intro();
     say('SambaParty','Que comenci la festa!');
     loop();
   },
