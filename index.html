@@ -102,16 +102,22 @@ input{font:800 18px Nunito,system-ui,sans-serif;width:100%;min-height:52px;paddi
 
 <style>
 #phone{min-height:100vh;display:grid;place-items:start center;padding:24px 16px}
-#phone .card{width:min(440px,100%)}
+#phone>div{width:min(460px,100%)}
 #phone h1{font-size:40px;color:#fff;text-align:center;text-shadow:0 4px 0 var(--coral);margin-bottom:16px}
 #phone label{display:block;font-weight:800;margin:14px 0 6px}
+#phone h2{font-size:26px;text-align:center}
+#pJoin>button,#pGuest>button{width:100%;margin-top:20px}
+.chars{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
+.chars button{display:grid;justify-items:center;gap:6px;min-height:0;padding:10px 4px 12px;background:#fff;color:var(--ink);border-radius:18px;box-shadow:0 5px 0 #c7d3d9;font-size:15px}
+.chars button .av{width:72px;height:72px;font-size:32px}
+.chars button:disabled{opacity:.4;background:#eef2f4;box-shadow:none}
+.chars button:disabled span:last-child::after{content:" · agafat"}
 .cols{display:flex;gap:10px;flex-wrap:wrap}
 .cols button{width:52px;padding:0;border-radius:50%;box-shadow:inset 0 -5px 0 rgba(0,0,0,.18)}
 .cols button[aria-pressed=true]{outline:4px solid var(--ink);outline-offset:3px}
-#pJoin>button{width:100%;margin-top:20px}
+.av{background-size:cover;background-position:center}
 #pIn{text-align:center}
-#pIn .av{width:120px;height:120px;font-size:58px;margin:8px auto 14px}
-#pIn h2{font-size:30px}
+#pIn .av{width:130px;height:130px;font-size:58px;margin:8px auto 14px}
 #pIn p{margin:6px 0 20px}
 #pIn button{width:100%;min-height:76px;font-size:22px}
 </style>
@@ -121,12 +127,22 @@ input{font:800 18px Nunito,system-ui,sans-serif;width:100%;min-height:52px;paddi
     <form class="card" id="pJoin">
       <label for="iCode">Codi de la sala</label>
       <input id="iCode" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="ABCD">
+      <button type="submit" id="bJoin">Entrar a la sala</button>
+      <div class="msg" id="pMsg" role="status"></div>
+    </form>
+    <div class="card" id="pPick" hidden>
+      <h2>Tria el teu personatge</h2>
+      <div class="chars" id="chars"></div>
+      <div class="msg" id="pMsg3" role="status"></div>
+    </div>
+    <form class="card" id="pGuest" hidden>
+      <h2>Jugar com a convidat</h2>
       <label for="iName">El teu nom</label>
       <input id="iName" maxlength="14" autocomplete="nickname" placeholder="Com et diuen?">
       <label>Color</label>
       <div class="cols" id="cols"></div>
-      <button type="submit" id="bJoin">Entrar</button>
-      <div class="msg" id="pMsg" role="status"></div>
+      <button type="submit">Entrar</button>
+      <button type="button" class="alt" id="bBack">Tornar</button>
     </form>
     <div class="card" id="pIn" hidden>
       <div class="av" id="pAv"></div>
@@ -145,14 +161,35 @@ input{font:800 18px Nunito,system-ui,sans-serif;width:100%;min-height:52px;paddi
 const $=s=>document.querySelector(s);
 const PFX='sambaparty-v1-',MAX=6,MIN=2;
 const COLORS=['#ff5a5f','#ffb400','#2ec4b6','#7b61ff','#ff8fab','#3a86ff'];
+/* Personatges del grup: afegir-ne un = una línia nova */
+const CHARS=[
+  {id:'torres',name:'Torres',img:'avatars/torres.jpg',color:'#ff5a5f'},
+  {id:'sole',name:'Solé',img:'avatars/sole.jpg',color:'#ffb400'},
+  {id:'paula',name:'Paula',img:'avatars/paula.jpg',color:'#2ec4b6'},
+  {id:'carol',name:'Carol',img:'avatars/carol.jpg',color:'#7b61ff'},
+  {id:'jan',name:'Jan',img:'avatars/jan.jpg',color:'#3a86ff'}
+];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 function show(id){for(const s of ['home','tv','phone'])$('#'+s).hidden=s!==id}
+function avatarHTML(p,cls){
+  const c=CHARS.find(c=>c.id===p.char);
+  if(c)return `<div class="av ${cls||''}" style="background-color:${c.color};background-image:url('${c.img}')"></div>`;
+  return `<div class="av ${cls||''}" style="background:${p.color}">${esc((p.name[0]||'?').toUpperCase())}</div>`;
+}
+function setAvatar(el,p){
+  const c=CHARS.find(c=>c.id===p.char);
+  el.style.background='';
+  if(c){el.style.backgroundColor=c.color;el.style.backgroundImage=`url('${c.img}')`;el.textContent=''}
+  else{el.style.backgroundImage='none';el.style.backgroundColor=p.color;el.textContent=(p.name[0]||'?').toUpperCase()}
+}
 
 /* ---------- TELE ---------- */
-let players=[],started=false,tvPeer=null;
+let players=[],started=false,tvPeer=null;const conns=new Set();
 function newCode(){const L='ABCDEFGHJKLMNPQRSTUVWXYZ';let c='';for(let i=0;i<4;i++)c+=L[Math.floor(Math.random()*L.length)];return c}
 function tvStatus(t){$('#tvSt').textContent=t}
+function taken(){return players.map(p=>p.char).filter(Boolean)}
+function sendLobby(){for(const c of conns)if(c.open)try{c.send({t:'lobby',taken:taken(),full:players.length>=MAX,started})}catch(e){}}
 function startTV(){
   show('tv');renderTV();
   const c=newCode();
@@ -171,39 +208,38 @@ function startTV(){
   });
   tvPeer.on('disconnected',()=>{tvStatus('Reconnectant…');try{tvPeer.reconnect()}catch(e){}});
   tvPeer.on('connection',conn=>{
+    conns.add(conn);
     conn.on('data',d=>onTV(conn,d));
-    conn.on('close',()=>{const p=players.find(p=>p.conn===conn);if(p){p.online=false;renderTV()}});
+    conn.on('close',()=>{conns.delete(conn);const p=players.find(p=>p.conn===conn);if(p){p.online=false;renderTV()}});
   });
 }
-function freeColor(want){
-  const used=players.map(p=>p.color);
-  if(COLORS.includes(want)&&!used.includes(want))return want;
-  return COLORS.find(c=>!used.includes(c))||COLORS[0];
-}
+function freeColor(){const used=players.map(p=>p.color);return COLORS.find(c=>!used.includes(c))||COLORS[0]}
 function onTV(conn,d){
   if(!d||typeof d!=='object')return;
-  if(d.t==='join'){
-    let p=players.find(p=>p.id===d.id);
-    if(!p){
-      if(started){conn.send({t:'no',why:'La partida ja ha començat.'});return}
-      if(players.length>=MAX){conn.send({t:'no',why:'La sala és plena (màxim 6).'});return}
-      p={id:String(d.id),name:String(d.name||'Jugador').slice(0,14),color:freeColor(d.color)};
-      players.push(p);
-    }
-    p.conn=conn;p.online=true;
-    conn.send({t:'ok',color:p.color,name:p.name,started});
-    renderTV();hop(p.id);
+  if(d.t==='hello'){
+    const p=players.find(p=>p.id===d.id);
+    if(p){p.conn=conn;p.online=true;conn.send({t:'ok',name:p.name,char:p.char,color:p.color,started});renderTV();hop(p.id);return}
+    conn.send({t:'lobby',taken:taken(),full:players.length>=MAX,started});
+  }else if(d.t==='join'){
+    if(players.find(p=>p.id===d.id))return;
+    if(started){conn.send({t:'no',why:'La partida ja ha començat.'});return}
+    if(players.length>=MAX){conn.send({t:'no',why:'La sala és plena (màxim 6).'});return}
+    const ch=CHARS.find(c=>c.id===d.char);
+    if(d.char&&(!ch||taken().includes(d.char))){conn.send({t:'no',why:'Aquest personatge ja està agafat.'});sendLobby();return}
+    const p=ch?{id:String(d.id),char:ch.id,name:ch.name,color:ch.color}
+              :{id:String(d.id),char:null,name:String(d.name||'Convidat').slice(0,14),color:freeColor()};
+    p.conn=conn;p.online=true;players.push(p);
+    conn.send({t:'ok',name:p.name,char:p.char,color:p.color,started});
+    renderTV();hop(p.id);sendLobby();
   }else if(d.t==='wave'){
     const p=players.find(p=>p.conn===conn);if(p)hop(p.id);
-  }else if(d.t==='leave'){
-    players=players.filter(p=>p.conn!==conn);renderTV();
   }
 }
 function renderTV(){
   let h='';
   for(let i=0;i<MAX;i++){
     const p=players[i];
-    if(p)h+=`<div class="slot on${p.online?'':' off'}" data-id="${esc(p.id)}"><div class="av" style="background:${p.color}">${esc(p.name[0]||'?').toUpperCase()}</div><div class="nm">${esc(p.name)}</div>${p.online?'':'<small>Desconnectat</small>'}</div>`;
+    if(p)h+=`<div class="slot on${p.online?'':' off'}" data-id="${esc(p.id)}">${avatarHTML(p)}<div class="nm">${esc(p.name)}</div>${p.online?'':'<small>Desconnectat</small>'}</div>`;
     else h+=`<div class="slot"><small>Lloc lliure</small></div>`;
   }
   $('#slots').innerHTML=h;
@@ -224,12 +260,17 @@ $('#bStart').addEventListener('click',()=>{
 /* ---------- MÒBIL ---------- */
 let myId=store.get('sp-id');
 if(!myId){myId=Math.random().toString(36).slice(2,10);store.set('sp-id',myId)}
-let myColor=store.get('sp-color')||COLORS[0],conn=null,phPeer=null;
+let myColor=COLORS[0],conn=null,phPeer=null,lobby={taken:[]};
+function phView(id){for(const s of ['pJoin','pPick','pGuest','pIn'])$('#'+s).hidden=s!==id}
+function renderChars(){
+  $('#chars').innerHTML=CHARS.map(c=>`<button type="button" data-c="${c.id}"${lobby.taken.includes(c.id)?' disabled':''}><div class="av" style="background-color:${c.color};background-image:url('${c.img}')"></div><span>${esc(c.name)}</span></button>`).join('')
+   +`<button type="button" data-c=""><div class="av" style="background:#b9c3c9">?</div><span>Convidat</span></button>`;
+}
 function renderCols(){
   $('#cols').innerHTML=COLORS.map(c=>`<button type="button" style="background:${c}" data-c="${c}" aria-label="Color" aria-pressed="${c===myColor}"></button>`).join('');
 }
 function startPhone(code){
-  show('phone');
+  show('phone');phView('pJoin');
   if(code)$('#iCode').value=code.toUpperCase();
   $('#iName').value=store.get('sp-name')||'';
   renderCols();
@@ -237,16 +278,14 @@ function startPhone(code){
 $('#cols').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;myColor=b.dataset.c;renderCols()});
 $('#pJoin').addEventListener('submit',e=>{
   e.preventDefault();
-  const code=$('#iCode').value.trim().toUpperCase(),name=$('#iName').value.trim();
+  const code=$('#iCode').value.trim().toUpperCase();
   if(code.length!==4){$('#pMsg').textContent='El codi té 4 lletres.';return}
-  if(!name){$('#pMsg').textContent='Posa el teu nom.';return}
-  store.set('sp-name',name);store.set('sp-color',myColor);
   $('#pMsg').textContent='Connectant…';$('#bJoin').disabled=true;
   if(phPeer)phPeer.destroy();
   phPeer=new Peer();
   phPeer.on('open',()=>{
     conn=phPeer.connect(PFX+code,{reliable:true});
-    conn.on('open',()=>conn.send({t:'join',id:myId,name,color:myColor}));
+    conn.on('open',()=>conn.send({t:'hello',id:myId}));
     conn.on('data',onPhone);
     conn.on('close',()=>{$('#pMsg2').textContent='S\'ha perdut la connexió amb la tele.'});
   });
@@ -255,12 +294,32 @@ $('#pJoin').addEventListener('submit',e=>{
     $('#pMsg').textContent=err.type==='peer-unavailable'?'No trobo aquesta sala. Revisa el codi.':'Error de connexió ('+err.type+').';
   });
 });
+$('#chars').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||b.disabled)return;
+  if(!b.dataset.c){phView('pGuest');return}
+  $('#pMsg3').textContent='Entrant…';
+  conn.send({t:'join',id:myId,char:b.dataset.c});
+});
+$('#pGuest').addEventListener('submit',e=>{
+  e.preventDefault();
+  const name=$('#iName').value.trim();
+  if(!name){$('#iName').focus();return}
+  store.set('sp-name',name);
+  conn.send({t:'join',id:myId,name,color:myColor});
+});
+$('#bBack').addEventListener('click',()=>phView('pPick'));
 function onPhone(d){
   if(!d||typeof d!=='object')return;
-  if(d.t==='no'){$('#pMsg').textContent=d.why;$('#bJoin').disabled=false;return}
+  if(d.t==='lobby'){
+    lobby=d;
+    if(!$('#pIn').hidden)return;
+    if(d.started){phView('pJoin');$('#pMsg').textContent='La partida ja ha començat.';$('#bJoin').disabled=false;return}
+    if(d.full){phView('pJoin');$('#pMsg').textContent='La sala és plena (màxim 6).';$('#bJoin').disabled=false;return}
+    $('#pMsg3').textContent='';renderChars();if($('#pGuest').hidden)phView('pPick');
+  }
+  if(d.t==='no'){$('#pMsg3').textContent=d.why;phView('pPick')}
   if(d.t==='ok'){
-    $('#pJoin').hidden=true;$('#pIn').hidden=false;
-    $('#pAv').style.background=d.color;$('#pAv').textContent=(d.name[0]||'?').toUpperCase();
+    phView('pIn');setAvatar($('#pAv'),d);
     $('#pName').textContent=d.name;
     $('#pTxt').textContent=d.started?'La partida ha començat!':'Ets dins! Mira la tele.';
   }
