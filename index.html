@@ -63,6 +63,7 @@ input{font:800 18px Nunito,system-ui,sans-serif;width:100%;min-height:52px;paddi
 <style>
 #tv{min-height:100vh;padding:clamp(18px,3vw,40px);display:grid;gap:24px;grid-template-columns:minmax(0,340px) minmax(0,1fr);align-items:start;max-width:1240px;margin:0 auto}
 #tv>header{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+#tv .ai{margin-top:12px;text-align:left;font-size:14px}#tv .ai summary{cursor:pointer;font-weight:800}#tv .ai p{margin:6px 0}#tv .ai input{font-size:15px;min-height:44px}
 #tv>header h1{font-size:clamp(36px,5vw,56px);color:#fff;text-shadow:0 4px 0 var(--coral)}
 #tv .st{background:#fff;border-radius:99px;padding:8px 18px;font-weight:800}
 .join{text-align:center}
@@ -92,6 +93,13 @@ input{font:800 18px Nunito,system-ui,sans-serif;width:100%;min-height:52px;paddi
     <div class="big" id="code">····</div>
     <div id="qr"></div>
     <div id="joinUrl"></div>
+    <details class="ai" id="aiBox">
+      <summary id="aiSum">IA de jutge: desactivada</summary>
+      <p>Per a les proves de paraules i de respostes rares. Crea una clau gratuïta a aistudio.google.com i enganxa-la aquí. Només es guarda en aquest ordinador.</p>
+      <input id="aiKey" type="password" autocomplete="off" placeholder="Clau de Gemini">
+      <div style="display:flex;gap:8px;margin-top:8px"><button id="aiSave" style="flex:1;min-height:44px">Desar</button><button id="aiOff" class="alt" style="min-height:44px">Treure</button></div>
+      <div class="msg" id="aiMsg" role="status"></div>
+    </details>
   </div>
   <div>
     <div class="grid" id="slots"></div>
@@ -164,6 +172,7 @@ input{font:800 18px Nunito,system-ui,sans-serif;width:100%;min-height:52px;paddi
 <script src="lib/three.min.js"></script>
 <script src="audio.js"></script>
 <script src="board3d.js"></script>
+<script src="ai.js"></script>
 <script src="minigames.js"></script>
 <script src="game.js"></script>
 <script>
@@ -334,6 +343,12 @@ function onPhone(d){
   if(d.t==='start')$('#pTxt').textContent='La partida ha començat! 🌴';
 }
 $('#bWave').addEventListener('click',()=>{if(conn&&conn.open)conn.send({t:'wave'})});
+
+/* ---------- IA ---------- */
+function aiStatus(){$('#aiSum').textContent='IA de jutge: '+(window.AI&&AI.on()?'activada':'desactivada (es votarà entre vosaltres)')}
+$('#aiSave').addEventListener('click',async()=>{$('#aiMsg').textContent='Comprovant la clau...';try{const m=await AI.setKey($('#aiKey').value);$('#aiMsg').textContent='Activada amb '+m;$('#aiKey').value=''}catch(e){$('#aiMsg').textContent=e.message}aiStatus()});
+$('#aiOff').addEventListener('click',async()=>{await AI.setKey('');$('#aiMsg').textContent='Desactivada';aiStatus()});
+aiStatus();
 
 /* ---------- INICI ---------- */
 $('#bTV').addEventListener('click',startTV);
