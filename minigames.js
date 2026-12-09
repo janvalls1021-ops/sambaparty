@@ -557,6 +557,193 @@ async function tir(list){
   const ranked=rankBy(list,p=>st.get(p).score);ranked.forEach(p=>p.mgLabel=st.get(p).score+' pts');return ranked;
 }
 
+/* =============== ORDENA-HO =============== */
+const ORD=[
+  ['Del més antic al més modern',[['Impremta','1440'],['Telescopi','1608'],['Màquina de vapor','1712'],['Bombeta','1879'],['Avió','1903']]],
+  ['Del més proper al Sol al més llunyà',[['Mercuri',''],['Venus',''],['Mart',''],['Júpiter',''],['Neptú','']]],
+  ['Del més lleuger al més pesat',[['Colibrí','4 g'],['Conill','2 kg'],['Llop','40 kg'],['Lleó','190 kg'],['Hipopòtam','1.500 kg']]],
+  ['De la més baixa a la més alta',[['Montserrat','1.236 m'],['Montseny','1.706 m'],['Puigmal','2.913 m'],['Mont Blanc','4.808 m'],['Everest','8.849 m']]],
+  ['De menys a més habitants',[['Girona','105.000'],['Saragossa','680.000'],['Barcelona','1,6 M'],['París','2,1 M'],['Madrid','3,4 M']]],
+  ['Del més antic al més recent',[['Piràmides de Gizeh','2560 aC'],['Fundació de Roma','753 aC'],['Arribada a Amèrica','1492'],['Revolució Francesa','1789'],['Primera Guerra Mundial','1914']]],
+  ['Del més curt al més llarg',[['Tàmesi','346 km'],['Ebre','910 km'],['Danubi','2.850 km'],['Mississipí','3.730 km'],['Nil','6.650 km']]],
+  ['De la més antiga a la més nova',[['Parc Juràssic','1993'],['Titanic','1997'],['Shrek','2001'],['Avatar','2009'],['Frozen','2013']]],
+  ['Del més baix al més alt',[['Torre de Pisa','56 m'],['Sagrada Família','172 m'],['Torre Eiffel','330 m'],['Empire State','443 m'],['Burj Khalifa','828 m']]],
+  ['Del més petit al més gran',[['Andorra','468 km²'],['Bèlgica','30.000 km²'],['Portugal','92.000 km²'],['Espanya','506.000 km²'],['Brasil','8,5 M km²']]],
+  ['Del més antic al més modern',[['Ràdio','1895'],['Televisió','1927'],['Ordinador personal','1977'],['Internet a casa','1991'],['Smartphone (iPhone)','2007']]],
+  ['De menys a més potes',[['Serp','0'],['Gallina','2'],['Gos','4'],['Formiga','6'],['Aranya','8']]]
+];
+async function ordena(list){
+  const pts=new Map(list.map(p=>[p,0])),sets=pickN(ORD,3);let n=0;
+  for(const [crit,items] of sets){
+    n++;const sh=shuffle(items.map((it,i)=>({i,name:it[0],val:it[1]})));
+    info('Ronda '+n+' de '+sets.length+' · toqueu-los en ordre al mòbil');foot(list,null,p=>pts.get(p)+' pts');
+    body(`<div style="display:grid;gap:22px;justify-items:center;width:100%"><div class="big" style="font-size:clamp(30px,3.6vw,52px)">${esc(crit)}</div><div style="display:flex;flex-wrap:wrap;gap:14px;justify-content:center">${sh.map(x=>`<div style="background:rgba(255,255,255,.16);border-radius:18px;padding:16px 22px;font:400 28px 'Lilita One'">${esc(x.name)}</div>`).join('')}</div></div>`);
+    const ans=new Map(),t0=Date.now();
+    mgAll(list,{g:'order',title:crit,items:sh.map(x=>({id:String(x.i),name:x.name}))});
+    listen((p,d)=>{if(d.a==='order'&&!ans.has(p)&&Array.isArray(d.v)){ans.set(p,{o:d.v.map(Number),t:Date.now()-t0});mg(p,{g:'msg',msg:'Ordre enviat! Mira la tele'});foot(list,q=>ans.has(q)?'ok':'',q=>pts.get(q)+' pts')}});
+    list.filter(p=>p.bot).forEach(p=>setTimeout(()=>{if(ans.has(p))return;const o=[0,1,2,3,4];if(Math.random()<.7){const a=Math.floor(Math.random()*4);[o[a],o[a+1]]=[o[a+1],o[a]]}if(Math.random()<.3){const a=Math.floor(Math.random()*4);[o[a],o[a+1]]=[o[a+1],o[a]]}ans.set(p,{o,t:Date.now()-t0});foot(list,q=>ans.has(q)?'ok':'',q=>pts.get(q)+' pts')},4000+Math.random()*12000));
+    await timerBar(25000,()=>ans.size>=list.length);stop();
+    const rows=list.map(p=>{const a=ans.get(p);if(!a)return{p,g:0,s:0};const g=a.o.filter((v,k)=>v===k).length;const s=g*20+(g===5?30:0)+(g>=3?Math.max(0,20-Math.round(a.t/1250)):0);pts.set(p,pts.get(p)+s);return{p,g,s}}).sort((a,b)=>b.s-a.s);
+    X.sfx('good');mgAll(list,{g:'msg',msg:'Mira l\'ordre correcte a la tele!'});
+    body(`<div style="display:grid;gap:18px;justify-items:center;width:100%"><div class="big" style="font-size:36px">${esc(crit)}</div><div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:center">${items.map((it,k)=>`<div style="background:#2ec4b6;border-radius:18px;padding:12px 18px;font:400 24px 'Lilita One';text-align:center"><small style="opacity:.8">${k+1}</small><br>${esc(it[0])}${it[1]?`<br><small style="font:800 15px Nunito">${esc(it[1])}</small>`:''}</div>`).join('')}</div><div class="tbl">${rows.map((r,i)=>`<div><span>${i+1}</span><span style="display:flex;align-items:center;gap:10px">${headHTML(r.p,36)}${esc(r.p.name)}</span><span>${r.g}/5 · +${r.s}</span></div>`).join('')}</div></div>`);
+    await sleep(5200);
+  }
+  const ranked=rankBy(list,p=>pts.get(p));ranked.forEach(p=>p.mgLabel=pts.get(p)+' pts');return ranked;
+}
+
+/* =============== MENTIDER =============== */
+const LIAR=[
+  ['platja','piscina',['sorra','onades','tovallola'],['gespa','trampolí','clor']],
+  ['gat','gos',['miola','bigotis','arrauxat'],['borda','passeig','os']],
+  ['pizza','hamburguesa',['forn','formatge','italiana'],['pa','carn','patates']],
+  ['guitarra','violí',['cordes','acords','pua'],['arc','orquestra','cordes']],
+  ['avió','helicòpter',['aeroport','ales','pilot'],['hèlix','rescat','pilot']],
+  ['cafè','te',['matí','tassa','negre'],['tassa','bossa','herbes']],
+  ['futbol','rugbi',['porteria','gol','pilota'],['melé','oval','pilota']],
+  ['neu','gel',['blanc','esquí','fred'],['patinar','glaçó','fred']],
+  ['cervesa','vi',['escuma','canya','bar'],['raïm','copa','bodega']],
+  ['sol','lluna',['calor','dia','estiu'],['nit','fases','estrelles']],
+  ['tren','metro',['via','estació','vagó'],['subterrani','parada','vagó']],
+  ['poma','pera',['vermella','Newton','mossegada'],['verda','forma','fruita']],
+  ['Nadal','Cap d\'Any',['regals','tió','pessebre'],['raïm','campanades','festa']],
+  ['bicicleta','moto',['pedals','cadena','casc'],['motor','gasolina','casc']],
+  ['mar','riu',['sal','vaixell','blau'],['pont','aigua','corrent']],
+  ['dutxa','banyera',['aigua','sabó','ràpid'],['escuma','aigua','relax']]
+];
+async function mentider(list){
+  if(list.length<3)return quiz(list);
+  const pts=new Map(list.map(p=>[p,0])),rounds=list.length>=4?2:1,pairs=pickN(LIAR,rounds),liars=pickN(list,rounds);
+  for(let r=0;r<rounds;r++){
+    const [w,lw,wc,lc]=pairs[r],liar=liars[r];
+    info('Ronda '+(r+1)+' de '+rounds+' · algú té una paraula diferent');foot(list,null,p=>pts.get(p)+' pts');
+    body(`<div class="big" style="font-size:clamp(30px,3.8vw,54px)">Mireu la vostra paraula al mòbil<br><small style="font:800 22px Nunito;opacity:.85">Escriviu UNA pista, sense dir la paraula. Un de vosaltres té una paraula diferent... i no ho sap!</small></div>`);
+    const clue=new Map();
+    list.forEach(p=>mg(p,{g:'word',title:'La teva paraula: '+(p===liar?lw:w).toUpperCase(),sub:'Escriu una pista d\'una sola paraula (no la paraula!)'}));
+    listen((p,d)=>{if(d.a==='text'&&!clue.has(p)&&String(d.v).trim()){clue.set(p,String(d.v).trim().split(/\s+/)[0].slice(0,24));mg(p,{g:'msg',msg:'Pista enviada! Mira la tele'});foot(list,q=>clue.has(q)?'ok':'',q=>pts.get(q)+' pts')}});
+    list.filter(p=>p.bot).forEach(p=>setTimeout(()=>{if(!clue.has(p)){const c=p===liar?lc:wc;clue.set(p,c[Math.floor(Math.random()*c.length)]);foot(list,q=>clue.has(q)?'ok':'',q=>pts.get(q)+' pts')}},3000+Math.random()*12000));
+    await timerBar(40000,()=>clue.size>=list.length);stop();
+    const clues=`<div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:center">${list.map(p=>`<div style="background:rgba(255,255,255,.16);border-radius:18px;padding:10px 18px;display:flex;align-items:center;gap:10px;font:400 26px 'Lilita One'">${headHTML(p,44)}<span><small style="font:800 14px Nunito;opacity:.8">${esc(p.name)}</small><br>${esc(clue.get(p)||'—')}</span></div>`).join('')}</div>`;
+    body(`<div style="display:grid;gap:20px;justify-items:center;width:100%"><div class="big" style="font-size:40px">Qui és el mentider?</div>${clues}</div>`);
+    X.sfx('ready');await sleep(2500);
+    const vote=new Map();
+    list.forEach(p=>mg(p,{g:'choice',title:'Qui té la paraula diferent?',opts:list.filter(q=>q!==p).map(q=>({id:q.id,name:q.name}))}));
+    listen((p,d)=>{if(d.a==='choice'&&!vote.has(p)){const q=list.find(x=>x.id===d.v);if(q&&q!==p){vote.set(p,q);mg(p,{g:'msg',msg:'Has votat '+q.name});foot(list,x=>vote.has(x)?'ok':'',x=>pts.get(x)+' pts')}}});
+    list.filter(p=>p.bot).forEach(p=>setTimeout(()=>{if(vote.has(p))return;const others=list.filter(q=>q!==p);vote.set(p,p!==liar&&Math.random()<.45?liar:others[Math.floor(Math.random()*others.length)]);foot(list,x=>vote.has(x)?'ok':'',x=>pts.get(x)+' pts')},2000+Math.random()*7000));
+    await timerBar(25000,()=>vote.size>=list.length);stop();
+    const cnt=new Map(list.map(p=>[p,0]));vote.forEach(q=>cnt.set(q,cnt.get(q)+1));
+    const max=Math.max(...cnt.values()),caught=cnt.get(liar)===max&&max>0;
+    vote.forEach((q,p)=>{if(p!==liar&&q===liar)pts.set(p,pts.get(p)+30)});
+    pts.set(liar,pts.get(liar)+(list.length-1-cnt.get(liar))*10+(caught?0:40));
+    X.sfx(caught?'good':'fanfare');
+    mgAll(list,{g:'msg',msg:'El mentider era '+liar.name+' ('+lw+')'});
+    body(`<div style="display:grid;gap:16px;justify-items:center;width:100%"><div class="big" style="font-size:44px">${caught?'Enxampat!':'S\'ha escapat!'}</div><div style="display:flex;align-items:center;gap:16px;font:400 30px 'Lilita One'">${headHTML(liar,90)}<span>${esc(liar.name)} tenia <b style="color:#ffd166">${esc(lw.toUpperCase())}</b><br><small style="font:800 18px Nunito;opacity:.85">Els altres tenien ${esc(w.toUpperCase())}</small></span></div><div class="tbl">${[...list].sort((a,b)=>cnt.get(b)-cnt.get(a)).map((p,i)=>`<div><span>${i+1}</span><span style="display:flex;align-items:center;gap:10px">${headHTML(p,34)}${esc(p.name)}</span><span>${cnt.get(p)} vots</span></div>`).join('')}</div></div>`);
+    foot(list,p=>p===liar?'bad':'',p=>pts.get(p)+' pts');
+    await sleep(5500);
+  }
+  const ranked=rankBy(list,p=>pts.get(p));ranked.forEach(p=>p.mgLabel=pts.get(p)+' pts');return ranked;
+}
+
+/* =============== MÉS O MENYS =============== */
+const MM=[
+  {q:'Habitants',u:'hab.',it:[['Madrid',3400000],['Barcelona',1660000],['València',800000],['Bilbao',345000],['Girona',105000],['Lleida',143000],['Andorra la Vella',23000],['Palma',420000],['Sabadell',220000],['París',2100000],['Roma',2750000],['Londres',8900000],['Tòquio',14000000],['Vilafranca del Penedès',41000]]},
+  {q:'Alçada',u:'m',it:[['Everest',8849],['Aneto',3404],['Mont Blanc',4808],['Montserrat',1236],['Teide',3715],['Kilimanjaro',5895],['Pica d\'Estats',3143],['Montseny',1706],['Tibidabo',512],['Aconcagua',6961],['Mont Fuji',3776],['Mulhacén',3479]]},
+  {q:'Pes',u:'kg',it:[['Elefant africà',6000],['Hipopòtam',1500],['Girafa',1200],['Lleó',190],['Gat',4],['Ós polar',450],['Balena blava',150000],['Cavall',500],['Goril·la',160],['Rinoceront',2300],['Pingüí emperador',35],['Rata',0.3]]},
+  {q:'Any',u:'',it:[['Arribada a la Lluna',1969],['Caiguda del mur de Berlín',1989],['Jocs de Barcelona',1992],['Primer iPhone',2007],['Revolució Francesa',1789],['Descobriment d\'Amèrica',1492],['Fi de la 2a Guerra Mundial',1945],['Naixement de Gaudí',1852],['Primer Mundial de futbol',1930],['Inici de WhatsApp',2009],['Titanic s\'enfonsa',1912],['Euro en monedes',2002]]},
+  {q:'Longitud',u:'km',it:[['Nil',6650],['Amazones',6400],['Ebre',910],['Danubi',2850],['Tàmesi',346],['Llobregat',170],['Sena',777],['Volga',3530],['Ter',208],['Rin',1230],['Tajo',1007],['Mississipí',3730]]}
+];
+const fmt=v=>v>=10000?Math.round(v).toLocaleString('ca-ES'):String(v);
+async function mesmenys(list){
+  const set=MM[Math.floor(Math.random()*MM.length)],seq=shuffle(set.it).slice(0,11);
+  const alive=new Set(list),surv=new Map(list.map(p=>[p,0])),spd=new Map(list.map(p=>[p,0]));
+  let cur=seq[0];
+  for(let i=1;i<seq.length&&alive.size>1;i++){
+    const nx=seq[i],up=nx[1]>cur[1];
+    info(set.q+' · ronda '+i+' · si falles, quedes eliminat');foot(list,p=>alive.has(p)?'':'out',p=>alive.has(p)?'viu':'fora');
+    const card=(it,show,col)=>`<div style="background:${col};border-radius:24px;padding:22px 28px;min-width:300px;text-align:center"><div style="font:400 38px 'Lilita One'">${esc(it[0])}</div><div style="font:400 48px 'Lilita One';color:#ffd166">${show?esc(fmt(it[1]))+' '+esc(set.u):'?'}</div></div>`;
+    const draw=show=>body(`<div style="display:grid;gap:18px;justify-items:center"><div class="big" style="font-size:34px">${esc(set.q)}: té MÉS o MENYS?</div><div style="display:flex;gap:26px;align-items:center;flex-wrap:wrap;justify-content:center">${card(cur,true,'rgba(255,255,255,.16)')}<div style="font:400 40px 'Lilita One'">vs</div>${card(nx,show,show?(up?'#2ec4b6':'#ff5a5f'):'rgba(255,255,255,.24)')}</div></div>`);
+    draw(false);
+    const ans=new Map(),t0=Date.now(),al=[...alive];
+    al.forEach(p=>mg(p,{g:'choice',title:nx[0]+' té més o menys que '+cur[0]+'?',opts:[{id:'up',name:'MÉS ▲'},{id:'dn',name:'MENYS ▼'}]}));
+    list.filter(p=>!alive.has(p)).forEach(p=>mg(p,{g:'msg',msg:'Estàs eliminat. Mira la tele!'}));
+    listen((p,d)=>{if(d.a==='choice'&&alive.has(p)&&!ans.has(p)){ans.set(p,{v:d.v,t:Date.now()-t0});mg(p,{g:'msg',msg:'Resposta enviada!'})}});
+    al.filter(p=>p.bot).forEach(p=>setTimeout(()=>{if(!ans.has(p))ans.set(p,{v:(Math.random()<.72)===up?'up':'dn',t:Date.now()-t0})},1200+Math.random()*5000));
+    await timerBar(10000,()=>ans.size>=al.length);stop();
+    draw(true);
+    const ok=al.filter(p=>{const a=ans.get(p);return a&&(a.v==='up')===up});
+    if(ok.length){al.forEach(p=>{if(!ok.includes(p))alive.delete(p)})}
+    ok.forEach(p=>{surv.set(p,surv.get(p)+1);spd.set(p,spd.get(p)+ans.get(p).t)});
+    X.sfx(ok.length===al.length?'good':'bad');
+    foot(list,p=>ok.includes(p)?'ok':alive.has(p)?'':'bad',p=>alive.has(p)?'viu':'fora');
+    al.forEach(p=>mg(p,{g:'msg',msg:ok.includes(p)?'Correcte! Segueixes':(alive.has(p)?'Tothom ha fallat: seguiu tots!':'Eliminat!')}));
+    await sleep(2600);cur=nx;
+  }
+  const ranked=[...list].sort((a,b)=>surv.get(b)-surv.get(a)||spd.get(a)-spd.get(b));
+  ranked.forEach(p=>p.mgLabel=surv.get(p)+' encerts');
+  await table(ranked.map(p=>({p,txt:surv.get(p)+' encerts'+(alive.has(p)?' · viu':'')})),'Més o menys',3200);
+  return ranked;
+}
+
+/* =============== PINTA EL COLOR =============== */
+const hsl2rgb=(h,s,l)=>{s/=100;l/=100;const k=n=>(n+h/30)%12,a=s*Math.min(l,1-l),f=n=>l-a*Math.max(-1,Math.min(k(n)-3,9-k(n),1));return[255*f(0),255*f(8),255*f(4)]};
+const cdist=(a,b)=>{const A=hsl2rgb(...a),B=hsl2rgb(...b),r=(A[0]+B[0])/2,dr=A[0]-B[0],dg=A[1]-B[1],db=A[2]-B[2];return Math.sqrt((2+r/256)*dr*dr+4*dg*dg+(2+(255-r)/256)*db*db)};
+const hslS=c=>`hsl(${c[0]} ${c[1]}% ${c[2]}%)`;
+async function color(list){
+  const pts=new Map(list.map(p=>[p,0])),R=4;
+  for(let r=1;r<=R;r++){
+    const tg=[Math.floor(Math.random()*360),45+Math.floor(Math.random()*45),35+Math.floor(Math.random()*35)];
+    info('Color '+r+' de '+R+' · reprodueix-lo al mòbil');foot(list,null,p=>pts.get(p)+' pts');
+    body(`<div style="display:grid;gap:18px;justify-items:center"><div style="width:min(420px,50vh);aspect-ratio:1;border-radius:40px;background:${hslS(tg)};border:8px solid #fff;box-shadow:0 12px 0 rgba(0,0,0,.3)"></div><div class="big" style="font-size:34px">Feu aquest color!</div></div>`);
+    const ans=new Map();
+    mgAll(list,{g:'color'});
+    listen((p,d)=>{if(d.a==='color'&&!ans.has(p)&&Array.isArray(d.v)){ans.set(p,d.v.map(Number));mg(p,{g:'msg',msg:'Color enviat! Mira la tele'});foot(list,q=>ans.has(q)?'ok':'',q=>pts.get(q)+' pts')}});
+    list.filter(p=>p.bot).forEach(p=>setTimeout(()=>{if(!ans.has(p)){const e=()=>(Math.random()-.5)*2;ans.set(p,[(tg[0]+e()*35+360)%360,Math.max(0,Math.min(100,tg[1]+e()*25)),Math.max(0,Math.min(100,tg[2]+e()*18))]);foot(list,q=>ans.has(q)?'ok':'',q=>pts.get(q)+' pts')}},5000+Math.random()*12000));
+    await timerBar(22000,()=>ans.size>=list.length);stop();
+    const rows=list.map(p=>{const a=ans.get(p);const s=a?Math.max(0,Math.round(100-cdist(a,tg)/3)):0;pts.set(p,pts.get(p)+s);return{p,a,s}}).sort((a,b)=>b.s-a.s);
+    X.sfx('good');mgAll(list,{g:'msg',msg:'Mira la tele!'});
+    body(`<div style="display:grid;gap:18px;justify-items:center;width:100%"><div style="display:flex;align-items:center;gap:14px;font:400 30px 'Lilita One'"><span style="width:90px;height:90px;border-radius:22px;background:${hslS(tg)};border:5px solid #fff"></span>Objectiu</div><div style="display:flex;flex-wrap:wrap;gap:14px;justify-content:center">${rows.map(r=>`<div style="display:grid;justify-items:center;gap:6px;font:400 22px 'Lilita One'"><div style="position:relative;width:110px;height:110px;border-radius:24px;overflow:hidden;border:4px solid #fff"><i style="position:absolute;inset:0 50% 0 0;background:${hslS(tg)}"></i><i style="position:absolute;inset:0 0 0 50%;background:${r.a?hslS(r.a):'#555'}"></i></div><span style="display:flex;align-items:center;gap:6px">${headHTML(r.p,28)}${esc(r.p.name)}</span><span style="color:#ffd166">${r.s} pts</span></div>`).join('')}</div></div>`);
+    await sleep(4600);
+  }
+  const ranked=rankBy(list,p=>pts.get(p));ranked.forEach(p=>p.mgLabel=pts.get(p)+' pts');return ranked;
+}
+
+/* =============== BOMBA CALENTA =============== */
+const TF=[['El Sol és una estrella',1],['Les aranyes són insectes',0],['Un any de traspàs té 365 dies',0],['La Mona Lisa és al Louvre',1],['Els pingüins viuen al Pol Nord',0],['El tomàquet és una fruita',1],['La balena és un peix',0],['Mart és el planeta vermell',1],['Shakespeare va escriure el Quixot',0],['El Danubi passa per Viena',1],['Un hexàgon té 8 costats',0],['Els ratpenats són mamífers',1],['La Gran Muralla és a la Xina',1],['L\'aigua bull a 90 °C al nivell del mar',0],['El cor humà té quatre cavitats',1],['Al Brasil es parla castellà',0],['Els taurons són mamífers',0],['Picasso va néixer a Màlaga',1],['La Lluna té llum pròpia',0],['El koala és un ós',0],['La Torre Eiffel és a París',1],['El diamant és carboni',1],['Els humans tenen tres pulmons',0],['Mozart era alemany',0],['L\'or és un metall',1],['Un triangle té tres costats',1],['Els dofins respiren aire',1],['La capital d\'Itàlia és Milà',0],['Júpiter és el planeta més gran',1],['Les plantes fan la fotosíntesi',1],['El Nil és a Amèrica',0],['La neu és aigua congelada',1]];
+function bombQ(){
+  if(Math.random()<.5){const [q,v]=TF[Math.floor(Math.random()*TF.length)];return{q,opts:['Cert','Fals'],ok:v?0:1}}
+  const a=2+Math.floor(Math.random()*9),b=2+Math.floor(Math.random()*9),mul=Math.random()<.6,r=mul?a*b:a+b+10,shown=Math.random()<.5?r:r+(Math.random()<.5?-1:1)*(1+Math.floor(Math.random()*3));
+  return{q:mul?`${a} × ${b} = ${shown}`:`${a} + ${b+10} = ${shown}`,opts:['Cert','Fals'],ok:shown===r?0:1};
+}
+async function bomba(list){
+  const alive=[...list],out=[],good=new Map(list.map(p=>[p,0]));
+  const blasts=Math.min(3,list.length-1);
+  for(let b=0;b<blasts&&alive.length>1;b++){
+    let holder=alive[Math.floor(Math.random()*alive.length)],qn=0,cur=null;const fuse=18000+Math.random()*14000,t0=Date.now();
+    info('Bomba '+(b+1)+' de '+blasts+' · encerta per passar-la!');
+    const draw=()=>{body(`<div style="display:grid;gap:14px;justify-items:center"><div id="bmb" style="font-size:150px;line-height:1;animation:bmb .5s infinite alternate">💣</div><div style="display:flex;align-items:center;gap:14px;font:400 40px 'Lilita One'">${headHTML(holder,80)}<span>La té ${esc(holder.name)}!</span></div><div style="font:400 30px 'Lilita One';opacity:.9">${esc(cur.q)}</div></div><style>@keyframes bmb{to{transform:scale(1.12) rotate(6deg)}}</style>`);foot(list,p=>out.includes(p)?'out':p===holder?'bad':'',p=>good.get(p)+' encerts')};
+    const ask=()=>{qn++;cur=bombQ();cur.id='b'+qn;draw();
+      mg(holder,{g:'choice',title:'💣 '+cur.q,opts:cur.opts.map((o,i)=>({id:cur.id+'_'+i,name:o}))});
+      alive.filter(p=>p!==holder).forEach(p=>mg(p,{g:'msg',msg:'💣 La bomba la té '+holder.name+'... prepara\'t!'}));
+      if(holder.bot){const id=cur.id;setTimeout(()=>{if(cur&&cur.id===id)answer(holder,id+'_'+(Math.random()<.78?cur.ok:1-cur.ok))},1300+Math.random()*2600)}};
+    let busy=false;
+    const answer=(p,v)=>{if(busy||p!==holder||!cur||!String(v).startsWith(cur.id+'_'))return;const i=+String(v).split('_')[1];
+      if(i===cur.ok){good.set(p,good.get(p)+1);X.sfx('swap');const others=alive.filter(q=>q!==p);holder=others[Math.floor(Math.random()*others.length)];mg(p,{g:'msg',msg:'Correcte! Bomba passada'});ask()}
+      else{X.sfx('bad');busy=true;mg(p,{g:'msg',msg:'Malament! Espera...'});cur.q='Malament! '+p.name+' es queda la bomba';draw();setTimeout(()=>{busy=false;if(holder===p)ask()},1200)}};
+    listen((p,d)=>{if(d.a==='choice')answer(p,d.v)});
+    ask();
+    while(Date.now()-t0<fuse){const left=fuse-(Date.now()-t0);X.sfx('tick');await sleep(left<5000?250:left<10000?450:800)}
+    stop();cur=null;
+    X.sfx('crash');const loser=holder;alive.splice(alive.indexOf(loser),1);out.push(loser);
+    body(`<div style="display:grid;gap:14px;justify-items:center"><div style="font-size:170px;line-height:1">💥</div><div style="display:flex;align-items:center;gap:14px;font:400 44px 'Lilita One'">${headHTML(loser,90)}<span>BOOM! ${esc(loser.name)} eliminat</span></div></div>`);
+    foot(list,p=>out.includes(p)?'out':'',p=>good.get(p)+' encerts');
+    list.forEach(p=>mg(p,{g:'msg',msg:p===loser?'💥 BOOM! T\'ha esclatat':'💥 BOOM! Ha esclatat a '+loser.name}));
+    await sleep(3000);
+  }
+  const ranked=[...alive.sort((a,b)=>good.get(b)-good.get(a)),...out.reverse()];
+  ranked.forEach(p=>p.mgLabel=out.includes(p)?'esclatat':'salvat · '+good.get(p)+' encerts');
+  await table(ranked.map(p=>({p,txt:p.mgLabel})),'Bomba calenta',3000);
+  return ranked;
+}
+
 /* =============== catàleg =============== */
 const GAMES=[
   {id:'cursa',name:'Cursa de cocos',desc:'Toqueu el botó tan ràpid com pugueu',color:'#f77f00',run:cursa},
@@ -567,7 +754,12 @@ const GAMES=[
   {id:'paraules',name:'De paraula a paraula',desc:'Connecteu dues paraules amb el mínim de passes',color:'#3a86ff',run:paraules},
   {id:'surf',name:'Surf esquivant',desc:'Inclina el mòbil per esquivar roques i taurons',color:'#19b5c9',run:surf},
   {id:'equilibri',name:'Equilibri del coco',desc:'Inclina el mòbil perquè el coco no caigui',color:'#2e9e4f',run:equilibri},
-  {id:'dibuixa',name:'Dibuixa tu',desc:'Un dibuixa al mòbil i els altres endevinen',color:'#ff8fab',run:dibuixa}
+  {id:'dibuixa',name:'Dibuixa tu',desc:'Un dibuixa al mòbil i els altres endevinen',color:'#ff8fab',run:dibuixa},
+  {id:'ordena',name:'Ordena-ho',desc:'Toqueu les 5 coses en l\'ordre correcte',color:'#3a86ff',run:ordena},
+  {id:'mentider',name:'El mentider',desc:'Un de vosaltres té una paraula diferent',color:'#8338ec',run:mentider},
+  {id:'mesmenys',name:'Més o menys',desc:'Encerta o quedes eliminat',color:'#06a77d',run:mesmenys},
+  {id:'color',name:'Pinta el color',desc:'Reprodueix el color de la tele',color:'#ff006e',run:color},
+  {id:'bomba',name:'Bomba calenta',desc:'Encerta per passar la bomba abans que esclati',color:'#d62828',run:bomba}
 
 ];
 /* proves guardades per més endavant: reflexos, memòria, qui és */
@@ -654,6 +846,26 @@ window.Minigames={
       box.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{col=b.dataset.c});
       $('#pclr').onclick=()=>{g.clearRect(0,0,600,400);send('stroke',{clear:1})};
       const iv=setInterval(()=>{if(!document.body.contains(c)){clearInterval(iv);return}if(buf.length>1||(buf.length&&nw)){send('stroke',{c:col,w:8,n:nw,p:buf});nw=false;buf=last?[buf[buf.length-1]]:[]}},90);
+      return;
+    }
+    if(d.g==='order'){
+      const sel=[];
+      const draw=()=>{box.innerHTML=`<h2>${esc(d.title)}</h2><p>Toca-les en ordre (toca-la un altre cop per treure-la)</p><div class="opts">${d.items.map(it=>{const k=sel.indexOf(it.id);return`<button data-id="${esc(it.id)}" style="background:${k<0?'#3a86ff':'#2ec4b6'};display:flex;align-items:center;gap:10px;justify-content:center"><b style="display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.3)">${k<0?'':k+1}</b>${esc(it.name)}</button>`}).join('')}</div><div class="row"><button id="osend" ${sel.length<d.items.length?'disabled style="opacity:.5"':''}>Enviar</button></div>`;
+        box.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>{const id=b.dataset.id,k=sel.indexOf(id);if(k<0)sel.push(id);else sel.splice(k,1);try{navigator.vibrate(15)}catch(e){}draw()});
+        $('#osend').onclick=()=>{if(sel.length===d.items.length)send('order',sel)}};
+      draw();return;
+    }
+    if(d.g==='color'){
+      let c=[180,60,50];
+      box.innerHTML=`<h2>Pinta el color</h2><p>Mou les barres fins que sigui igual que el de la tele</p><div id="csw" style="height:150px;border-radius:26px;border:4px solid #1f2d3d;margin-bottom:12px"></div>
+        <label style="font-weight:800">To<input id="ch" type="range" class="crng" min="0" max="359" value="180" style="width:100%;height:44px;background:linear-gradient(90deg,hsl(0 80% 50%),hsl(60 80% 50%),hsl(120 80% 50%),hsl(180 80% 50%),hsl(240 80% 50%),hsl(300 80% 50%),hsl(359 80% 50%));border-radius:12px"></label>
+        <label style="font-weight:800">Intensitat<input id="cs" type="range" class="crng" min="0" max="100" value="60" style="width:100%;height:44px"></label>
+        <label style="font-weight:800">Llum<input id="cl" type="range" class="crng" min="0" max="100" value="50" style="width:100%;height:44px"></label>
+        <div class="row"><button id="csend">Enviar</button></div>`;
+      const up=()=>{c=[+$('#ch').value,+$('#cs').value,+$('#cl').value];$('#csw').style.background=`hsl(${c[0]} ${c[1]}% ${c[2]}%)`;$('#cs').style.background=`linear-gradient(90deg,hsl(${c[0]} 0% ${c[2]}%),hsl(${c[0]} 100% ${c[2]}%))`;$('#cl').style.background=`linear-gradient(90deg,#000,hsl(${c[0]} ${c[1]}% 50%),#fff)`};
+      if(!$('#crngCss')){const st=document.createElement('style');st.id='crngCss';st.textContent='.mgp input.crng{-webkit-appearance:none;appearance:none;height:40px;border-radius:14px;border:3px solid #1f2d3d;padding:0;margin:6px 0 12px}.mgp input.crng::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:46px;border-radius:12px;background:#fff;border:4px solid #1f2d3d}.mgp input.crng::-moz-range-thumb{width:30px;height:42px;border-radius:12px;background:#fff;border:4px solid #1f2d3d}';document.head.appendChild(st)}
+      ['#ch','#cs','#cl'].forEach(s=>$(s).addEventListener('input',up));up();
+      $('#csend').onclick=()=>send('color',c);
       return;
     }
     if(d.g==='chain'){
