@@ -12,7 +12,7 @@ const figOf=p=>{const c=charOf(p);return charSVG(c||{name:p.name,color:p.color,h
 
 /* ================= REGLES ================= */
 /* S sortida · N normal · A +3 · R −3 · I intercanvi · D duel · C cofre · F cim */
-const LAYOUT='SNNANONRN'+'NATDNLNRCN'+'NINABKRCN'+'NDTAVNRIN'+'NKAGRNNF';
+const LAYOUT='SNNANONRNCNN'+'NATDNLNRNCIN'+'NINABNKRNCDN'+'NDNTAVNRICNN'+'NKAGRNCNARNF';
 const N=LAYOUT.length, LAST=N-1, NEED=6;
 const TYPE={
   S:{fill:'#ffffff',side:'#c9d6dc',txt:''},N:{fill:'#fff3d1',side:'#d9b46a',txt:''},
@@ -61,7 +61,8 @@ const PTS=(()=>{
   for(let n=0;n<N;n++){const tg=L[L.length-1]*n/(N-1);while(j<L.length-1&&L[j]<tg)j++;out.push(DENSE[j])}
   out[LAST]=SUMMIT;return out;
 })();
-const ZSTART=[0,9,19,28,37];
+const ZSTART=[0,12,24,36,48];
+const GATE_AT=[42]; /* barrera al 70% del recorregut */
 const ZONE_OF=LAYOUT.split('').map((_,i)=>ZSTART.filter(z=>z<=i).length-1);
 
 function hwAt(y){
@@ -150,7 +151,7 @@ function css(){
   if($('#gameCss'))return;
   const st=document.createElement('style');st.id='gameCss';
   st.textContent=`
-#game{position:fixed;inset:0;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;padding:16px;background:#0e7f9e;z-index:5;font-family:Nunito,system-ui,sans-serif}
+#game{position:fixed;inset:0;display:grid;grid-template-columns:minmax(0,1fr);gap:0;padding:10px;background:#0e7f9e;z-index:5;font-family:Nunito,system-ui,sans-serif}
 #board{position:relative;border-radius:26px;overflow:hidden;background:#7fd6f5;box-shadow:0 8px 0 rgba(0,0,0,.25)}
 #world{position:absolute;left:0;top:0;width:${WW}px;height:${WH}px;transform-origin:0 0;transition:transform 1s cubic-bezier(.45,.05,.25,1)}
 #world>svg{position:absolute;inset:0}
@@ -266,6 +267,7 @@ function placeAll(){if(window.Board3D&&Board3D.ready)Board3D.place()}
 function setMe(p){if(window.Board3D&&Board3D.ready)Board3D.setActive(p)}
 
 function drawRank(cur){
+  if(!$('#gRank'))return;
   const list=[...G.players].sort((a,b)=>b.pos-a.pos);
   $('#gRank').innerHTML='<ol>'+list.map(p=>`<li class="${p===cur?'now':''}"><span class="hd2">${charOf(p)?`<img src="${charOf(p).img}" alt="">`:`<b style="display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:${p.color};color:#fff">${esc(p.name[0])}</b>`}</span><span>${esc(p.name)}<small>${p.inV?'Dins el volcà '+(p.inV.step+1)+'/9':p.pos===LAST?'Al cim!':ZONES[ZONE_OF[p.pos]].name+' · '+p.pos}</small><div class="bar"><i style="width:${Math.round(p.pos/LAST*100)}%"></i></div></span><span class="dc">${p.dice?diceTxt(p.dice):''}</span></li>`).join('')+'</ol>';
 }
@@ -287,7 +289,7 @@ function landCube(el,face){
   el.style.transform='rotateX(-200deg) rotateY(160deg)';
   void el.offsetWidth;
   el.classList.add('land');
-  el.style.transform=`rotateX(${rx-20+720}deg) rotateY(${ry+25+1080}deg)`;
+  el.style.transform=`rotateX(${rx+720}deg) rotateY(${ry+1080}deg)`;
 }
 async function rollDice(p,dice,title,sub){
   ui(p,'roll',{dice,label:title});
@@ -390,7 +392,7 @@ async function stepTo(p,np){
   Sfx.play('hop');
   await Board3D.hop(p,np);
 }
-const GATES=ZSTART.slice(1).map((g,k)=>({g,k,need:5,open:false}));
+const GATES=GATE_AT.map((g,k)=>({g,k,need:5,open:false}));
 const gateBefore=np=>GATES.find(G=>!G.open&&G.g===np);
 /* avança sense creuar cap barrera tancada */
 function capFwd(pos,n){let t=pos;for(let i=0;i<n&&t<LAST;i++){if(gateBefore(t+1))break;t++}return t}
@@ -468,7 +470,7 @@ const CHESTS=[
 ];
 let FORCE=new URLSearchParams(location.search).get('force');
 async function resolve(p,rank){
-  let t=LAYOUT[p.pos];if(FORCE&&t==='N'){t=FORCE;FORCE=null}
+  let t=LAYOUT[p.pos];if(FORCE){t=FORCE;FORCE=null}
   if(t==='A'){say(p.name+': avança 3!','Casella verda');Sfx.play('good');await sleep(800);await moveBy(p,Math.min(3,LAST-1-p.pos))}
   else if(t==='R'){say(p.name+': retrocedeix 3!','Casella vermella');Sfx.play('bad');await sleep(800);await moveBy(p,-Math.min(3,p.pos))}
   else if(t==='I'){
@@ -646,12 +648,12 @@ window.Game={
       <div class="hud" id="hTop"><span class="pill" id="hRound">Ronda 1</span><span style="display:flex;gap:8px"><span class="pill" id="hZone" style="background:${ZONES[0].color}">${ZONES[0].name}</span><button class="pill" id="hMute" style="pointer-events:auto;border:0;cursor:pointer;min-height:0">So: sí</button></span></div>
       <div class="hud" id="hCenter"></div>
       <div class="hud" id="hMsg"><b>SambaParty</b><span>Carregant l'illa...</span></div></div>
-      <div class="side"><h3>Classificació</h3><div id="gRank"></div></div>`;
+      `;
     $('#hMute').onclick=()=>{const on=Sfx.toggle();$('#hMute').textContent='So: '+(on?'sí':'no')};
     drawRank(null);
     Sfx.start();
     const TI={};for(const k in TYPE)TI[k]={fill:TYPE[k].fill,side:TYPE[k].side,label:k==='N'?undefined:k==='S'?'GO':TYPE[k].txt};
-    await Board3D.init($('#board'),players,LAYOUT,TI,ZSTART);
+    await Board3D.init($('#board'),players,LAYOUT,TI,ZSTART,GATE_AT);
     await intro();
     say('SambaParty','Que comenci la festa!');
     loop();
