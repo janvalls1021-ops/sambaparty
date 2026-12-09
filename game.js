@@ -12,13 +12,15 @@ const figOf=p=>{const c=charOf(p);return charSVG(c||{name:p.name,color:p.color,h
 
 /* ================= REGLES ================= */
 /* S sortida · N normal · A +3 · R −3 · I intercanvi · D duel · C cofre · F cim */
-const LAYOUT='SNNANCNRNDNNINANCNRNNDNANICNRNNANDNCNRNINANNF';
+const LAYOUT='SNNANONRN'+'NANDNLNRCN'+'NINABNRCN'+'NDNAVNRIN'+'NCAGRNNF';
 const N=LAYOUT.length, LAST=N-1, NEED=6;
 const TYPE={
   S:{fill:'#ffffff',side:'#c9d6dc',txt:''},N:{fill:'#fff3d1',side:'#d9b46a',txt:''},
   A:{fill:'#2ec4b6',side:'#1b8a80',txt:'+3'},R:{fill:'#ff5a5f',side:'#b8343a',txt:'−3'},
   I:{fill:'#7b61ff',side:'#4c38b8',txt:'⇄'},D:{fill:'#f77f00',side:'#b05a00',txt:'VS'},
-  C:{fill:'#ffb400',side:'#b07c00',txt:'?'},F:{fill:'#ffffff',side:'#c9d6dc',txt:''}
+  C:{fill:'#ffb400',side:'#b07c00',txt:'?'},F:{fill:'#ffffff',side:'#c9d6dc',txt:''},
+  L:{fill:'#3f9f50',side:'#25672f',txt:'LIANA'},O:{fill:'#19b5c9',side:'#0e7f9e',txt:'SURF'},B:{fill:'#a0612c',side:'#5e3d27',txt:'BARCA'},
+  V:{fill:'#6b7a85',side:'#3d4254',txt:'VAGÓ'},G:{fill:'#e8452c',side:'#8f2a1a',txt:'GÈISER'}
 };
 function diceFor(rank){return rank===0?[6,6]:rank===1?[6,3]:rank===2?[6,2]:[6]}
 const diceTxt=d=>d.map(x=>'d'+x).join(' + ');
@@ -334,7 +336,7 @@ function waitAct(p,a,auto,ms){
     const tm=setTimeout(()=>fin(typeof auto==='function'?auto():auto),t);
   });
 }
-function onAct(p,d){const f=waiters.get(p.id+':'+d.a);if(f)f(d.v)}
+function onAct(p,d){if(window.Minigames&&Minigames.onAct(p,d))return;const f=waiters.get(p.id+':'+d.a);if(f)f(d.v)}
 
 /* ================= PROVA: REFLEXOS ================= */
 async function reflex(list,title,color){
@@ -364,7 +366,7 @@ async function podium(ranked){
   Sfx.play('fanfare');
   const col=['#ffb400','#b9c3c9','#d98c4a'],hh=[150,105,75],order=[1,0,2].filter(i=>i<ranked.length);
   center(`<div><div class="podium">${order.map(i=>`<div class="pd"><span class="nm">${esc(ranked[i].name)}</span>${figOf(ranked[i]).replace('class="fig"','class="fig'+(i===0?' jump':'')+'"')}<div class="base" style="height:${hh[i]}px;background:${col[i]}">${i+1}</div></div>`).join('')}</div>
-  <div class="card2" style="margin-top:16px;font-size:22px">${ranked.map((p,i)=>`${i+1}. ${esc(p.name)} <span style="opacity:.6">(${esc(p.lastMs)})</span> → ${diceTxt(p.dice)}`).join('<br>')}</div></div>`);
+  <div class="card2" style="margin-top:16px;font-size:22px">${ranked.map((p,i)=>`${i+1}. ${esc(p.name)} <span style="opacity:.6">(${esc(p.mgLabel||p.lastMs||'')})</span> → ${diceTxt(p.dice)}`).join('<br>')}</div></div>`);
   $('#hMsg').style.visibility='hidden';
   await sleep(4200);center('');$('#hMsg').style.visibility='';
 }
@@ -375,16 +377,64 @@ async function stepTo(p,np){
   Sfx.play('hop');
   await Board3D.hop(p,np);
 }
-async function moveBy(p,steps){
-  const dir=steps>0?1:-1;
-  setMe(p);camOn(p);await sleep(steps?250:0);
-  for(let i=0;i<Math.abs(steps);i++){
-    const np=p.pos+dir;if(np<0||np>LAST)break;
-    await stepTo(p,np);
-  }
-  drawRank(p);
+const GATES=ZSTART.slice(1).map((g,k)=>({g,k,need:5,open:false}));
+const gateBefore=np=>GATES.find(G=>!G.open&&G.g===np);
+/* avança sense creuar cap barrera tancada */
+function capFwd(pos,n){let t=pos;for(let i=0;i<n&&t<LAST;i++){if(gateBefore(t+1))break;t++}return t}
+async function zoneCheck(p){
   const z=ZONE_OF[p.pos];
   if(!seenZone.has(z)){seenZone.add(z);Sfx.play('zone');await banner(ZONES[z].name,p.name+' és el primer a arribar-hi',ZONES[z].color,1800)}
+}
+async function moveBy(p,steps){
+  setMe(p);camOn(p);await sleep(250);
+  const target=steps>0?capFwd(p.pos,steps):Math.max(0,p.pos+steps);
+  while(p.pos!==target)await stepTo(p,p.pos+(target>p.pos?1:-1));
+  drawRank(p);await zoneCheck(p);
+}
+async function flyTo(p,target,h){Sfx.play('whoosh');await Board3D.fly(p,target,h||22,1300);drawRank(p);await zoneCheck(p)}
+/* moviment amb daus: les barreres aturen i la liana s'activa en passar-hi */
+async function advance(p,steps,rank){
+  let left=Math.min(steps,LAST-p.pos);
+  setMe(p);camOn(p);await sleep(250);
+  while(left>0&&p.pos<LAST){
+    const gt=gateBefore(p.pos+1);
+    if(gt){left=await gateEvent(p,gt,left);if(left<0){drawRank(p);return 'blocked'}continue}
+    await stepTo(p,p.pos+1);left--;
+    if(LAYOUT[p.pos]==='L'){await liana(p,left);left=0}
+  }
+  drawRank(p);await zoneCheck(p);
+}
+async function gateEvent(p,gt,left){
+  Sfx.play('rumble');Board3D.focusTile(gt.g,.8);
+  await banner('Barrera!','Per obrir-la cal treure '+gt.need+' o més amb un dau','#8a5a2b',1900);
+  let v=await rollDice(p,[6],p.name+': tira contra la barrera!','Cal treure '+gt.need+' o més');
+  if(new URLSearchParams(location.search).get('dbg')==='fail')v=0;
+  if(v>=gt.need){
+    gt.open=true;Sfx.play('crash');say('La barrera es trenca!',p.name+' obre el pas per a tothom');
+    await Board3D.openGate(gt.k);await sleep(400);return left;
+  }
+  say('La barrera aguanta...','S\'obre la comporta i surt una bola gegant!');
+  await sleep(900);
+  const victims=G.players.filter(x=>x.pos>=gt.g-5&&x.pos<=gt.g-1);
+  Sfx.play('rumble');
+  await Board3D.boulder(gt.k,victims,5);
+  Sfx.play('crash');
+  gt.need=Math.max(1,gt.need-1);Board3D.setGateNeed(gt.k,gt.need);
+  drawRank(p);
+  await banner(victims.length>1?'Tots enrere 5!':'Enrere 5!',victims.map(v=>v.name).join(', ')+' · ara la barrera demana '+gt.need+' o més','#ff5a5f',2300);
+  return -1;
+}
+async function liana(p,left){
+  say(p.name+' s\'agafa a la liana!','Treu 3 o més per sortir propulsat');
+  await sleep(700);
+  const v=await rollDice(p,[6],p.name+': salta amb la liana!','Menys de 3: caus al riu · 3 o més: et propulsa');
+  if(v<3){
+    say('Ai! '+p.name+' cau al riu','Puja per les escales i queda just després de la liana');
+    Sfx.play('splash');await Board3D.fall(p,capFwd(p.pos,1));drawRank(p);return;
+  }
+  const n=v+left,target=capFwd(p.pos,n);
+  say('La liana el propulsa '+(target-p.pos)+' caselles!',v+' del dau'+(left?' + '+left+' que li quedaven':''));
+  await flyTo(p,target,34);
 }
 async function flySwap(a,b){
   Sfx.play('swap');
@@ -399,7 +449,7 @@ function chestSVG(){
 const CHESTS=[
   {t:'Vent de cua! Avances 4',f:async p=>moveBy(p,Math.min(4,LAST-1-p.pos))},
   {t:'Una onada t\'arrossega: retrocedeixes 4',f:async p=>moveBy(p,-Math.min(4,p.pos))},
-  {t:'Tornes a tirar!',f:async(p,rank)=>{const s=await rollDice(p,diceFor(rank),p.name+', torna a tirar!');await moveBy(p,Math.min(s,LAST-p.pos))}},
+  {t:'Tornes a tirar!',f:async(p,rank)=>{const s=await rollDice(p,diceFor(rank),p.name+', torna a tirar!');await advance(p,s,rank)}},
   {t:'El que va primer retrocedeix 3',f:async p=>{const lead=[...G.players].filter(x=>x!==p&&x.pos<LAST).sort((a,b)=>b.pos-a.pos)[0];if(lead){say(lead.name+' retrocedeix 3!');await moveBy(lead,-Math.min(3,lead.pos))}}},
   {t:'Tothom menys tu retrocedeix 2',f:async p=>{for(const x of G.players)if(x!==p&&x.pos<LAST&&x.pos>0)await moveBy(x,-Math.min(2,x.pos))}}
 ];
@@ -425,6 +475,34 @@ async function resolve(p,rank){
     await banner(w.name+' guanya!','Avança 3 caselles','#2ec4b6',1600);
     if(w.pos<LAST)await moveBy(w,Math.min(3,LAST-1-w.pos));
   }
+  else if(t==='O'){
+    say(p.name+' agafa la taula de surf!','Treu 4 o més per pujar a l\'onada');await sleep(600);
+    const v=await rollDice(p,[6],p.name+': surf!','4 o més: l\'onada et porta 4 caselles endavant');
+    if(v>=4){Sfx.play('splash');say('Quina onada!',p.name+' avança surfejant');await flyTo(p,capFwd(p.pos,4),10)}
+    else{say('L\'onada no arriba...','Et quedes on ets');await sleep(1200)}
+  }
+  else if(t==='B'){
+    say(p.name+' puja a la barca!','Els ràpids són traïdors...');await sleep(600);
+    const v=await rollDice(p,[6],p.name+': navega pel riu!','1-2: el corrent t\'arrossega 3 enrere · 3-6: avances el que treguis');
+    if(v<=2){Sfx.play('splash');say('El corrent t\'arrossega!','3 caselles enrere');await flyTo(p,Math.max(0,p.pos-3),8)}
+    else{say('Bona remada!',p.name+' avança '+v);await flyTo(p,capFwd(p.pos,v),8)}
+  }
+  else if(t==='V'){
+    say(p.name+' puja a la vagoneta!','Tria un túnel al mòbil: un et porta 6 endavant, l\'altre 4 enrere');
+    ui(p,'pick',{title:'Quin túnel tries?',opts:[{id:'e',name:'Túnel esquerre'},{id:'d',name:'Túnel dret'}]});
+    const ch=await waitAct(p,'pick',()=>Math.random()<.5?'e':'d');ui(p,'watch',{msg:'Mira la tele!'});
+    const good=Math.random()<.5?'e':'d';
+    await banner(ch==='e'?'Túnel esquerre':'Túnel dret','Avall que fa baixada!','#6b7a85',1400);
+    if(ch===good){Sfx.play('good');say('Túnel bo!',p.name+' avança 6');await flyTo(p,capFwd(p.pos,6),12)}
+    else{Sfx.play('bad');say('Carreró sense sortida!',p.name+' torna 4 enrere');await flyTo(p,Math.max(0,p.pos-4),12)}
+  }
+  else if(t==='G'){
+    say('Guèiser de lava!','Treu 4 o més per sortir disparat endavant');await sleep(600);
+    const v=await rollDice(p,[6],p.name+': el guèiser rugeix!','1-3: et llança 4 enrere · 4-6: 3 endavant');
+    Sfx.play('rumble');await Board3D.geyser(p);
+    if(v>=4){say('Cap amunt!',p.name+' surt disparat 3 endavant');await flyTo(p,capFwd(p.pos,3),40)}
+    else{say('Massa calent!',p.name+' surt disparat 4 enrere');await flyTo(p,Math.max(0,p.pos-4),40)}
+  }
   else if(t==='C'){
     say('Cofre sorpresa!',p.name+' l\'obre...');
     center(chestSVG());await sleep(1100);
@@ -448,7 +526,7 @@ async function turn(p,rank){
   }
   const s=await rollDice(p,dice);
   say(p.name+' avança '+Math.min(s,LAST-p.pos),'');
-  await moveBy(p,Math.min(s,LAST-p.pos));
+  if(await advance(p,s,rank)==='blocked'){await sleep(500);return}
   if(p.pos===LAST){Sfx.play('fanfare');await banner('Al cim!',p.name+': a la propera ronda, treu '+NEED+' o més per guanyar','#ff5a5f',2200);return}
   await sleep(300);
   await resolve(p,rank);
@@ -460,7 +538,9 @@ async function loop(){
     $('#hRound').textContent='Ronda '+G.round;
     overview();setMe(null);
     await sleep(1200);
-    const ranked=await reflex(G.players.filter(p=>p.online||p.bot));
+    $('#hMsg').style.visibility='hidden';
+    const ranked=await Minigames.play(G.players.filter(p=>p.online||p.bot),{ui,sfx:n=>Sfx.play(n)},new URLSearchParams(location.search).get('mg'));
+    $('#hMsg').style.visibility='';
     ranked.forEach((p,i)=>p.dice=diceFor(i));
     G.players.filter(p=>!ranked.includes(p)).forEach(p=>p.dice=[6]);
     drawRank(null);
@@ -517,6 +597,7 @@ window.Game={
     css();
     const box=$('#pGame');if(!box)return;
     $('#pIn').hidden=true;box.hidden=false;
+    if(d.mode==='mg'){Minigames.phone(d,sendAct,box);return}
     if(d.mode==='watch'){box.innerHTML=`<h2>SambaParty</h2><p>${esc(d.msg||'Mira la tele!')}</p>`}
     else if(d.mode==='reflex'){
       if(d.phase==='wait'){
