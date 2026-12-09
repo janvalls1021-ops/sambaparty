@@ -599,7 +599,7 @@ async function turn(p,rank){
   const s=await rollDice(p,dice);
   say(p.name+' avança '+Math.min(s,LAST-p.pos),'');
   if(await advance(p,s,rank)==='blocked'){await sleep(500);return}
-  if(p.pos===LAST){Sfx.play('fanfare');await banner('Al cim!',p.name+': a la propera ronda, treu '+NEED+' o més per guanyar','#ff5a5f',2200);return}
+  if(p.pos===LAST){Sfx.play('fanfare');await Board3D.summit(p);await banner('Al cim!',p.name+': a la propera ronda, treu '+NEED+' o més per guanyar','#ff5a5f',2200);return}
   await sleep(300);
   await resolve(p,rank);
   await sleep(500);
@@ -627,8 +627,9 @@ async function loop(){
     }
   }
   const w=G.winner;
-  camOn(w,1.5);Sfx.play('win');Board3D.celebrate(w);
+  Sfx.play('win');Board3D.victory(w);setTimeout(()=>Sfx.play('fanfare'),1200);
   say(w.name+' guanya SambaParty!','Enhorabona!');
+  await sleep(4500);
   center(`<div style="display:grid;justify-items:center"><div class="ban" style="background:#ffb400">${esc(w.name)} guanya!</div><div style="height:380px;margin-top:10px" class="jump">${figOf(w).replace('class="fig"','class="fig" style="height:380px;width:auto"')}</div></div>`);
   confetti();
   uiAll('end',{winner:w.name});
@@ -643,6 +644,7 @@ function confetti(){
 
 /* ================= API ================= */
 window.Game={
+  _G:()=>G,
   async start(players){
     css();
     G={players,round:0,winner:null};

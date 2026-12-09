@@ -1102,12 +1102,12 @@ async function atura(list){
   for(const T of tg){
     n++;info('Ronda '+n+' de 3 · el comptador desapareix als 3 segons');foot(list,null,p=>pts.get(p)+' pts');
     const st=new Map(),res=new Map();
-    const show=()=>body(`<div style="display:grid;gap:18px;justify-items:center"><div class="big" style="font-size:40px">Atureu el temps a</div><div style="font:400 160px 'Lilita One';line-height:1;color:#ffd166">${String(T).replace('.',',')} s</div><div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center">${list.map(p=>`<div style="display:grid;justify-items:center;gap:4px;font:800 16px Nunito">${headHTML(p,54)}${esc(p.name)}<span style="font:400 18px 'Lilita One';color:${res.has(p)?'#2ec4b6':st.has(p)?'#ffd166':'#c7d3dd'}">${res.has(p)?'Aturat!':st.has(p)?'⏱ en marxa':'esperant'}</span></div>`).join('')}</div></div>`);
+    const show=()=>body(`<div style="display:grid;gap:18px;justify-items:center"><div class="big" style="font-size:40px">Atureu el temps a</div><div style="font:400 150px 'Lilita One';line-height:1;color:#ffd166">${String(T).replace('.',',')} s</div><div style="display:flex;gap:16px;flex-wrap:wrap;justify-content:center">${list.map(p=>`<div style="display:grid;justify-items:center;gap:4px;font:800 16px Nunito;background:rgba(255,255,255,.12);border-radius:20px;padding:12px 16px;min-width:130px">${headHTML(p,58)}${esc(p.name)}<span id="sw-${p.id}" style="font:400 34px 'Lilita One';color:${res.has(p)?'#2ec4b6':st.has(p)?'#ffd166':'#c7d3dd'}">${res.has(p)?'Aturat!':st.has(p)?((Date.now()-st.get(p))/1000<3?((Date.now()-st.get(p))/1000).toFixed(2).replace('.',','):'???'):'—'}</span></div>`).join('')}</div></div>`);
     show();
     mgAll(list,{g:'stopwatch',target:T});
-    listen((p,d)=>{if(d.a==='sw'&&d.v==='start'&&!st.has(p)){st.set(p,1);show()}if(d.a==='swstop'&&!res.has(p)&&isFinite(+d.v)){res.set(p,+d.v);mg(p,{g:'msg',msg:'Has aturat a… mira la tele!'});show()}});
-    list.filter(p=>p.bot).forEach(p=>{const s=800+Math.random()*2500;setTimeout(()=>{st.set(p,1);show()},s);setTimeout(()=>{if(!res.has(p)){res.set(p,Math.round(T*1000+(Math.random()+Math.random()-1)*900));show()}},s+T*1000)});
-    const t0=Date.now();while(Date.now()-t0<T*1000+16000&&res.size<list.length)await sleep(200);
+    listen((p,d)=>{if(d.a==='sw'&&d.v==='start'&&!st.has(p)){st.set(p,Date.now());show()}if(d.a==='swstop'&&!res.has(p)&&isFinite(+d.v)){res.set(p,+d.v);mg(p,{g:'msg',msg:'Has aturat a… mira la tele!'});show()}});
+    list.filter(p=>p.bot).forEach(p=>{const s=800+Math.random()*2500;setTimeout(()=>{st.set(p,Date.now());show()},s);setTimeout(()=>{if(!res.has(p)){res.set(p,Math.round(T*1000+(Math.random()+Math.random()-1)*900));show()}},s+T*1000)});
+    const t0=Date.now();while(Date.now()-t0<T*1000+16000&&res.size<list.length){list.forEach(p=>{if(st.has(p)&&!res.has(p)){const e=document.getElementById('sw-'+p.id);if(e){const el=(Date.now()-st.get(p))/1000;e.textContent=el<3?el.toFixed(2).replace('.',','):'???'}}});await sleep(50)}
     stop();
     const rows=list.map(p=>{const v=res.get(p);const diff=v==null?null:Math.abs(v/1000-T);const s=diff==null?0:Math.max(0,Math.round(100-diff*60))+(diff<.05?30:0);pts.set(p,pts.get(p)+s);return{p,v,diff,s}}).sort((a,b)=>(a.diff==null?99:a.diff)-(b.diff==null?99:b.diff));
     X.sfx('good');mgAll(list,{g:'msg',msg:'Objectiu: '+T+' s · mira la tele!'});
@@ -1204,16 +1204,28 @@ function moleEvents(seed,secs){const R=rng(seed),ev=[];let t=700;const busy=new 
     const x=R(),type=x<.14?'bomb':x<.22?'gold':'mole';ev.push({t,h,type,dur});busy[h]=t+dur;t+=Math.max(300,640-k*330)*(.75+R()*.5)}
   return ev}
 async function talps(list){
-  const secs=40,seed=Math.floor(Math.random()*1e9),sc=new Map(list.map(p=>[p,0]));let tl0=0;
-  info('Piqueu els talps! ⭐ = 3 punts · 💣 = -3');foot(list,null,null);
-  const draw=()=>{const mx=Math.max(10,...sc.values());body(`<div style="display:grid;gap:10px;width:min(900px,100%)"><div class="big" style="font-size:34px">🐹 Talps · ⏱ <span id="tlT">${tl0?Math.max(0,Math.ceil(secs-(Date.now()-tl0)/1000)):secs}</span> s</div>${[...list].sort((a,b)=>sc.get(b)-sc.get(a)).map(p=>`<div style="display:grid;grid-template-columns:170px 1fr 70px;gap:10px;align-items:center;font:400 24px 'Lilita One'"><span style="display:flex;align-items:center;gap:8px">${headHTML(p,40)}${esc(p.name)}</span><div style="height:30px;background:rgba(255,255,255,.12);border-radius:10px;overflow:hidden"><i style="display:block;height:100%;width:${Math.max(0,sc.get(p))/mx*100}%;background:${p.color||'#2ec4b6'};border-radius:10px;transition:width .2s"></i></div><span>${sc.get(p)}</span></div>`).join('')}</div>`)};
+  const secs=40,seed=Math.floor(Math.random()*1e9),sc=new Map(list.map(p=>[p,0]));
+  info('Piqueu els talps! ⭐ = 3 punts · 💣 = −3');foot(list,null,null);
   await countdown();
-  tl0=Date.now();draw();mgAll(list,{g:'moles',seed,secs});
-  listen((p,d)=>{if(d.a==='mscore'&&isFinite(+d.v)){const was=sc.get(p);sc.set(p,+d.v);if(+d.v>was)X.sfx('hop');draw()}});
-  const ev=moleEvents(seed,secs);
-  list.filter(p=>p.bot).forEach(p=>{const sk=.45+Math.random()*.4;ev.forEach(e=>setTimeout(()=>{if(e.type==='bomb'){if(Math.random()<.12){sc.set(p,sc.get(p)-3);draw()}}else if(Math.random()<sk){sc.set(p,sc.get(p)+(e.type==='gold'?3:1));draw()}},e.t+250+Math.random()*500))});
-  const t0=tl0;while(Date.now()-t0<(secs+1.5)*1000){const e=$('#tlT');if(e)e.textContent=Math.max(0,Math.ceil(secs-(Date.now()-t0)/1000));await sleep(250)}
-  await sleep(1200);stop();
+  body(`<div style="display:grid;grid-template-columns:auto 1fr;gap:34px;align-items:center;width:min(1200px,100%)">
+    <div style="display:grid;gap:8px;justify-items:center"><div class="big" style="font-size:34px">⏱ <span id="tlT">${secs}</span> s</div>
+      <div id="tlB" style="display:grid;grid-template-columns:repeat(3,min(17vh,150px));gap:14px;padding:18px;background:#5fa83a;border-radius:30px;box-shadow:0 10px 0 rgba(0,0,0,.25)">${Array.from({length:9},(_,i)=>`<div style="position:relative;aspect-ratio:1;border-radius:50%;background:radial-gradient(#3b2618 55%,#6b4a2e 57%);display:grid;place-items:center;font-size:min(11vh,90px);line-height:1"><span id="th${i}" style="transition:transform .12s;transform:translateY(30%) scale(0)"></span><div id="tk${i}" style="position:absolute;top:-8px;left:0;right:0;display:flex;justify-content:center;gap:2px"></div></div>`).join('')}</div></div>
+    <div id="tlR" style="display:grid;gap:10px"></div></div>`);
+  const drawR=()=>{const mx=Math.max(10,...sc.values()),el=$('#tlR');if(!el)return;el.innerHTML=[...list].sort((a,b)=>sc.get(b)-sc.get(a)).map(p=>`<div style="display:grid;grid-template-columns:150px 1fr 60px;gap:10px;align-items:center;font:400 24px 'Lilita One'"><span style="display:flex;align-items:center;gap:8px">${headHTML(p,40)}${esc(p.name)}</span><div style="height:28px;background:rgba(255,255,255,.12);border-radius:10px;overflow:hidden"><i style="display:block;height:100%;width:${Math.max(0,sc.get(p))/mx*100}%;background:${p.color||'#2ec4b6'};border-radius:10px;transition:width .2s"></i></div><span>${sc.get(p)}</span></div>`).join('')};
+  drawR();
+  const ev=moleEvents(seed,secs),hitBy=new Map();
+  const showHit=(p,h,bad)=>{const k=$('#tk'+h);if(!k)return;const d=document.createElement('div');d.innerHTML=headHTML(p,34);d.style.cssText=`transition:transform .5s,opacity .5s;filter:${bad?'drop-shadow(0 0 6px #ff3b3b)':'drop-shadow(0 0 4px #fff)'}`;k.appendChild(d);requestAnimationFrame(()=>{d.style.transform='translateY(-26px)'});setTimeout(()=>{d.style.opacity=0},500);setTimeout(()=>d.remove(),1000)};
+  const tl0=Date.now();mgAll(list,{g:'moles',seed,secs});
+  listen((p,d)=>{if(d.a==='mscore'&&isFinite(+d.v)){const was=sc.get(p);sc.set(p,+d.v);if(+d.v>was)X.sfx('hop');else if(+d.v<was)X.sfx('bad');drawR()}
+    if(d.a==='mhit'&&Array.isArray(d.v)){showHit(p,+d.v[0],d.v[1]==='bomb')}});
+  list.filter(p=>p.bot).forEach(p=>{const sk=.45+Math.random()*.4;ev.forEach(e=>setTimeout(()=>{if(Date.now()-tl0>secs*1000)return;if(e.type==='bomb'){if(Math.random()<.12){sc.set(p,sc.get(p)-3);showHit(p,e.h,1);X.sfx('bad');drawR()}}else if(Math.random()<sk){sc.set(p,sc.get(p)+(e.type==='gold'?3:1));showHit(p,e.h,0);X.sfx('hop');drawR()}},e.t+250+Math.random()*450))});
+  let i0=0;const act=new Array(9).fill(null);
+  while(Date.now()-tl0<(secs+1.5)*1000){const t=Date.now()-tl0;
+    while(i0<ev.length&&ev[i0].t<=t){const e=ev[i0++];act[e.h]=e;const el=$('#th'+e.h);if(el){el.textContent=e.type==='bomb'?'💣':e.type==='gold'?'⭐':'🐹';el.style.transform='translateY(0) scale(1)'}}
+    act.forEach((e,h)=>{if(e&&t>e.t+e.dur){act[h]=null;const el=$('#th'+h);if(el)el.style.transform='translateY(30%) scale(0)'}});
+    const tt=$('#tlT');if(tt)tt.textContent=Math.max(0,Math.ceil(secs-t/1000));
+    await sleep(50)}
+  await sleep(800);stop();
   const ranked=rankBy(list,p=>sc.get(p));ranked.forEach(p=>p.mgLabel=sc.get(p)+' talps');
   X.sfx('fanfare');mgAll(list,{g:'msg',msg:'Temps! Mira la tele'});
   await table(ranked.map(p=>({p,txt:sc.get(p)+' pts'})),'Talps',3400);
@@ -1514,7 +1526,7 @@ window.Minigames={
       const set=(h,e)=>{act[h]=e;btn[h].textContent=e?(e.type==='bomb'?'💣':e.type==='gold'?'⭐':'🐹'):''};
       btn.forEach(b=>b.addEventListener('pointerdown',ev2=>{ev2.preventDefault();if(ended)return;const h=+b.dataset.h,e=act[h];if(!e)return;
         if(e.type==='bomb'){score-=3;try{navigator.vibrate([80,40,80])}catch(x){}b.style.background='#ff5a5f';setTimeout(()=>b.style.background='',250)}else{score+=e.type==='gold'?3:1;try{navigator.vibrate(20)}catch(x){}}
-        e.hit=1;set(h,null);$('#mls').textContent=score;send('mscore',score)}));
+        e.hit=1;set(h,null);$('#mls').textContent=score;send('mhit',[h,e.type]);send('mscore',score)}));
       let i0=0;const loop=()=>{if(ended||!document.body.contains(btn[0]))return;const t=performance.now()-t0;
         while(i0<ev.length&&ev[i0].t<=t){const e=ev[i0++];set(e.h,e)}
         act.forEach((e,h)=>{if(e&&t>e.t+e.dur)set(h,null)});
