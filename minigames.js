@@ -7,6 +7,16 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const pickN=(a,n)=>shuffle(a).slice(0,n);
+/* tria elements que fa temps que no surten (es recorda entre partides) */
+function fresh(key,arr,n){
+  let used=[];try{used=JSON.parse(localStorage.getItem('sp-used-'+key)||'[]')}catch(e){}
+  used=used.filter(i=>i<arr.length);
+  let av=arr.map((x,i)=>i).filter(i=>!used.includes(i));
+  if(av.length<n){used=[];av=arr.map((x,i)=>i)}
+  const pick=shuffle(av).slice(0,n);used=used.concat(pick);
+  try{localStorage.setItem('sp-used-'+key,JSON.stringify(used))}catch(e){}
+  return pick.map(i=>arr[i]);
+}
 const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9 ]/g,'').trim();
 const charOf=p=>window.CHARS&&CHARS.find(c=>c.id===p.char);
 const headHTML=(p,s)=>charOf(p)?`<img src="${charOf(p).img}" alt="" style="height:${s}px;width:auto">`:`<b style="display:inline-grid;place-items:center;width:${s}px;height:${s}px;border-radius:50%;background:${p.color};color:#fff;font:400 ${s*.5}px 'Lilita One'">${esc(p.name[0])}</b>`;
@@ -246,10 +256,120 @@ const QUIZ=[
   /* esport (pocs) */
   ['Quin és l\'únic esport que s\'ha practicat a la Lluna?','Golf|Beisbol|Futbol|Tennis'],
   ['Quants jugadors té un equip de vòlei a la pista?','6|5|7|8'],
-  ['On es van fer els Jocs Olímpics de 1992?','Barcelona|Atlanta|Seül|Sydney']
+  ['On es van fer els Jocs Olímpics de 1992?','Barcelona|Atlanta|Seül|Sydney'],
+['Quina és la capital de Nova Zelanda?','Wellington|Auckland|Christchurch|Hamilton'],
+  ['Quina és la capital del Brasil?','Brasília|Rio de Janeiro|São Paulo|Salvador'],
+  ['Quina és la capital de Turquia?','Ankara|Istanbul|Esmirna|Antalya'],
+  ['Quina és la capital del Marroc?','Rabat|Casablanca|Marràqueix|Fes'],
+  ['Quina és la capital de Suïssa?','Berna|Zuric|Ginebra|Basilea'],
+  ['Quina és la capital d\'Escòcia?','Edimburg|Glasgow|Aberdeen|Dundee'],
+  ['Quina és la capital de Noruega?','Oslo|Bergen|Estocolm|Copenhaguen'],
+  ['Quina és la capital del Vietnam?','Hanoi|Ho Chi Minh|Da Nang|Hue'],
+  ['Quina és la capital de Kenya?','Nairobi|Mombasa|Kampala|Addis Abeba'],
+  ['Quina és la capital de Colòmbia?','Bogotà|Medellín|Cali|Cartagena'],
+  ['Quin país té forma de bota?','Itàlia|Grècia|Portugal|Croàcia'],
+  ['Quin és el país més poblat d\'Àfrica?','Nigèria|Egipte|Etiòpia|Sud-àfrica'],
+  ['Quin estret separa Europa d\'Àfrica?','Gibraltar|Bòsfor|Magallanes|Bering'],
+  ['Quina serralada separa Europa d\'Àsia?','Urals|Alps|Carpats|Pirineus'],
+  ['Quin és el país més petit del món?','Vaticà|Mònaco|San Marino|Liechtenstein'],
+  ['Quin riu passa per Londres?','Tàmesi|Sena|Rin|Danubi'],
+  ['Quin riu passa per Lleida?','Segre|Ebre|Ter|Llobregat'],
+  ['Quina és la muntanya més alta d\'Àfrica?','Kilimanjaro|Mont Kenya|Atles|Ruwenzori'],
+  ['Quin mar banya Croàcia?','Adriàtic|Egeu|Jònic|Tirrè'],
+  ['Quantes comarques té Catalunya?','43|41|42|39'],
+  ['Quina ciutat és coneguda com la Gran Poma?','Nova York|Chicago|Los Angeles|Boston'],
+  ['On és l\'Alhambra?','Granada|Sevilla|Còrdova|Toledo'],
+  ['Quin és el país més gran del món?','Rússia|Canadà|Xina|Estats Units'],
+  ['En quin país hi ha la ciutat de Marràqueix?','Marroc|Algèria|Tunísia|Egipte'],
+  ['Qui va ser el primer president dels Estats Units?','George Washington|Thomas Jefferson|Abraham Lincoln|John Adams'],
+  ['En quin any va acabar la Segona Guerra Mundial?','1945|1944|1946|1943'],
+  ['Qui va descobrir la penicil·lina?','Alexander Fleming|Louis Pasteur|Marie Curie|Robert Koch'],
+  ['Quina reina va regnar 70 anys al Regne Unit?','Elisabet II|Victòria|Anna|Maria I'],
+  ['En quin any va morir Franco?','1975|1973|1978|1970'],
+  ['Quina ciutat va quedar sepultada pel Vesuvi l\'any 79?','Pompeia|Roma|Nàpols|Siracusa'],
+  ['Qui va ser l\'últim tsar de Rússia?','Nicolau II|Alexandre III|Pere el Gran|Ivan el Terrible'],
+  ['Quin poble va construir Machu Picchu?','Inques|Asteques|Maies|Olmeques'],
+  ['De quin faraó es va descobrir la tomba el 1922?','Tutankamon|Ramsès II|Kheops|Akhenaton'],
+  ['Quin any recorda la Diada de l\'11 de setembre?','1714|1640|1701|1808'],
+  ['Quina expedició va fer la primera volta al món?','Magallanes i Elcano|Cristòfor Colom|Vasco da Gama|Marco Polo'],
+  ['Qui va ser el primer humà a l\'espai?','Iuri Gagarin|Neil Armstrong|Buzz Aldrin|John Glenn'],
+  ['En quin segle va viure Jaume I?','XIII|XI|XV|XII'],
+  ['Quin és el símbol químic de l\'or?','Au|Ag|Or|Go'],
+  ['Quin és el símbol químic del ferro?','Fe|F|Fr|Ir'],
+  ['Quants cromosomes té una cèl·lula humana?','46|23|44|48'],
+  ['Quin òrgan produeix la insulina?','Pàncrees|Fetge|Ronyó|Estómac'],
+  ['Quin és l\'òrgan més gran del cos humà?','Pell|Fetge|Pulmons|Intestí'],
+  ['En quina unitat es mesura la força?','Newton|Joule|Watt|Pascal'],
+  ['Qui va formular la teoria de la relativitat?','Albert Einstein|Isaac Newton|Niels Bohr|Stephen Hawking'],
+  ['Quantes dents té un adult amb els queixals del seny?','32|28|30|36'],
+  ['De quin element està fet sobretot el Sol?','Hidrogen|Heli|Oxigen|Carboni'],
+  ['A quina temperatura es congela l\'aigua en graus Fahrenheit?','32 °F|0 °F|100 °F|12 °F'],
+  ['Quin grup sanguini és el donant universal?','0 negatiu|AB positiu|A positiu|B negatiu'],
+  ['Què mesura un sismògraf?','Terratrèmols|Pluja|Vent|Pressió'],
+  ['Quin és el metall més abundant a l\'escorça terrestre?','Alumini|Ferro|Coure|Or'],
+  ['Quants planetes té el sistema solar?','8|9|7|10'],
+  ['Quina vitamina fabrica el cos amb el sol?','Vitamina D|Vitamina C|Vitamina A|Vitamina B12'],
+  ['Quin és l\'animal més gran que ha existit mai?','Balena blava|Argentinosaure|Megalodó|Mamut'],
+  ['Quin és l\'únic mamífer que pot volar de veritat?','Ratpenat|Esquirol volador|Colugo|Petaure'],
+  ['De què s\'alimenta sobretot el panda gegant?','Bambú|Eucaliptus|Peix|Fruita'],
+  ['Quantes potes té un insecte?','6|8|4|10'],
+  ['Quin és l\'ocell més gran del món?','Estruç|Emú|Albatros|Còndor'],
+  ['Com es diu la cria del cavall?','Poltre|Vedell|Xai|Garrí'],
+  ['Quin arbre fa glans?','Alzina|Pi|Faig|Castanyer'],
+  ['On viuen els cangurs en llibertat?','Austràlia|Sud-àfrica|Argentina|Índia'],
+  ['Quin animal té empremtes dactilars gairebé com les humanes?','Koala|Ximpanzé|Goril·la|Orangutan'],
+  ['Qui va escriure "Romeu i Julieta"?','William Shakespeare|Charles Dickens|Molière|Miguel de Cervantes'],
+  ['Qui va pintar "Les senyoretes d\'Avinyó"?','Picasso|Miró|Dalí|Matisse'],
+  ['Qui va pintar els rellotges tous de "La persistència de la memòria"?','Dalí|Magritte|Miró|Picasso'],
+  ['Qui va escriure "Don Quixot"?','Miguel de Cervantes|Lope de Vega|Quevedo|Calderón de la Barca'],
+  ['Qui va escriure "Harry Potter"?','J. K. Rowling|J. R. R. Tolkien|Roald Dahl|C. S. Lewis'],
+  ['Qui va escriure "El Senyor dels Anells"?','J. R. R. Tolkien|C. S. Lewis|George R. R. Martin|J. K. Rowling'],
+  ['On va néixer Beethoven?','Alemanya|Àustria|Itàlia|Polònia'],
+  ['Quantes tecles té un piano estàndard?','88|76|92|64'],
+  ['Quin artista té una fundació a Montjuïc?','Joan Miró|Salvador Dalí|Antoni Tàpies|Ramon Casas'],
+  ['Qui va pintar "La nit estrellada"?','Van Gogh|Monet|Munch|Cézanne'],
+  ['Qui va pintar "El crit"?','Edvard Munch|Gustav Klimt|Van Gogh|Kandinsky'],
+  ['En quina ciutat hi ha el Teatre-Museu Dalí?','Figueres|Cadaqués|Girona|Barcelona'],
+  ['Qui va escriure "La plaça del Diamant"?','Mercè Rodoreda|Montserrat Roig|Maria Aurèlia Capmany|Víctor Català'],
+  ['A qui deien "el Rei del Rock"?','Elvis Presley|Chuck Berry|Little Richard|Jerry Lee Lewis'],
+  ['Quin grup va cantar "Hey Jude"?','The Beatles|The Rolling Stones|Queen|The Beach Boys'],
+  ['De quin país era el grup ABBA?','Suècia|Noruega|Dinamarca|Finlàndia'],
+  ['Quin instrument tocava Jimi Hendrix?','Guitarra|Bateria|Baix|Piano'],
+  ['Qui va pintar "Las Meninas"?','Velázquez|Goya|El Greco|Murillo'],
+  ['Com es diu el protagonista de "El rei lleó"?','Simba|Mufasa|Nala|Scar'],
+  ['Quina pel·lícula va guanyar 11 Oscars com Titanic i Ben-Hur?','El retorn del rei|Avatar|El Padrí|Forrest Gump'],
+  ['Com es diu el vaquer de "Toy Story"?','Woody|Buzz|Jessie|Rex'],
+  ['En quina ciutat viuen els Simpson?','Springfield|Shelbyville|Quahog|South Park'],
+  ['Qui va dirigir "Pulp Fiction"?','Quentin Tarantino|Martin Scorsese|Francis Ford Coppola|Steven Spielberg'],
+  ['Quin actor fa de Jack Sparrow?','Johnny Depp|Orlando Bloom|Brad Pitt|Tom Cruise'],
+  ['Com es diu el mag que guia la Comunitat de l\'Anell?','Gandalf|Saruman|Dumbledore|Merlí'],
+  ['A quina sèrie surt Walter White?','Breaking Bad|Narcos|Ozark|The Wire'],
+  ['Quina sèrie va d\'un atracament a la Fàbrica de Moneda?','La casa de papel|Élite|Vis a vis|El ministerio del tiempo'],
+  ['De quin color és la píndola que es pren Neo a Matrix?','Vermella|Blava|Verda|Groga'],
+  ['De quin país és originari el sushi?','Japó|Xina|Corea|Tailàndia'],
+  ['Quin és l\'ingredient principal del guacamole?','Alvocat|Pebrot|Tomàquet|Ceba'],
+  ['De què es fa l\'hummus?','Cigrons|Llenties|Mongetes|Pèsols'],
+  ['De quina fruita es fa la sidra?','Poma|Pera|Raïm|Préssec'],
+  ['Quin formatge porta la pizza margarita?','Mozzarella|Parmesà|Gouda|Cheddar'],
+  ['De quin país és el ceviche?','Perú|Mèxic|Xile|Argentina'],
+  ['Quin fruit sec porta el torró de Xixona?','Ametlla|Avellana|Nou|Pinyó'],
+  ['Quina beguda es fa amb llúpol?','Cervesa|Vi|Sidra|Rom'],
+  ['De quina planta surt la xocolata?','Cacau|Cafè|Vainilla|Canyella'],
+  ['Qui va fundar Microsoft?','Bill Gates|Steve Jobs|Elon Musk|Mark Zuckerberg'],
+  ['Quina empresa fa la PlayStation?','Sony|Nintendo|Microsoft|Sega'],
+  ['En quin any es va fundar Google?','1998|2001|1995|2004'],
+  ['Quina xarxa social tenia un ocell blau de logotip?','Twitter|Facebook|Instagram|Snapchat'],
+  ['Quants bits té un byte?','8|4|16|10'],
+  ['Com es diu el germà de Mario a Super Mario?','Luigi|Wario|Toad|Yoshi'],
+  ['Com es diu "gràcies" en japonès?','Arigatō|Konnichiwa|Sayōnara|Kanpai'],
+  ['Quina és la llengua oficial del Brasil?','Portuguès|Castellà|Brasiler|Anglès'],
+  ['Quantes llengües oficials té Suïssa?','4|3|2|5'],
+  ['Com es diu "sandía" en català?','Síndria|Meló|Pinya|Préssec'],
+  ['Quants anells té la bandera olímpica?','5|4|6|7'],
+  ['Cada quants anys es fa el Mundial de futbol?','4|2|3|5']
 ];
 async function quiz(list){
-  const pts=new Map(list.map(p=>[p,0])),qs=pickN(QUIZ,6),L=['A','B','C','D'],LC=['#ff5a5f','#ffb400','#2ec4b6','#3a86ff'];
+  const pts=new Map(list.map(p=>[p,0])),qs=fresh('quiz',QUIZ,6),L=['A','B','C','D'],LC=['#ff5a5f','#ffb400','#2ec4b6','#3a86ff'];
   let n=0;
   for(const [q,o] of qs){
     n++;const opts=Array.isArray(o)?o:o.split('|');const right=opts[0];const sh=shuffle(opts);
@@ -282,10 +402,44 @@ const EST=[
   ['En quin any es va fundar el FC Barcelona?',1899,''],
   ['Quants països té la Unió Europea?',27,''],
   ['Quants metres fa d\'alt l\'Everest?',8849,'m'],
-  ['Quantes caselles té el tauler de SambaParty?',45,'']
+  ['Quantes caselles té el tauler de SambaParty?',60,''],
+['Quantes tecles té un piano?',88,''],
+  ['Quants km hi ha per carretera de Barcelona a Madrid?',620,'km'],
+  ['Quants anys va durar la Guerra dels Cent Anys?',116,'anys'],
+  ['Quants grams pesa una pilota de tennis?',58,'g'],
+  ['A quina temperatura bull l\'aigua al cim de l\'Everest?',70,'°C'],
+  ['Quants milions d\'habitants té Catalunya?',8,'milions'],
+  ['Quantes caselles té un tauler d\'escacs?',64,''],
+  ['Quantes cartes té una baralla de pòquer (sense comodins)?',52,''],
+  ['En quin any es va inaugurar la Torre Eiffel?',1889,''],
+  ['Quants litres de sang té un adult?',5,'litres'],
+  ['En quin any va néixer Gaudí?',1852,''],
+  ['Quants metres fa la Torre Eiffel?',330,'m'],
+  ['Quants països són membres de l\'ONU?',193,''],
+  ['A quina velocitat pot córrer un guepard?',110,'km/h'],
+  ['Quants anys va viure Picasso?',91,'anys'],
+  ['Quantes estrelles té la bandera de la UE?',12,''],
+  ['En quin any va sortir la primera Game Boy?',1989,''],
+  ['Quants pisos té el Burj Khalifa?',163,''],
+  ['Quantes hores té una setmana?',168,'h'],
+  ['Quants ossos té una mà humana?',27,''],
+  ['A quina temperatura es fon el ferro?',1538,'°C'],
+  ['Quants grams de sucre porta una llauna de Coca-Cola?',35,'g'],
+  ['Quants metres fa el Tibidabo?',512,'m'],
+  ['En quin any es va fer el primer Mundial de futbol?',1930,''],
+  ['Quantes síl·labes té "electroencefalograma"?',8,''],
+  ['En quin any va arribar Colom a Amèrica?',1492,''],
+  ['Quants dies triga la Lluna a fer una volta a la Terra (aprox.)?',27,'dies'],
+  ['Quants km fa de llarg la Gran Muralla xinesa (aprox.)?',21000,'km'],
+  ['Quants metres de profunditat té la fossa de les Mariannes?',11000,'m'],
+  ['En quin any es va estrenar la primera pel·lícula de Star Wars?',1977,''],
+  ['Quants llibres té la saga de Harry Potter?',7,''],
+  ['Quants anys té la Terra (milions d\'anys)?',4500,'milions'],
+  ['Quants metres fa la Sagrada Família amb la torre de Jesús?',172,'m'],
+  ['Quants grams pesa un ou de gallina mitjà?',60,'g']
 ];
 async function calcula(list){
-  const pts=new Map(list.map(p=>[p,0])),qs=pickN(EST,5);let n=0;
+  const pts=new Map(list.map(p=>[p,0])),qs=fresh('est',EST,5);let n=0;
   for(const [q,ansV,unit] of qs){
     n++;info('Pregunta '+n+' de '+qs.length+' · guanya qui s\'hi acosta més');foot(list,null,p=>pts.get(p)+' pts');
     body(`<div class="big" style="font-size:clamp(30px,3.6vw,52px);max-width:900px">${esc(q)}${unit?`<br><small style="font-size:26px;opacity:.7">(en ${esc(unit)})</small>`:''}</div>`);
@@ -316,10 +470,16 @@ const DRAW=[
   {w:['guitarra','guitarres'],d:[['p','M100 94C78 94 72 114 82 124C54 132 58 176 100 179C142 176 146 132 118 124C128 114 122 94 100 94Z','#d98c4a'],['c','100 144 11','#5e3d27'],['p','M95 98V30H105V98Z','#8a5a2b'],['p','M91 30V10H109V30Z','#5e3d27'],['p','M86 164H114',null],['p','M98 30V164M102 30V164',null]]},
   {w:['dinosaure','dinosaurio','dino','trex','t rex','tiranosaure'],d:[['p','M40 140Q60 120 80 120L90 80Q95 55 125 55Q150 55 155 75L150 90L120 92L118 110Q130 130 120 150L125 175H110L105 155H85L82 175H68L70 150Q50 150 40 140Z','#6cbf5a'],['c','135 68 4','#1f2d3d'],['p','M118 112L132 118L126 126',null],['p','M128 90L131 96L134 90L137 96L140 90',null],['p','M92 78L84 68L96 73M98 64L94 52L104 59M108 58L108 46L116 55','#ffd166']]},
   {w:['bicicleta','bici'],d:[['c','52 138 30','#ffffff'],['c','148 138 30','#ffffff'],['c','52 138 4','#1f2d3d'],['c','148 138 4','#1f2d3d'],['p','M52 138L86 88H134L148 138M86 88L108 138L134 88M108 138H52',null],['p','M78 78H98','#ff5a5f'],['p','M134 88L128 66H146','#ff5a5f']]},
-  {w:['sol','platja','sol i platja'],d:[['p','M0 150Q50 140 100 150T200 150V200H0Z','#19b5c9'],['p','M0 170H200V200H0Z','#f4d48c'],['c','100 80 32','#ffd166'],['p','M100 32V14M100 128V146M52 80H34M148 80H166M66 46L54 34M134 46L146 34M66 114L54 126M134 114L146 126',null],['p','M86 76a4 4 0 1 0 1 0M114 76a4 4 0 1 0 1 0M86 92Q100 104 114 92',null]]}
+  {w:['sol','platja','sol i platja'],d:[['p','M0 150Q50 140 100 150T200 150V200H0Z','#19b5c9'],['p','M0 170H200V200H0Z','#f4d48c'],['c','100 80 32','#ffd166'],['p','M100 32V14M100 128V146M52 80H34M148 80H166M66 46L54 34M134 46L146 34M66 114L54 126M134 114L146 126',null],['p','M86 76a4 4 0 1 0 1 0M114 76a4 4 0 1 0 1 0M86 92Q100 104 114 92',null]]},
+{w:['casa','caseta','casa'],d:[['p','M40 100L100 45L160 100Z','#ff5a5f'],['p','M50 100H150V175H50Z','#ffd166'],['p','M88 175V135H112V175Z','#8a5a2b'],['p','M62 115H82V135H62Z','#5bc0eb'],['p','M118 115H138V135H118Z','#5bc0eb'],['p','M125 70V45H140V82Z','#b0bec5']]},
+  {w:['arbre','pomera','arbol'],d:[['p','M90 190V120H110V190Z','#8a5a2b'],['c','100 85 50','#3cb35c'],['c','70 100 28','#2e9e4f'],['c','132 100 28','#2e9e4f'],['c','85 70 6','#ff5a5f'],['c','120 90 6','#ff5a5f']]},
+  {w:['peix','pez','peixos'],d:[['e','95 100 55 32','#ffb400'],['p','M148 100L185 70V130Z','#f77f00'],['c','68 92 7','#ffffff'],['c','68 92 3','#1f2d3d'],['p','M90 80Q100 100 90 120',null],['p','M40 108Q50 114 58 108',null]]},
+  {w:['gelat','helado','gelats','cucurull'],d:[['p','M70 105L100 185L130 105Z','#e0a96d'],['c','100 92 32','#ff8fab'],['c','100 55 26','#fff3b0'],['c','100 30 7','#ff5a5f'],['p','M80 120L120 140M85 140L115 125',null]]},
+  {w:['sol','sun'],d:[['c','100 100 40','#ffd166'],['p','M100 20V45M100 155V180M20 100H45M155 100H180M43 43L61 61M139 139L157 157M157 43L139 61M61 139L43 157',null],['c','86 92 4','#1f2d3d'],['c','114 92 4','#1f2d3d'],['p','M84 112Q100 126 116 112',null]]},
+  {w:['cotxe','coche','cotxes','auto'],d:[['p','M30 140V115Q30 105 45 105L65 80Q72 72 85 72H120Q132 72 140 82L158 105Q172 106 172 118V140Z','#3a86ff'],['p','M72 103L86 84H112V103Z','#c8f0fc'],['p','M120 84H134L148 103H120Z','#c8f0fc'],['c','62 142 16','#1f2d3d'],['c','140 142 16','#1f2d3d'],['c','62 142 6','#b0bec5'],['c','140 142 6','#b0bec5']]}
 ];
 async function pintura(list){
-  const pts=new Map(list.map(p=>[p,0])),rounds=pickN(DRAW,4);/* ~17 s per dibuix */let n=0;
+  const pts=new Map(list.map(p=>[p,0])),rounds=fresh('draw',DRAW,4);/* ~17 s per dibuix */let n=0;
   for(const dr of rounds){
     n++;info('Dibuix '+n+' de '+rounds.length+' · escriviu què és!');foot(list,null,p=>pts.get(p)+' pts');
     const el=(x,i)=>{const [t,a,f]=x,st=`stroke-dasharray:1;stroke-dashoffset:1;fill:${f||'none'};fill-opacity:0`;if(t==='c'){const [cx,cy,r]=a.split(' ');return `<circle id="dp${i}" cx="${cx}" cy="${cy}" r="${r}" pathLength="1" style="${st}"/>`}if(t==='e'){const [cx,cy,rx,ry]=a.split(' ');return `<ellipse id="dp${i}" cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" pathLength="1" style="${st}"/>`}return `<path id="dp${i}" d="${a}" pathLength="1" style="${st}"/>`};
@@ -346,11 +506,21 @@ const RARA=[
   'Un objecte de fusta','Una capital d\'Europa','Un animal que viu al mar','Una cosa que trobes a la cuina','Un esport',
   'Una fruita','Una cosa que es pot portar al cap','Un instrument musical','Un país d\'Amèrica','Una cosa de color vermell',
   'Un animal amb potes','Una professió','Una cosa que hi ha a la platja','Un menjar que es pot fregir','Una cosa que fa soroll',
-  'Una eina','Un mitjà de transport','Una cosa que cap dins d\'una motxilla','Un ocell','Una part del cos'
+  'Una eina','Un mitjà de transport','Una cosa que cap dins d\'una motxilla','Un ocell','Una part del cos',
+'Una cosa que trobes en un hospital','Un personatge de dibuixos animats','Una cosa freda','Un animal de granja','Una marca de cotxes',
+  'Una cosa que fa olor','Un esmorzar','Una cosa rodona','Un superpoder','Un ingredient de pizza',
+  'Una ciutat de Catalunya','Una cosa que es pot llegir','Un regal d\'aniversari','Una cosa que hi ha al lavabo','Un insecte',
+  'Un color','Una cosa que es pot trencar','Un joc de taula','Una cosa de plàstic','Un animal de la selva',
+  'Una cosa que et poses als peus','Una cosa que fa por','Una cosa enganxosa','Un lloc per anar de vacances','Una verdura',
+  'Una cosa que es pot inflar','Un dolç','Una cosa que hi ha al cel','Una cosa que es pot llançar','Un ball',
+  'Una cosa que portes a la butxaca','Un animal que fa molt soroll','Una cosa que fas a l\'estiu','Un objecte de metall','Una beguda',
+  'Una cosa que hi ha en una oficina','Un nom de gos','Una cosa punxeguda','Una cosa que es pot plegar','Un país d\'Àsia'
 ];
-const BOT_RARA=['ornitorinc','xilòfon','Liechtenstein','escuradents','boomerang','quimono','periscopi','espàtula','granota','Andorra'];
+const BOT_RARA=['ornitorinc','xilòfon','Liechtenstein','escuradents','boomerang','quimono','periscopi','espàtula','granota','Andorra',
+'tamborí','zepelí','cleptòman','periquito','Uzbekistan','carbassó','bumerang','didal','escafandra','xumet'
+];
 async function rara(list){
-  const pts=new Map(list.map(p=>[p,0])),qs=pickN(RARA,3);let n=0;
+  const pts=new Map(list.map(p=>[p,0])),qs=fresh('rara',RARA,3);let n=0;
   for(const q of qs){
     n++;info('Ronda '+n+' de '+qs.length+' · guanya la resposta més rara');foot(list,null,p=>pts.get(p)+' pts');
     body(`<div style="display:grid;justify-items:center;gap:16px"><div class="big" style="font-size:clamp(34px,4.4vw,64px);max-width:950px">“${esc(q)}”</div><div style="font:800 20px Nunito;opacity:.85">Una sola paraula: la més rara que encaixi amb la consigna!</div></div>`);
@@ -389,10 +559,12 @@ async function rara(list){
 }
 
 /* =============== 9. DE PARAULA A PARAULA =============== */
-const PAIRS=[['vaixell','formiga'],['platja','neu'],['pilota','lluna'],['gat','avió'],['pizza','muntanya'],['rellotge','peix'],['guitarra','bosc'],['cotxe','mar'],['llibre','foc'],['sabata','estrella'],['pa','tren'],['bicicleta','xocolata'],['hospital','festa'],['ordinador','platan'],['volcà','gelat']];
+const PAIRS=[['vaixell','formiga'],['platja','neu'],['pilota','lluna'],['gat','avió'],['pizza','muntanya'],['rellotge','peix'],['guitarra','bosc'],['cotxe','mar'],['llibre','foc'],['sabata','estrella'],['pa','tren'],['bicicleta','xocolata'],['hospital','festa'],['ordinador','platan'],['volcà','gelat'],
+['mòbil','vaca'],['escola','oceà'],['cadira','núvol'],['dinosaure','telèfon'],['formatge','lluna'],['bombeta','abella'],['rellotge','platja'],['jungla','ordinador'],['tren','poma'],['tomàquet','avió'],['paraigua','desert'],['castell','pizza'],['nas','tren'],['ou','ciutat'],['bruixa','supermercat'],['gos','espai'],['sabó','volcà'],['nevera','pirata'],['cine','granja'],['guitarra','hospital'],['mitjó','tempesta'],['pinya','metro'],['mapa','galeta'],['ploma','camió'],['vampir','platja']
+];
 const BOT_W=['aigua','mar','sol','casa','arbre','foc','vent','terra','llum','cel','fusta','sal','sorra','roda','camí'];
 async function paraules(list){
-  const pts=new Map(list.map(p=>[p,0])),rounds=pickN(PAIRS,2);let n=0;
+  const pts=new Map(list.map(p=>[p,0])),rounds=fresh('pairs',PAIRS,2);let n=0;
   for(const [a,b] of rounds){
     n++;info('Ronda '+n+' de '+rounds.length+' · connecteu les paraules amb el mínim de passes');foot(list,null,p=>pts.get(p)+' pts');
     body(`<div style="display:grid;justify-items:center;gap:18px"><div class="big" style="font-size:clamp(40px,6vw,90px)"><span style="color:#ffd166">${esc(a.toUpperCase())}</span> → … → <span style="color:#2ec4b6">${esc(b.toUpperCase())}</span></div><div style="font:800 20px Nunito;opacity:.85;max-width:760px;text-align:center">Al mòbil, escriviu paraules relacionades una darrere l'altra fins que la darrera es pugui relacionar amb ${esc(b)}. Com menys paraules, millor!</div><div id="prog" class="mgFoot"></div></div>`);
@@ -495,11 +667,13 @@ async function equilibri(list){
 }
 
 /* =============== 12. DIBUIXA TU =============== */
-const WORDS=['gat','casa','sol','bicicleta','pizza','dinosaure','avió','platja','guitarra','gelat','cotxe','arbre','peix','muntanya','ulleres','rellotge','paraigua','vaixell','castell','pilota','pop','cactus','cohet','tortuga','hamburguesa','far','pingüí','mòbil','tren','flor'];
+const WORDS=['gat','casa','sol','bicicleta','pizza','dinosaure','avió','platja','guitarra','gelat','cotxe','arbre','peix','muntanya','ulleres','rellotge','paraigua','vaixell','castell','pilota','pop','cactus','cohet','tortuga','hamburguesa','far','pingüí','mòbil','tren','flor',
+'llapis','balena','cargol','lleó','globus','tisores','tassa','espelma','corona','bolet','paraigües','estrella','cor','tomàquet','plàtan','got','martell','clau','escala','núvol','llamp','neu','arc de sant martí','raqueta','casc','motxilla','telèfon','tambor','trompeta','iglú','piràmide','bombeta','ancla','sirena','fantasma','robot','abella','papallona','serp','granota','mussol','ou','pastís','creps','ganivet','forquilla','barret','sabata'
+];
 async function dibuixa(list){
   const pts=new Map(list.map(p=>[p,0])),order=shuffle(list).slice(0,Math.min(3,list.length));let n=0;
   for(const dr of order){
-    n++;const botDraw=dr.bot?DRAW[Math.floor(Math.random()*DRAW.length)]:null;const word=botDraw?botDraw.w[0]:WORDS[Math.floor(Math.random()*WORDS.length)];
+    n++;const botDraw=dr.bot?DRAW[Math.floor(Math.random()*DRAW.length)]:null;const word=botDraw?botDraw.w[0]:fresh('words',WORDS,1)[0];
     info('Ronda '+n+' de '+order.length+' · dibuixa '+dr.name+'! Els altres, endevineu');foot(list,p=>p===dr?'ok':'',p=>pts.get(p)+' pts');
     body(`<div style="display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:10px;width:100%"><canvas id="dc" width="900" height="600" style="width:min(720px,100%);aspect-ratio:3/2;background:#fffdf6;border-radius:24px;box-shadow:0 10px 0 rgba(0,0,0,.3)"></canvas></div>`);
     const c=$('#dc'),g=c.getContext('2d');g.lineCap='round';g.lineJoin='round';
@@ -570,10 +744,22 @@ const ORD=[
   ['Del més baix al més alt',[['Torre de Pisa','56 m'],['Sagrada Família','172 m'],['Torre Eiffel','330 m'],['Empire State','443 m'],['Burj Khalifa','828 m']]],
   ['Del més petit al més gran',[['Andorra','468 km²'],['Bèlgica','30.000 km²'],['Portugal','92.000 km²'],['Espanya','506.000 km²'],['Brasil','8,5 M km²']]],
   ['Del més antic al més modern',[['Ràdio','1895'],['Televisió','1927'],['Ordinador personal','1977'],['Internet a casa','1991'],['Smartphone (iPhone)','2007']]],
-  ['De menys a més potes',[['Serp','0'],['Gallina','2'],['Gos','4'],['Formiga','6'],['Aranya','8']]]
+  ['De menys a més potes',[['Serp','0'],['Gallina','2'],['Gos','4'],['Formiga','6'],['Aranya','8']]],
+['Del nord al sud',[['Oslo','59,9° N'],['Berlín','52,5° N'],['París','48,9° N'],['Roma','41,9° N'],['Barcelona','41,4° N']]],
+  ['Del planeta més petit al més gran',[['Mercuri','4.879 km'],['Mart','6.779 km'],['Venus','12.104 km'],['Terra','12.742 km'],['Júpiter','139.820 km']]],
+  ['De menys a més calories (per 100 g)',[['Enciam','15'],['Poma','52'],['Pa','265'],['Xocolata','546'],['Oli d\'oliva','884']]],
+  ['Del més lent al més ràpid',[['Cargol','0,05 km/h'],['Tortuga','0,3 km/h'],['Gallina','14 km/h'],['Cavall','70 km/h'],['Guepard','110 km/h']]],
+  ['Del que va néixer abans al que va néixer després',[['Leonardo da Vinci','1452'],['Mozart','1756'],['Gaudí','1852'],['Einstein','1879'],['Picasso','1881']]],
+  ['De la consola més antiga a la més nova',[['Atari 2600','1977'],['NES','1983'],['Game Boy','1989'],['PlayStation','1994'],['Wii','2006']]],
+  ['Del país menys poblat al més poblat',[['Andorra','80.000'],['Islàndia','390.000'],['Portugal','10 M'],['Espanya','48 M'],['Japó','124 M']]],
+  ['Del més fred al més calent',[['Nitrogen líquid','-196 °C'],['Gel sec','-78 °C'],['Gel','0 °C'],['Aigua bullint','100 °C'],['Lava','1.100 °C']]],
+  ['De la xarxa social més antiga a la més nova',[['Facebook','2004'],['YouTube','2005'],['Twitter','2006'],['Instagram','2010'],['TikTok','2016']]],
+  ['De menys a més costats',[['Triangle','3'],['Quadrat','4'],['Pentàgon','5'],['Hexàgon','6'],['Octàgon','8']]],
+  ['Del més proper al més llunyà de Barcelona',[['Girona','100 km'],['Andorra','150 km'],['Madrid','500 km'],['París','830 km'],['Londres','1.140 km']]],
+  ['De l\'oceà més petit al més gran',[['Àrtic',''],['Antàrtic',''],['Índic',''],['Atlàntic',''],['Pacífic','']]]
 ];
 async function ordena(list){
-  const pts=new Map(list.map(p=>[p,0])),sets=pickN(ORD,3);let n=0;
+  const pts=new Map(list.map(p=>[p,0])),sets=fresh('ord',ORD,3);let n=0;
   for(const [crit,items] of sets){
     n++;const sh=shuffle(items.map((it,i)=>({i,name:it[0],val:it[1]})));
     info('Ronda '+n+' de '+sets.length+' · toqueu-los en ordre al mòbil');foot(list,null,p=>pts.get(p)+' pts');
@@ -608,11 +794,31 @@ const LIAR=[
   ['Nadal','Cap d\'Any',['regals','tió','pessebre'],['raïm','campanades','festa']],
   ['bicicleta','moto',['pedals','cadena','casc'],['motor','gasolina','casc']],
   ['mar','riu',['sal','vaixell','blau'],['pont','aigua','corrent']],
-  ['dutxa','banyera',['aigua','sabó','ràpid'],['escuma','aigua','relax']]
+  ['dutxa','banyera',['aigua','sabó','ràpid'],['escuma','aigua','relax']],
+['hospital','farmàcia',['metge','urgències','llit'],['pastilles','recepta','creu']],
+  ['cine','teatre',['crispetes','pantalla','pel·lícula'],['escenari','actors','teló']],
+  ['pluja','neu',['paraigua','bassal','gotes'],['blanc','fred','ninot']],
+  ['lleó','tigre',['melena','sabana','rei'],['ratlles','selva','felí']],
+  ['xocolata','caramel',['cacau','tableta','dolç'],['enganxós','dolç','embolcall']],
+  ['escola','universitat',['nens','pati','mestra'],['campus','examen','carrera']],
+  ['bosc','jungla',['arbres','bolets','pins'],['lianes','humitat','arbres']],
+  ['rei','príncep',['corona','tron','reina'],['corona','castell','hereu']],
+  ['Instagram','TikTok',['fotos','stories','filtres'],['vídeos','ball','scroll']],
+  ['vampir','zombi',['sang','ullals','nit'],['cervells','morts','lent']],
+  ['sofà','llit',['saló','tele','coixí'],['dormir','llençols','coixí']],
+  ['gelat','granissat',['cucurull','bola','gelateria'],['gel','palleta','llimona']],
+  ['pilot','astronauta',['avió','cabina','vol'],['espai','coet','casc']],
+  ['bolígraf','llapis',['tinta','blau','escriure'],['goma','punta','escriure']],
+  ['muntanya','turó',['cim','neu','escalar'],['petit','herba','pujada']],
+  ['taxi','autobús',['groc','taxímetre','conductor'],['parada','línia','conductor']],
+  ['festa','casament',['música','ballar','amics'],['nuvis','anells','vestit']],
+  ['mòbil','ordinador',['trucar','pantalla','apps'],['teclat','ratolí','pantalla']],
+  ['dentista','perruquer',['dents','càries','cadira'],['tisores','cabell','cadira']],
+  ['bombers','policia',['foc','mànega','camió'],['sirena','multa','cotxe']]
 ];
 async function mentider(list){
   if(list.length<3)return quiz(list);
-  const pts=new Map(list.map(p=>[p,0])),rounds=list.length>=4?2:1,pairs=pickN(LIAR,rounds),liars=pickN(list,rounds);
+  const pts=new Map(list.map(p=>[p,0])),rounds=list.length>=4?2:1,pairs=fresh('liar',LIAR,rounds),liars=pickN(list,rounds);
   for(let r=0;r<rounds;r++){
     const [w,lw,wc,lc]=pairs[r],liar=liars[r];
     info('Ronda '+(r+1)+' de '+rounds+' · algú té una paraula diferent');foot(list,null,p=>pts.get(p)+' pts');
@@ -649,11 +855,14 @@ const MM=[
   {q:'Alçada',u:'m',it:[['Everest',8849],['Aneto',3404],['Mont Blanc',4808],['Montserrat',1236],['Teide',3715],['Kilimanjaro',5895],['Pica d\'Estats',3143],['Montseny',1706],['Tibidabo',512],['Aconcagua',6961],['Mont Fuji',3776],['Mulhacén',3479]]},
   {q:'Pes',u:'kg',it:[['Elefant africà',6000],['Hipopòtam',1500],['Girafa',1200],['Lleó',190],['Gat',4],['Ós polar',450],['Balena blava',150000],['Cavall',500],['Goril·la',160],['Rinoceront',2300],['Pingüí emperador',35],['Rata',0.3]]},
   {q:'Any',u:'',it:[['Arribada a la Lluna',1969],['Caiguda del mur de Berlín',1989],['Jocs de Barcelona',1992],['Primer iPhone',2007],['Revolució Francesa',1789],['Descobriment d\'Amèrica',1492],['Fi de la 2a Guerra Mundial',1945],['Naixement de Gaudí',1852],['Primer Mundial de futbol',1930],['Inici de WhatsApp',2009],['Titanic s\'enfonsa',1912],['Euro en monedes',2002]]},
-  {q:'Longitud',u:'km',it:[['Nil',6650],['Amazones',6400],['Ebre',910],['Danubi',2850],['Tàmesi',346],['Llobregat',170],['Sena',777],['Volga',3530],['Ter',208],['Rin',1230],['Tajo',1007],['Mississipí',3730]]}
+  {q:'Longitud',u:'km',it:[['Nil',6650],['Amazones',6400],['Ebre',910],['Danubi',2850],['Tàmesi',346],['Llobregat',170],['Sena',777],['Volga',3530],['Ter',208],['Rin',1230],['Tajo',1007],['Mississipí',3730]]},
+{q:'Velocitat màxima',u:'km/h',it:[['Guepard',110],['Lleó',80],['Cavall',70],['Usain Bolt',44],['Gat',48],['Elefant',40],['Cargol',0.05],['Tortuga',0.3],['Falcó pelegrí en picat',390],['Gallina',14],['Esquirol',20],['Dofí',55]]},
+  {q:'Calories per 100 g',u:'kcal',it:[['Enciam',15],['Poma',52],['Plàtan',89],['Arròs bullit',130],['Pa',265],['Xocolata',546],['Oli d\'oliva',884],['Ou',155],['Patates fregides',312],['Fuet',450],['Iogurt natural',61],['Ametlles',579]]},
+  {q:'Any de naixement',u:'',it:[['Leonardo da Vinci',1452],['Cervantes',1547],['Shakespeare',1564],['Mozart',1756],['Napoleó',1769],['Gaudí',1852],['Einstein',1879],['Picasso',1881],['Dalí',1904],['Freddie Mercury',1946],['Messi',1987],['Beethoven',1770]]}
 ];
 const fmt=v=>v>=10000?Math.round(v).toLocaleString('ca-ES'):String(v);
 async function mesmenys(list){
-  const set=MM[Math.floor(Math.random()*MM.length)],seq=shuffle(set.it).slice(0,11);
+  const set=fresh('mm',MM,1)[0],seq=shuffle(set.it).slice(0,11);
   const alive=new Set(list),surv=new Map(list.map(p=>[p,0])),spd=new Map(list.map(p=>[p,0]));
   let cur=seq[0];
   for(let i=1;i<seq.length&&alive.size>1;i++){
@@ -707,9 +916,11 @@ async function color(list){
 }
 
 /* =============== BOMBA CALENTA =============== */
-const TF=[['El Sol és una estrella',1],['Les aranyes són insectes',0],['Un any de traspàs té 365 dies',0],['La Mona Lisa és al Louvre',1],['Els pingüins viuen al Pol Nord',0],['El tomàquet és una fruita',1],['La balena és un peix',0],['Mart és el planeta vermell',1],['Shakespeare va escriure el Quixot',0],['El Danubi passa per Viena',1],['Un hexàgon té 8 costats',0],['Els ratpenats són mamífers',1],['La Gran Muralla és a la Xina',1],['L\'aigua bull a 90 °C al nivell del mar',0],['El cor humà té quatre cavitats',1],['Al Brasil es parla castellà',0],['Els taurons són mamífers',0],['Picasso va néixer a Màlaga',1],['La Lluna té llum pròpia',0],['El koala és un ós',0],['La Torre Eiffel és a París',1],['El diamant és carboni',1],['Els humans tenen tres pulmons',0],['Mozart era alemany',0],['L\'or és un metall',1],['Un triangle té tres costats',1],['Els dofins respiren aire',1],['La capital d\'Itàlia és Milà',0],['Júpiter és el planeta més gran',1],['Les plantes fan la fotosíntesi',1],['El Nil és a Amèrica',0],['La neu és aigua congelada',1]];
+const TF=[['El Sol és una estrella',1],['Les aranyes són insectes',0],['Un any de traspàs té 365 dies',0],['La Mona Lisa és al Louvre',1],['Els pingüins viuen al Pol Nord',0],['El tomàquet és una fruita',1],['La balena és un peix',0],['Mart és el planeta vermell',1],['Shakespeare va escriure el Quixot',0],['El Danubi passa per Viena',1],['Un hexàgon té 8 costats',0],['Els ratpenats són mamífers',1],['La Gran Muralla és a la Xina',1],['L\'aigua bull a 90 °C al nivell del mar',0],['El cor humà té quatre cavitats',1],['Al Brasil es parla castellà',0],['Els taurons són mamífers',0],['Picasso va néixer a Màlaga',1],['La Lluna té llum pròpia',0],['El koala és un ós',0],['La Torre Eiffel és a París',1],['El diamant és carboni',1],['Els humans tenen tres pulmons',0],['Mozart era alemany',0],['L\'or és un metall',1],['Un triangle té tres costats',1],['Els dofins respiren aire',1],['La capital d\'Itàlia és Milà',0],['Júpiter és el planeta més gran',1],['Les plantes fan la fotosíntesi',1],['El Nil és a Amèrica',0],['La neu és aigua congelada',1],
+['Els pops tenen tres cors',1],['L\'Everest és la muntanya més alta',1],['El tomàquet ve d\'Amèrica',1],['Londres és la capital d\'Escòcia',0],['La Terra gira al voltant del Sol',1],['Un quilo de palla pesa menys que un de ferro',0],['Els elefants poden saltar',0],['Setembre té 31 dies',0],['Blau i groc fan verd',1],['Un llamp és més calent que la superfície del Sol',1],['La Sagrada Família és de Gaudí',1],['El Barça juga al Bernabéu',0],['El cervell humà pesa uns 10 kg',0],['Les abelles fan mel',1],['La patata ve d\'Àfrica',0],['El català és llengua oficial a Andorra',1],['Mart té dues llunes',1],['Els flamencs són rosa pel que mengen',1],['L\'Antàrtida és un desert',1],['El cavallet de mar és un peix',1],['Les maduixes tenen les llavors per fora',1],['Els pingüins poden volar',0],['La Lluna és més gran que la Terra',0],['Neptú és el planeta més llunyà del Sol',1],['El Pacífic és l\'oceà més petit',0],['El Mont Blanc és als Pirineus',0],['Els Beatles eren de Liverpool',1],['Messi va néixer a Rosario',1],['La sang de les venes és blava',0],['L\'Ebre desemboca al Mediterrani',1],['El Ter passa per Girona',1],['Montserrat és més alt que el Puigmal',0],['Les aranyes tenen 8 potes',1],['Els dofins dormen amb mig cervell',1],['El Crist Redemptor és a Buenos Aires',0],['Barcelona té més habitants que Madrid',0],['El so viatja més ràpid que la llum',0],['L\'aigua del mar és salada',1],['Els escorpins són insectes',0],['Pi val exactament 3,14',0],['Un decàgon té 10 costats',1],['El diamant és el material natural més dur',1],['Tòquio és la capital del Japó',1],['Rússia és el país més gran del món',1],['L\'Amazones passa pel Brasil',1],['La Mona Lisa la va pintar Miquel Àngel',0],['Un any té 52 setmanes',1],['Les girafes tenen la llengua fosca',1],['Els cargols tenen dents',1],['Els ratolins són rosegadors',1]
+];
 function bombQ(){
-  if(Math.random()<.5){const [q,v]=TF[Math.floor(Math.random()*TF.length)];return{q,opts:['Cert','Fals'],ok:v?0:1}}
+  if(Math.random()<.5){const [q,v]=fresh('tf',TF,1)[0];return{q,opts:['Cert','Fals'],ok:v?0:1}}
   const a=2+Math.floor(Math.random()*9),b=2+Math.floor(Math.random()*9),mul=Math.random()<.6,r=mul?a*b:a+b+10,shown=Math.random()<.5?r:r+(Math.random()<.5?-1:1)*(1+Math.floor(Math.random()*3));
   return{q:mul?`${a} × ${b} = ${shown}`:`${a} + ${b+10} = ${shown}`,opts:['Cert','Fals'],ok:shown===r?0:1};
 }
@@ -717,23 +928,38 @@ async function bomba(list){
   const alive=[...list],out=[],good=new Map(list.map(p=>[p,0]));
   const blasts=Math.min(3,list.length-1);
   for(let b=0;b<blasts&&alive.length>1;b++){
-    let holder=alive[Math.floor(Math.random()*alive.length)],qn=0,cur=null;const fuse=18000+Math.random()*14000,t0=Date.now();
-    info('Bomba '+(b+1)+' de '+blasts+' · encerta per passar-la!');
-    const draw=()=>{body(`<div style="display:grid;gap:14px;justify-items:center"><div id="bmb" style="font-size:150px;line-height:1;animation:bmb .5s infinite alternate">💣</div><div style="display:flex;align-items:center;gap:14px;font:400 40px 'Lilita One'">${headHTML(holder,80)}<span>La té ${esc(holder.name)}!</span></div><div style="font:400 30px 'Lilita One';opacity:.9">${esc(cur.q)}</div></div><style>@keyframes bmb{to{transform:scale(1.12) rotate(6deg)}}</style>`);foot(list,p=>out.includes(p)?'out':p===holder?'bad':'',p=>good.get(p)+' encerts')};
+    let holder=alive[Math.floor(Math.random()*alive.length)],qn=0,cur=null,boom=false,busy=false,msg='';
+    const fails=new Map(alive.map(p=>[p,0]));
+    const fuse=20000+Math.random()*15000,t0=Date.now();
+    info('Bomba '+(b+1)+' de '+blasts+' · encerta per passar-la · 3 errors i esclata!');
+    const strikes=p=>'❌'.repeat(fails.get(p))+'<span style="opacity:.25">'+'❌'.repeat(3-fails.get(p))+'</span>';
+    const draw=()=>{body(`<div style="display:grid;gap:12px;justify-items:center;width:100%">
+      <div style="display:flex;align-items:center;gap:22px"><div style="font-size:120px;line-height:1;animation:bmb .45s infinite alternate">💣</div>
+        <div style="display:grid;justify-items:center;gap:4px">${headHTML(holder,96)}<div style="font:400 40px 'Lilita One'">${esc(holder.name)}</div><div style="font-size:26px">${strikes(holder)}</div></div></div>
+      <div style="font:400 clamp(30px,3.6vw,50px) 'Lilita One';text-align:center;max-width:1000px">${esc(cur.q)}</div>
+      <div style="display:flex;gap:16px">${cur.opts.map((o,i)=>`<div style="background:${i?'#ff5a5f':'#2ec4b6'};border-radius:18px;padding:10px 34px;font:400 30px 'Lilita One'">${esc(o)}</div>`).join('')}</div>
+      <div style="font:800 22px Nunito;min-height:30px;color:#ffd166">${esc(msg)}</div></div><style>@keyframes bmb{to{transform:scale(1.12) rotate(6deg)}}</style>`);
+      foot(list,p=>out.includes(p)?'out':p===holder?'bad':'',p=>good.get(p)+' encerts')};
     const ask=()=>{qn++;cur=bombQ();cur.id='b'+qn;draw();
       mg(holder,{g:'choice',title:'💣 '+cur.q,opts:cur.opts.map((o,i)=>({id:cur.id+'_'+i,name:o}))});
       alive.filter(p=>p!==holder).forEach(p=>mg(p,{g:'msg',msg:'💣 La bomba la té '+holder.name+'... prepara\'t!'}));
-      if(holder.bot){const id=cur.id;setTimeout(()=>{if(cur&&cur.id===id)answer(holder,id+'_'+(Math.random()<.78?cur.ok:1-cur.ok))},1300+Math.random()*2600)}};
-    let busy=false;
-    const answer=(p,v)=>{if(busy||p!==holder||!cur||!String(v).startsWith(cur.id+'_'))return;const i=+String(v).split('_')[1];
-      if(i===cur.ok){good.set(p,good.get(p)+1);X.sfx('swap');const others=alive.filter(q=>q!==p);holder=others[Math.floor(Math.random()*others.length)];mg(p,{g:'msg',msg:'Correcte! Bomba passada'});ask()}
-      else{X.sfx('bad');busy=true;mg(p,{g:'msg',msg:'Malament! Espera...'});cur.q='Malament! '+p.name+' es queda la bomba';draw();setTimeout(()=>{busy=false;if(holder===p)ask()},1200)}};
+      if(holder.bot){const id=cur.id;setTimeout(()=>{if(cur&&cur.id===id)answer(holder,id+'_'+(Math.random()<.78?cur.ok:1-cur.ok))},1400+Math.random()*2600)}};
+    const pass=async(from)=>{busy=true;const others=alive.filter(q=>q!==from);const to=others[Math.floor(Math.random()*others.length)];
+      body(`<div style="display:grid;gap:16px;justify-items:center"><div style="display:flex;align-items:center;gap:26px;font:400 44px 'Lilita One'">${headHTML(from,80)}<span style="font-size:90px">💣➜</span>${headHTML(to,110)}</div><div style="font:400 46px 'Lilita One'">Ara la té ${esc(to.name)}!</div></div>`);
+      foot(list,p=>out.includes(p)?'out':p===to?'bad':'',p=>good.get(p)+' encerts');
+      X.sfx('swap');await sleep(1300);if(boom)return;holder=to;msg='';busy=false;ask()};
+    const answer=(p,v)=>{if(busy||boom||p!==holder||!cur||!String(v).startsWith(cur.id+'_'))return;const i=+String(v).split('_')[1];
+      if(i===cur.ok){good.set(p,good.get(p)+1);mg(p,{g:'msg',msg:'Correcte! Bomba passada'});pass(p)}
+      else{X.sfx('bad');fails.set(p,fails.get(p)+1);busy=true;
+        if(fails.get(p)>=3){boom=true;return}
+        msg='Malament! La resposta era "'+cur.opts[cur.ok]+'" · '+p.name+' es queda la bomba';draw();mg(p,{g:'msg',msg:'Malament! ('+fails.get(p)+'/3)'});
+        setTimeout(()=>{busy=false;if(!boom&&holder===p){msg='';ask()}},1700)}};
     listen((p,d)=>{if(d.a==='choice')answer(p,d.v)});
     ask();
-    while(Date.now()-t0<fuse){const left=fuse-(Date.now()-t0);X.sfx('tick');await sleep(left<5000?250:left<10000?450:800)}
-    stop();cur=null;
+    while(!boom&&Date.now()-t0<fuse){const left=fuse-(Date.now()-t0);X.sfx('tick');await sleep(left<5000?250:left<10000?450:800)}
+    stop();const why=boom?'3 errors':'';boom=true;cur=null;
     X.sfx('crash');const loser=holder;alive.splice(alive.indexOf(loser),1);out.push(loser);
-    body(`<div style="display:grid;gap:14px;justify-items:center"><div style="font-size:170px;line-height:1">💥</div><div style="display:flex;align-items:center;gap:14px;font:400 44px 'Lilita One'">${headHTML(loser,90)}<span>BOOM! ${esc(loser.name)} eliminat</span></div></div>`);
+    body(`<div style="display:grid;gap:14px;justify-items:center"><div style="font-size:170px;line-height:1">💥</div><div style="display:flex;align-items:center;gap:14px;font:400 44px 'Lilita One'">${headHTML(loser,90)}<span>BOOM! ${esc(loser.name)} eliminat${why?' ('+why+')':''}</span></div></div>`);
     foot(list,p=>out.includes(p)?'out':'',p=>good.get(p)+' encerts');
     list.forEach(p=>mg(p,{g:'msg',msg:p===loser?'💥 BOOM! T\'ha esclatat':'💥 BOOM! Ha esclatat a '+loser.name}));
     await sleep(3000);
@@ -769,8 +995,13 @@ window.Minigames={
   GAMES,
   async play(list,ctx,forced){
     X=ctx;
-    const pool=GAMES.filter(g=>!last.includes(g.id));
-    const g=forced?GAMES.find(x=>x.id===forced)||pool[0]:pool[Math.floor(Math.random()*pool.length)];
+    /* bossa: surten totes les proves abans de repetir-ne cap (es recorda entre partides) */
+    let bag=[];try{bag=JSON.parse(localStorage.getItem('sp-bag')||'[]')}catch(e){}
+    bag=bag.filter(id=>GAMES.some(g=>g.id===id));
+    if(!bag.length)bag=shuffle(GAMES.map(g=>g.id).filter(id=>!last.includes(id))).concat(last.filter(id=>GAMES.some(g=>g.id===id)));
+    const g=forced?GAMES.find(x=>x.id===forced)||GAMES[0]:GAMES.find(x=>x.id===bag[0]);
+    if(!forced)bag.shift();
+    try{localStorage.setItem('sp-bag',JSON.stringify(bag))}catch(e){}
     last=[g.id,...last].slice(0,2);
     screen(g.name,g.desc,g.color);
     body(`<div class="big">${esc(g.name)}<br><small style="font:800 22px Nunito;opacity:.85">${esc(g.desc)}</small></div>`);
