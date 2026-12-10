@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SambaParty</title>
-<meta name="claude:search" content="SambaParty és un joc de festa per a 2 a 8 jugadors inspirat en els jocs de tauler d'illa tropical. La pantalla gran mostra un codi de sala i un QR, i cada jugador s'hi uneix amb el mòbil, que fa de comandament. Estil illa tropical amb mar turquesa, sorra i palmeres.">
+<meta name="claude:search" content="SambaParty és un joc de festa per a 2 a 6 jugadors inspirat en els jocs de tauler d'illa tropical. La pantalla gran mostra un codi de sala i un QR, i cada jugador s'hi uneix amb el mòbil, que fa de comandament. Estil illa tropical amb mar turquesa, sorra i palmeres.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
 <style>
@@ -56,7 +56,7 @@ input{font:800 18px Nunito,system-ui,sans-serif;width:100%;min-height:52px;paddi
       <button id="bTV">Obrir a la tele</button>
       <button id="bPh" class="alt">Unir-me amb el mòbil</button>
     </div>
-    <p>De 2 a 8 jugadors</p>
+    <p>De 2 a 6 jugadors</p>
   </div>
 </section>
 
@@ -72,7 +72,7 @@ input{font:800 18px Nunito,system-ui,sans-serif;width:100%;min-height:52px;paddi
 #qr{display:grid;place-items:center;min-height:180px;margin:10px auto}
 #qr img,#qr canvas{border:8px solid #fff;border-radius:12px}
 #joinUrl{font-size:14px;overflow-wrap:anywhere;opacity:.8}
-.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .slot{border-radius:22px;padding:14px 10px;text-align:center;background:rgba(255,255,255,.55);border:3px dashed rgba(11,60,93,.25);min-height:150px;display:grid;place-content:center;gap:6px}
 .slot.on{background:var(--card);border:3px solid transparent;box-shadow:0 8px 0 rgba(11,60,93,.18)}
 .slot.off{opacity:.55}
@@ -178,7 +178,7 @@ input{font:800 18px Nunito,system-ui,sans-serif;width:100%;min-height:52px;paddi
 <script>
 {
 const $=s=>document.querySelector(s);
-const PFX='sambaparty-v1-',MAX=8,MIN=2;
+const PFX='sambaparty-v1-',MAX=6,MIN=2;
 /* STUN per trobar-se i TURN de relleu per quan la tele i el mòbil són a xarxes diferents (wifi / 4G-5G) */
 const PEER_OPTS={config:{iceServers:[
   {urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},
@@ -237,7 +237,7 @@ function onTV(conn,d){
   }else if(d.t==='join'){
     if(players.find(p=>p.id===d.id))return;
     if(started){conn.send({t:'no',why:'La partida ja ha començat.'});return}
-    if(players.length>=MAX){conn.send({t:'no',why:'La sala és plena (màxim 8).'});return}
+    if(players.length>=MAX){conn.send({t:'no',why:'La sala és plena (màxim 6).'});return}
     const ch=CHARS.find(c=>c.id===d.char);
     if(d.char&&(!ch||taken().includes(d.char))){conn.send({t:'no',why:'Aquest personatge ja està agafat.'});sendLobby();return}
     const p=ch?{id:String(d.id),char:ch.id,name:ch.name,color:ch.color}
@@ -338,7 +338,7 @@ function onPhone(d){
     lobby=d;
     if(!$('#pIn').hidden)return;
     if(d.started){phView('pJoin');$('#pMsg').textContent='La partida ja ha començat.';$('#bJoin').disabled=false;return}
-    if(d.full){phView('pJoin');$('#pMsg').textContent='La sala és plena (màxim 8).';$('#bJoin').disabled=false;return}
+    if(d.full){phView('pJoin');$('#pMsg').textContent='La sala és plena (màxim 6).';$('#bJoin').disabled=false;return}
     $('#pMsg3').textContent='';renderChars();if($('#pGuest').hidden)phView('pPick');
   }
   if(d.t==='no'){$('#pMsg3').textContent=d.why;phView('pPick')}
