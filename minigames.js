@@ -376,7 +376,7 @@ const QUIZ=[
   ['Cada quants anys es fa el Mundial de futbol?','4|2|3|5']
 ];
 async function quiz(list){
-  const pts=new Map(list.map(p=>[p,0])),qs=fresh('quiz',QUIZ,6),L=['A','B','C','D'],LC=['#ff5a5f','#ffb400','#2ec4b6','#3a86ff'];
+  const pts=new Map(list.map(p=>[p,0])),qs=fresh('quiz',QUIZ,5),L=['A','B','C','D'],LC=['#ff5a5f','#ffb400','#2ec4b6','#3a86ff'];
   let n=0;
   for(const [q,o] of qs){
     n++;const opts=Array.isArray(o)?o:o.split('|');const right=opts[0];const sh=shuffle(opts);
@@ -683,7 +683,7 @@ async function equilibri(list){
 /* =============== 12. DIBUIXA TU =============== */
 const WORDS=['far','molí de vent','espantaocells','paracaigudes','submarí','castell de sorra','gratacels','telescopi','hamaca','camaleó','cangur','hipopòtam','escorpí','medusa','cavallet de mar','faraó','mòmia','sirena','esquelet','ninot de neu','trineu','monopatí','globus aerostàtic','tractor','grua','excavadora','semàfor','tobogan','gronxador','sínia','muntanya russa','tenda de campanya','foguera','brúixola','mapa del tresor','arc i fletxa','tron','drac','unicorn','extraterrestre','eclipsi','tornado','iceberg','cactus','pinya','gamba','ou ferrat','croissant','barret de copa','rellotge de sorra','imant','microscopi','bateria','micròfon','auriculars','càmera de fotos','escacs','dau','piràmide','iglú','estàtua de la llibertat','torre Eiffel','Sagrada Família','castell de focs','arc de sant martí','pallasso','mag','bomber','astronauta','cuiner','pirata','cavaller','fantasma','vaixell pirata','helicòpter','paraigua obert','raqueta de tennis','pilota de rugbi','porteria','podi','medalla','trofeu','bicicleta tàndem'];
 async function dibuixa(list){
-  const pts=new Map(list.map(p=>[p,0])),order=shuffle(list).slice(0,Math.min(3,list.length));let n=0;
+  const pts=new Map(list.map(p=>[p,0])),order=shuffle(list);let n=0;
   for(const dr of order){
     n++;const botDraw=dr.bot?DRAW[Math.floor(Math.random()*DRAW.length)]:null;const word=botDraw?botDraw.w[0]:fresh('words',WORDS,1)[0];
     info('Ronda '+n+' de '+order.length+' · dibuixa '+dr.name+'! Els altres, endevineu');foot(list,p=>p===dr?'ok':'',p=>pts.get(p)+' pts');
@@ -910,18 +910,20 @@ const hsl2rgb=(h,s,l)=>{s/=100;l/=100;const k=n=>(n+h/30)%12,a=s*Math.min(l,1-l)
 const cdist=(a,b)=>{const A=hsl2rgb(...a),B=hsl2rgb(...b),r=(A[0]+B[0])/2,dr=A[0]-B[0],dg=A[1]-B[1],db=A[2]-B[2];return Math.sqrt((2+r/256)*dr*dr+4*dg*dg+(2+(255-r)/256)*db*db)};
 const hslS=c=>`hsl(${c[0]} ${c[1]}% ${c[2]}%)`;
 async function color(list){
-  const pts=new Map(list.map(p=>[p,0])),R=4;
+  const pts=new Map(list.map(p=>[p,0])),R=3;
   for(let r=1;r<=R;r++){
     const tg=[Math.floor(Math.random()*360),45+Math.floor(Math.random()*45),35+Math.floor(Math.random()*35)];
     info('Color '+r+' de '+R+' · reprodueix-lo al mòbil');foot(list,null,p=>pts.get(p)+' pts');
     body(`<div style="display:grid;gap:18px;justify-items:center"><div style="width:min(420px,50vh);aspect-ratio:1;border-radius:40px;background:${hslS(tg)};border:8px solid #fff;box-shadow:0 12px 0 rgba(0,0,0,.3)"></div><div class="big" style="font-size:34px">Feu aquest color!</div></div>`);
-    const ans=new Map();
+    const ans=new Map(),prev=new Map();
     mgAll(list,{g:'color',secs:22});
-    listen((p,d)=>{if(d.a==='color'&&!ans.has(p)&&Array.isArray(d.v)){ans.set(p,d.v.map(Number));mg(p,{g:'msg',msg:'Color enviat! Mira la tele'});foot(list,q=>ans.has(q)?'ok':'',q=>pts.get(q)+' pts')}});
+    listen((p,d)=>{if(d.a==='cprev'&&Array.isArray(d.v))prev.set(p,d.v.map(Number));if(d.a==='color'&&!ans.has(p)&&Array.isArray(d.v)){ans.set(p,d.v.map(Number));mg(p,{g:'msg',msg:'Color enviat! Mira la tele'});foot(list,q=>ans.has(q)?'ok':'',q=>pts.get(q)+' pts')}});
     list.filter(p=>p.bot).forEach(p=>setTimeout(()=>{if(!ans.has(p)){const e=()=>(Math.random()-.5)*2;ans.set(p,[(tg[0]+e()*35+360)%360,Math.max(0,Math.min(100,tg[1]+e()*25)),Math.max(0,Math.min(100,tg[2]+e()*18))]);foot(list,q=>ans.has(q)?'ok':'',q=>pts.get(q)+' pts')}},5000+Math.random()*12000));
-    await timerBar(22000,()=>ans.size>=list.length);stop();
+    await timerBar(22000,()=>ans.size>=list.length);await sleep(600);stop();
+    /* qui no ha premut Enviar: agafem el darrer color que tenia al mòbil */
+    list.forEach(p=>{if(!ans.has(p)&&prev.has(p))ans.set(p,prev.get(p))});
     const rows=list.map(p=>{const a=ans.get(p);const s=a?Math.max(0,Math.round(100-cdist(a,tg)/3)):0;pts.set(p,pts.get(p)+s);return{p,a,s}}).sort((a,b)=>b.s-a.s);
-    X.sfx('good');mgAll(list,{g:'msg',msg:'Mira la tele!'});
+    X.sfx('good');mgAll(list,{g:'msg',msg:'Mira la tele!'});foot(list,null,p=>pts.get(p)+' pts');
     body(`<div style="display:grid;gap:18px;justify-items:center;width:100%"><div style="display:flex;align-items:center;gap:14px;font:400 30px 'Lilita One'"><span style="width:90px;height:90px;border-radius:22px;background:${hslS(tg)};border:5px solid #fff"></span>Objectiu</div><div style="display:flex;flex-wrap:wrap;gap:14px;justify-content:center">${rows.map(r=>`<div style="display:grid;justify-items:center;gap:6px;font:400 22px 'Lilita One'"><div style="position:relative;width:110px;height:110px;border-radius:24px;overflow:hidden;border:4px solid #fff"><i style="position:absolute;inset:0 50% 0 0;background:${hslS(tg)}"></i><i style="position:absolute;inset:0 0 0 50%;background:${r.a?hslS(r.a):'#555'}"></i></div><span style="display:flex;align-items:center;gap:6px">${headHTML(r.p,28)}${esc(r.p.name)}</span><span style="color:#ffd166">${r.s} pts</span></div>`).join('')}</div></div>`);
     await sleep(4600);
   }
@@ -931,9 +933,9 @@ async function color(list){
 /* =============== BOMBA CALENTA =============== */
 const TF=[['El Sol és una estrella',1],['Les aranyes són insectes',0],['Un any de traspàs té 365 dies',0],['La Mona Lisa és al Louvre',1],['Els pingüins viuen al Pol Nord',0],['El tomàquet és una fruita',1],['La balena és un peix',0],['Mart és el planeta vermell',1],['Shakespeare va escriure el Quixot',0],['El Danubi passa per Viena',1],['Un hexàgon té 8 costats',0],['Els ratpenats són mamífers',1],['La Gran Muralla és a la Xina',1],['L\'aigua bull a 90 °C al nivell del mar',0],['El cor humà té quatre cavitats',1],['Al Brasil es parla castellà',0],['Els taurons són mamífers',0],['Picasso va néixer a Màlaga',1],['La Lluna té llum pròpia',0],['El koala és un ós',0],['La Torre Eiffel és a París',1],['El diamant és carboni',1],['Els humans tenen tres pulmons',0],['Mozart era alemany',0],['L\'or és un metall',1],['Un triangle té tres costats',1],['Els dofins respiren aire',1],['La capital d\'Itàlia és Milà',0],['Júpiter és el planeta més gran',1],['Les plantes fan la fotosíntesi',1],['El Nil és a Amèrica',0],['La neu és aigua congelada',1],
 ['Els pops tenen tres cors',1],['L\'Everest és la muntanya més alta',1],['El tomàquet ve d\'Amèrica',1],['Londres és la capital d\'Escòcia',0],['La Terra gira al voltant del Sol',1],['Un quilo de palla pesa menys que un de ferro',0],['Els elefants poden saltar',0],['Setembre té 31 dies',0],['Blau i groc fan verd',1],['Un llamp és més calent que la superfície del Sol',1],['La Sagrada Família és de Gaudí',1],['El Barça juga al Bernabéu',0],['El cervell humà pesa uns 10 kg',0],['Les abelles fan mel',1],['La patata ve d\'Àfrica',0],['El català és llengua oficial a Andorra',1],['Mart té dues llunes',1],['Els flamencs són rosa pel que mengen',1],['L\'Antàrtida és un desert',1],['El cavallet de mar és un peix',1],['Les maduixes tenen les llavors per fora',1],['Els pingüins poden volar',0],['La Lluna és més gran que la Terra',0],['Neptú és el planeta més llunyà del Sol',1],['El Pacífic és l\'oceà més petit',0],['El Mont Blanc és als Pirineus',0],['Els Beatles eren de Liverpool',1],['Messi va néixer a Rosario',1],['La sang de les venes és blava',0],['L\'Ebre desemboca al Mediterrani',1],['El Ter passa per Girona',1],['Montserrat és més alt que el Puigmal',0],['Les aranyes tenen 8 potes',1],['Els dofins dormen amb mig cervell',1],['El Crist Redemptor és a Buenos Aires',0],['Barcelona té més habitants que Madrid',0],['El so viatja més ràpid que la llum',0],['L\'aigua del mar és salada',1],['Els escorpins són insectes',0],['Pi val exactament 3,14',0],['Un decàgon té 10 costats',1],['El diamant és el material natural més dur',1],['Tòquio és la capital del Japó',1],['Rússia és el país més gran del món',1],['L\'Amazones passa pel Brasil',1],['La Mona Lisa la va pintar Miquel Àngel',0],['Un any té 52 setmanes',1],['Les girafes tenen la llengua fosca',1],['Els cargols tenen dents',1],['Els ratolins són rosegadors',1]
-];
+,['La Torre de Pisa és a Florència',0],['El Kilimanjaro és a Kenya',0],['Lisboa és la capital de Portugal',1],['Els Pirineus separen Espanya i França',1],['El Danubi desemboca al mar Negre',1],['Islàndia té volcans actius',1],['El Sàhara és a Àsia',0],['Venècia té canals',1],['Hawaii és un estat dels Estats Units',1],['El Canadà té més llacs que cap altre país',1],['La Gran Barrera de Corall és a Austràlia',1],['Mongòlia té costa',0],['Els cangurs només viuen a Àfrica',0],['Les balenes respiren per uns forats a dalt del cap',1],['Els caragols poden dormir anys',1],['Els flamencs poden dormir sobre una pota',1],['Les serps tenen parpelles',0],['Els pops tenen tinta',1],['Les formigues poden aixecar molt més que el seu pes',1],['El cor de la balena blava és més gran que un cotxe petit',1],['Els gats poden veure-hi en la foscor absoluta',0],['L\'ós polar té la pell negra',1],['Leonardo da Vinci va pintar la Capella Sixtina',0],['Mozart va compondre de petit',1],['Gaudí va dissenyar el Park Güell',1],['Els Beatles eren quatre',1],['Harry Potter el va escriure Tolkien',0],['La Mona Lisa somriu',1],['Dalí era de Figueres',1],['Picasso va pintar el Guernica',1],['Cristòfor Colom va arribar a Amèrica el 1492',1],['Els romans parlaven llatí',1],['La Segona Guerra Mundial va acabar el 1945',1],['Napoleó era italià',0],['Les piràmides de Gizeh són a Mèxic',0],['El primer home a la Lluna va ser Neil Armstrong',1],['La Revolució Francesa va ser al segle XX',0],['Els vikings eren d\'Escandinàvia',1],['L\'aigua està formada per hidrogen i oxigen',1],['El so no es propaga al buit',1],['Un llamp pot caure dues vegades al mateix lloc',1],['La Lluna gira al voltant de Mart',0],['El ferro s\'oxida',1],['La sang humana és verda',0],['L\'os més llarg del cos és el fèmur',1],['Els humans tenen 206 ossos de grans',1],['La pell és un òrgan',1],['Els ulls dels nadons sempre són marrons',0],['El sushi és japonès',1],['La paella és un plat valencià',1],['El croissant és d\'origen austríac',1],['La pizza margarita porta pinya',0],['El cacau ve d\'un arbre',1],['La Coca-Cola es va inventar com a medicament',1],['El cafè ve d\'una planta',1],['L\'iPhone el fa Samsung',0],['Internet i la web són exactament el mateix',0],['El primer videojoc de Mario és dels anys 80',1],['Un byte té 8 bits',1],['El Barça té el Camp Nou',1],['Un partit de bàsquet NBA té 4 quarts',1],['El tennis es juga amb una pilota groga',1],['En el futbol, el porter pot agafar la pilota amb les mans a tot el camp',0],['Els Jocs Olímpics es fan cada 4 anys',1]];
 function bombQ(){
-  if(Math.random()<.5){const [q,v]=fresh('tf',TF,1)[0];return{q,opts:['Cert','Fals'],ok:v?0:1}}
+  {const [q,v]=fresh('tf',TF,1)[0];return{q,opts:['Cert','Fals'],ok:v?0:1}}
   const R=n=>Math.floor(Math.random()*n),k=R(4);let q,r;
   if(k===0){const a=12+R(18),b=3+R(7);r=a*b;q=`${a} × ${b}`}
   else if(k===1){const a=37+R(160),b=28+R(150);r=a+b;q=`${a} + ${b}`}
@@ -1118,9 +1120,9 @@ async function meteorits(list){
 
 /* =============== ATURA EL TEMPS =============== */
 async function atura(list){
-  const pts=new Map(list.map(p=>[p,0])),tg=pickN([7,7.5,8,8.5,9,9.5,10],3);let n=0;
+  const pts=new Map(list.map(p=>[p,0])),tg=[0,1].map(()=>Math.round((5+Math.random()*5)*10)/10);let n=0;
   for(const T of tg){
-    n++;info('Ronda '+n+' de 3 · el comptador desapareix als 3 segons');foot(list,null,p=>pts.get(p)+' pts');
+    n++;info('Ronda '+n+' de 2 · el comptador desapareix als 3 segons');foot(list,null,p=>pts.get(p)+' pts');
     const st=new Map(),res=new Map();
     const show=()=>body(`<div style="display:grid;gap:18px;justify-items:center"><div class="big" style="font-size:40px">Atureu el temps a</div><div style="font:400 150px 'Lilita One';line-height:1;color:#ffd166">${String(T).replace('.',',')} s</div><div style="display:flex;gap:16px;flex-wrap:wrap;justify-content:center">${list.map(p=>`<div style="display:grid;justify-items:center;gap:4px;font:800 16px Nunito;background:rgba(255,255,255,.12);border-radius:20px;padding:12px 16px;min-width:130px">${headHTML(p,58)}${esc(p.name)}<span id="sw-${p.id}" style="font:400 34px 'Lilita One';color:${res.has(p)?'#2ec4b6':st.has(p)?'#ffd166':'#c7d3dd'}">${res.has(p)?'Aturat!':st.has(p)?((Date.now()-st.get(p))/1000<3?((Date.now()-st.get(p))/1000).toFixed(2).replace('.',','):'???'):'—'}</span></div>`).join('')}</div></div>`);
     show();
@@ -1405,25 +1407,22 @@ async function mapa(list){
 
 /* =============== instruccions i exemples animats =============== */
 const HOW={
-  duel:{d:'tap',t:['Torneig 1 contra 1: a cada duel, toca el botó del mòbil tan ràpid com puguis.','Estira la corda fins a la teva marca per guanyar el duel.','Qui perd queda eliminat. L\'últim que queda guanya.']},
-  quiz:{d:'choice',t:['Surt una pregunta difícil de cultura general amb 4 respostes.','Tria la bona al mòbil.','Com més ràpid encertis, més punts.']},
-  calcula:{d:'type',t:['Surt una pregunta amb resposta numèrica.','Escriu el número al mòbil.','Guanya qui s\'hi acosta més.']},
-  rara:{d:'type',t:['Surt una categoria, per exemple "un objecte de fusta".','Escriu UNA paraula que hi encaixi però que sigui rara.','La IA descarta les que no hi encaixen i tria la més original.']},
-  surf:{d:'tilt',t:['Gira el mòbil com un volant per moure el surfista.','Esquiva les roques i els taurons.','Tens 3 vides: aguanta fins al final!']},
-  equilibri:{d:'joy',t:['El coco es balanceja i el vent el vol fer caure.','Mou el joystick cap als costats per mantenir-lo al mig.','Si cau, quedes fora. Aguanta el màxim!']},
-  dibuixa:{d:'draw',t:['Un jugador dibuixa una paraula al mòbil i es veu a la tele.','Els altres escriuen què creuen que és.','Com més ràpid ho endevines, més punts (també per al dibuixant).']},
-  mentider:{d:'type',t:['Tothom rep la mateixa paraula menys l\'impostor, que només té una pista.','Escriu una pista d\'una paraula sense delatar-te.','Després voteu qui és l\'impostor.']},
-  mesmenys:{d:'choice',t:['Surt una dada i una altra cosa sense número.','Tria si en té MÉS o MENYS.','Si falles, quedes eliminat.']},
-  color:{d:'slider',t:['Surt un color a la tele.','Mou les 3 barres del mòbil per fer-lo igual.','Guanya qui s\'hi acosta més.']},
-  bomba:{d:'choice',t:['Qui té la bomba rep preguntes de cert o fals i càlculs.','Si encertes, la bomba passa a un altre. Amb 3 errors t\'esclata!','Vigila la metxa: quan s\'acaba, explota.']},
-  sumo:{d:'joy',t:['Mou el teu personatge amb el joystick.','Empeny els altres fora de la plataforma, que es va fent petita.','L\'últim que queda dalt guanya.']},
-  meteorits:{d:'joy',t:['Mou-te amb el joystick.','Fuig de les ombres vermelles: hi caurà una roca!','L\'últim que queda viu guanya.']},
-  atura:{d:'stop',t:['Comenceu tots alhora quan ho digui la tele.','El comptador desapareix als 3 segons: compta mentalment.','Prem PARA just al temps que demanen.']},
-  cegues:{d:'run',t:['Mantén premut el botó (o inclina el mòbil) per córrer a ritme constant.','Els cartells de metres desapareixen a mig camí.','Prem HE ARRIBAT just als metres que et demanen.']},
-  laberint:{d:'arrows',t:['Mou-te amb les 4 fletxes del mòbil.','Arriba al centre del laberint abans que ningú.','Compte amb els remolins: giren els teus controls!']},
-  talps:{d:'moles',t:['Pica els talps 🐹 que surten als forats.','⭐ val 3 punts i 💣 en resta 3.','Cada cop van més ràpid!']},
-  mapa:{d:'map',t:['Surt una ciutat del món.','Fes zoom al mapa del mòbil (amb dos dits) i marca-la.','Com més a prop, més punts.']}
+  duel:{d:'tap',t:['Torneig 1 contra 1. Quan et toqui, toca el botó del mòbil tan ràpid com puguis.','Només amb UN dit! Estira la corda fins a la teva marca (32 tocs d\'avantatge) o ves per davant als 15 segons.','Punts: qui perd queda eliminat. Campió 1r, finalista 2n, la resta segons fins on arriben.']},
+  quiz:{d:'choice',t:['5 preguntes difícils de cultura general amb 4 respostes. Tens 12 segons.','Tria la bona al mòbil.','Punts: encertar = 50 punts + fins a 50 més si respons ràpid. Fallar = 0.']},
+  calcula:{d:'type',t:['5 preguntes amb resposta numèrica. Tens 18 segons.','Escriu el número al mòbil.','Punts: a cada pregunta, qui s\'hi acosta més en guanya més. Si l\'encertes exacte, extra.']},
+  surf:{d:'tilt',t:['Gira el mòbil com un volant per moure el surfista. Dura 60 segons.','Esquiva roques, taurons i parets de roca. Tens 3 vides.','Punts: guanya qui aguanta més. Si aguanteu tots, qui té més vides.']},
+  dibuixa:{d:'draw',t:['Cadascú dibuixa una vegada una paraula secreta al mòbil, i es veu a la tele.','Els altres escriuen què creuen que és. Tenen 50 segons.','Punts: endevinar = de 20 a 100 segons la rapidesa. El dibuixant guanya 25 per cada persona que l\'endevina.']},
+  mentider:{d:'type',t:['Tothom rep la mateixa paraula menys l\'impostor, que només té una pista difícil.','Cadascú escriu una paraula-pista (40 s) i després voteu qui és l\'impostor (25 s).','Punts: votar l\'impostor = 30. L\'impostor guanya 10 per cada vot que no rep, i 40 més si no és el més votat.']},
+  mesmenys:{d:'choice',t:['Surt una dada i una altra cosa del mateix tema sense el número.','Tria si en té MÉS o MENYS (10 segons). Si falles, quedes eliminat (si falleu tots, seguiu tots).','Punts: guanya qui encerta més seguides. Empat: qui ha respost més ràpid.']},
+  color:{d:'slider',t:['3 colors. Cada color surt a la tele 22 segons.','Mou les 3 barres del mòbil (to, intensitat, llum) fins que sigui igual i prem Enviar.','Punts: fins a 100 per color segons com s\'assembla. Si no envies, compta el que tinguis al final.']},
+  bomba:{d:'choice',t:['Qui té la bomba rep preguntes de cert o fals.','Si l\'encertes, la bomba passa a un altre a l\'atzar. Si falles 3 cops, t\'esclata!','Punts: qui té la bomba quan s\'acaba la metxa queda eliminat. Fins a 3 bombes; guanyen els supervivents.']},
+  atura:{d:'stop',t:['2 rondes. La tele diu 3, 2, 1 i comenceu tots alhora.','El comptador desapareix als 3 segons: compta mentalment i prem PARA al temps que demanen (pot tenir decimals!).','Punts: fins a 100 segons com t\'hi acostes (perds 6 punts per cada dècima). +30 si l\'encertes a la centèsima.']},
+  cegues:{d:'run',t:['2 rondes. Mantén premut el botó per córrer a ritme constant (5 m/s).','Els cartells de metres desapareixen a mig camí. Prem HE ARRIBAT als metres que et demanen.','Punts: fins a 100 segons com t\'hi acostes (perds 5 per cada metre). +30 si et quedes a menys d\'1 m.']},
+  laberint:{d:'arrows',t:['Mou-te amb les 4 fletxes. Cadascú surt d\'una cantonada i el camí és igual per a tothom.','Arriba al trofeu del centre (90 segons). Els remolins 🌀 giren els teus controls 90°.','Punts: per ordre d\'arribada. Qui no arriba, segons com n\'és de lluny.']},
+  talps:{d:'moles',t:['40 segons picant talps als 9 forats.','🐹 = +1 · ⭐ = +3 (dura poc!) · 💣 = −3.','Punts: guanya qui en té més. Cada cop van més ràpid!']},
+  mapa:{d:'map',t:['5 ciutats del món, 25 segons cadascuna.','Fes zoom al mapa del mòbil (dos dits o + i −), toca on creguis que és i confirma.','Punts: fins a 100 per ciutat. 0 km = 100 punts, a 2.500 km o més = 0.']}
 };
+
 const DEMO_CSS=`.demo{position:relative;width:300px;height:300px;border-radius:28px;background:rgba(0,0,0,.25);overflow:hidden;flex:none}
 .demo .ph{position:absolute;left:50%;top:50%;width:150px;height:250px;margin:-125px 0 0 -75px;border-radius:24px;background:#1f2d3d;border:6px solid #0b1a26;box-shadow:0 8px 0 rgba(0,0,0,.25)}
 .demo .sc{position:absolute;inset:10px;border-radius:14px;background:#f7f3ea;overflow:hidden}
@@ -1490,25 +1489,20 @@ const GAMES=[
   {id:'duel',name:'Duel de dits',desc:'Torneig 1 contra 1: toca més ràpid que el rival',color:'#f77f00',run:duel},
   {id:'quiz',name:'Pregunta difícil',desc:'Cultura general per a cracks',color:'#2ec4b6',run:quiz},
   {id:'calcula',name:'Calcula',desc:'Qui s\'acosta més al número guanya',color:'#ffb400',run:calcula},
-  {id:'rara',name:'Resposta rara',desc:'La resposta més estranya guanya',color:'#7b61ff',run:rara},
   {id:'surf',name:'Surf esquivant',desc:'Inclina el mòbil per esquivar roques i taurons',color:'#19b5c9',run:surf},
-  {id:'equilibri',name:'Equilibri del coco',desc:'Inclina el mòbil perquè el coco no caigui',color:'#2e9e4f',run:equilibri},
   {id:'dibuixa',name:'Dibuixa tu',desc:'Un dibuixa al mòbil i els altres endevinen',color:'#ff8fab',run:dibuixa},
   {id:'mentider',name:'L\'impostor',desc:'Tots teniu la paraula menys l\'impostor, que només té una pista',color:'#8338ec',run:mentider},
   {id:'mesmenys',name:'Més o menys',desc:'Encerta o quedes eliminat',color:'#06a77d',run:mesmenys},
   {id:'color',name:'Pinta el color',desc:'Reprodueix el color de la tele',color:'#ff006e',run:color},
   {id:'bomba',name:'Bomba calenta',desc:'Encerta per passar la bomba abans que esclati',color:'#d62828',run:bomba},
-  {id:'sumo',name:'Sumo',desc:'Empeny els altres fora de la plataforma',color:'#e07a1f',run:sumo},
-  {id:'meteorits',name:'Pluja de meteorits',desc:'Esquiva les roques del volcà',color:'#9c2a12',run:meteorits},
   {id:'atura',name:'Atura el temps',desc:'Para el cronòmetre al segon exacte, a cegues',color:'#3a86ff',run:atura},
   {id:'cegues',name:'Cursa a cegues',desc:'Corre i atura\'t just als metres que et diuen',color:'#2e9e4f',run:cegues},
   {id:'laberint',name:'Laberint',desc:'Arrossega el dit fins a la sortida sense tocar les parets',color:'#5a4fcf',run:laberint},
   {id:'talps',name:'Talps',desc:'Pica els talps i evita les bombes',color:'#8a5a2b',run:talps},
   {id:'mapa',name:'On és?',desc:'Marca la ciutat al mapa d\'Europa',color:'#19b5c9',run:mapa}
-
 ];
 /* proves guardades per més endavant: reflexos, memòria, qui és */
-const SPARE={reflexos,memoria,quies,cursa,tir,pintura,paraules,ordena};
+const SPARE={reflexos,memoria,quies,cursa,tir,pintura,paraules,ordena,rara,equilibri,sumo,meteorits};
 let last=[],timers=new Set();
 window.Minigames={
   GAMES,
@@ -1622,12 +1616,12 @@ window.Minigames={
         <label style="font-weight:800">Intensitat<input id="cs" type="range" class="crng" min="0" max="100" value="60" style="width:100%;height:44px"></label>
         <label style="font-weight:800">Llum<input id="cl" type="range" class="crng" min="0" max="100" value="50" style="width:100%;height:44px"></label>
         <div class="row"><button id="csend">Enviar</button></div>`;
-      const up=()=>{c=[+$('#ch').value,+$('#cs').value,+$('#cl').value];$('#csw').style.background=`hsl(${c[0]} ${c[1]}% ${c[2]}%)`;$('#cs').style.background=`linear-gradient(90deg,hsl(${c[0]} 0% ${c[2]}%),hsl(${c[0]} 100% ${c[2]}%))`;$('#cl').style.background=`linear-gradient(90deg,#000,hsl(${c[0]} ${c[1]}% 50%),#fff)`};
+      let lp=0;const up=()=>{c=[+$('#ch').value,+$('#cs').value,+$('#cl').value];if(Date.now()-lp>250){lp=Date.now();send('cprev',c)}$('#csw').style.background=`hsl(${c[0]} ${c[1]}% ${c[2]}%)`;$('#cs').style.background=`linear-gradient(90deg,hsl(${c[0]} 0% ${c[2]}%),hsl(${c[0]} 100% ${c[2]}%))`;$('#cl').style.background=`linear-gradient(90deg,#000,hsl(${c[0]} ${c[1]}% 50%),#fff)`};
       if(!$('#crngCss')){const st=document.createElement('style');st.id='crngCss';st.textContent='.mgp input.crng{-webkit-appearance:none;appearance:none;height:40px;border-radius:14px;border:3px solid #1f2d3d;padding:0;margin:6px 0 12px}.mgp input.crng::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:46px;border-radius:12px;background:#fff;border:4px solid #1f2d3d}.mgp input.crng::-moz-range-thumb{width:30px;height:42px;border-radius:12px;background:#fff;border:4px solid #1f2d3d}';document.head.appendChild(st)}
       ['#ch','#cs','#cl'].forEach(s=>$(s).addEventListener('input',up));up();
       let sentC=false;$('#csend').onclick=()=>{if(sentC)return;sentC=true;send('color',c)};
       box.insertAdjacentHTML('afterbegin','<div id="ccd" style="float:right;font:400 34px \'Lilita One\'"></div>');
-      const civ=setInterval(()=>{const e=$('#ccd');if(!e){clearInterval(civ);return}const l=Math.max(0,Math.ceil(secs-(Date.now()-ct0)/1000));e.textContent=l+' s';e.style.color=l<=5?'#ff5a5f':'';if(l<=5&&l>0){try{navigator.vibrate(60)}catch(x){}}if(l<=0){clearInterval(civ);if(!sentC){sentC=true;send('color',c)}}},1000);
+      const civ=setInterval(()=>{const e=$('#ccd');if(!e){clearInterval(civ);return}const l=Math.max(0,Math.ceil(secs-(Date.now()-ct0)/1000));e.textContent=l+' s';e.style.color=l<=5?'#ff5a5f':'';if(l<=5&&l>0){try{navigator.vibrate(60)}catch(x){}}if(l<=2&&!sentC){sentC=true;send('color',c)}if(l<=0)clearInterval(civ)},1000);
       return;
     }
     if(d.g==='tilt2'){
