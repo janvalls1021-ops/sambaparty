@@ -36,7 +36,7 @@ function mgAll(list,data){list.forEach(p=>mg(p,data))}
 function css(){
   if($('#mgCss'))return;const st=document.createElement('style');st.id='mgCss';st.textContent=`
 #mg{position:absolute;inset:0;z-index:4;display:grid;grid-template-rows:auto 1fr auto;background:linear-gradient(160deg,rgba(11,40,60,.92),rgba(20,70,95,.9));color:#fff;padding:18px 22px;gap:12px;font-family:Nunito,sans-serif}
-#mg h2{margin:0;font:400 clamp(28px,3.4vw,44px) "Lilita One",sans-serif;display:flex;justify-content:space-between;align-items:center;gap:12px}
+#mg h2{margin:0;font:400 clamp(28px,3.4vw,44px) "Lilita One",sans-serif;paint-order:stroke fill;-webkit-text-stroke:6px #1f2d3d;text-shadow:0 4px 0 rgba(31,45,61,.35);display:flex;justify-content:space-between;align-items:center;gap:12px}
 #mg h2 small{font:800 16px Nunito,sans-serif;opacity:.8}
 #mg .mgBody{min-height:0;display:grid;place-items:center;position:relative}
 #mg .mgFoot{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
@@ -55,6 +55,18 @@ function css(){
 .zoomBox{width:min(380px,52vh);aspect-ratio:1;border-radius:30px;overflow:hidden;background:#fff3d1;border:6px solid #fff;box-shadow:0 10px 0 rgba(0,0,0,.3)}
 .zoomBox img{width:100%;height:100%;object-fit:contain;transition:transform 9s linear}
 .qopts{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:min(900px,100%)}
+#mg.intro{background:repeating-conic-gradient(from 0deg at 50% 45%,rgba(255,255,255,.08) 0 10deg,transparent 10deg 20deg),radial-gradient(circle at 50% 40%,#5fd0ff,#1c6fd6)!important}
+#mg.intro h2{visibility:hidden}
+#mg .icard{position:relative;width:min(1100px,96%);background:#fff8e8;border:4px solid #1f2d3d;border-radius:26px;box-shadow:0 8px 0 rgba(31,45,61,.35);padding:64px 30px 26px;color:#1f2d3d;display:grid;gap:20px;justify-items:center;margin-top:30px}
+#mg .iban{position:absolute;left:50%;top:-44px;transform:translateX(-50%) rotate(-2deg);white-space:nowrap;font:400 clamp(40px,4.6vw,64px) "Lilita One",sans-serif;color:#fff;paint-order:stroke fill;-webkit-text-stroke:8px #1f2d3d;background:#ffc93c;border:4px solid #1f2d3d;border-radius:20px;padding:2px 40px;box-shadow:0 7px 0 rgba(31,45,61,.35)}
+#mg .irow{display:flex;gap:16px;align-items:stretch;width:100%}
+#mg .irule{flex:1;background:#fff;border:4px solid #1f2d3d;border-radius:18px;box-shadow:0 5px 0 rgba(31,45,61,.3);padding:14px;font:800 clamp(15px,1.4vw,20px) Nunito;text-align:left}
+#mg .irule b{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:#ff5a5f;color:#fff;border:3px solid #1f2d3d;font:400 22px "Lilita One";margin-bottom:8px}
+#mg .iplayers{display:flex;gap:18px;flex-wrap:wrap;justify-content:center}
+#mg .ipl{display:grid;justify-items:center;gap:6px}
+#mg .ihd{width:70px;height:70px;border-radius:50%;border:4px solid #1f2d3d;overflow:hidden;display:grid;place-items:end center}
+#mg .itag{font:800 13px Nunito;background:#d9dde6;border:3px solid #1f2d3d;border-radius:9px;padding:1px 8px}#mg .itag.ok{background:#6fd34e}
+#mg .ibtn{font:400 22px "Lilita One",sans-serif;background:#ff5a5f;color:#fff;border:4px solid #1f2d3d;border-radius:18px;box-shadow:inset 0 -6px 0 rgba(0,0,0,.18),0 6px 0 #1f2d3d;min-height:52px;padding:0 26px}
 #mg.show{background:radial-gradient(ellipse 30% 70% at 18% 0%,rgba(255,230,150,.28),transparent 70%),radial-gradient(ellipse 30% 70% at 82% 0%,rgba(150,200,255,.28),transparent 70%),radial-gradient(ellipse 60% 25% at 50% 100%,rgba(255,90,140,.35),transparent 70%),linear-gradient(180deg,#2a1450 0%,#1a0d38 60%,#12082a 100%)!important}
 #mg.show::before{content:'';position:absolute;left:0;right:0;top:0;height:14px;background:radial-gradient(circle,#ffe38a 0 4px,rgba(255,227,138,.25) 5px,transparent 7px) 0 0/28px 14px;animation:bulbs 1.2s steps(2) infinite;pointer-events:none}
 @keyframes bulbs{50%{filter:hue-rotate(120deg) brightness(1.3)}}
@@ -1904,17 +1916,12 @@ async function readyScreen(g,list){
   const h=HOW[g.id]||{d:'tap',t:[g.desc]};
   if(!$('#demoCss')){const st=document.createElement('style');st.id='demoCss';st.textContent=DEMO_CSS;document.head.appendChild(st)}
   const ready=new Set();
-  const draw=()=>body(`<div style="display:grid;grid-template-columns:1fr auto;gap:30px;align-items:center;width:min(1250px,100%)">
-    <div style="display:grid;gap:18px">
-      <div class="big" style="font-size:clamp(36px,4vw,58px);text-align:left">${esc(g.name)}</div>
-      <div style="display:flex;gap:24px;align-items:center">
-        <div class="demo">${demoHTML(h.d)}</div>
-        <ol style="margin:0;padding-left:26px;display:grid;gap:12px;font:800 clamp(18px,1.6vw,24px) Nunito;text-align:left">${h.t.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>
-      </div>
-      <div style="font:400 24px 'Lilita One';color:#ffd166">Premeu "Llest!" al mòbil quan ho tingueu clar</div>
-    </div>
-    <div style="display:grid;gap:10px;align-content:center;min-width:220px">${list.map(p=>`<div style="display:flex;align-items:center;gap:12px;padding:${list.length>6?4:8}px 14px;border-radius:18px;background:${ready.has(p)?'#2ec4b6':'rgba(255,255,255,.12)'};transition:background .3s">${headHTML(p,list.length>6?38:52)}<span style="font:400 22px 'Lilita One'">${esc(p.name)}<br><small style="font:800 15px Nunito">${ready.has(p)?'LLEST ✓':'llegint...'}</small></span></div>`).join('')}
-      <button id="rdGo" style="margin-top:8px;min-height:48px;font-size:18px;background:#1f2d3d">Començar igualment</button></div>
+  $('#mg').classList.add('intro');
+  const draw=()=>body(`<div class="icard">
+    <div class="iban">${esc(g.name)}!</div>
+    <div class="irow"><div class="demo">${demoHTML(h.d)}</div>${h.t.map((x,i)=>`<div class="irule"><b>${i+1}</b>${esc(x)}</div>`).join('')}</div>
+    <div class="iplayers">${list.map(p=>{const fi=figImg(p);return `<div class="ipl"><span class="ihd" style="background:${p.color}">${headHTML(p,58)}</span><span class="itag ${ready.has(p)?'ok':''}">${ready.has(p)?'LLEST ✓':esc(p.name)}</span></div>`}).join('')}</div>
+    <button id="rdGo" class="ibtn">Començar igualment</button>
   </div>`);
   let go;const done=new Promise(r=>go=r);
   const upd=()=>{draw();const b=$('#rdGo');if(b)b.onclick=()=>go();if(list.every(p=>ready.has(p)||(!p.bot&&!p.online)))setTimeout(go,900)};
@@ -1922,7 +1929,7 @@ async function readyScreen(g,list){
   listen((p,d)=>{if(d.a==='ready'&&!ready.has(p)){ready.add(p);X.sfx('ready');mg(p,{g:'msg',msg:'Llest! Esperant els altres...'});upd()}});
   list.filter(p=>p.bot).forEach(p=>setTimeout(()=>{if(!ready.has(p)){ready.add(p);upd()}},1200+Math.random()*2500));
   upd();
-  await done;stop();
+  await done;stop();$('#mg').classList.remove('intro');
 }
 /* =============== catàleg =============== */
 const GAMES=[

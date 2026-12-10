@@ -28,8 +28,8 @@ const TYPE={
 function diceFor(rank){return rank===0?[6,6]:rank===1?[6,3]:rank===2?[6,2]:[6]}
 const diceTxt=d=>d.map(x=>'d'+x).join(' + ');
 const ZONES=[
-  {name:'La Platja',color:'#ffb400'},{name:'La Jungla',color:'#2e9e4f'},
-  {name:'El Riu',color:'#19a9c4'},{name:'Les Coves',color:'#6b7a85'},{name:'El Volcà',color:'#e8452c'}
+  {name:'La Platja',color:'#ffb400',icon:'🏖️'},{name:'La Jungla',color:'#2e9e4f',icon:'🌴'},
+  {name:'El Riu',color:'#19a9c4',icon:'🌊'},{name:'Les Coves',color:'#6b7a85',icon:'⛏️'},{name:'El Volcà',color:'#e8452c',icon:'🌋'}
 ];
 
 /* ================= MÓN ================= */
@@ -180,6 +180,27 @@ function css(){
 #hTop{top:14px;left:14px;right:14px;display:flex;justify-content:space-between;gap:10px}
 .pill{background:rgba(255,253,246,.95);border-radius:99px;padding:8px 18px;font:400 22px "Lilita One",sans-serif;color:#0b3c5d;box-shadow:0 4px 0 rgba(0,0,0,.18)}
 #hZone{color:#fff}
+:root{--navy:#1f2d3d;--cream:#fff8e8}
+.toy{background:var(--cream);border:4px solid var(--navy);border-radius:20px;box-shadow:0 6px 0 rgba(31,45,61,.35);color:var(--navy)}
+.ttl{font-family:"Lilita One",sans-serif;color:#fff;paint-order:stroke fill;-webkit-text-stroke:7px var(--navy);text-shadow:0 5px 0 rgba(31,45,61,.35)}
+#hTop{top:14px;left:300px;right:14px;justify-content:center}
+#hRoundW{position:absolute;left:50%;top:12px;transform:translateX(-50%);display:flex;align-items:flex-start}
+#hRoundW i{width:36px;height:50px;background:#c2185b;border:4px solid var(--navy);margin-top:14px}#hRoundW i:first-child{border-right:0;border-radius:10px 0 0 10px}#hRoundW i:last-child{border-left:0;border-radius:0 10px 10px 0}
+#hRound{font-size:42px;background:#ff5a5f;border:4px solid var(--navy);border-radius:16px;padding:2px 34px;box-shadow:0 6px 0 rgba(31,45,61,.35)}
+#hZoneW{position:absolute;right:14px;top:14px;display:flex;gap:8px;align-items:center}
+#hZone{display:flex;align-items:center;gap:8px;font-size:28px;padding:6px 16px;border:4px solid var(--navy);border-radius:18px;box-shadow:0 6px 0 rgba(31,45,61,.35)}
+#hMute{font:800 14px Nunito;min-height:0;padding:6px 10px;border-radius:12px;border:3px solid var(--navy);background:var(--cream);color:var(--navy);pointer-events:auto;cursor:pointer;box-shadow:0 4px 0 rgba(31,45,61,.35)}
+#hRank{left:14px;top:14px;width:250px;display:grid;gap:8px}
+#hRank .rk{display:flex;align-items:center;gap:9px;padding:5px 10px 5px 5px;border-radius:16px;transition:transform .25s}
+#hRank .rk.now{border-color:#ff5a5f;transform:translateX(8px) scale(1.04)}
+#hRank .ps{font:400 22px "Lilita One";width:32px;height:32px;border-radius:9px;border:3px solid var(--navy);display:grid;place-items:center;flex:none}
+#hRank .hc{width:42px;height:42px;border-radius:50%;border:3px solid var(--navy);overflow:hidden;display:grid;place-items:end center;flex:none}#hRank .hc img{width:100%;margin-bottom:-6%}
+#hRank .nm{font-weight:800;font-size:16px;line-height:1.1}#hRank .nm small{display:block;font-size:12px;opacity:.65}
+#hMsg{background:var(--cream)!important;border:4px solid var(--navy);border-radius:22px!important;box-shadow:0 6px 0 rgba(31,45,61,.35)!important;padding-left:110px!important;text-align:left!important;min-height:76px}
+#hMsg .hm{position:absolute;left:14px;top:-28px;width:84px;height:84px;border-radius:50%;border:4px solid var(--navy);overflow:hidden;display:grid;place-items:end center}#hMsg .hm img{width:100%;margin-bottom:-6%}
+#hMsg b,#hMsg span{color:var(--navy)!important}
+.ban{border:5px solid var(--navy);paint-order:stroke fill;-webkit-text-stroke:8px var(--navy)}
+.ban small{-webkit-text-stroke:0}
 #hMsg{left:50%;bottom:18px;transform:translateX(-50%);width:min(760px,92%);background:rgba(255,253,246,.97);border-radius:22px;padding:14px 22px;text-align:center;box-shadow:0 6px 0 rgba(0,0,0,.2);transition:transform .3s}
 #hMsg b{display:block;font:400 30px/1.1 "Lilita One",sans-serif;color:#0b3c5d}
 #hMsg span{display:block;font-weight:800;color:#0b3c5d;opacity:.7;margin-top:4px;min-height:1.2em}
@@ -241,6 +262,17 @@ function css(){
 #gRank .bar{height:6px;border-radius:9px;background:#e6edf0;margin-top:4px;overflow:hidden}#gRank .bar i{display:block;height:100%;background:#2ec4b6}
 @media(max-width:900px){#game{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) 160px}}
 /* mòbil */
+body.ingame{background:radial-gradient(circle,rgba(255,255,255,.18) 3px,transparent 4px) 0 0/26px 26px,linear-gradient(180deg,color-mix(in srgb,var(--me) 70%,#fff),var(--me))!important;background-attachment:fixed}
+body.ingame #phone h1{display:none}
+body.ingame .card{background:var(--cream,#fff8e8);border:4px solid #1f2d3d;border-radius:22px;box-shadow:0 6px 0 rgba(31,45,61,.35)}
+#pHdr{display:flex;align-items:center;gap:12px;padding:10px 14px;margin-bottom:16px;text-align:left}
+#pHdr .hc{width:56px;height:56px;border-radius:50%;border:4px solid #1f2d3d;overflow:hidden;display:grid;place-items:end center;flex:none}#pHdr .hc img{width:100%;margin-bottom:-6%}
+#pHdr b{font:400 26px "Lilita One",sans-serif;color:#1f2d3d}
+body.ingame button{border:4px solid #1f2d3d;box-shadow:inset 0 -7px 0 rgba(0,0,0,.18),inset 0 4px 0 rgba(255,255,255,.35),0 6px 0 #1f2d3d;font-family:"Lilita One",sans-serif;font-weight:400;transition:transform .06s}
+body.ingame button:active{transform:translateY(4px);box-shadow:inset 0 -5px 0 rgba(0,0,0,.18),0 2px 0 #1f2d3d}
+.ttl{font-family:"Lilita One",sans-serif;color:#fff;paint-order:stroke fill;-webkit-text-stroke:7px #1f2d3d;text-shadow:0 5px 0 rgba(31,45,61,.35)}
+#pGame .rollb{width:240px;height:240px;border-radius:50%;margin:10px auto;display:grid;place-items:center;font:400 60px "Lilita One",sans-serif;color:#fff;paint-order:stroke fill;-webkit-text-stroke:7px #1f2d3d;background:radial-gradient(circle at 40% 30%,#ffe38a,#ffc93c 60%,#f0a500);border:6px solid #1f2d3d;box-shadow:inset 0 -14px 0 rgba(0,0,0,.15),0 12px 0 #1f2d3d}
+#pGame .rollb:active{transform:translateY(8px);box-shadow:inset 0 -10px 0 rgba(0,0,0,.15),0 4px 0 #1f2d3d}
 #pGame{text-align:center}
 #pGame h2{font-size:28px;margin-bottom:6px}
 #pGame p{margin:4px 0 16px}
@@ -258,7 +290,7 @@ function css(){
 /* ================= ESTAT I HUD ================= */
 let G=null;const waiters=new Map();
 const board=()=>$('#board');
-function say(b,s){const m=$('#hMsg');m.innerHTML=`<b>${esc(b)}</b><span>${esc(s||'')}</span>`;m.classList.remove('pop');void m.offsetWidth;m.classList.add('pop')}
+function say(b,s){const m=$('#hMsg');m.innerHTML=`${ME?headCirc(ME,'hm'):''}<b>${esc(b)}</b><span>${esc(s||'')}</span>`;m.style.paddingLeft=ME?'':'22px';m.classList.remove('pop');void m.offsetWidth;m.classList.add('pop')}
 function center(html,nodim){const c=$('#hCenter');c.innerHTML=html||'';c.style.background=html&&!nodim?'radial-gradient(circle,rgba(11,40,60,.35),rgba(11,40,60,.6))':'transparent'}
 async function banner(txt,sub,color,ms){center(`<div class="ban" style="background:${color||'#ff5a5f'}">${esc(txt)}${sub?`<small>${esc(sub)}</small>`:''}</div>`);await sleep(ms||1500);const b=$('#hCenter .ban');if(b){b.classList.add('out');await sleep(330)}center('')}
 
@@ -266,12 +298,14 @@ async function banner(txt,sub,color,ms){center(`<div class="ban" style="backgrou
 function camOn(p,z){if(window.Board3D&&Board3D.ready)Board3D.focus(p,z)}
 function overview(){if(window.Board3D&&Board3D.ready)Board3D.overview()}
 function placeAll(){if(window.Board3D&&Board3D.ready)Board3D.place()}
-function setMe(p){if(window.Board3D&&Board3D.ready)Board3D.setActive(p)}
+let ME=null;
+function setMe(p){ME=p||null;if(window.Board3D&&Board3D.ready)Board3D.setActive(p)}
 
+function headCirc(p,cls){const c=charOf(p);return `<span class="${cls}" style="background:${p.color}">${c?`<img src="${c.img}" alt="">`:`<b style="font:400 24px 'Lilita One';color:#fff;place-self:center">${esc(p.name[0])}</b>`}</span>`}
 function drawRank(cur){
-  if(!$('#gRank'))return;
-  const list=[...G.players].sort((a,b)=>b.pos-a.pos);
-  $('#gRank').innerHTML='<ol>'+list.map(p=>`<li class="${p===cur?'now':''}"><span class="hd2">${charOf(p)?`<img src="${charOf(p).img}" alt="">`:`<b style="display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:${p.color};color:#fff">${esc(p.name[0])}</b>`}</span><span>${esc(p.name)}<small>${p.inV?'Dins el volcà '+(p.inV.step+1)+'/9':p.pos===LAST?'Al cim!':ZONES[ZONE_OF[p.pos]].name+' · '+p.pos}</small><div class="bar"><i style="width:${Math.round(p.pos/LAST*100)}%"></i></div></span><span class="dc">${p.dice?diceTxt(p.dice):''}</span></li>`).join('')+'</ol>';
+  const el=$('#hRank');if(!el)return;
+  const list=[...G.players].sort((a,b)=>b.pos-a.pos);const BG=['#ffc93c','#d9dde6','#e7a46a'];
+  el.innerHTML=list.map((p,i)=>`<div class="rk toy ${p===cur?'now':''}"><span class="ps" style="background:${BG[i]||'#fff'}">${i+1}</span>${headCirc(p,'hc')}<span class="nm">${esc(p.name)}<small>${p.inV?'dins el volcà':p.pos===LAST?'al cim!':'casella '+p.pos}</small></span></div>`).join('');
 }
 
 /* ================= DAUS 3D ================= */
@@ -295,8 +329,8 @@ function landCube(el,face){
 async function rollDice(p,dice,title,sub){
   ui(p,'roll',{dice,label:title});
   setMe(p);if(p.inV)Board3D.focusVolcano();
-  say(title||(p.name+', tira els daus!'),sub||('Daus: '+diceTxt(dice)+' · prem el botó del mòbil'));
-  const B=await Board3D.diceShow(p,dice);
+  say(title||(p.name+', tira els daus!'),sub||'Prem el botó del mòbil');
+  center('');const B=await Board3D.diceShow(p,dice);
   await waitAct(p,'roll',true);
   ui(p,'watch',{msg:'Mira la tele!'});Sfx.play('roll');
   const vals=dice.map(s=>rnd(s));
@@ -381,7 +415,7 @@ async function podium(ranked){
   Sfx.play('fanfare');
   const col=['#ffb400','#b9c3c9','#d98c4a'],hh=[150,105,75],order=[1,0,2].filter(i=>i<ranked.length);
   center(`<div><div class="podium">${order.map(i=>`<div class="pd"><span class="nm">${esc(ranked[i].name)}</span>${figOf(ranked[i]).replace('class="fig"','class="fig'+(i===0?' jump':'')+'"')}<div class="base" style="height:${hh[i]}px;background:${col[i]}">${i+1}</div></div>`).join('')}</div>
-  <div class="card2" style="margin-top:16px;font-size:22px">${ranked.map((p,i)=>`${i+1}. ${esc(p.name)} <span style="opacity:.6">(${esc(p.mgLabel||p.lastMs||'')})</span> → ${diceTxt(p.dice)}`).join('<br>')}</div></div>`);
+  <div class="card2" style="margin-top:16px;font-size:22px">${ranked.map((p,i)=>`${i+1}. ${esc(p.name)} <span style="opacity:.6">(${esc(p.mgLabel||p.lastMs||'')})</span>`).join('<br>')}</div></div>`);
   $('#hMsg').style.visibility='hidden';
   await sleep(4200);center('');$('#hMsg').style.visibility='';
 }
@@ -594,7 +628,7 @@ async function turn(p,rank){
   const dice=diceFor(rank);
   if(p.inV){
     Board3D.focusVolcano();
-    const s=await rollDice(p,dice,p.name+' és dins el volcà!','Daus: '+diceTxt(dice)+' · cal arribar a la sortida (9)');
+    const s=await rollDice(p,dice,p.name+' és dins el volcà!','Cal arribar a la sortida (9)');
     Board3D.focusVolcano();
     const total=p.inV.step+s;
     await Board3D.vHop(p,Math.min(8,total));
@@ -607,7 +641,7 @@ async function turn(p,rank){
     return;
   }
   if(p.pos===LAST){
-    const s=await rollDice(p,dice,p.name+' al cim: treu '+NEED+' o més!','Daus: '+diceTxt(dice));
+    const s=await rollDice(p,dice,p.name+' al cim: treu '+NEED+' o més!','Prem el botó del mòbil');
     if(s>=NEED){G.winner=p;return}
     say('Uf! Només '+s,p.name+' ho tornarà a provar a la propera ronda');await sleep(1800);return;
   }
@@ -635,11 +669,11 @@ async function loop(){
     ranked.forEach((p,i)=>p.dice=diceFor(i));
     G.players.filter(p=>!ranked.includes(p)).forEach(p=>p.dice=[6]);
     drawRank(null);
-    ranked.forEach((p,i)=>ui(p,'watch',{msg:(i+1)+'è lloc · Daus: '+diceTxt(p.dice)}));
+    ranked.forEach((p,i)=>ui(p,'watch',{msg:(i+1)+'è lloc! Mira la tele'}));
     say('Resultats de la prova','Com millor quedes, millors daus');
     await podium(ranked);
     for(let i=0;i<ranked.length&&!G.winner;i++){
-      $('#hZone').textContent=ZONES[ZONE_OF[ranked[i].pos]].name;
+      $('#hZone').textContent=ZONES[ZONE_OF[ranked[i].pos]].icon+' '+ZONES[ZONE_OF[ranked[i].pos]].name;
       $('#hZone').style.background=ZONES[ZONE_OF[ranked[i].pos]].color;
       uiAll('watch',{msg:'Torn de '+ranked[i].name},ranked[i]);
       await turn(ranked[i],i);
@@ -672,7 +706,9 @@ window.Game={
     let el=$('#game');
     if(!el){el=document.createElement('section');el.id='game';document.body.appendChild(el)}
     el.innerHTML=`<div id="board">
-      <div class="hud" id="hTop"><span class="pill" id="hRound">Ronda 1</span><span style="display:flex;gap:8px"><span class="pill" id="hZone" style="background:${ZONES[0].color}">${ZONES[0].name}</span><button class="pill" id="hMute" style="pointer-events:auto;border:0;cursor:pointer;min-height:0">So: sí</button></span></div>
+      <div class="hud" id="hRank"></div>
+      <div class="hud" id="hRoundW"><i></i><span class="ttl" id="hRound">Ronda 1</span><i></i></div>
+      <div class="hud" id="hZoneW"><span class="ttl" id="hZone" style="background:${ZONES[0].color}">${ZONES[0].icon} ${ZONES[0].name}</span><button id="hMute">So: sí</button></div>
       <div class="hud" id="hCenter"></div>
       <div class="hud" id="hMsg"><b>SambaParty</b><span>Carregant l'illa...</span></div></div>
       `;
@@ -691,6 +727,8 @@ window.Game={
     css();
     const box=$('#pGame');if(!box)return;
     $('#pIn').hidden=true;box.hidden=false;
+    /* capçalera amb la teva cara i el teu nom */
+    const me=window.ME_INFO;if(me&&!$('#pHdr')){const c=charOf(me);box.insertAdjacentHTML('beforebegin',`<div id="pHdr" class="card"><span class="hc" style="background:${me.color}">${c?`<img src="${c.img}" alt="">`:''}</span><b>${esc(me.name)}</b></div>`)}
     if(d.mode==='mg'){Minigames.phone(d,sendAct,box);return}
     if(d.mode==='ready'){box.innerHTML=`<h2>Hola, ${esc(d.name||'')}!</h2><p>Quan estiguis a punt, prem el botó</p><button class="big" id="rdyB" style="background:#2ec4b6">Estic llest!</button>`;$('#rdyB').onclick=()=>{sendAct('ready',1);box.innerHTML='<h2>Llest!</h2><p>Esperant els altres...</p>'};return}
     if(d.mode==='watch'){box.innerHTML=`<h2>SambaParty</h2><p>${esc(d.msg||'Mira la tele!')}</p>`}
@@ -707,7 +745,7 @@ window.Game={
       }
     }
     else if(d.mode==='roll'){
-      box.innerHTML=`<h2>Et toca!</h2><p>${d.dice&&d.dice.length?'Daus: '+esc(diceTxt(d.dice)):esc(d.label||'')}</p><button class="big go" id="rb">${d.dice&&d.dice.length?'Tira els daus':'Tira el dau de cares'}</button>`;
+      box.innerHTML=`<h2 class="ttl" style="font-size:36px">És el teu torn!</h2><p>${d.dice&&d.dice.length?'Toca per saltar i colpejar els daus':esc(d.label||'')}</p><button class="rollb" id="rb">TIRA!</button>`;
       $('#rb').onclick=()=>sendAct('roll',true);
       try{navigator.vibrate&&navigator.vibrate([60,40,60])}catch(e){}
     }
