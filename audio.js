@@ -3,7 +3,7 @@
 (function(){
 'use strict';
 /* volum de la cançó i fos suau (sense talls bruscos) */
-const BGV=.1;let fadeT=null;
+const BGV=.05;let fadeT=null;
 function fadeBgm(to,done,ms){const a=window.__bgm;if(!a)return;clearInterval(fadeT);const from=a.volume,t0=performance.now(),d=ms||1500;fadeT=setInterval(()=>{const k=Math.min(1,(performance.now()-t0)/d);a.volume=Math.max(0,Math.min(1,from+(to-from)*k));if(k>=1){clearInterval(fadeT);if(done)done()}},40)}
 let ctx=null,master=null,fx=null,mus=null,lp=null,on=true,musicOn=true,timer=null;
 function ac(){
