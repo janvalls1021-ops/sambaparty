@@ -81,7 +81,7 @@ function css(){
 #mg.show .chip.ok .desk{background:linear-gradient(180deg,#3ee0c8,#1b8a80)}#mg.show .chip.bad .desk{background:linear-gradient(180deg,#ff7b7b,#b8343a)}
 .qopts div{background:rgba(255,255,255,.14);border-radius:18px;padding:14px 18px;font:400 26px "Lilita One";display:flex;gap:12px;align-items:center}
 .qopts div b{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;font-size:22px;flex:none}
-.qopts div.ok{background:#2ec4b6}
+.qopts div.ok{background:#2ec4b6;outline:8px solid #6fd34e;outline-offset:4px;box-shadow:0 0 0 16px rgba(111,211,78,.35),0 0 40px #6fd34e;transform:scale(1.07);position:relative;z-index:1}.qopts div.ok::after{content:'✔';position:absolute;right:-18px;top:-18px;width:44px;height:44px;border-radius:50%;background:#6fd34e;color:#fff;font:900 28px/44px Nunito;text-align:center;border:4px solid #1f2d3d}.qopts.rev div:not(.ok){opacity:.35}
 .draw{width:min(440px,56vh);aspect-ratio:1;background:#fffdf6;border-radius:26px;box-shadow:0 10px 0 rgba(0,0,0,.3)}
 .draw path,.draw circle,.draw ellipse{stroke:#1f2d3d;stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round}
 .tbl{display:grid;gap:8px;width:min(720px,100%)}
@@ -423,7 +423,7 @@ async function quiz(list){
     listen((p,d)=>{if(d.a==='choice'&&!ans.has(p)){ans.set(p,{v:+d.v,t:Date.now()});mg(p,{g:'msg',msg:'Resposta enviada!'})}});
     list.filter(p=>p.bot).forEach(p=>setTimeout(()=>{if(!ans.has(p))ans.set(p,{v:Math.random()<.6?sh.indexOf(right):Math.floor(Math.random()*4),t:Date.now()})},1500+Math.random()*7000));
     await timerBar(12000,()=>ans.size>=list.length);stop();
-    const ri=sh.indexOf(right);$('#qo'+ri).classList.add('ok');
+    const ri=sh.indexOf(right);$('#qo'+ri).classList.add('ok');$('#qo'+ri).parentNode.classList.add('rev');
     const got=[];list.forEach(p=>{const a=ans.get(p);if(a&&a.v===ri){pts.set(p,pts.get(p)+50+Math.max(0,50-Math.round((a.t-t0)/240)));got.push(p)}});
     foot(list,p=>got.includes(p)?'ok':(ans.has(p)?'bad':''),p=>pts.get(p)+' pts');X.sfx(got.length?'good':'bad');
     mgAll(list,{g:'msg',msg:'Resposta: '+right});
