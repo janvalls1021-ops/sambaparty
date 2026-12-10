@@ -12,7 +12,8 @@ const figOf=p=>{const c=charOf(p);return charSVG(c||{name:p.name,color:p.color,h
 
 /* ================= REGLES ================= */
 /* S sortida · N normal · A +3 · R −3 · I intercanvi · D duel · C cofre · F cim */
-const LAYOUT='SNNANZNRNCNN'+'NETDNLNJNCIN'+'NINHBPPPDKCN'+'NDNTAVNRICNM'+'NKEWJNCNHMNF';
+/* 3 zones de 20 caselles: platja, jungla i volcà. X = camí estret vora el precipici */
+const LAYOUT='SNNANZNRNCNNINDNJNCN'+'NENLNMNCNHNWNDNINCNA'+'NCNAXNTNJNENCNTNMNHF';
 const N=LAYOUT.length, LAST=N-1, NEED=6;
 const TYPE={
   S:{fill:'#ffffff',side:'#c9d6dc',txt:''},N:{fill:'#fff3d1',side:'#d9b46a',txt:''},
@@ -23,13 +24,12 @@ const TYPE={
   C:{fill:'#ffb400',side:'#b07c00',txt:'?'},F:{fill:'#ffffff',side:'#c9d6dc',txt:''},
   L:{fill:'#3f9f50',side:'#25672f',txt:'LIANA'},O:{fill:'#19b5c9',side:'#0e7f9e',txt:'SURF'},B:{fill:'#a0612c',side:'#5e3d27',txt:'BARCA'},
   V:{fill:'#6b7a85',side:'#3d4254',txt:'VAGÓ'},G:{fill:'#e8452c',side:'#8f2a1a',txt:'GÈISER'},
-  K:{fill:'#2e2424',side:'#120d0b',txt:'VOLCÀ'},T:{fill:'#c9a46a',side:'#7a5a3a',txt:'DINO'}
+  K:{fill:'#2e2424',side:'#120d0b',txt:'VOLCÀ'},X:{fill:'#6a3a28',side:'#3a1d12',txt:'PRECIPICI'},T:{fill:'#c9a46a',side:'#7a5a3a',txt:'DINO'}
 };
 function diceFor(rank){return rank===0?[6,6]:rank===1?[6,3]:rank===2?[6,2]:[6]}
 const diceTxt=d=>d.map(x=>'d'+x).join(' + ');
 const ZONES=[
-  {name:'La Platja',color:'#ffb400',icon:'🏖️'},{name:'La Jungla',color:'#2e9e4f',icon:'🌴'},
-  {name:'El Riu',color:'#19a9c4',icon:'🌊'},{name:'Les Coves',color:'#6b7a85',icon:'⛏️'},{name:'El Volcà',color:'#e8452c',icon:'🌋'}
+  {name:'La Platja',color:'#ffb400',icon:'🏖️'},{name:'La Jungla',color:'#2e9e4f',icon:'🌴'},{name:'El Volcà',color:'#e8452c',icon:'🌋'}
 ];
 
 /* ================= MÓN ================= */
@@ -63,8 +63,8 @@ const PTS=(()=>{
   for(let n=0;n<N;n++){const tg=L[L.length-1]*n/(N-1);while(j<L.length-1&&L[j]<tg)j++;out.push(DENSE[j])}
   out[LAST]=SUMMIT;return out;
 })();
-const ZSTART=[0,12,24,36,48];
-const GATE_AT=[42]; /* barrera al 70% del recorregut */
+const ZSTART=[0,20,40];
+const GATE_AT=[LAYOUT.indexOf('X')]; /* camí estret: tothom s'hi atura */
 const ZONE_OF=LAYOUT.split('').map((_,i)=>ZSTART.filter(z=>z<=i).length-1);
 
 function hwAt(y){
@@ -237,6 +237,15 @@ function css(){
 .card2{background:#fffdf6;border-radius:24px;padding:18px 28px;font:400 34px/1.1 "Lilita One",sans-serif;color:#0b3c5d;box-shadow:0 8px 0 rgba(0,0,0,.25);text-align:center;max-width:620px;animation:banIn .45s}
 /* podi i duel */
 .podium{display:flex;align-items:flex-end;gap:18px;animation:banIn .5s}
+.pod2{position:relative;display:flex;align-items:flex-end;gap:14px;animation:banIn .5s;align-self:end;padding-top:20px}
+.pd2{display:grid;justify-items:center;width:clamp(100px,12vw,150px)}
+.pd2 .fig{height:clamp(170px,26vh,250px);width:auto;overflow:visible;margin-bottom:-4px}
+.pd2 .nm{font:800 15px Nunito,sans-serif;color:#1f2d3d;line-height:1.1}
+.pd2 .base{width:100%;border:4px solid #1f2d3d;border-bottom:0;border-radius:12px 12px 0 0;display:grid;place-content:center;justify-items:center;box-shadow:inset 0 -8px 0 rgba(0,0,0,.08)}
+.pd2 .base b{font:400 34px "Lilita One",sans-serif;color:#fff;paint-order:stroke fill;-webkit-text-stroke:6px #1f2d3d}
+.pd2 .base small{font:800 13px Nunito,sans-serif;color:#1f2d3d}
+.conf{position:absolute;inset:-60px 0 0;pointer-events:none;overflow:hidden}.conf i{position:absolute;top:-20px;width:9px;height:14px;animation:cf 2.6s linear infinite}
+@keyframes cf{to{transform:translateY(110vh) rotate(720deg)}}
 .pd{display:grid;justify-items:center;width:130px}
 .pd .fig{height:230px;width:auto;overflow:visible}
 .pd .base{width:100%;border-radius:14px 14px 0 0;display:grid;place-items:center;font:400 40px "Lilita One",sans-serif;color:#fff;border:4px solid #1f2d3d;border-bottom:0}
@@ -411,13 +420,15 @@ async function reflex(list,title,color){
   ranked.forEach(p=>p.lastMs=early.has(p)?'avançat':res.has(p)?res.get(p)+' ms':'—');
   return ranked;
 }
+/* podi amb tothom, de cos sencer: el 1r al mig i la resta a banda i banda */
 async function podium(ranked){
   Sfx.play('fanfare');
-  const col=['#ffb400','#b9c3c9','#d98c4a'],hh=[150,105,75],order=[1,0,2].filter(i=>i<ranked.length);
-  center(`<div><div class="podium">${order.map(i=>`<div class="pd"><span class="nm">${esc(ranked[i].name)}</span>${figOf(ranked[i]).replace('class="fig"','class="fig'+(i===0?' jump':'')+'"')}<div class="base" style="height:${hh[i]}px;background:${col[i]}">${i+1}</div></div>`).join('')}</div>
-  <div class="card2" style="margin-top:16px;font-size:22px">${ranked.map((p,i)=>`${i+1}. ${esc(p.name)} <span style="opacity:.6">(${esc(p.mgLabel||p.lastMs||'')})</span>`).join('<br>')}</div></div>`);
+  const n=ranked.length,H=[150,118,92,70,56,46],BG=['#ffc93c','#d9dde6','#e7a46a','#fff8e8','#fff8e8','#fff8e8'],POS=['1r','2n','3r','4t','5è','6è'];
+  const order=[];for(let i=0;i<n;i++){if(i%2)order.unshift(i);else order.push(i)} /* ...3,1,0,2,4... */
+  const conf=[...Array(46)].map((_,i)=>`<i style="left:${(i*37)%100}%;animation-delay:${(i%9)*.18}s;background:${['#ff5a5f','#ffc93c','#2ec4b6','#6fd34e','#fff'][i%5]}"></i>`).join('');
+  center(`<div class="pod2"><div class="conf">${conf}</div>${order.map(i=>`<div class="pd2">${figOf(ranked[i]).replace('class="fig"','class="fig'+(i===0?' jump':'')+'"')}<div class="base" style="height:${H[i]}px;background:${BG[i]}"><b>${POS[i]}</b><span class="nm">${esc(ranked[i].name)}</span><small>${esc(ranked[i].mgLabel||'')}</small></div></div>`).join('')}</div>`);
   $('#hMsg').style.visibility='hidden';
-  await sleep(4200);center('');$('#hMsg').style.visibility='';
+  await sleep(4800);center('');$('#hMsg').style.visibility='';
 }
 
 /* ================= MOVIMENT ================= */
@@ -453,24 +464,16 @@ async function advance(p,steps,rank){
   }
   drawRank(p);await zoneCheck(p);
 }
+/* camí estret vora el precipici: t'hi atures i tires; amb 1 o 2 una trampa de pedra t'empeny i caus dins el volcà */
 async function gateEvent(p,gt,left){
-  Sfx.play('rumble');Board3D.focusTile(gt.g,.8);
-  await banner('Barrera!','Per obrir-la cal treure '+gt.need+' o més amb un dau','#8a5a2b',1900);
-  let v=await rollDice(p,[6],p.name+': tira contra la barrera!','Cal treure '+gt.need+' o més');
-  {const dg=new URLSearchParams(location.search).get('dbg');if(dg==='fail')v=0;if(dg==='ok')v=6}
-  if(v>=gt.need){
-    gt.open=true;say('Ve un T-Rex!',p.name+' l\'ha despertat i rebenta la barrera');Sfx.play('rumble');setTimeout(()=>Sfx.play('crash'),2050);
-    await Board3D.openGate(gt.k);say('Barrera oberta!','El pas és lliure per a tothom');await sleep(400);return left;
-  }
-  say('La barrera aguanta...','S\'obre la comporta i surt una bola gegant!');
-  await sleep(900);
-  const victims=G.players.filter(x=>!x.inV&&x.pos>=gt.g-5&&x.pos<=gt.g-1);
+  await stepTo(p,gt.g);drawRank(p);
   Sfx.play('rumble');
-  await Board3D.cine(1);await Board3D.boulder(gt.k,victims,5);await Board3D.cine(0);
-  Sfx.play('crash');
-  gt.need=Math.max(1,gt.need-1);Board3D.setGateNeed(gt.k,gt.need);
-  drawRank(p);
-  await banner(victims.length>1?'Tots enrere 5!':'Enrere 5!',victims.map(v=>v.name).join(', ')+' · ara la barrera demana '+gt.need+' o més','#ff5a5f',2300);
+  await banner('Camí estret!','Vora el precipici... amb 1 o 2, la trampa de pedra t\'empeny!','#6a3a28',1900);
+  const v=await rollDice(p,[6],p.name+': passa pel camí estret!','1 o 2: caus al volcà · 3 o més: passes');
+  if(v>=3){Sfx.play('good');say('Uf, per poc!',p.name+' passa pel camí estret sense caure');await sleep(1400);return -1}
+  say('Una trampa de pedra!',p.name+' cau pel precipici... directe dins el volcà!');Sfx.play('crash');
+  p.inV={from:gt.g,step:0};await Board3D.ledgeFall(p);Sfx.play('splash');drawRank(p);
+  await banner('Dins el volcà!','Als propers torns, avança per les 9 caselles de dins per sortir','#2e2424',2000);
   return -1;
 }
 async function liana(p,left){
@@ -603,7 +606,7 @@ async function intro(){
     <div style="display:flex;justify-content:center;gap:10px;margin:6px 0 10px;flex-wrap:wrap">${G.players.map(p=>`<div style="text-align:center"><div id="rf-${p.id}" style="height:150px;opacity:.45;transition:opacity .3s,transform .3s">${figOf(p).replace('class="fig"','class="fig" style="height:150px;width:auto"')}</div><div id="rs-${p.id}" style="font:400 17px 'Lilita One';color:#8a99a8">esperant...</div></div>`).join('')}</div>
     <div style="display:grid;gap:8px">
       <div>🎮 Cada ronda hi ha una prova al mòbil: com millor quedes, millors daus.</div>
-      <div>🚧 Al 70% del camí hi ha una barrera: treu el número o vigila la bola gegant.</div>
+      <div>🌋 Al volcà hi ha un camí estret vora un precipici: si treus 1 o 2, caus dins el volcà.</div>
       <div>🌋 Arriba al cim i, al torn següent, treu 6 o més per guanyar.</div>
     </div>
     <div style="text-align:center;margin-top:16px"><div id="rdy" style="font:400 22px 'Lilita One';color:#1f2d3d;margin-bottom:8px">Premeu "Estic llest!" al mòbil</div><button id="goStart" disabled style="min-height:64px;font-size:26px;padding:0 48px;opacity:.5">Començar!</button><div><a id="goAny" href="#" style="font-size:14px;color:#8a99a8">començar sense esperar</a></div></div>
@@ -716,8 +719,9 @@ window.Game={
     drawRank(null);
     Sfx.start();
     const TI={};for(const k in TYPE)TI[k]={fill:TYPE[k].fill,side:TYPE[k].side,label:k==='N'?undefined:k==='S'?'GO':TYPE[k].txt};
-    await Board3D.init($('#board'),players,LAYOUT,TI,ZSTART,GATE_AT);
+    await Board3D.init($('#board'),players,LAYOUT,TI,ZSTART,[]);
     await intro();
+    await Board3D.startCine();
     say('SambaParty','Que comenci la festa!');
     loop();
   },

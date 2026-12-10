@@ -101,6 +101,15 @@ function screen(title,sub,color){
   el.innerHTML=`<h2><span>${esc(title)}</span><small id="mgInfo">${esc(sub||'')}</small></h2><div class="mgBody" id="mgBody"></div><div class="mgFoot" id="mgFoot"></div>`;
 }
 function closeScreen(){const el=$('#mg');if(el)el.style.display='none'}
+/* transició de cercle negre (iris), amb el títol del joc rebotant quan està tancat */
+async function iris(close,title){
+  let el=$('#iris');if(!el){el=document.createElement('div');el.id='iris';el.style.cssText='position:absolute;inset:0;z-index:8;pointer-events:none;display:grid;place-items:center';$('#board').appendChild(el)}
+  const R=Math.hypot(innerWidth,innerHeight),t0=performance.now(),ms=650;
+  el.innerHTML=title?`<div style="font:400 clamp(44px,6vw,80px) 'Lilita One',sans-serif;color:#fff;paint-order:stroke fill;-webkit-text-stroke:8px #1f2d3d;background:#ffc93c;border:5px solid #fff;border-radius:22px;padding:4px 40px;opacity:0;transform:scale(.4);transition:opacity .2s,transform .5s cubic-bezier(.2,1.6,.4,1)">${esc(title)}</div>`:'';
+  await new Promise(res=>{const f=now=>{const k=Math.min(1,(now-t0)/ms),e=k*k*(3-2*k),r=close?R*(1-e):R*e;el.style.background=`radial-gradient(circle at 50% 55%,transparent ${r}px,#1f2d3d ${r+1}px)`;if(k<1)requestAnimationFrame(f);else res()};requestAnimationFrame(f)});
+  if(close&&title){const t=el.firstChild;t.style.opacity=1;t.style.transform='scale(1) rotate(-3deg)';await new Promise(r=>setTimeout(r,1100));t.style.opacity=0}
+  if(!close)el.style.background='none';
+}
 const body=h=>{$('#mgBody').innerHTML=h};
 const info=t=>{$('#mgInfo').textContent=t};
 let lastFoot=null;
@@ -1969,7 +1978,7 @@ window.Minigames={
     if(!forced)bag.shift();
     try{localStorage.setItem('sp-bag',JSON.stringify(bag))}catch(e){}
     last=[g.id,...last].slice(0,2);
-    screen(g.name,g.desc,g.color);X.sfx('zone');
+    X.sfx('zone');await iris(true,g.name+'!');screen(g.name,g.desc,g.color);await iris(false);
     let skipRes;const skipP=new Promise(r=>skipRes=r);
     const doSkip=()=>{EPOCH++;stop();timers.forEach(t=>{clearTimeout(t);clearInterval(t)});timers.clear();skipRes('skip')};
     if(ctx.practice){const b=document.createElement('button');b.textContent='⏭ Saltar joc';b.id='mgSkip';b.style.cssText='position:absolute;bottom:14px;left:18px;z-index:5;min-height:44px;padding:0 18px;font-size:18px;background:#1f2d3d';b.onclick=doSkip;$('#mg').appendChild(b)}
@@ -1984,7 +1993,7 @@ window.Minigames={
     }finally{window.setTimeout=oT;window.setInterval=oI}
     if(ranked==='skip'){EPOCH++;timers.forEach(t=>{clearTimeout(t);clearInterval(t)});ranked=shuffle(list);ranked.forEach(p=>p.mgLabel='—');mgAll(list,{g:'msg',msg:'Joc saltat'})}
     else{try{ranked=await tieBreak(ranked)}catch(e){if(e!==SKIP)throw e}}
-    stop();closeScreen();
+    stop();await iris(true);closeScreen();iris(false);
     return ranked;
   },
   onAct(p,d){if(handler){handler(p,d);return true}return false},
