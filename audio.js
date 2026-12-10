@@ -2,6 +2,9 @@
    Música: ambient tranquil de platja (acords suaus i notes espaiades), volum baix. */
 (function(){
 'use strict';
+/* volum de la cançó i fos suau (sense talls bruscos) */
+const BGV=.1;let fadeT=null;
+function fadeBgm(to,done,ms){const a=window.__bgm;if(!a)return;clearInterval(fadeT);const from=a.volume,t0=performance.now(),d=ms||1500;fadeT=setInterval(()=>{const k=Math.min(1,(performance.now()-t0)/d);a.volume=Math.max(0,Math.min(1,from+(to-from)*k));if(k>=1){clearInterval(fadeT);if(done)done()}},40)}
 let ctx=null,master=null,fx=null,mus=null,lp=null,on=true,musicOn=true,timer=null;
 function ac(){
   if(!ctx){
@@ -65,9 +68,10 @@ function tick(){if(!ctx||!musicOn)return;while(nextT<ctx.currentTime+1.5)nextT+=
 function scheduleBarWrap(t){const g=mus;return scheduleBar(t)}
 window.Sfx={
   /* música de fons a l'illa: la cançó, fluixeta i en bucle */
-  start(){ac();if(!window.__bgm){const a=new Audio('audio/music.mp3');a.loop=true;a.volume=.22;window.__bgm=a}if(on&&musicOn!==false)window.__bgm.play().catch(()=>{})},
+  start(){ac();if(!window.__bgm){const a=new Audio('audio/music.mp3');a.loop=true;a.volume=0;window.__bgm=a}if(on&&musicOn!==false){window.__bgm.play().catch(()=>{});fadeBgm(BGV)}},
   play(n){if(!on||!ac()||!FX[n])return;try{FX[n](ctx.currentTime+.01)}catch(e){}},
   toggle(){on=!on;if(ac())master.gain.value=on?.8:0;if(window.__bgm){if(on&&musicOn!==false)window.__bgm.play().catch(()=>{});else window.__bgm.pause()}return on},
-  music(v){musicOn=v;const a=window.__bgm;if(a){if(v&&on)a.play().catch(()=>{});else a.pause()}}
+  music(v){musicOn=v;const a=window.__bgm;if(a){if(v&&on){a.play().catch(()=>{});fadeBgm(BGV)}else fadeBgm(0,()=>a.pause())}},
+  duck(v){const a=window.__bgm;if(a&&!a.paused)fadeBgm(v?BGV*.35:BGV,null,300)}
 };
 })();

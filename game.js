@@ -13,7 +13,7 @@ const figOf=p=>{const c=charOf(p);return charSVG(c||{name:p.name,color:p.color,h
 /* ================= REGLES ================= */
 /* S sortida · N normal · A +3 · R −3 · I intercanvi · D duel · C cofre · F cim */
 /* 3 zones de 20 caselles: platja, jungla i volcà. X = camí estret vora el precipici */
-const LAYOUT='SNNANZNRNCNNINDNJNCN'+'NENLNMNCNHNWNDNINCNA'+'NCNAXNTNJNENCNTNMNHF';
+const LAYOUT='SNNANZNRNCNNINDNJNCN'+'NNNLNMNCNHNWNDNINCNA'+'NCNNXNTNJNENCNQNMNHF';
 const N=LAYOUT.length, LAST=N-1, NEED=6;
 const TYPE={
   S:{fill:'#ffffff',side:'#c9d6dc',txt:''},N:{fill:'#fff3d1',side:'#d9b46a',txt:''},
@@ -24,7 +24,7 @@ const TYPE={
   C:{fill:'#ffb400',side:'#b07c00',txt:'?'},F:{fill:'#ffffff',side:'#c9d6dc',txt:''},
   L:{fill:'#3f9f50',side:'#25672f',txt:'LIANA'},O:{fill:'#19b5c9',side:'#0e7f9e',txt:'SURF'},B:{fill:'#a0612c',side:'#5e3d27',txt:'BARCA'},
   V:{fill:'#6b7a85',side:'#3d4254',txt:'VAGÓ'},G:{fill:'#e8452c',side:'#8f2a1a',txt:'GÈISER'},
-  K:{fill:'#2e2424',side:'#120d0b',txt:'VOLCÀ'},X:{fill:'#6a3a28',side:'#3a1d12',txt:'PRECIPICI'},T:{fill:'#c9a46a',side:'#7a5a3a',txt:'DINO'}
+  K:{fill:'#2e2424',side:'#120d0b',txt:'VOLCÀ'},X:{fill:'#6a3a28',side:'#3a1d12',txt:'PRECIPICI'},Q:{fill:'#ff7a1a',side:'#8a3a10',txt:'MUR'},T:{fill:'#c9a46a',side:'#7a5a3a',txt:'DINO'}
 };
 function diceFor(rank){return rank===0?[6,6]:rank===1?[6,3]:rank===2?[6,2]:[6]}
 const diceTxt=d=>d.map(x=>'d'+x).join(' + ');
@@ -64,7 +64,7 @@ const PTS=(()=>{
   out[LAST]=SUMMIT;return out;
 })();
 const ZSTART=[0,20,40];
-const GATE_AT=[LAYOUT.indexOf('X')]; /* camí estret: tothom s'hi atura */
+const GATE_AT=[LAYOUT.indexOf('X'),LAYOUT.indexOf('Q')]; /* camí estret: tothom s'hi atura */
 const ZONE_OF=LAYOUT.split('').map((_,i)=>ZSTART.filter(z=>z<=i).length-1);
 
 function hwAt(y){
@@ -473,6 +473,7 @@ async function advance(p,steps,rank){
 }
 /* camí estret vora el precipici: t'hi atures i tires; amb 1 o 2 una trampa de pedra t'empeny i caus dins el volcà */
 async function gateEvent(p,gt,left){
+  if(LAYOUT[gt.g]==='Q')return wallEvent(p,gt);
   await stepTo(p,gt.g);drawRank(p);
   Sfx.play('rumble');
   await banner('Camí estret!','Vora el precipici... amb 1 o 2, la trampa de pedra t\'empeny!','#6a3a28',1900);
@@ -481,6 +482,20 @@ async function gateEvent(p,gt,left){
   say('Una trampa de pedra!',p.name+' cau pel precipici... directe dins el volcà!');Sfx.play('crash');
   quip('bad');p.inV={from:gt.g,step:0};await Board3D.ledgeFall(p);Sfx.play('splash');drawRank(p);
   await banner('Dins el volcà!','Als propers torns, avança per les 9 caselles de dins per sortir','#2e2424',2000);
+  return -1;
+}
+/* barrera del Volcà: cal treure el número del tòtem; si falles, la bola de pinxos s'emporta tothom del tram fins a baix i el número baixa */
+const WALL_FROM=LAYOUT.indexOf('X')+1;
+async function wallEvent(p,gt){
+  await stepTo(p,gt.g);drawRank(p);Sfx.play('rumble');
+  await banner('El mur del Volcà!','Treu un '+gt.need+' o més per passar. Si falles... compte amb la bola!','#5a3a2c',2000);
+  const v=await rollDice(p,[6],p.name+': treu un '+gt.need+' o més!','Si no, la bola de pinxos baixa rodolant');
+  if(v>=gt.need){Sfx.play('fanfare');quip('good');say('El mur s\'obre!',p.name+' passa i avança '+v);await Board3D.wallOpen(true);gt.need=5;Board3D.wallNum(5);await sleep(600);return v}
+  const victims=G.players.filter(q=>!q.inV&&q.pos>=WALL_FROM&&q.pos<=gt.g);
+  say('Cuidado amb la bola!',victims.length>1?'S\'emporta tothom qui és al camí!':'Torna avall!');Sfx.play('crash');quip('bad');
+  await Board3D.wallBoulder(victims,WALL_FROM);
+  gt.need=Math.max(2,gt.need-1);Board3D.wallNum(gt.need);drawRank(p);
+  await banner('Ara només cal un '+gt.need+'!','El tòtem baixa el número cada cop que algú falla','#ff7a1a',1900);
   return -1;
 }
 async function liana(p,left){
@@ -542,13 +557,18 @@ async function resolve(p,rank){
     ui(p,'pick',{title:'Contra qui fas el duel?',opts:others.map(c=>({id:c.id,name:c.name}))});
     const v=await waitAct(p,'pick',()=>pickR(others).id);ui(p,'watch',{msg:'Mira la tele!'});
     const o=others.find(c=>c.id===v)||others[0];
-    center(`<div class="vs" style="animation:banIn .5s">${figOf(p)}<b>VS</b>${figOf(o)}</div>`);await sleep(2200);center('');
-    await banner('Duel!',p.name+' ha de guanyar 2 cops seguits. Si guanya: +5 per a '+p.name+' i −5 per a '+o.name,'#f77f00',2600);
-    let won=0;
-    for(let r=0;r<2;r++){const res=await reflex([p,o],'Duel · ronda '+(r+1)+' de 2','#f77f00');if(res[0]===p){won++;await banner(p.name+' guanya la ronda!',r===0?'Falta una més!':'','#2ec4b6',1300)}else break}
-    if(won===2){await banner(p.name+' guanya el duel!','+5 per a '+p.name+' · −5 per a '+o.name,'#2ec4b6',1800);
+    center(`<div class="vs" style="animation:banIn .5s">${figOf(p)}<b>VS</b>${figOf(o)}</div>`);await sleep(2000);
+    /* tria un minijoc 1 contra 1 entre 3 opcions */
+    let pool=Minigames.GAMES.filter(x=>!['mentider','dibuixa','focs'].includes(x.id));const opts=pool.sort(()=>Math.random()-.5).slice(0,3);
+    center(`<div class="toy" style="padding:24px 30px;text-align:center;pointer-events:auto"><div class="ttl" style="font-size:42px">${esc(p.name)} tria el duel!</div><div style="font-weight:800;margin:6px 0 16px">Si ${esc(p.name)} guanya: +5 per a ell i −5 per a ${esc(o.name)}</div>${gameCards(opts)}</div>`);
+    ui(p,'pick',{title:'Tria el minijoc del duel',opts:opts.map(x=>({id:x.id,name:(x.icon||'')+' '+x.name}))});
+    const mv=await waitAct(p,'pick',()=>opts[0].id,25000);ui(p,'watch',{msg:'Mira la tele!'});center('');
+    Sfx.music(false);
+    const res=await Minigames.play([p,o],{ui,sfx:n=>Sfx.play(n),duel:true},(opts.find(x=>x.id===mv)||opts[0]).id);
+    Sfx.music(true);
+    if(res[0]===p){await banner(p.name+' guanya el duel!','+5 per a '+p.name+' · −5 per a '+o.name,'#2ec4b6',1800);quip('good');
       if(p.pos<LAST)await moveBy(p,Math.min(5,LAST-1-p.pos));if(o.pos>0&&o.pos<LAST&&!o.inV)await moveBy(o,-Math.min(5,o.pos))}
-    else await banner(o.name+' aguanta!','El duel no té premi: ningú es mou','#8a99a8',1800);
+    else{quip('bad');await banner(o.name+' aguanta!','El duel no té premi: ningú es mou','#8a99a8',1800)}
   }
   else if(t==='O'){
     say(p.name+' agafa la taula de surf!','Treu 4 o més per pujar a l\'onada');await sleep(600);
@@ -633,6 +653,7 @@ async function intro(){
 
 /* ================= RONDA ================= */
 async function turn(p,rank){
+  if(window.Board3D&&Board3D.ready)await Board3D.wallOpen(false);
   drawRank(p);setMe(p);camOn(p);
   await sleep(700);
   const dice=diceFor(rank);
@@ -685,15 +706,16 @@ async function loop(){
     let pickMg=forcedMg;
     if(!PRACT&&!forcedMg&&G.round>=5){
       const low=Math.min(...G.players.map(p=>p.pos)),cands=G.players.filter(p=>p.pos===low),lp=pickR(cands);
-      const opts=[...Minigames.GAMES].sort(()=>Math.random()-.5).slice(0,3);
-      center(`<div class="toy" style="padding:24px 30px;text-align:center;pointer-events:auto"><div class="ttl" style="font-size:44px">${esc(lp.name)} tria el minijoc!</div><div style="font-weight:800;margin:6px 0 16px">Va últim, així que escull al mòbil</div><div style="display:flex;gap:16px;justify-content:center">${opts.map(o=>`<div class="toy" style="padding:14px 18px;background:${o.color};color:#fff;font:400 26px 'Lilita One'">${esc(o.name)}</div>`).join('')}</div></div>`);
-      setMe(lp);ui(lp,'pick',{title:'Tria el minijoc!',opts:opts.map(o=>({id:o.id,name:o.name}))});
+      let pool=Minigames.GAMES.filter(o=>!G.played.has(o.id));if(pool.length<3)pool=[...Minigames.GAMES];
+      const opts=[...pool].sort(()=>Math.random()-.5).slice(0,3);
+      center(`<div class="toy" style="padding:24px 30px;text-align:center;pointer-events:auto"><div class="ttl" style="font-size:44px">${esc(lp.name)} tria el minijoc!</div><div style="font-weight:800;margin:6px 0 16px">Va últim, així que escull al mòbil</div>${gameCards(opts)}</div>`);
+      setMe(lp);ui(lp,'pick',{title:'Tria el minijoc!',opts:opts.map(o=>({id:o.id,name:(o.icon||'')+' '+o.name}))});
       const v=await waitAct(lp,'pick',()=>opts[0].id,25000);ui(lp,'watch',{msg:'Mira la tele!'});
       pickMg=(opts.find(o=>o.id===v)||opts[0]).id;Sfx.play('ready');
       center(`<div class="ban" style="background:#ffc93c">${esc((opts.find(o=>o.id===pickMg)||opts[0]).name)}!</div>`);await sleep(1600);center('');setMe(null);
     }
     Sfx.music(false); /* la cançó només sona a l'illa */
-    const ranked=await Minigames.play(G.players,{ui,sfx:n=>Sfx.play(n),practice:!!PRACT},pickMg);
+    const ranked=await Minigames.play(G.players,{ui,sfx:n=>Sfx.play(n),practice:!!PRACT,played:G.played},pickMg);
     Sfx.music(true);
     if(PRACT){$('#hMsg').style.visibility='';ranked.forEach((p,i)=>{p.dice=diceFor(i)});ranked.forEach((p,i)=>ui(p,'watch',{msg:(i+1)+'è lloc · ve la següent prova!'}));await podium(ranked);continue}
     $('#hMsg').style.visibility='';
@@ -719,6 +741,16 @@ async function loop(){
   confetti();
   uiAll('end',{winner:w.name});
   await sleep(7000);await progressChart();
+  /* final: tornar a jugar a la mateixa sala o tornar al menú */
+  center(`<div class="toy" style="display:grid;gap:16px;justify-items:center;padding:28px 40px;background:#fff;border-radius:28px">
+    <div class="ban" style="background:#ffb400">Què fem ara?</div>
+    <button id="goAgain" class="toy" style="font:400 32px 'Lilita One',sans-serif;padding:14px 34px;border-radius:20px;border:0;background:#2ec4b6;color:#fff;cursor:pointer">🔄 Tornar a jugar</button>
+    <button id="goMenu" class="toy" style="font:400 26px 'Lilita One',sans-serif;padding:12px 30px;border-radius:20px;border:0;background:#1f2d3d;color:#fff;cursor:pointer">🏠 Tornar al menú principal</button></div>`);
+  $('#hCenter').style.pointerEvents='auto';
+  const go=again=>{uiAll(again?'again':'menu',{});setTimeout(()=>{
+    try{if(again&&window.__room)sessionStorage.setItem('sp-tvroom',window.__room)}catch(e){}
+    if(again)location.reload();else location.href=location.pathname},600)};
+  $('#goAgain').onclick=()=>go(true);$('#goMenu').onclick=()=>go(false);
 }
 
 /* ================= PRESENTADOR (el Mii del Jan amb ulleres de sol, barret de mag i esmòquing) ================= */
@@ -743,13 +775,13 @@ function presenterSVG(){
   return svg.replace(/<\/svg>\s*$/,extra);
 }
 const QUIPS={bad:['Avui no és el teu dia, xato!','Llàstima!…','Això és penós!','De les pitjors tirades que han vist els meus ulls!'],good:['Quina llet, nena!','Fot-li canya!','Això és una passada!']};
-let quipT=0;
+let quipT=0;const QAUD={};['bad1','bad2','bad3','bad4','good1','good2','good3'].forEach(k=>{const a=new Audio('audio/'+k+'.mp3');a.preload='auto';QAUD[k]=a});
 function quip(kind){
-  if(Date.now()-quipT<4000)return;quipT=Date.now();
+  if(Date.now()-quipT<1800)return;quipT=Date.now();
   const L=QUIPS[kind],i=Math.floor(Math.random()*L.length),t=L[i];
   let el=$('#quip');if(!el){el=document.createElement('div');el.id='quip';el.className='hud';board().appendChild(el)}
   el.innerHTML=`<div class="qfig">${presenterSVG()}</div><div class="qb toy">${esc(t)}</div>`;el.classList.remove('on');void el.offsetWidth;el.classList.add('on');
-  try{const a=new Audio('audio/'+kind+(i+1)+'.mp3');a.volume=1;a.play().catch(()=>{})}catch(e){}
+  try{const a=QAUD[kind+(i+1)];if(a){a.currentTime=0;a.volume=1;Sfx.duck&&Sfx.duck(true);a.onended=()=>Sfx.duck&&Sfx.duck(false);a.play().catch(()=>{})}}catch(e){}
   setTimeout(()=>el.classList.remove('on'),2800);
 }
 /* intro del presentador amb la seva veu i un vol per l'illa; es pot saltar */
@@ -762,11 +794,15 @@ async function presenterIntro(){
   ov.innerHTML=`<div class="pfig">${presenterSVG()}</div><div class="pb toy"><b></b></div><button id="skipIntro">Saltar ⏭</button>`;board().appendChild(ov);
   $('#hMsg').style.visibility='hidden';const hud=['#hRank','#hRoundW','#hZoneW'].map(q=>$(q)).filter(Boolean);hud.forEach(e=>e.style.opacity=0);
   let done=false,res;const fin=new Promise(r=>res=r);
-  const au=new Audio('audio/intro.mp3');au.play().catch(()=>{});
+  const au=new Audio('audio/intro.mp3');au.preload='auto';
   const end=()=>{if(done)return;done=true;try{au.pause()}catch(e){}ov.remove();$('#hMsg').style.visibility='';hud.forEach(e=>e.style.opacity=1);overview();res()};
   $('#skipIntro').onclick=end;window.__skipIntro=end;
-  const t0=performance.now();let li=-1;
-  const tick=()=>{if(done)return;const t=au.currentTime&&!au.paused?au.currentTime:(performance.now()-t0)/1000;
+  /* el text segueix el rellotge de l'àudio: esperem que soni de veritat (a GitHub Pages triga a carregar) */
+  let t0=null,live=false,li=-1;
+  au.addEventListener('playing',()=>{live=true;if(!t0)t0=performance.now()},{once:true});
+  au.play().catch(()=>{t0=performance.now()}); /* sense so (autoplay bloquejat): anem pel rellotge */
+  setTimeout(()=>{if(!t0)t0=performance.now()},4000);
+  const tick=()=>{if(done)return;if(!t0){requestAnimationFrame(tick);return}const t=live?au.currentTime:(performance.now()-t0)/1000;
     let k=0;LINES.forEach((L,i)=>{if(t>=L[1])k=i});
     if(k!==li){li=k;ov.querySelector('.pb b').textContent=LINES[k][0];ov.querySelector('.pb').classList.remove('pop');void ov.offsetWidth;ov.querySelector('.pb').classList.add('pop');
       const tile=LINES[k][2];if(tile==null)overview();else Board3D.focusTile(Math.min(tile,LAST),.55)}
@@ -794,6 +830,7 @@ async function progressChart(){
     if(k<1)requestAnimationFrame(f);else res()};requestAnimationFrame(f)});
   G.players.forEach((p,j)=>{const y=Y(G.hist[R][j]),x=X(R)+28+((j%2)*44);if(imgs[j]){const r=imgs[j].naturalWidth/imgs[j].naturalHeight;g.drawImage(imgs[j],x-20*r,y-20,40*r,40)}g.fillStyle=p.color;g.beginPath();g.arc(X(R),y,7,0,7);g.fill()});
 }
+function gameCards(opts){return `<div style="display:flex;gap:18px;justify-content:center">${opts.map(o=>`<div class="toy" style="width:190px;padding:0;overflow:hidden;text-align:center"><div style="height:130px;display:grid;place-items:center;background:${o.color};font-size:78px;border-bottom:4px solid #1f2d3d">${o.icon||'🎮'}</div><div style="font:400 24px 'Lilita One';padding:8px 6px">${esc(o.name)}</div></div>`).join('')}</div>`}
 function confetti(){
   const B=board(),c=document.createElement('canvas');c.id='confetti';B.appendChild(c);
   const ctx=c.getContext('2d');const W=c.width=B.clientWidth,H=c.height=B.clientHeight;
@@ -809,7 +846,7 @@ window.Game={
     css();
     G={players,round:0,winner:null};
     const sp=Math.max(0,Math.min(LAST,parseInt(new URLSearchParams(location.search).get('pos')||'0',10)||0));
-    players.forEach(p=>{p.pos=sp;p.dice=null});G.hist=[players.map(p=>p.pos)];
+    players.forEach(p=>{p.pos=sp;p.dice=null});G.hist=[players.map(p=>p.pos)];G.played=new Set();
     let el=$('#game');
     if(!el){el=document.createElement('section');el.id='game';document.body.appendChild(el)}
     el.innerHTML=`<div id="board">
@@ -834,7 +871,7 @@ window.Game={
   /* l'amfitrió fa des del mòbil el que caldria clicar a la tele */
   hostCmd(cmd){
     const vis=q=>{const e=document.querySelector(q);return e&&!e.disabled&&e.offsetParent!==null?e:null};
-    const list=cmd==='skip'?['#skipIntro','#mgSkip']:['#skipIntro','#goStart','#goAny','#rdGo'];
+    const list=cmd==='skip'?['#skipIntro','#mgSkip']:['#skipIntro','#goStart','#goAny','#rdGo','#goAgain'];
     for(const q of list){const e=vis(q);if(e){e.click();return}}
   },
   /* ---- mòbil ---- */
@@ -869,6 +906,8 @@ window.Game={
       box.innerHTML=`<h2>${esc(d.title)}</h2><div class="opts">${d.opts.map(o=>`<button data-id="${esc(o.id)}">${esc(o.name)}</button>`).join('')}</div>`;
       box.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>sendAct('pick',b.dataset.id));
     }
+    else if(d.mode==='again'){try{localStorage.setItem('sp-room',new URLSearchParams(location.search).get('sala')+'|'+Date.now())}catch(e){}box.innerHTML='<h2>Tornem-hi!</h2>';setTimeout(()=>location.reload(),1500)}
+    else if(d.mode==='menu'){try{localStorage.removeItem('sp-room')}catch(e){}box.innerHTML='<h2>Fins aviat!</h2>';setTimeout(()=>location.href=location.pathname,800)}
     else if(d.mode==='end'){box.innerHTML=`<h2>${esc(d.winner)} guanya!</h2><p>Gràcies per jugar a SambaParty</p>`}
   }
 };

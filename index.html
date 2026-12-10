@@ -208,7 +208,7 @@ function startTV(){
   const demo=parseInt(new URLSearchParams(location.search).get('demo')||'0',10);
   if(demo&&!players.length){players=CHARS.slice(0,Math.min(demo,MAX)).map(c=>({id:'bot-'+c.id,char:c.id,name:c.name,color:c.color,bot:true,online:true}));renderTV()}
   if(typeof SPNet==='undefined'||typeof mqtt==='undefined'){tvStatus('Sense connexió per als mòbils');return}
-  const c=newCode();
+  let c=null;try{c=sessionStorage.getItem('sp-tvroom');sessionStorage.removeItem('sp-tvroom')}catch(e){}c=c||newCode();window.__room=c; /* «tornar a jugar» manté la mateixa sala */
   tvStatus('Connectant…');
   SPNet.host(c,{
     onReady(){
@@ -370,6 +370,7 @@ aiStatus();
 
 /* ---------- INICI ---------- */
 $('#bTV').addEventListener('click',startTV);
+try{if(sessionStorage.getItem('sp-tvroom'))setTimeout(startTV,100)}catch(e){}
 $('#bPh').addEventListener('click',()=>startPhone(''));
 const sala=new URLSearchParams(location.search).get('sala');
 if(sala)startPhone(sala);else show('home');
