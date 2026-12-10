@@ -750,6 +750,7 @@ async function loop(){
   const go=again=>{uiAll(again?'again':'menu',{});setTimeout(()=>{
     try{if(again&&window.__room)sessionStorage.setItem('sp-tvroom',window.__room)}catch(e){}
     if(again)location.reload();else location.href=location.pathname},600)};
+  window.hostMode&&hostMode('end');
   $('#goAgain').onclick=()=>go(true);$('#goMenu').onclick=()=>go(false);
 }
 
@@ -861,7 +862,7 @@ window.Game={
     drawRank(null);
     const TI={};for(const k in TYPE)TI[k]={fill:TYPE[k].fill,side:TYPE[k].side,label:k==='N'?undefined:k==='S'?'GO':TYPE[k].txt};
     await Board3D.init($('#board'),players,LAYOUT,TI,ZSTART,[]);
-    await presenterIntro();
+    await presenterIntro();window.hostMode&&hostMode('none');
     Sfx.start();
     await intro();
     await Board3D.startCine();
