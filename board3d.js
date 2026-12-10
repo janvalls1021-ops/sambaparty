@@ -428,7 +428,7 @@ window.Board3D={
   slot(p){
     const here=players.filter(q=>q.pos===p.pos),k=here.indexOf(p),n=here.length,P=PATH[p.pos];
     if(n<2)return {x:P.x,y:P.y+.5,z:P.z};
-    const a=k/n*Math.PI*2;return {x:P.x+Math.cos(a)*3.4,y:P.y+.5,z:P.z+Math.sin(a)*3.4};
+    const a=k/n*Math.PI*2,rr=3.4+Math.max(0,n-4)*.6;return {x:P.x+Math.cos(a)*rr,y:P.y+.5,z:P.z+Math.sin(a)*rr};
   },
   vslot(p){const here=players.filter(q=>q.inV&&q.inV.step===p.inV.step),k=here.indexOf(p),n=here.length,P=VTILES[Math.min(8,p.inV.step)];if(n<2)return{x:P.x,y:P.y,z:P.z};const a=k/n*Math.PI*2;return{x:P.x+Math.cos(a)*2.4,y:P.y,z:P.z+Math.sin(a)*2.4}},
   place(){players.forEach(p=>{const s=p.inV?this.vslot(p):this.slot(p);p.g.position.set(s.x,s.y,s.z);p.g.rotation.set(0,0,0);p.spr.material.rotation=0})},
