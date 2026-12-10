@@ -2146,16 +2146,11 @@ window.Minigames={
   iris,
   async play(list,ctx,forced){
     X=ctx;
-    /* bossa: surten totes les proves abans de repetir-ne cap (es recorda entre partides) */
-    let bag=[];try{bag=JSON.parse(localStorage.getItem('sp-bag')||'[]')}catch(e){}
-    /* a la mateixa partida no es repeteix cap joc (ctx.played) fins que s'han jugat tots */
+    /* a l'atzar entre els jocs que encara no han sortit en aquesta partida; quan s'han jugat tots, torna a començar */
     const played=ctx.played||new Set();
-    bag=bag.filter(id=>GAMES.some(g=>g.id===id)&&!played.has(id));
-    if(!bag.length)bag=shuffle(GAMES.map(g=>g.id).filter(id=>!played.has(id)&&!last.includes(id)));
-    if(!bag.length)bag=shuffle(GAMES.map(g=>g.id));
-    const g=forced?GAMES.find(x=>x.id===forced)||GAMES[0]:GAMES.find(x=>x.id===bag[0]);
-    bag=bag.filter(id=>id!==g.id);if(!ctx.duel)played.add(g.id);
-    try{localStorage.setItem('sp-bag',JSON.stringify(bag))}catch(e){}
+    let pool=GAMES.filter(g=>!played.has(g.id));if(!pool.length){played.clear();pool=GAMES.filter(g=>!last.includes(g.id))}
+    const g=forced?GAMES.find(x=>x.id===forced)||GAMES[0]:pool[Math.floor(Math.random()*pool.length)];
+    if(!ctx.duel)played.add(g.id);
     last=[g.id,...last].slice(0,2);
     X.sfx('zone');await iris(true,g.name+'!');screen(g.name,g.desc,g.color);await iris(false);
     let skipRes;const skipP=new Promise(r=>skipRes=r);
