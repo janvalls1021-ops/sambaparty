@@ -279,7 +279,6 @@ const FACE_ROT=[[0,0],[0,180],[0,-90],[0,90],[-90,0],[90,0]];
 const LABELS={6:[1,6,3,4,2,5],3:[1,1,2,2,3,3],2:[1,2,1,2,1,2]};
 const PIPS={1:[5],2:[1,9],3:[1,5,9],4:[1,3,7,9],5:[1,3,5,7,9],6:[1,3,4,6,7,9]};
 function faceHTML(sides,v){
-  if(sides===6)return `<div class="pips">${[1,2,3,4,5,6,7,8,9].map(i=>PIPS[v].includes(i)?'<i></i>':'<span></span>').join('')}</div>`;
   return `<div class="num">${v}</div>`;
 }
 function cubeHTML(sides){
@@ -295,19 +294,18 @@ function landCube(el,face){
 }
 async function rollDice(p,dice,title,sub){
   ui(p,'roll',{dice,label:title});
-  setMe(p);if(p.inV)Board3D.focusVolcano();else camOn(p);
+  setMe(p);if(p.inV)Board3D.focusVolcano();
   say(title||(p.name+', tira els daus!'),sub||('Daus: '+diceTxt(dice)+' · prem el botó del mòbil'));
-  center(`<div><div class="dset">${dice.map(s=>cubeHTML(s)).join('')}</div></div>`);
+  const B=await Board3D.diceShow(p,dice);
   await waitAct(p,'roll',true);
   ui(p,'watch',{msg:'Mira la tele!'});Sfx.play('roll');
   const vals=dice.map(s=>rnd(s));
-  const cubes=[...document.querySelectorAll('#hCenter .cube')];
-  cubes.forEach((c,i)=>{const L=LABELS[dice[i]];const opts=L.map((v,k)=>v===vals[i]?k:-1).filter(k=>k>=0);landCube(c,pickR(opts))});
-  await sleep(1500);Sfx.play('land');await sleep(100);
+  await Board3D.diceHit(B,vals);Sfx.play('land');
   const sum=vals.reduce((a,b)=>a+b,0);
-  $('#hCenter>div').insertAdjacentHTML('beforeend',`<div class="dtot">${dice.length>1?vals.join(' + ')+' = ':''}${sum}</div>`);
+  center(`<div><div class="dtot">${dice.length>1?vals.join(' + ')+' = ':''}${sum}</div></div>`);
   ui(p,'rolled',{vals});
-  await sleep(1100);center('');
+  await sleep(1300);center('');Board3D.diceHide(B);
+  if(p.inV)Board3D.focusVolcano();else camOn(p);
   return sum;
 }
 /* dau de cares per a l'intercanvi */
@@ -444,14 +442,14 @@ async function gateEvent(p,gt,left){
 async function liana(p,left){
   say(p.name+' s\'agafa a la liana!','Treu 3 o més per sortir propulsat');
   await sleep(700);
-  const v=await rollDice(p,[6],p.name+': salta amb la liana!','Menys de 3: caus al riu · 3 o més: et propulsa');
+  const v=await rollDice(p,[6],p.name+': salta amb la liana!','Menys de 3: caus al forat · 3 o més: et propulsa');
   if(v<3){
-    say('Ai! '+p.name+' cau al riu','Puja per les escales i queda just després de la liana');
-    Sfx.play('splash');await Board3D.fall(p,capFwd(p.pos,1));drawRank(p);return;
+    say('Ai! '+p.name+' rellisca...','Cau al forat i surt per l\'altra banda');
+    Sfx.play('whoosh');setTimeout(()=>Sfx.play('crash'),2600);await Board3D.lianaSwing(p,false,capFwd(p.pos,1));drawRank(p);return;
   }
   const n=v+left,target=capFwd(p.pos,n);
   say('La liana el propulsa '+(target-p.pos)+' caselles!',v+' del dau'+(left?' + '+left+' que li quedaven':''));
-  await flyTo(p,target,34);
+  Sfx.play('whoosh');await Board3D.lianaSwing(p,true,target);drawRank(p);await zoneCheck(p);
 }
 async function flySwap(a,b){
   Sfx.play('swap');
