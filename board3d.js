@@ -115,13 +115,15 @@ function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;
 function tileTex(label,fill){
   return canvasTex(256,256,(g,w,h)=>{
     /* casella brillant: degradat, vora blanca i icona gran */
-    const gr=g.createRadialGradient(100,90,10,128,128,150);gr.addColorStop(0,'#ffffff');gr.addColorStop(.18,fill);gr.addColorStop(1,fill);g.fillStyle=gr;g.fillRect(0,0,w,h);
+    g.fillStyle=fill;g.fillRect(0,0,w,h);const gr=g.createRadialGradient(90,70,0,90,70,170);gr.addColorStop(0,'rgba(255,255,255,.35)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,w,h);
     g.beginPath();g.arc(128,128,114,0,Math.PI*2);g.lineWidth=12;g.strokeStyle='rgba(255,255,255,.9)';g.stroke();
     g.textAlign='center';g.textBaseline='middle';
     const ICON={LIMO:'🚘',TOBOGAN:'🌊',OVNI:'🛸',VS:'⚔️',LIANA:'🌿',BARCA:'🛶','VAGÓ':'⛏️','VOLCÀ':'🌋',DINO:'🦖',SURF:'🏄','GÈISER':'♨️'};
-    if(ICON[label]){g.font='118px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';g.fillText(ICON[label],128,118);
-      g.font='bold 34px "Lilita One", Arial Black, sans-serif';g.lineWidth=6;g.strokeStyle='#1f2d3d';g.strokeText(label,128,208);g.fillStyle='#fff';g.fillText(label,128,208);return}
-    if(label){const fs=label.length<=2?108:label.length<=4?70:54;g.font=`bold ${fs}px "Lilita One", Arial Black, sans-serif`;g.lineWidth=fs/7;g.strokeStyle='#1f2d3d';g.strokeText(label,128,136);g.fillStyle='#fff';g.fillText(label,128,136)}
+    if(ICON[label]){g.font='118px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';g.fillText(ICON[label],128,112);
+      /* el nom ha de cabre dins el cercle: l'encongim si cal */
+      let fs=30;g.font=`bold ${fs}px "Lilita One", Arial Black, sans-serif`;const tw=g.measureText(label).width;if(tw>140){fs=Math.floor(fs*140/tw);g.font=`bold ${fs}px "Lilita One", Arial Black, sans-serif`}
+      g.lineWidth=5;g.strokeStyle='#1f2d3d';g.strokeText(label,128,192);g.fillStyle='#fff';g.fillText(label,128,192);return}
+    if(label){let fs=label.length<=2?108:label.length<=4?70:54;g.font=`bold ${fs}px "Lilita One", Arial Black, sans-serif`;const tw=g.measureText(label).width;if(tw>170){fs=Math.floor(fs*170/tw);g.font=`bold ${fs}px "Lilita One", Arial Black, sans-serif`}g.lineWidth=fs/7;g.strokeStyle='#1f2d3d';g.strokeText(label,128,136);g.fillStyle='#fff';g.fillText(label,128,136)}
   });
 }
 function blobTex(){return canvasTex(128,128,(g)=>{const r=g.createRadialGradient(64,64,4,64,64,62);r.addColorStop(0,'rgba(0,0,0,.45)');r.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=r;g.fillRect(0,0,128,128)})}
@@ -474,7 +476,8 @@ function gateMesh(k){
   return grp;
 }
 function specialMesh(type,i){
-  const THREE=T(),P=PATH[i],out=new THREE.Vector2(P.x,P.z).normalize(),sx=P.x+out.x*9,sz=P.z+out.y*9,g=new THREE.Group();
+  /* el decorat va al costat del camí (perpendicular), mai a sobre de cap casella */
+  const THREE=T(),P=PATH[i],Q=PATH[Math.min(PATH.length-1,i+1)],O=PATH[Math.max(0,i-1)],out=new THREE.Vector2(-(Q.z-O.z),Q.x-O.x).normalize();if(out.x*(P.x-VC.x)+out.y*(P.z-VC.z)<0)out.multiplyScalar(-1);const sx=P.x+out.x*11,sz=P.z+out.y*11,g=new THREE.Group();
   if(type==='L'){ /* arbre gegant amb liana */
     const tr=new THREE.Mesh(new THREE.CylinderGeometry(1.2,1.8,22,7),M(0x5a3a22));tr.position.y=11;tr.castShadow=true;g.add(tr);
     const br=new THREE.Mesh(new THREE.CylinderGeometry(.6,.8,14,6),M(0x5a3a22));br.rotation.z=Math.PI/2;br.position.set(-6,20,0);g.add(br);
@@ -505,7 +508,7 @@ function specialMesh(type,i){
     g.position.set(sx,H(sx,sz),sz);
   }else if(type==='P'){ /* pont penjant: taulons fins a la casella següent, postes i cordes */
     const Q=PATH[Math.min(PATH.length-1,i+1)],dx=Q.x-P.x,dz=Q.z-P.z,len=Math.hypot(dx,dz),wk=new THREE.Group();
-    for(let k=0;k<Math.floor(len/1.6);k++){const pl=new THREE.Mesh(new THREE.BoxGeometry(1.3,.35,7),M(k%2?0x9c6b3a:0xb8864b));pl.position.set(0,.6,0);pl.rotation.y=(Math.random()-.5)*.08;const w=new THREE.Group();w.add(pl);w.position.set(-(k+.5)*1.6,0,0);wk.add(w)}
+    for(let k=Math.ceil(5.6/1.6);k<Math.floor((len-5.6)/1.6);k++){const pl=new THREE.Mesh(new THREE.BoxGeometry(1.3,.35,7),M(k%2?0x9c6b3a:0xb8864b));pl.position.set(0,.6,0);pl.rotation.y=(Math.random()-.5)*.08;const w=new THREE.Group();w.add(pl);w.position.set(-(k+.5)*1.6,0,0);wk.add(w)}
     wk.position.set(P.x,P.y-.2,P.z);wk.rotation.y=Math.atan2(-dz,dx)+Math.PI;root.add(wk);bridgeParts.push(wk);
     for(const s2 of[-1,1]){const po=new THREE.Mesh(new THREE.CylinderGeometry(.45,.5,6,6),M(0x6b4226));po.position.set(0,3,s2*5.6);po.castShadow=true;g.add(po)}
     const r1=new THREE.Mesh(new THREE.TorusGeometry(5.6,.15,4,12,Math.PI),M(0xc8a165));r1.rotation.y=Math.PI/2;r1.position.y=5.2;r1.scale.y=.25;g.add(r1);
