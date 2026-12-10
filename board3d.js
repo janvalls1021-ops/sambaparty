@@ -114,9 +114,13 @@ function buildPath(n,zoneStarts,gateIdx){
 function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new (T().CanvasTexture)(c);t.colorSpace=T().SRGBColorSpace;t.anisotropy=4;return t}
 function tileTex(label,fill){
   return canvasTex(256,256,(g,w,h)=>{
-    g.fillStyle=fill;g.fillRect(0,0,w,h);
-    g.beginPath();g.arc(128,128,112,0,Math.PI*2);g.lineWidth=10;g.strokeStyle='rgba(255,255,255,.55)';g.stroke();
+    /* casella brillant: degradat, vora blanca i icona gran */
+    const gr=g.createRadialGradient(100,90,10,128,128,150);gr.addColorStop(0,'#ffffff');gr.addColorStop(.18,fill);gr.addColorStop(1,fill);g.fillStyle=gr;g.fillRect(0,0,w,h);
+    g.beginPath();g.arc(128,128,114,0,Math.PI*2);g.lineWidth=12;g.strokeStyle='rgba(255,255,255,.9)';g.stroke();
     g.textAlign='center';g.textBaseline='middle';
+    const ICON={LIMO:'🚘',TOBOGAN:'🌊',OVNI:'🛸',VS:'⚔️',LIANA:'🌿',BARCA:'🛶','VAGÓ':'⛏️','VOLCÀ':'🌋',DINO:'🦖',SURF:'🏄','GÈISER':'♨️'};
+    if(ICON[label]){g.font='118px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';g.fillText(ICON[label],128,118);
+      g.font='bold 34px "Lilita One", Arial Black, sans-serif';g.lineWidth=6;g.strokeStyle='#1f2d3d';g.strokeText(label,128,208);g.fillStyle='#fff';g.fillText(label,128,208);return}
     if(label){const fs=label.length<=2?108:label.length<=4?70:54;g.font=`bold ${fs}px "Lilita One", Arial Black, sans-serif`;g.lineWidth=fs/7;g.strokeStyle='#1f2d3d';g.strokeText(label,128,136);g.fillStyle='#fff';g.fillText(label,128,136)}
   });
 }
@@ -162,6 +166,8 @@ function terrain(){
     /* roca als pendents, amb estrats */
     const steep=sstep(.86,.6,ny);
     if(steep>0){zoneMix(x,z,cc,c3,2);const st=.5+.5*Math.sin(y*1.3+fbm(x*.2,z*.2,2)*3);cc.multiplyScalar(.82+st*.3);c.lerp(cc,steep)}
+    /* ombra a la base dels penya-segats */
+    {let up=0;for(const [dx,dz] of[[4,0],[-4,0],[0,4],[0,-4]])up=Math.max(up,H(x+dx,z+dz)-y);if(up>3)c.multiplyScalar(1-.3*sstep(3,12,up)*(1-steep))}
     /* vores del camí: terra trepitjada */
     const rd=roadD(x,z);if(rd<7.5){zoneMix(x,z,cc,c3,3);cc.multiplyScalar(.85);c.lerp(cc,(1-sstep(5,7.5,rd))*.4*(1-steep))}
     /* riu: llera i marges */
@@ -176,7 +182,16 @@ function terrain(){
     col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b;
   }
   g.setAttribute('color',new THREE.BufferAttribute(col,3));
-  const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.93,metalness:0}));
+  const mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.93,metalness:0});
+  mat.onBeforeCompile=sh=>{
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;varying vec3 vWN;').replace('#include <begin_vertex>','#include <begin_vertex>\nvWP=(modelMatrix*vec4(position,1.)).xyz;vWN=normalize(mat3(modelMatrix)*normal);');
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;varying vec3 vWN;').replace('#include <color_fragment>',`#include <color_fragment>
+      float stp=1.-smoothstep(.5,.82,vWN.y);
+      float band=sin(vWP.y*1.9+sin(vWP.x*.23)*1.6+sin(vWP.z*.19)*1.6);
+      float crack=smoothstep(.93,.99,abs(sin(vWP.x*.7+vWP.z*.55+sin(vWP.y*.4)*2.)));
+      diffuseColor.rgb*=mix(1.,(.8+.2*band)*(1.-.35*crack),stp);
+      diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*1.12,smoothstep(.86,.95,vWN.y)*(1.-smoothstep(.95,1.,vWN.y)));`)};
+  const m=new THREE.Mesh(g,mat);
   m.receiveShadow=true;return m;
 }
 /* gespa i flors amb instàncies */
@@ -387,7 +402,8 @@ function boat(){const THREE=T(),g=new THREE.Group();const hull=new THREE.Mesh(ne
 function tileMesh(p,i,info){
   const THREE=T(),r=i===0?7:5.2;
   const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r*1.08,1.8,28),[M(info.side),new THREE.MeshStandardMaterial({map:tileTex(info.label!==undefined?info.label:String(i),info.fill)}),M(info.side)]);
-  m.position.set(p.x,p.y-.4,p.z);m.castShadow=true;m.receiveShadow=true;m.rotation.y=Math.atan2(p.z,-p.x);return m;
+  m.position.set(p.x,p.y-.4,p.z);m.castShadow=true;m.receiveShadow=true;m.rotation.y=Math.atan2(p.z,-p.x);
+  const rim=new THREE.Mesh(new THREE.TorusGeometry(r,.42,8,40),M(0xffffff,{roughness:.3}));rim.rotation.x=Math.PI/2;rim.position.y=.9;m.add(rim);return m;
 }
 const GATE_STYLE=[
   {post:0x8a5a2b,door:0xa0612c,ball:0x8d8f86,name:'fusta'},
