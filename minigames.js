@@ -737,8 +737,8 @@ async function dibuixa(list){
     let last=null;
     const got=new Map(),t0=Date.now(),D=list.length>=6?40000:50000;
     /* pista: quantes lletres té, i cada 10 s se'n destapa una */
-    const shown=new Set();const hintEl=document.createElement('div');hintEl.style.cssText="font:400 clamp(26px,3vw,40px) 'Lilita One',sans-serif;letter-spacing:.35em;color:#fff;paint-order:stroke fill;-webkit-text-stroke:6px #1f2d3d;text-align:center";
-    const drawHint=()=>{hintEl.textContent=[...word].map((ch,i)=>ch===' '?' ':shown.has(i)?ch.toUpperCase():'_').join('')+'  ('+word.replace(/ /g,'').length+' lletres)'};drawHint();$('#dc').insertAdjacentElement('afterend',hintEl);
+    const shown=new Set();const hintEl=document.createElement('div');hintEl.style.cssText="position:fixed;right:18px;top:50%;transform:translateY(-50%);z-index:5;background:#fff;border-radius:16px;padding:10px 14px;box-shadow:0 5px 0 rgba(0,0,0,.2);font:400 22px 'Lilita One',sans-serif;letter-spacing:.25em;color:#1f2d3d;white-space:nowrap";
+    const drawHint=()=>{hintEl.textContent=[...word].map((ch,i)=>ch===' '?'\u00a0':shown.has(i)?ch.toUpperCase():'_').join('')};drawHint();$('#mg').appendChild(hintEl);
     const hintIv=setInterval(()=>{const left=[...word].map((ch,i)=>i).filter(i=>!shown.has(i)&&word[i]!==' ');if(left.length>2){shown.add(left[Math.floor(Math.random()*left.length)]);drawHint();X.sfx('tick')}},10000);
     mg(dr,{g:'drawer',word});
     list.filter(p=>p!==dr).forEach(p=>mg(p,{g:'text',title:'Què dibuixa '+dr.name+'?'}));
@@ -751,7 +751,7 @@ async function dibuixa(list){
       img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);img.onload=()=>{let k=0;const iv=setInterval(()=>{k++;g.clearRect(0,0,900,600);g.save();g.beginPath();g.rect(150,0,600*k/12,600);g.clip();g.drawImage(img,150,0,600,600);g.restore();if(k>=12)clearInterval(iv)},1200)};
     }
     list.filter(p=>p.bot&&p!==dr).forEach(p=>{if(Math.random()<.7)setTimeout(()=>{if(!got.has(p)){got.set(p,Date.now());foot(list,q=>q===dr||got.has(q)?'ok':'',q=>pts.get(q)+' pts')}},6000+Math.random()*25000)});
-    await timerBar(D,()=>got.size>=list.length-1);stop();clearInterval(hintIv);
+    await timerBar(D,()=>got.size>=list.length-1);stop();clearInterval(hintIv);hintEl.remove();
     [...got.entries()].forEach(([p,t])=>{pts.set(p,pts.get(p)+Math.max(20,100-Math.round((t-t0)/500)));pts.set(dr,pts.get(dr)+25)});
     info('Era: '+word.toUpperCase());X.sfx(got.size?'fanfare':'bad');mgAll(list,{g:'msg',msg:'Era: '+word});
     foot(list,q=>q===dr||got.has(q)?'ok':'bad',q=>pts.get(q)+' pts');await sleep(3000);
