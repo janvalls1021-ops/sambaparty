@@ -1469,9 +1469,13 @@ async function pistolMatch(a,b,rName){
     label(g,a.name,W*.25,H*.9,22);label(g,b.name,W*.75,H*.9,22);
     if(shots.has(a))label(g,shots.get(a).e?'massa aviat!':shots.get(a).ms+' ms',W*.25,H*.95-6,18,'#ffd166');
     if(shots.has(b))label(g,shots.get(b).e?'massa aviat!':shots.get(b).ms+' ms',W*.75,H*.95-6,18,'#ffd166');
-    if(phase==='bang'){const k=Math.min(1,(performance.now()-bangAt)/250);g.save();g.translate(W/2,H*.25);g.scale(.6+k*.6,.6+k*.6);label(g,'BANG!',0,-50,110,'#ff3b30');g.restore()}
-    else label(g,msg,W/2,H*.16,46,'#fff');
+    if(phase==='bang'){const k=Math.min(1,(performance.now()-bangAt)/250);if(performance.now()-bangAt<220){g.fillStyle=`rgba(255,255,255,${.85*(1-(performance.now()-bangAt)/220)})`;g.fillRect(0,0,W,H)}g.save();g.translate(W/2,H*.25);g.scale(.6+k*.6,.6+k*.6);label(g,'BANG!',0,-50,110,'#ff3b30');g.restore()}
+    else{label(g,msg,W/2,H*.12,52,'#fff');if(phase==='wait'&&msg==='ATENTS...')label(g,'No disparis fins que surti BANG!',W/2,H*.25,24,'#ffe2a8')}
   };
+  /* compte enrere clar abans del duel */
+  [a,b].forEach(p=>mg(p,{g:'msg',msg:'Duel contra '+(p===a?b:a).name+'! Posa el dit a punt...'}));
+  for(const c of['3','2','1']){msg='Preparats...';X.sfx('tick');const tc=performance.now();while(performance.now()-tc<800){draw();label(g,c,W/2,H*.3,150,'#fff');await nextFrame()}}
+  msg='ATENTS...';
   [a,b].forEach(p=>mg(p,{g:'gun',phase:'wait',vs:(p===a?b:a).name}));
   listen((p,d)=>{if(d.a!=='shoot'||(p!==a&&p!==b)||shots.has(p))return;
     if(phase==='wait'){shots.set(p,{e:1});early=p;X.sfx('bad')}else if(phase==='bang')shots.set(p,{ms:Math.max(1,+d.v||999)})});
@@ -1906,9 +1910,9 @@ window.Minigames={
       return;
     }
     if(d.g==='gun'){
-      if(d.phase==='wait'){box.innerHTML=`<h2>Duel contra ${esc(d.vs||'')}</h2><p>Quan la tele digui <b>BANG!</b>, prem el botó. Si prems abans, perds!</p><button id="gb" class="big" style="background:#5e3d27;min-height:55vh;font-size:40px;touch-action:manipulation">Espera...</button>`;
+      if(d.phase==='wait'){box.innerHTML=`<h2>Duel contra ${esc(d.vs||'')}</h2><p>Quan la tele digui <b>BANG!</b>, prem el botó. Si prems abans, perds!</p><button id="gb" class="big" style="background:#ffb400;color:#1f2d3d;min-height:55vh;font-size:36px;touch-action:manipulation">ATENTS...<br>no toquis!</button>`;try{navigator.vibrate(30)}catch(z){}
         $('#gb').addEventListener('pointerdown',e=>{e.preventDefault();send('shoot',{early:true});box.innerHTML='<h2>Massa aviat! 😬</h2><p>Mira la tele</p>'});return}
-      const t0=performance.now();box.innerHTML=`<h2 style="color:#ff3b30">BANG!</h2><button id="gb" class="big" style="background:#ff3b30;min-height:60vh;font-size:56px;touch-action:manipulation">DISPARA!</button>`;
+      const t0=performance.now();box.style.background='#ff3b30';setTimeout(()=>{box.style.background=''},250);box.innerHTML=`<h2 style="color:#ff3b30">BANG!</h2><button id="gb" class="big" style="background:#ff3b30;min-height:60vh;font-size:56px;touch-action:manipulation">DISPARA!</button>`;
       try{navigator.vibrate(80)}catch(z){}
       $('#gb').addEventListener('pointerdown',e=>{e.preventDefault();send('shoot',Math.round(performance.now()-t0));box.innerHTML='<h2>Pam! 🤠</h2><p>Mira la tele</p>'});return;
     }
