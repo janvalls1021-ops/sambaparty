@@ -12,7 +12,7 @@ var CHARS=[
   {id:'mariona',name:'Mariona',img:'heads/mariona.png',color:'#06d6a0', h:165, skin:'#f5b07c', hc:0.923, ha:0.848},
   {id:'pau',    name:'Pau',    img:'heads/pau.png',    color:'#f77f00', h:180, skin:'#f2b27f', hc:1.0, ha:0.885},
   {id:'deiv',   name:'Deiv',   img:'heads/deiv.png',   color:'#8ac926', h:167, skin:'#f0b083', hc:1.0, ha:0.789},
-  {id:'fer',    name:'Fer',    img:'heads/fer.png',    color:'#e63946', h:200, skin:'#f0b285', hc:1.0, ha:0.759},
+  {id:'fer',    name:'Fer',    img:'heads/fer.png',    color:'#b5179e', h:200, skin:'#f0b285', hc:1.0, ha:0.759},
   {id:'lis',    name:'Lis',    img:'heads/lis.png',    color:'#00b4d8', h:168, skin:'#f3b184', hc:0.852, ha:0.968}
 ];
 
