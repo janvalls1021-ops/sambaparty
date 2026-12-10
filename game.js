@@ -704,8 +704,8 @@ async function loop(){
     await Minigames.iris(false);
     await sleep(1200);
     $('#hMsg').style.visibility='hidden';
-    const QS=new URLSearchParams(location.search),PRACT=QS.get('jocs');
-    const forcedMg=PRACT&&QS.get('mg')?QS.get('mg'):PRACT?Minigames.GAMES[(G.round-1+(+QS.get('des')||0))%Minigames.GAMES.length].id:QS.get('mg');
+    const QS=new URLSearchParams(location.search),PRACT=QS.get('jocs')||QS.get('prova');
+    const forcedMg=PRACT&&(QS.get('mg')||QS.get('prova'))?(QS.get('mg')||QS.get('prova')):PRACT?Minigames.GAMES[(G.round-1+(+QS.get('des')||0))%Minigames.GAMES.length].id:QS.get('mg');
     if(PRACT){const gi=Minigames.GAMES.findIndex(g=>g.id===forcedMg);await banner('Prova '+(gi+1)+' de '+Minigames.GAMES.length,Minigames.GAMES[gi].name,'#7b61ff',1800)}
     /* a partir de la ronda 5, l'últim tria el minijoc entre 3 opcions */
     let pickMg=forcedMg;
@@ -869,10 +869,11 @@ window.Game={
     drawRank(null);
     const TI={};for(const k in TYPE)TI[k]={fill:TYPE[k].fill,side:TYPE[k].side,label:k==='N'?undefined:k==='S'?'GO':TYPE[k].txt};
     await Board3D.init($('#board'),players,LAYOUT,TI,ZSTART,[]);
-    await presenterIntro();window.hostMode&&hostMode('none');
+    const PROVA=new URLSearchParams(location.search).get('prova'); /* enllaç de prova d'un joc: sense intro ni cinemàtiques */
+    if(!PROVA)await presenterIntro();window.hostMode&&hostMode('none');
     Sfx.start();
-    await intro();
-    await Board3D.startCine();
+    if(!PROVA){await intro();
+    await Board3D.startCine();}
     say('SambaParty','Que comenci la festa!');
     loop();
   },
