@@ -345,6 +345,7 @@ function onPhone(d){
   if(d.t==='ok'){
     store.set('sp-room',($('#iCode').value.trim().toUpperCase())+'|'+Date.now());
     phView('pIn');setAvatar($('#pAv'),d);
+    window.ME_INFO=d;document.body.classList.add('ingame');document.body.style.setProperty('--me',d.color||'#ff5a5f');
     $('#pName').textContent=d.name;
     $('#pTxt').textContent=d.started?'La partida ha començat!':'Ets dins! Mira la tele.';
   }
