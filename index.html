@@ -167,15 +167,15 @@ input{font:800 18px Nunito,system-ui,sans-serif;width:100%;min-height:52px;paddi
 </section>
 
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
-<script src="net.js?v=1730"></script>
+<script src="net.js?v=1745"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="chars.js?v=1730"></script>
+<script src="chars.js?v=1745"></script>
 <script src="lib/three.min.js"></script>
-<script src="audio.js?v=1730"></script>
-<script src="board3d.js?v=1730"></script>
-<script src="ai.js?v=1730"></script>
-<script src="minigames.js?v=1730"></script>
-<script src="game.js?v=1730"></script>
+<script src="audio.js?v=1745"></script>
+<script src="board3d.js?v=1745"></script>
+<script src="ai.js?v=1745"></script>
+<script src="minigames.js?v=1745"></script>
+<script src="game.js?v=1745"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -206,7 +206,8 @@ function taken(){return players.map(p=>p.char).filter(Boolean)}
 function sendLobby(){for(const c of conns)if(c.open)try{c.send({t:'lobby',taken:taken(),full:players.length>=MAX,started})}catch(e){}}
 function startTV(){
   show('tv');renderTV();
-  const demo=parseInt(new URLSearchParams(location.search).get('demo')||'0',10);
+  const PROVA=new URLSearchParams(location.search).get('prova');const demo=parseInt(new URLSearchParams(location.search).get('demo')||(PROVA?'3':'0'),10);
+  if(PROVA)setTimeout(()=>{if(!started&&!$('#bStart').disabled)$('#bStart').click()},30000); /* si ningú entra amb el mòbil, comença igualment amb bots */
   if(demo&&!players.length){players=CHARS.slice(0,Math.min(demo,MAX)).map(c=>({id:'bot-'+c.id,char:c.id,name:c.name,color:c.color,bot:true,online:true}));renderTV()}
   if(typeof SPNet==='undefined'||typeof mqtt==='undefined'){tvStatus('Sense connexió per als mòbils');return}
   let c=null;try{c=sessionStorage.getItem('sp-tvroom');sessionStorage.removeItem('sp-tvroom')}catch(e){}c=c||newCode();window.__room=c; /* «tornar a jugar» manté la mateixa sala */
@@ -246,6 +247,7 @@ function onTV(conn,d){
     p.conn=conn;p.online=true;players.push(p);
     conn.send({t:'ok',name:p.name,char:p.char,color:p.color,started});
     renderTV();hop(p.id);sendLobby();refreshHost();
+    if(new URLSearchParams(location.search).get('prova'))setTimeout(()=>{if(!started&&!$('#bStart').disabled)$('#bStart').click()},1500); /* prova d'un joc: comença tan bon punt entres */
   }else if(d.t==='act'){
     const p=players.find(p=>p.conn===conn);if(p&&window.Game)Game.onAct(p,d);
   }else if(d.t==='hostcmd'){
@@ -382,7 +384,7 @@ aiStatus();
 
 /* ---------- INICI ---------- */
 $('#bTV').addEventListener('click',startTV);
-try{if(sessionStorage.getItem('sp-tvroom'))setTimeout(startTV,100)}catch(e){}
+try{if(sessionStorage.getItem('sp-tvroom')||new URLSearchParams(location.search).get('prova'))setTimeout(startTV,100)}catch(e){}
 $('#bPh').addEventListener('click',()=>startPhone(''));
 const sala=new URLSearchParams(location.search).get('sala');
 if(sala)startPhone(sala);else show('home');
