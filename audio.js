@@ -64,9 +64,10 @@ function scheduleBar(t){
 function tick(){if(!ctx||!musicOn)return;while(nextT<ctx.currentTime+1.5)nextT+=scheduleBarWrap(nextT)}
 function scheduleBarWrap(t){const g=mus;return scheduleBar(t)}
 window.Sfx={
-  start(){if(!ac())return;nextT=ctx.currentTime+.3;if(!timer)timer=setInterval(tick,400)},
+  /* música de fons a l'illa: la cançó, fluixeta i en bucle */
+  start(){ac();if(!window.__bgm){const a=new Audio('audio/music.mp3');a.loop=true;a.volume=.22;window.__bgm=a}if(on&&musicOn!==false)window.__bgm.play().catch(()=>{})},
   play(n){if(!on||!ac()||!FX[n])return;try{FX[n](ctx.currentTime+.01)}catch(e){}},
-  toggle(){on=!on;if(ac())master.gain.value=on?.8:0;return on},
-  music(v){musicOn=v;if(ac())mus.gain.value=v?.05:0}
+  toggle(){on=!on;if(ac())master.gain.value=on?.8:0;if(window.__bgm){if(on&&musicOn!==false)window.__bgm.play().catch(()=>{});else window.__bgm.pause()}return on},
+  music(v){musicOn=v;const a=window.__bgm;if(a){if(v&&on)a.play().catch(()=>{});else a.pause()}}
 };
 })();

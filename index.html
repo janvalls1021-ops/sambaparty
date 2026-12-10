@@ -2,7 +2,7 @@
 <html lang="ca">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>SambaParty</title>
 <meta name="claude:search" content="SambaParty és un joc de festa per a 2 a 6 jugadors inspirat en els jocs de tauler d'illa tropical. La pantalla gran mostra un codi de sala i un QR, i cada jugador s'hi uneix amb el mòbil, que fa de comandament. Estil illa tropical amb mar turquesa, sorra i palmeres.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -232,7 +232,7 @@ function onTV(conn,d){
   if(!d||typeof d!=='object')return;
   if(d.t==='hello'){
     const p=players.find(p=>p.id===d.id);
-    if(p){p.conn=conn;p.online=true;conn.send({t:'ok',name:p.name,char:p.char,color:p.color,started});if(p.lastUI)setTimeout(()=>{try{conn.send(p.lastUI)}catch(e){}},300);renderTV();hop(p.id);return}
+    if(p){p.conn=conn;p.online=true;conn.send({t:'ok',name:p.name,char:p.char,color:p.color,started});if(started&&p===hostP())setTimeout(()=>{try{conn.send({t:'host'})}catch(e){}},400);if(p.lastUI)setTimeout(()=>{try{conn.send(p.lastUI)}catch(e){}},300);renderTV();hop(p.id);return}
     conn.send({t:'lobby',taken:taken(),full:players.length>=MAX,started});
   }else if(d.t==='join'){
     if(players.find(p=>p.id===d.id))return;
@@ -247,10 +247,14 @@ function onTV(conn,d){
     renderTV();hop(p.id);sendLobby();
   }else if(d.t==='act'){
     const p=players.find(p=>p.conn===conn);if(p&&window.Game)Game.onAct(p,d);
+  }else if(d.t==='hostcmd'){
+    const p=players.find(p=>p.conn===conn);if(p&&p===hostP()&&window.Game)Game.hostCmd(d.cmd);
   }else if(d.t==='wave'){
     const p=players.find(p=>p.conn===conn);if(p)hop(p.id);
   }
 }
+/* amfitrió: el primer jugador humà que ha entrat */
+function hostP(){return players.find(p=>!p.bot&&p.conn)}
 function renderTV(){
   let h='';
   for(let i=0;i<MAX;i++){
@@ -272,6 +276,7 @@ $('#bStart').addEventListener('click',()=>{
   for(const p of players)if(p.online&&p.conn)try{p.conn.send({t:'start'})}catch(e){}
   tvStatus('Partida començada!');
   Game.start(players.filter(p=>p.online||p.bot));
+  const h=hostP();if(h&&h.conn)try{h.conn.send({t:'host'})}catch(e){}
 });
 
 /* ---------- MÒBIL ---------- */
@@ -333,6 +338,7 @@ $('#pGuest').addEventListener('submit',e=>{
 $('#bBack').addEventListener('click',()=>phView('pPick'));
 function onPhone(d){
   if(!d||typeof d!=='object')return;
+  if(d.t==='host'&&!$('#hostBar')){document.body.insertAdjacentHTML('beforeend',`<div id="hostBar" style="position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;padding:10px;background:#1f2d3d;z-index:20"><span style="color:#fff;font:800 13px Nunito;align-self:center">👑 Amfitrió</span><button data-c="next" style="flex:1;min-height:48px;background:#2ec4b6">▶ Continua</button><button data-c="skip" style="flex:1;min-height:48px;background:#ff5a5f">⏭ Salta</button></div>`);document.querySelectorAll('#hostBar button').forEach(b=>b.onclick=()=>{if(conn&&conn.open)conn.send({t:'hostcmd',cmd:b.dataset.c})});document.body.style.paddingBottom='80px';return}
   if(d.t==='ui'){if(window.Game)Game.phone(d,(a,v)=>{if(conn&&conn.open)conn.send({t:'act',a,v})});return}
   if(d.t==='lobby'){
     lobby=d;
@@ -351,6 +357,9 @@ function onPhone(d){
   }
   if(d.t==='start')$('#pTxt').textContent='La partida ha començat! 🌴';
 }
+/* al mòbil no es pot fer zoom sense voler (pessic, doble toc) */
+['gesturestart','gesturechange'].forEach(t=>document.addEventListener(t,e=>e.preventDefault()));
+document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
 $('#bWave').addEventListener('click',()=>{if(conn&&conn.open)conn.send({t:'wave'})});
 
 /* ---------- IA ---------- */

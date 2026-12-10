@@ -112,7 +112,7 @@ function buildPath(n,zoneStarts,gateIdx){
     for(let gj=0;gj<GN;gj++)for(let gi=0;gi<GN;gi++){const x=G0+gi*GC,z=G0+gj*GC,k=gj*GN+gi;
       const [d1]=segD(x,z,A.x,A.z,C.x,C.z),[d2]=segD(x,z,C.x,C.z,B.x,B.z),d=Math.min(d1,d2);if(d>30)continue;
       const side=(x-C.x)*TRAP.out.x+(z-C.z)*TRAP.out.z;
-      if(side>0)HG[k]=Math.min(HG[k],hr-.35-34*sstep(3.5,8,d));else HG[k]=Math.max(HG[k],hr-.35+16*sstep(4.5,9,d)*(1-sstep(22,30,d)))}}
+      if(side>0)HG[k]=Math.min(HG[k],hr-.35-40*sstep(2.6,5.5,d));else HG[k]=Math.max(HG[k],hr-.35+18*sstep(3,6,d)*(1-sstep(22,30,d)))}}
   if(PIT){for(let gj=0;gj<GN;gj++)for(let gi=0;gi<GN;gi++){const x=G0+gi*GC,z=G0+gj*GC,k=gj*GN+gi,d=Math.hypot(x-PIT.x,z-PIT.z);if(d<10){const w=1-sstep(6.5,9.5,d);HG[k]=HG[k]*(1-w)+(PIT.y-16)*w;LG[k]=w}}}
   out.forEach(p=>{p.y=hpAt(p.t)+1.2});out[n-1].y=SUM-1.2+1.6;
   return out;
@@ -291,7 +291,7 @@ function road(){
     const p=pts[i],q=pts[Math.min(pts.length-1,i+1)],o=pts[Math.max(0,i-1)];let tx=q.x-o.x,tz=q.z-o.z;const L=Math.hypot(tx,tz)||1;tx/=L;tz/=L;const nx=-tz,nz=tx;
     const ground=H(p.x,p.z),pit=PIT&&Math.hypot(p.x-PIT.x,p.z-PIT.z)<9,bridge=!pit&&ground<p.y-1.4;
     p.nx=nx;p.nz=nz;p.br=bridge;p.pit=pit;
-    const Wp=TRAP&&Math.hypot(p.x-TRAP.c.x,p.z-TRAP.c.z)<22?2.6:W; /* camí estret */
+    const Wp=TRAP&&Math.hypot(p.x-TRAP.c.x,p.z-TRAP.c.z)<26?2:W; /* camí estret */
     for(const s of[-1,1]){pos.push(p.x+nx*Wp*s,p.y+.12,p.z+nz*Wp*s);zoneMix(p.x,p.z,c,c2,3);const v=.9+fbm(p.x*.3+s,p.z*.3,2)*.12;c.multiplyScalar(v);col.push(c.r,c.g,c.b)}
     if(i>0){const a=vi-2,b=vi-1,d=vi,e=vi+1;if(!pts[i-1].br&&!p.br&&!pts[i-1].pit&&!pit)idx.push(a,d,b,b,d,e)}
     vi+=2;
@@ -371,6 +371,32 @@ function trapMesh(){
   for(let k=0;k<5;k++){const r2=new THREE.Mesh(new THREE.IcosahedronGeometry(1.2+hash2(k,9),1),M(0x5a3a2a));r2.position.set(C.x+o.x*(9+k*3),TRAP.y-20-k*3,C.z+o.z*(9+k*3));g.add(r2)}
   return g;
 }
+const SLIDES={};
+function waterSlide(i,to){
+  const THREE=T(),g=new THREE.Group(),A=PATH[i],B=PATH[to];
+  const side=(p,q)=>{const dx=q.x-p.x,dz=q.z-p.z,L=Math.hypot(dx,dz)||1;let nx=-dz/L,nz=dx/L;if(nx*(p.x-VC.x)+nz*(p.z-VC.z)<0){nx=-nx;nz=-nz}return[nx,nz]};
+  const pts=[];const top=A.y+16;
+  for(let j=i;j>=to;j--){const P=PATH[j],Q=PATH[Math.max(0,j-1)],[nx,nz]=side(P,Q),k=(i-j)/(i-to),off=j===i?10:13;
+    const x=P.x+nx*off,z=P.z+nz*off,y=Math.max(H(x,z)+3,top+(B.y+2-top)*Math.pow(k,.9));pts.push(new THREE.Vector3(x,y,z))}
+  const curve=new THREE.CatmullRomCurve3(pts);
+  /* mitja canonada */
+  const N=Math.max(80,pts.length*16),RS=10,R0=2.2,pos=[],uv=[],idx=[];
+  for(let a=0;a<=N;a++){const u=a/N,c=curve.getPointAt(u),tg=curve.getTangentAt(Math.min(.999,u)),sd=new THREE.Vector3(-tg.z,0,tg.x).normalize(),up=new THREE.Vector3().crossVectors(sd,tg).normalize();
+    for(let b=0;b<=RS;b++){const an=Math.PI*(b/RS),v=sd.clone().multiplyScalar(Math.cos(an)*R0).add(up.clone().multiplyScalar(-Math.sin(an)*R0));pos.push(c.x+v.x,c.y+v.y,c.z+v.z);uv.push(b/RS,u*N/6)}
+    if(a){for(let b=0;b<RS;b++){const p0=(a-1)*(RS+1)+b,p1=a*(RS+1)+b;idx.push(p0,p1,p0+1,p0+1,p1,p1+1)}}}
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.computeVertexNormals();
+  const tex=canvasTex(64,128,(gg,w,h)=>{gg.fillStyle='#ff8a3d';gg.fillRect(0,0,w,h);gg.fillStyle='#5fd0ff';gg.fillRect(w*.2,0,w*.6,h);gg.strokeStyle='rgba(255,255,255,.8)';gg.lineWidth=3;for(let k=0;k<6;k++){const y=k*h/6;gg.beginPath();gg.moveTo(w*.3,y);gg.quadraticCurveTo(w*.5,y+10,w*.7,y);gg.stroke()}});
+  tex.wrapS=tex.wrapT=THREE.RepeatWrapping;fallTexs.push(tex);
+  const pipe=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({map:tex,side:THREE.DoubleSide,roughness:.3}));pipe.castShadow=true;g.add(pipe);
+  /* pilars */
+  for(let a=0;a<=1;a+=1/Math.max(4,Math.round(curve.getLength()/14))){const c=curve.getPointAt(a),gy=H(c.x,c.z);if(c.y-gy<3)continue;const h=c.y-2.2-gy,pl=new THREE.Mesh(new THREE.CylinderGeometry(.5,.6,h,8),M(0xffffff));pl.position.set(c.x,gy+h/2,c.z);pl.castShadow=true;g.add(pl)}
+  /* torre amb escala i piscina d'arribada */
+  const s0=pts[0],tw=new THREE.Mesh(new THREE.CylinderGeometry(2.6,3,s0.y-H(s0.x,s0.z),10),M(0xff5a5f));tw.position.set(s0.x,(s0.y+H(s0.x,s0.z))/2-1,s0.z);tw.castShadow=true;g.add(tw);
+  const pf=new THREE.Mesh(new THREE.CylinderGeometry(3.4,3.4,.8,14),M(0xffc93c));pf.position.set(s0.x,s0.y-1.6,s0.z);g.add(pf);
+  const e=pts[pts.length-1],pool=new THREE.Mesh(new THREE.CylinderGeometry(5.5,5.5,.6,24),new THREE.MeshStandardMaterial({color:0x5fd0ff,roughness:.1}));pool.position.set(e.x,H(e.x,e.z)+.4,e.z);g.add(pool);
+  const rim=new THREE.Mesh(new THREE.TorusGeometry(5.6,.5,8,28),M(0xffffff));rim.rotation.x=Math.PI/2;rim.position.copy(pool.position);rim.position.y+=.3;g.add(rim);
+  SLIDES[i]={curve,pool:pool.position.clone()};return g;
+}
 function coastFoam(){
   const THREE=T(),pos=[],idx=[];const N=160;
   for(let i=0;i<=N;i++){const a=i/N*Math.PI*2;let r=coastR(a);for(let s=0;s<40;s++){if(baseH(Math.cos(a)*r,Math.sin(a)*r)<-.3)break;r+=.5}
@@ -418,7 +444,7 @@ function boat(){const THREE=T(),g=new THREE.Group();const hull=new THREE.Mesh(ne
 
 /* --- caselles, barreres i elements especials --- */
 function tileMesh(p,i,info){
-  const THREE=T(),r=i===0?7:5.2;
+  const THREE=T(),r=i===0?7:LAYOUT_TYPES[i]==='X'?3.4:5.2; /* la casella del camí estret és petita */
   const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r*1.08,1.8,28),[M(info.side),new THREE.MeshStandardMaterial({map:tileTex(info.label!==undefined?info.label:String(i),info.fill)}),M(info.side)]);
   m.position.set(p.x,p.y-.4,p.z);m.castShadow=true;m.receiveShadow=true;m.rotation.y=Math.atan2(p.z,-p.x);
   const rim=new THREE.Mesh(new THREE.TorusGeometry(r,.42,8,40),M(0xffffff,{roughness:.3}));rim.rotation.x=Math.PI/2;rim.position.y=.9;m.add(rim);return m;
@@ -602,7 +628,7 @@ window.Board3D={
     LAYOUT_TYPES=layout;layout.split('').forEach((ty,i)=>{if(ty!=='F'){const tm=tileMesh(PATH[i],i,typeInfo[ty]);tileMeshes[i]=tm;root.add(tm)}});
     root.add(volcanoWorld());
     const fd=document.createElement('div');fd.style.cssText='position:absolute;inset:0;background:#000;opacity:0;transition:opacity .5s;pointer-events:none;z-index:2';container.querySelector('canvas').after(fd);this._fade=fd;
-    layout.split('').forEach((ty,i)=>{if('OBVGKTPWZ'.includes(ty))root.add(specialMesh(ty,i))});
+    layout.split('').forEach((ty,i)=>{if(ty==='W')root.add(waterSlide(i,Math.max(0,i-10)));else if('OBVGKTPZ'.includes(ty))root.add(specialMesh(ty,i))});
     gates=GATE_IDX.map((g,k)=>{const m=gateMesh(k);root.add(m);return m});
     root.add(volcanoTop());
     /* decorats per zona */
@@ -831,8 +857,7 @@ window.Board3D={
     const side=new THREE.Vector3(-o.y,0,o.x);
     const pc=(window.CHARS||[]).find(c=>c.id===p.char),own=(pc&&pc.color)||p.color||COLS[0];
     dice.forEach((sd,i)=>{const col=own,mats=(L[sd]||L[6]).map(v=>new THREE.MeshStandardMaterial({map:this._dieTex(sd,v,col),roughness:.35,emissive:0xffffff,emissiveIntensity:.08}));
-      const m=new THREE.Mesh(new THREE.BoxGeometry(5,5,5),mats);const off=(i-(n-1)/2)*6.4;m.position.set(P.x+side.x*off,P.y+26,P.z+side.z*off);m.castShadow=true;m.userData.sd=sd;m.userData.spin=true;root.add(m);blocks.push(m);
-      const glow=new THREE.Mesh(new THREE.BoxGeometry(5.6,5.6,5.6),new THREE.MeshBasicMaterial({color:new THREE.Color(col),transparent:true,opacity:.25,depthWrite:false}));m.add(glow)});
+      const m=new THREE.Mesh(new THREE.BoxGeometry(5,5,5),mats);const off=(i-(n-1)/2)*6.4;m.position.set(P.x+side.x*off,P.y+26,P.z+side.z*off);m.castShadow=true;m.userData.sd=sd;m.userData.spin=true;root.add(m);blocks.push(m)});
     cam.mode='follow';cam.tpos.set(P.x+o.x*44,P.y+19,P.z+o.y*44);cam.tlook.set(P.x,P.y+16,P.z);cam.pos.copy(cam.tpos);cam.look.copy(cam.tlook); /* tall directe al primer pla */
     const B={p,P,o,blocks,live:true};
     (async()=>{while(B.live){blocks.forEach((m,i)=>{if(m.userData.spin){m.rotation.x+=.21+i*.03;m.rotation.y+=.17;m.position.y=P.y+26+Math.sin(performance.now()/260+i)*.6}});await frame()}})();
@@ -848,8 +873,10 @@ window.Board3D={
     const target=new THREE.Vector3(P.x+o.x*44,P.y+19,P.z+o.y*44);
     blocks.forEach((m,i)=>{m.userData.spin=false;const sd=m.userData.sd,list=sides[sd]||sides[6],opts=list.map((v,k)=>v===vals[i]?k:-1).filter(k=>k>=0),fi=opts[Math.floor(Math.random()*opts.length)];
       /* orientació: la cara fi (ordre BoxGeometry: +x,-x,+y,-y,+z,-z) mirant a la càmera */
-      const normals=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]],nv=new THREE.Vector3(...normals[fi]);
-      const want=target.clone().sub(m.position).setY(0).normalize();const q=new THREE.Quaternion().setFromUnitVectors(nv,want);
+      /* cara fi cap a la càmera i dreta (sense inclinar) */
+      const FE=[[0,-Math.PI/2,0],[0,Math.PI/2,0],[Math.PI/2,0,0],[-Math.PI/2,0,0],[0,0,0],[0,Math.PI,0]][fi];
+      const want=target.clone().sub(m.position);const yaw=Math.atan2(want.x,want.z);
+      const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(0,yaw,0)).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(...FE)));
       m.userData.q0=m.quaternion.clone();m.userData.q1=q;m.userData.y0=m.position.y;
       this.burst(m.position.x,m.position.y,m.position.z,{n:18,col:0xffd166})});
     await Promise.all([
@@ -947,23 +974,24 @@ window.Board3D={
     await anim(700,k=>{lm.position.addScaledVector(curve.getTangentAt(.999),1.4);lm.position.y+=.05});root.remove(lm);await this.cine(0);
   },
   async slide(p,to){
-    const THREE=T(),from=p.pos;
-    await this.cine(1);
-    const pts=[];for(let i=from;i>=to;i--){const q=PATH[i],o=new THREE.Vector2(q.x,q.z).normalize();pts.push(new THREE.Vector3(q.x+o.x*6,q.y+3,q.z+o.y*6))}
-    const st=pts[0].clone();pts.unshift(new THREE.Vector3(st.x,st.y+12,st.z));
-    const curve=new THREE.CatmullRomCurve3(pts);
-    const tube=new THREE.Mesh(new THREE.TubeGeometry(curve,Math.max(40,pts.length*8),1.6,10,false),new THREE.MeshStandardMaterial({color:0x3a86ff,transparent:true,opacity:.8,side:THREE.DoubleSide,roughness:.2}));
-    root.add(tube);tube.scale.set(1,.01,1);
-    const P0=PATH[from];cam.mode='follow';cam.tpos.set(P0.x*1.3+20,P0.y+40,P0.z*1.3+20);cam.tlook.set(P0.x,P0.y,P0.z);cam.pos.copy(cam.tpos);cam.look.copy(cam.tlook);
-    await anim(600,k=>tube.scale.set(1,.01+ease(k)*.99,1));
-    await anim(500,k=>{p.g.position.set(st.x,P0.y+(st.y+12-P0.y)*ease(k),st.z)});
-    const L=curve.getLength(),ms=Math.max(2600,L*16);
-    await anim(ms,k=>{const u=k*k*(1.6-.6*k);const q=curve.getPointAt(Math.min(1,u)),tg=curve.getTangentAt(Math.min(.999,u));p.g.position.set(q.x,q.y+1.5,q.z);p.spr.material.rotation=Math.sin(k*40)*.35;
-      const o=new THREE.Vector2(q.x,q.z).normalize();cam.tpos.set(q.x+o.x*40-tg.x*10,q.y+20,q.z+o.y*40-tg.z*10);cam.tlook.set(q.x,q.y,q.z);
-      if(Math.random()<.4)this.burst(q.x,q.y+1,q.z,{n:2,col:0x8fe3f2,speed:6,g:10,size:.5,life:.5})});
-    p.spr.material.rotation=0;p.pos=to;const b=this.slot(p);
-    await this.splash(b.x,b.y,b.z);this.place();this.focus(p,.85);cam.shake=.5;
-    await anim(500,k=>{tube.material.opacity=.8*(1-k)});root.remove(tube);await this.cine(0);
+    const THREE=T(),from=p.pos,S=SLIDES[from];
+    if(!S){p.pos=to;this.place();return}
+    await this.cine(1);const curve=S.curve,s0=curve.getPointAt(0),P0=p.g.position.clone();
+    /* puja a la torre */
+    cam.mode='follow';cam.tpos.set(s0.x+(s0.x-P0.x)*1.5+18,s0.y+10,s0.z+(s0.z-P0.z)*1.5+18);cam.tlook.set(s0.x,s0.y,s0.z);cam.pos.copy(cam.tpos);cam.look.copy(cam.tlook);
+    await anim(900,k=>{const e=ease(k);p.g.position.set(P0.x+(s0.x-P0.x)*e,P0.y+(s0.y+1-P0.y)*e+Math.sin(k*Math.PI)*6,P0.z+(s0.z-P0.z)*e)});
+    await sleep(300);
+    /* baixa pel tobogan amb càmera darrere */
+    const L=curve.getLength(),ms=Math.max(2400,L*13);
+    await anim(ms,k=>{const u=Math.min(1,k*k*(1.5-.5*k)),q=curve.getPointAt(u),tg=curve.getTangentAt(Math.min(.999,u));p.g.position.set(q.x,q.y-.6,q.z);p.spr.material.rotation=-1.35+Math.sin(k*30)*.08; /* estirat, de panxa enlaire */
+      cam.tpos.set(q.x-tg.x*20,q.y+9,q.z-tg.z*20);cam.tlook.set(q.x+tg.x*8,q.y-2,q.z+tg.z*8);
+      if(Math.random()<.5)this.burst(q.x,q.y-1,q.z,{n:2,col:0xbff0ff,speed:7,g:10,size:.5,life:.5})});
+    p.spr.material.rotation=0;
+    /* cau a la piscina */
+    const e=S.pool;await anim(450,k=>{p.g.position.set(e.x,e.y+3*(1-k),e.z)});await this.splash(e.x,e.y,e.z);cam.shake=.4;await sleep(400);
+    p.pos=to;const b=this.slot(p),e2=p.g.position.clone();
+    await anim(600,k=>{const t=ease(k);p.g.position.set(e2.x+(b.x-e2.x)*t,e2.y+(b.y-e2.y)*t+Math.sin(k*Math.PI)*5,e2.z+(b.z-e2.z)*t)});
+    this.place();this.focus(p,.85);await this.cine(0);
   },
   async bridgeBreak(victims,to){
     const THREE=T(),idx=[];PATH.forEach((q,i)=>{if(LAYOUT_TYPES&&LAYOUT_TYPES[i]==='P')idx.push(i)});
