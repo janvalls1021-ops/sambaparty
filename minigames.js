@@ -681,7 +681,7 @@ async function equilibri(list){
 }
 
 /* =============== 12. DIBUIXA TU =============== */
-const WORDS=['far','molí de vent','espantaocells','paracaigudes','submarí','castell de sorra','gratacels','telescopi','hamaca','camaleó','cangur','hipopòtam','escorpí','medusa','cavallet de mar','faraó','mòmia','sirena','esquelet','ninot de neu','trineu','monopatí','globus aerostàtic','tractor','grua','excavadora','semàfor','tobogan','gronxador','sínia','muntanya russa','tenda de campanya','foguera','brúixola','mapa del tresor','arc i fletxa','tron','drac','unicorn','extraterrestre','eclipsi','tornado','iceberg','cactus','pinya','gamba','ou ferrat','croissant','barret de copa','rellotge de sorra','imant','microscopi','bateria','micròfon','auriculars','càmera de fotos','escacs','dau','piràmide','iglú','estàtua de la llibertat','torre Eiffel','Sagrada Família','castell de focs','arc de sant martí','pallasso','mag','bomber','astronauta','cuiner','pirata','cavaller','fantasma','vaixell pirata','helicòpter','paraigua obert','raqueta de tennis','pilota de rugbi','porteria','podi','medalla','trofeu','bicicleta tàndem'];
+const WORDS=['efecte dòmino','apagada','tsunami','embussament','jet lag','selfie','wifi','fotosíntesi','gol en pròpia porta','eclipsi solar','festa sorpresa','casa encantada','ciutat submarina','carrera de relleus','mal de cap','atracament','pícnic','ressaca','tempesta de neu','terratrèmol','allau','naufragi','abducció','reciclatge','gravetat','camuflatge','hibernació','migració','evolució','eco','reflex al mirall','ombra','miratge','arc de Sant Martí doble','llum de lluna','posta de sol','marea alta','vertigen','insomni','al·lèrgia','esternut','singlot','pessigolles','calfreds','gelosia','enveja','vergonya','nostàlgia','sorpresa','por a les altures','claustrofòbia','cita a cegues','primer petó','comiat de solter','embaràs','jubilació','herència','mudança','entrevista de feina','examen final','graduació','casament','divorci','funeral víking','coronació','revolució','vaga','manifestació','eleccions','frontera','duana','passaport','esclavitud','democràcia','monopoli','inflació','hipoteca','loteria','casino','borsa','criptomoneda','influencer','streamer','youtuber','fake news','spoiler','meme','emoji','hashtag','captcha','clau USB','núvol (informàtic)','realitat virtual','intel·ligència artificial','robot aspirador','dron','patinet elèctric','semàfor intel·ligent'];
 async function dibuixa(list){
   const pts=new Map(list.map(p=>[p,0])),order=shuffle(list);let n=0;
   for(const dr of order){
@@ -1405,6 +1405,257 @@ async function mapa(list){
   const ranked=rankBy(list,p=>pts.get(p));ranked.forEach(p=>p.mgLabel=pts.get(p)+' pts');return ranked;
 }
 
+/* ======================================================================
+   JOCS ANIMATS: pistoler, penalts, bolos, salta amunt
+   ====================================================================== */
+/* torneig genèric a eliminatòries (com el duel de dits) */
+async function tournament(list,matchFn,intro){
+  const n=list.length,size=n<=2?2:n<=4?4:8,seeds=shuffle(list),slots=new Array(size).fill(null);
+  const order=size===2?[0,1]:size===4?[0,3,1,2]:[0,7,3,4,1,6,2,5];seeds.forEach((p,i)=>slots[order[i]]=p);
+  const rounds=[slots],elim=[];
+  const bracket=hl=>{const R=Math.log2(size),cols=[];for(let k=0;k<=R;k++)cols.push(rounds[k]||new Array(size>>k).fill(undefined));
+    return `<div style="display:flex;gap:26px;justify-content:center">${cols.map(arr=>`<div style="display:flex;flex-direction:column;justify-content:space-around;gap:8px">${arr.map(p=>`<div style="min-width:150px;padding:6px 12px;border-radius:12px;background:${p&&hl&&hl.includes(p)?'#ffd166':p?'rgba(255,255,255,.16)':'rgba(255,255,255,.06)'};color:${p&&hl&&hl.includes(p)?'#1f2d3d':'#fff'};display:flex;align-items:center;gap:8px;font:400 20px 'Lilita One'">${p?headHTML(p,30)+esc(p.name):(p===null?'<span style="opacity:.4">—</span>':'<span style="opacity:.4">?</span>')}</div>`).join('')}</div>`).join('')}</div>`};
+  info(intro);
+  for(let k=0;rounds[k].length>1;k++){
+    const cur=rounds[k],nxt=[];
+    for(let i=0;i<cur.length;i+=2){
+      const a=cur[i],b=cur[i+1];if(!a||!b){nxt.push(a||b);continue}
+      const rName=cur.length===2?'FINAL':cur.length===4?'Semifinal':'Quarts de final';
+      body(`<div style="display:grid;gap:22px;justify-items:center;width:100%"><div class="big" style="font-size:40px">${rName}: ${esc(a.name)} vs ${esc(b.name)}</div>${bracket([a,b])}</div>`);
+      list.forEach(p=>mg(p,{g:'msg',msg:p===a||p===b?'Prepara\'t! Ara et toca a tu':'Mira la tele: '+a.name+' vs '+b.name}));
+      X.sfx('ready');await sleep(2800);
+      const w=await matchFn(a,b,rName);const l=w===a?b:a;elim.push({p:l,round:k});nxt.push(w);
+    }
+    rounds.push(nxt);
+  }
+  const champ=rounds[rounds.length-1][0];
+  body(`<div style="display:grid;gap:18px;justify-items:center;width:100%"><div class="big" style="font-size:46px">🏆 ${esc(champ.name)} guanya!</div>${bracket([champ])}</div>`);
+  X.sfx('fanfare');mgAll(list,{g:'msg',msg:champ.name+' guanya el torneig!'});await sleep(3800);
+  const rest=elim.sort((x,y)=>y.round-x.round).map(e=>e.p),R=Math.log2(size);
+  const ranked=[champ,...rest];ranked.forEach((p,i)=>p.mgLabel=i===0?'campió':elim.find(e=>e.p===p).round===R-1?'finalista':'eliminat');
+  return ranked;
+}
+
+/* =============== PISTOLER =============== */
+function cowboy(g,p,x,y,sz,dir,st){ /* st: {draw:0..1, fall:0..1, flash} */
+  g.save();g.translate(x,y);
+  if(st.fall){g.translate(-dir*st.fall*sz*.3,0);g.rotate(-dir*st.fall*1.45)}
+  walker(g,p,0,0,sz,0,false,dir);
+  /* barret */
+  const hy=-sz*.55-sz*.62*.92+sz*.02;
+  g.fillStyle='#7a4a24';g.beginPath();g.ellipse(0,hy+sz*.03,sz*.33,sz*.07,0,0,7);g.fill();
+  g.fillStyle='#8a5a2b';g.beginPath();g.roundRect(-sz*.17,hy-sz*.2,sz*.34,sz*.22,[sz*.08,sz*.08,sz*.02,sz*.02]);g.fill();
+  g.fillStyle='#5e3d27';g.fillRect(-sz*.17,hy-sz*.04,sz*.34,sz*.05);
+  /* pistola */
+  const k=st.draw||0,ax=dir*sz*.2,ay=-sz*.42;
+  g.save();g.translate(ax,ay);g.rotate(dir>0?(-Math.PI/2+k*Math.PI/2)*-1+Math.PI/2*(1-k)*0:0);
+  const ang=dir>0?(1-k)*1.3:Math.PI-(1-k)*1.3;
+  g.rotate(ang);g.strokeStyle=p.color||'#ff5a5f';g.lineWidth=sz*.08;g.lineCap='round';g.beginPath();g.moveTo(0,0);g.lineTo(sz*.26,0);g.stroke();
+  g.fillStyle='#2b2b30';g.fillRect(sz*.24,-sz*.05,sz*.16,sz*.06);g.fillRect(sz*.24,-sz*.02,sz*.05,sz*.09);
+  if(st.flash){g.fillStyle='#ffe066';g.beginPath();for(let i=0;i<10;i++){const a=i/10*Math.PI*2,r=i%2?sz*.06:sz*.16;g.lineTo(sz*.44+Math.cos(a)*r,-sz*.02+Math.sin(a)*r)}g.fill()}
+  g.restore();g.restore();
+}
+async function pistolMatch(a,b,rName){
+  const W=1100,H=600,g=canvasBody(W,H),R0=performance.now();
+  let phase='wait',sa={draw:0,fall:0},sb={draw:0,fall:0},msg='Atents...',tum=-100,shots=new Map(),early=null,bangAt=0;
+  const draw=()=>{const t=performance.now()-R0;
+    const sky=g.createLinearGradient(0,0,0,H*.7);sky.addColorStop(0,'#ff8a5b');sky.addColorStop(.6,'#ffc36b');sky.addColorStop(1,'#ffe2a8');g.fillStyle=sky;g.fillRect(0,0,W,H);
+    g.fillStyle='#fff2c4';g.beginPath();g.arc(W/2,H*.48,70,0,7);g.fill();
+    g.fillStyle='#b5653b';[[0,.55,180,.16],[170,.5,140,.21],[W-330,.52,170,.19],[W-170,.47,170,.24]].forEach(([x,y,w,h])=>{g.fillRect(x,H*y,w,H*h);g.fillStyle='#9a4f2c';g.fillRect(x+12,H*y+16,w*.25,h*H*.35);g.fillRect(x+w*.6,H*y+16,w*.25,h*H*.35);g.fillStyle='#b5653b'});
+    g.fillStyle='#e8b778';g.fillRect(0,H*.7,W,H*.3);g.fillStyle='#d9a466';for(let i=0;i<30;i++)g.fillRect((i*137)%W,H*.72+(i*53)%(H*.26),40,3);
+    [[90,.74],[W-110,.73]].forEach(([x,y])=>{g.fillStyle='#3f8f4a';g.fillRect(x-7,H*y-70,14,70);g.fillRect(x-26,H*y-50,12,26);g.fillRect(x+14,H*y-58,12,30);g.fillRect(x-26,H*y-36,26,8);g.fillRect(x,H*y-40,26,8)});
+    if(phase==='wait'){tum+=2.2;if(tum>W+80)tum=-80;g.save();g.translate(tum,H*.82);g.rotate(t/200);g.strokeStyle='#a07a45';g.lineWidth=3;for(let i=0;i<6;i++){g.beginPath();g.arc(0,0,22-i*3,i,i+4);g.stroke()}g.restore()}
+    cowboy(g,a,W*.25,H*.86,230,1,sa);cowboy(g,b,W*.75,H*.86,230,-1,sb);
+    label(g,a.name,W*.25,H*.9,22);label(g,b.name,W*.75,H*.9,22);
+    if(shots.has(a))label(g,shots.get(a).e?'massa aviat!':shots.get(a).ms+' ms',W*.25,H*.95-6,18,'#ffd166');
+    if(shots.has(b))label(g,shots.get(b).e?'massa aviat!':shots.get(b).ms+' ms',W*.75,H*.95-6,18,'#ffd166');
+    if(phase==='bang'){const k=Math.min(1,(performance.now()-bangAt)/250);g.save();g.translate(W/2,H*.25);g.scale(.6+k*.6,.6+k*.6);label(g,'BANG!',0,-50,110,'#ff3b30');g.restore()}
+    else label(g,msg,W/2,H*.16,46,'#fff');
+  };
+  [a,b].forEach(p=>mg(p,{g:'gun',phase:'wait',vs:(p===a?b:a).name}));
+  listen((p,d)=>{if(d.a!=='shoot'||(p!==a&&p!==b)||shots.has(p))return;
+    if(phase==='wait'){shots.set(p,{e:1});early=p;X.sfx('bad')}else if(phase==='bang')shots.set(p,{ms:Math.max(1,+d.v||999)})});
+  const bot=p=>{if(!p.bot)return;if(Math.random()<.08)setTimeout(()=>{if(phase==='wait'&&!shots.has(p)){shots.set(p,{e:1});early=p}},800+Math.random()*1500)};bot(a);bot(b);
+  const wait=2200+Math.random()*3500,t0=performance.now();let last=0;
+  while(performance.now()-t0<wait&&!early){draw();if(performance.now()-last>900){X.sfx('tick');last=performance.now()}await nextFrame()}
+  let w;
+  if(early){w=early===a?b:a;msg=early.name+' ha disparat massa aviat!';const se=early===a?sa:sb;await anim2(400,k=>{se.draw=k;draw()});se.flash=1;draw();await sleep(150);se.flash=0}
+  else{
+    phase='bang';bangAt=performance.now();X.sfx('crash');[a,b].forEach(p=>mg(p,{g:'gun',phase:'bang'}));
+    [a,b].forEach(p=>{if(p.bot)setTimeout(()=>{if(!shots.has(p))shots.set(p,{ms:Math.round(230+Math.random()*260)})},260+Math.random()*200)});
+    const tb=performance.now();let firstAt=0;
+    while(performance.now()-tb<4000){draw();const real=[...shots.entries()].filter(([,v])=>!v.e);if(real.length&&!firstAt)firstAt=performance.now();if(real.length===2||(firstAt&&performance.now()-firstAt>1200))break;await nextFrame()}
+    const ra=shots.get(a),rb=shots.get(b),va=ra&&!ra.e?ra.ms:1e9,vb=rb&&!rb.e?rb.ms:1e9;
+    w=va===vb?(Math.random()<.5?a:b):(va<vb?a:b);
+  }
+  const ws=w===a?sa:sb,ls=w===a?sb:sa;
+  await anim2(180,k=>{ws.draw=k;draw()});ws.flash=1;X.sfx('crash');draw();await sleep(120);ws.flash=0;
+  await anim2(700,k=>{ls.fall=k;draw()});X.sfx('splash');
+  phase='done';msg=w.name+' guanya el duel!';const te=performance.now();while(performance.now()-te<1600){draw();await nextFrame()}
+  stop();[a,b].forEach(p=>mg(p,{g:'msg',msg:p===w?'Has guanyat el duel! 🤠':'T\'han guanyat...'}));
+  return w;
+}
+const anim2=(ms,fn)=>new Promise(async(res,rej)=>{const t0=performance.now();try{while(true){const k=Math.min(1,(performance.now()-t0)/ms);fn(k);if(k>=1)break;await nextFrame()}res()}catch(e){rej(e)}});
+async function pistoler(list){return tournament(list,pistolMatch,'Duels del far west · dispara quan senti BANG!')}
+
+/* =============== PENALTS =============== */
+async function penalts(list){
+  const kicks=list.length<=2?5:list.length<=3?3:2,goals=new Map(list.map(p=>[p,0])),saves=new Map(list.map(p=>[p,0]));
+  const W=1100,H=640,plan=[];for(let r=0;r<kicks;r++)list.forEach((p,i)=>plan.push([p,list[(i+1+(r%Math.max(1,list.length-1)))%list.length]]));
+  const GX=W/2,GY=150,GW=520,GH=200;
+  let n=0;
+  for(const [sh,kp] of plan){
+    n++;info('Penal '+n+' de '+plan.length+' · '+sh.name+' xuta, '+kp.name+' para');foot(list,p=>p===sh?'ok':p===kp?'bad':'',p=>'⚽'+goals.get(p)+' 🧤'+saves.get(p));
+    const g=canvasBody(W,H);let ball={x:GX,y:H-110,s:1},keeper={x:GX,dive:0,dir:0},shooter={x:GX-90,y:H-40,run:0},net=0,txt='',conf=[];
+    const draw=()=>{const t=performance.now();
+      g.fillStyle='#1d5c2e';g.fillRect(0,0,W,90);for(let i=0;i<220;i++){g.fillStyle=['#ff5a5f','#ffd166','#fff','#3a86ff','#2ec4b6'][i%5];g.fillRect((i*47)%W,10+(i*31)%70+Math.sin(t/200+i)*2,6,8)}
+      for(let i=0;i<10;i++){g.fillStyle=i%2?'#3cae55':'#36a04d';g.fillRect(0,90+i*55,W,55)}
+      g.strokeStyle='#fff';g.lineWidth=4;g.strokeRect(GX-GW*.75,GY+GH,GW*1.5,120);g.beginPath();g.arc(GX,H-110,4,0,7);g.stroke();
+      /* xarxa */
+      g.save();g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=1.5;const nb=net*Math.sin(t/40)*6;for(let i=0;i<=26;i++){g.beginPath();g.moveTo(GX-GW/2+i*GW/26,GY);g.lineTo(GX-GW/2+i*GW/26+nb,GY+GH);g.stroke()}for(let j=0;j<=10;j++){g.beginPath();g.moveTo(GX-GW/2,GY+j*GH/10);g.lineTo(GX+GW/2,GY+j*GH/10+nb*.3);g.stroke()}g.restore();
+      g.fillStyle='#fff';g.fillRect(GX-GW/2-8,GY-8,8,GH+8);g.fillRect(GX+GW/2,GY-8,8,GH+8);g.fillRect(GX-GW/2-8,GY-8,GW+16,8);
+      /* porter */
+      g.save();g.translate(keeper.x,GY+GH-4);g.rotate(keeper.dir*keeper.dive*1.25);walker(g,kp,0,0,150,t,keeper.dive>0&&keeper.dive<1,keeper.dir>=0?1:-1);
+      g.fillStyle='#ffd166';[[-1],[1]].forEach(([s])=>{g.beginPath();g.arc(s*40*(1+keeper.dive*.3),-62-keeper.dive*20,11,0,7);g.fill()});g.restore();
+      /* pilota */
+      const br=16*ball.s;g.save();g.translate(ball.x,ball.y);g.rotate(t/100*(ball.s<1?1:0));g.fillStyle='#fff';g.beginPath();g.arc(0,0,br,0,7);g.fill();g.strokeStyle='#1f2d3d';g.lineWidth=2;g.stroke();g.fillStyle='#1f2d3d';for(let i=0;i<5;i++){const a=i/5*Math.PI*2;g.beginPath();g.arc(Math.cos(a)*br*.55,Math.sin(a)*br*.55,br*.2,0,7);g.fill()}g.restore();
+      /* xutador d'esquena */
+      walker(g,sh,shooter.x,shooter.y,200,t,shooter.run>0&&shooter.run<1,1);
+      conf.forEach(c=>{c.x+=c.vx;c.y+=c.vy;c.vy+=.25;g.fillStyle=c.c;g.fillRect(c.x,c.y,8,12)});
+      if(txt)label(g,txt,GX,H*.42,80,txt.startsWith('GO')?'#ffd166':'#fff');
+    };
+    draw();
+    const ch=new Map();
+    mg(sh,{g:'pen',role:'shoot',vs:kp.name});mg(kp,{g:'pen',role:'keep',vs:sh.name});
+    list.filter(p=>p!==sh&&p!==kp).forEach(p=>mg(p,{g:'msg',msg:'Mira la tele: '+sh.name+' xuta contra '+kp.name}));
+    listen((p,d)=>{if(d.a==='pen'&&(p===sh||p===kp)&&!ch.has(p)){ch.set(p,+d.v);mg(p,{g:'msg',msg:'Fet! Mira la tele'})}});
+    [sh,kp].forEach(p=>{if(p.bot)setTimeout(()=>{if(!ch.has(p))ch.set(p,p===sh?Math.floor(Math.random()*9):Math.floor(Math.random()*3))},900+Math.random()*2500)});
+    const tw=performance.now();while(performance.now()-tw<7000&&ch.size<2){draw();const left=Math.ceil((7000-(performance.now()-tw))/1000);label(g,left+' s',W-60,H-60,40,left<=3?'#ff5a5f':'#fff');await nextFrame()}
+    stop();
+    const zone=ch.has(sh)?ch.get(sh):Math.floor(Math.random()*9),kc=ch.has(kp)?ch.get(kp):1;const col=zone%3,row=Math.floor(zone/3);
+    const tx=GX+(col-1)*GW*.36,ty=GY+30+row*GH*.33;const saved=col===kc;
+    /* carrera i xut */
+    await anim2(700,k=>{shooter.run=k;shooter.x=GX-90+k*70;shooter.y=H-40-k*30;draw()});X.sfx('hop');
+    const kx=GX+(kc-1)*GW*.36;
+    await anim2(650,k=>{const e=1-(1-k)*(1-k);ball.x=GX+(tx-GX)*e;ball.y=(H-110)+(ty-(H-110))*e-Math.sin(k*Math.PI)*60;ball.s=1-.45*e;
+      keeper.dive=Math.min(1,k*1.5);keeper.dir=kc-1;keeper.x=GX+(kx-GX)*Math.min(1,k*1.5);draw()});
+    if(saved){saves.set(kp,saves.get(kp)+1);X.sfx('bad');txt='PARADA!';await anim2(600,k=>{ball.x=tx+(tx>GX?1:-1)*k*220;ball.y=ty+k*k*260;draw()})}
+    else{goals.set(sh,goals.get(sh)+1);X.sfx('fanfare');txt='GOOOL!';net=1;for(let i=0;i<60;i++)conf.push({x:GX+(Math.random()-.5)*300,y:GY,vx:(Math.random()-.5)*8,vy:-Math.random()*8,c:['#ff5a5f','#ffd166','#2ec4b6','#fff'][i%4]})}
+    const te=performance.now();while(performance.now()-te<1600){draw();await nextFrame()}
+    foot(list,null,p=>'⚽'+goals.get(p)+' 🧤'+saves.get(p));
+  }
+  const ranked=rankBy(list,p=>goals.get(p)*1.01+saves.get(p));ranked.forEach(p=>p.mgLabel='⚽'+goals.get(p)+' 🧤'+saves.get(p));
+  await table(ranked.map(p=>({p,txt:goals.get(p)+' gols · '+saves.get(p)+' parades'})),'Penals',3400);
+  return ranked;
+}
+
+/* =============== BOLOS HUMANS =============== */
+async function bolos(list){
+  const W=1100,H=660,score=new Map(list.map(p=>[p,0]));
+  const LANE=18,PR=.075,BR=.2,HW=.62;
+  const proj=(x,z)=>{const s=1/(1+z/11),s0=1/(1+LANE/11);const y=H-30-(1-(s-s0)/(1-s0))*(H-150);return{x:W/2+x*360*s,y,s}};
+  const pinsInit=()=>{const P=[];let k=0;for(let r=0;r<4;r++)for(let i=0;i<=r;i++)P.push({x:(i-r/2)*.3,z:16+r*.26,vx:0,vz:0,ox:(i-r/2)*.3,oz:16+r*.26,down:false,rot:0});return P};
+  for(const p of list){
+    let pins=pinsInit(),standing=10,frame=[];
+    for(let th=0;th<2&&standing>0;th++){
+      info(p.name+' · tirada '+(th+1)+' de 2 · bitlles dretes: '+standing);foot(list,q=>q===p?'ok':'',q=>score.get(q)+' pts');
+      const g=canvasBody(W,H);let ball={x:0,z:0,vx:0,vz:0,rot:0,on:false,gut:0},txt='',aimShow=null;
+      const draw=()=>{const t=performance.now();
+        const bg=g.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#2a1d3d');bg.addColorStop(1,'#140d22');g.fillStyle=bg;g.fillRect(0,0,W,H);
+        for(let i=0;i<14;i++){g.fillStyle=`hsla(${(i*40+t/20)%360},80%,60%,.18)`;g.beginPath();g.arc((i*173)%W,(i*97)%200+20,30+i%3*10,0,7);g.fill()}
+        /* carril */
+        const a=proj(-HW-.18,0),b=proj(HW+.18,0),c=proj(HW+.18,LANE+1.5),d=proj(-HW-.18,LANE+1.5);
+        g.fillStyle='#3a3f4a';g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.lineTo(c.x,c.y);g.lineTo(d.x,d.y);g.fill();
+        const e=proj(-HW,0),f=proj(HW,0),h=proj(HW,LANE+1.5),i2=proj(-HW,LANE+1.5);
+        const wood=g.createLinearGradient(0,e.y,0,i2.y);wood.addColorStop(0,'#e7b87a');wood.addColorStop(1,'#c99556');g.fillStyle=wood;g.beginPath();g.moveTo(e.x,e.y);g.lineTo(f.x,f.y);g.lineTo(h.x,h.y);g.lineTo(i2.x,i2.y);g.fill();
+        g.strokeStyle='rgba(120,70,30,.25)';g.lineWidth=1;for(let k=1;k<12;k++){const u=-HW+k*2*HW/12,p1=proj(u,0),p2=proj(u,LANE+1.5);g.beginPath();g.moveTo(p1.x,p1.y);g.lineTo(p2.x,p2.y);g.stroke()}
+        [4,5,6].forEach(z=>[-.3,0,.3].forEach(x=>{const q=proj(x,z);g.fillStyle='#8a4b1f';g.beginPath();g.moveTo(q.x,q.y-8*q.s);g.lineTo(q.x+6*q.s,q.y+4*q.s);g.lineTo(q.x-6*q.s,q.y+4*q.s);g.fill()}));
+        if(aimShow!=null){const p1=proj(aimShow*HW*.85,0),p2=proj(aimShow*HW*.85,15);g.strokeStyle='rgba(255,209,102,.8)';g.setLineDash([10,10]);g.lineWidth=3;g.beginPath();g.moveTo(p1.x,p1.y);g.lineTo(p2.x,p2.y);g.stroke();g.setLineDash([])}
+        /* bitlles (de lluny a prop) */
+        const objs=pins.map(q=>({z:q.z,f:()=>{const s=proj(q.x,q.z);const hh=125*s.s,ww=38*s.s;g.save();g.translate(s.x,s.y);if(q.down)g.rotate(q.rot);g.fillStyle='rgba(0,0,0,.25)';g.beginPath();g.ellipse(0,0,ww*.8,ww*.3,0,0,7);g.fill();
+          g.fillStyle='#fff';g.beginPath();g.ellipse(0,-hh*.3,ww*.62,hh*.32,0,0,7);g.fill();g.beginPath();g.ellipse(0,-hh*.78,ww*.36,hh*.2,0,0,7);g.fill();g.fillRect(-ww*.22,-hh*.7,ww*.44,hh*.3);g.fillStyle='#e63946';g.fillRect(-ww*.28,-hh*.66,ww*.56,hh*.06);g.restore()}}));
+        if(ball.on)objs.push({z:ball.z,f:()=>{const s=proj(ball.x,ball.z),r=BR*360*s.s;g.save();g.translate(s.x,s.y-r);g.rotate(ball.rot);const im=headImg(p);g.fillStyle=p.color||'#ff5a5f';g.beginPath();g.arc(0,0,r,0,7);g.fill();if(im&&im.complete&&im.naturalWidth){g.save();g.beginPath();g.arc(0,0,r*.95,0,7);g.clip();const hh=r*2.1,ww=hh*im.naturalWidth/im.naturalHeight;g.drawImage(im,-ww/2,-hh*.52,ww,hh);g.restore()}g.strokeStyle='#fff';g.lineWidth=3;g.stroke();g.restore()}});
+        objs.sort((u,v)=>v.z-u.z).forEach(o=>o.f());
+        if(!ball.on){walker(g,p,W/2+(aimShow||0)*HW*.85*360,H-20,150,t,false,1)}
+        label(g,p.name+(frame.length?' · '+frame.join(' / '):''),W/2,12,26);
+        if(txt)label(g,txt,W/2,H*.35,84,'#ffd166');
+      };
+      mg(p,{g:'bowl'});list.filter(q=>q!==p).forEach(q=>mg(q,{g:'msg',msg:'Mira la tele: tira '+p.name}));
+      let shot=null;listen((q,d)=>{if(q===p&&d.a==='bowl'&&Array.isArray(d.v)&&!shot)shot=[clamp(+d.v[0],-1,1),clamp(+d.v[1],0,1)];if(q===p&&d.a==='baim')aimShow=clamp(+d.v,-1,1)});
+      if(p.bot)setTimeout(()=>{if(!shot)shot=[(Math.random()-.5)*.6,.55+Math.random()*.45]},1800+Math.random()*1500);
+      const tw=performance.now();while(!shot&&performance.now()-tw<15000){draw();await nextFrame()}
+      stop();if(!shot)shot=[0,.5];
+      /* llançament */
+      const [aim,pw]=shot;ball={x:aim*HW*.85,z:0,vx:0,vz:7+pw*11,rot:0,on:true,gut:0};const tgt=(Math.random()-.5)*.25*(1-pw*.5);ball.vx=(tgt-ball.x)*.0+(Math.random()-.5)*.12;
+      aimShow=null;X.sfx('whoosh');
+      let last=performance.now(),t0=last;
+      while(performance.now()-t0<6500){const now=performance.now(),dt=Math.min(.03,(now-last)/1000);last=now;
+        for(let sub=0;sub<3;sub++){const h=dt/3;
+          if(ball.z<LANE+2){ball.x+=ball.vx*h;ball.z+=ball.vz*h;ball.rot+=ball.vz*h*2;if(!ball.gut&&Math.abs(ball.x)>HW){ball.gut=1;ball.x=Math.sign(ball.x)*(HW+.1);ball.vx=0;X.sfx('bad')}}
+          if(!ball.gut)pins.forEach(q=>{const dx=q.x-ball.x,dz=q.z-ball.z,d=Math.hypot(dx,dz);if(d<BR+PR&&d>0){const nx=dx/d,nz=dz/d,rv=(ball.vx-q.vx)*nx+(ball.vz-q.vz)*nz;if(rv>0){q.vx+=nx*rv*1.6;q.vz+=nz*rv*1.6;ball.vx-=nx*rv*.15;ball.vz-=nz*rv*.15;X.sfx('hop')}q.x+=nx*(BR+PR-d);q.z+=nz*(BR+PR-d)}});
+          for(let i=0;i<pins.length;i++)for(let j=i+1;j<pins.length;j++){const A=pins[i],B=pins[j],dx=B.x-A.x,dz=B.z-A.z,d=Math.hypot(dx,dz);if(d<PR*2&&d>0){const nx=dx/d,nz=dz/d,rv=(A.vx-B.vx)*nx+(A.vz-B.vz)*nz;if(rv>0){A.vx-=nx*rv*.9;A.vz-=nz*rv*.9;B.vx+=nx*rv*.9;B.vz+=nz*rv*.9}const o=(PR*2-d)/2;A.x-=nx*o;A.z-=nz*o;B.x+=nx*o;B.z+=nz*o}}
+          pins.forEach(q=>{q.x+=q.vx*h;q.z+=q.vz*h;q.vx*=Math.pow(.25,h);q.vz*=Math.pow(.25,h);if(!q.down&&Math.hypot(q.x-q.ox,q.z-q.oz)>.07){q.down=true;q.rot=(Math.random()<.5?-1:1)*(1.2+Math.random()*.4)}})}
+        draw();if(ball.z>LANE+1.5&&pins.every(q=>Math.hypot(q.vx,q.vz)<.05))break;await nextFrame()}
+      const nowDown=pins.filter(q=>q.down).length,hit=standing-(10-nowDown);standing=10-nowDown;frame.push(hit);
+      let bonus=0;if(th===0&&standing===0){txt='STRIKE!';bonus=10;X.sfx('fanfare')}else if(th===1&&standing===0){txt='SPARE!';bonus=5;X.sfx('fanfare')}else{txt=hit+(hit===1?' bitlla':' bitlles');X.sfx(hit?'good':'bad')}
+      score.set(p,score.get(p)+hit+bonus);
+      const te=performance.now();while(performance.now()-te<1700){draw();await nextFrame()}
+      pins=pins.filter(q=>!q.down);
+    }
+    foot(list,null,q=>score.get(q)+' pts');
+  }
+  const ranked=rankBy(list,p=>score.get(p));ranked.forEach(p=>p.mgLabel=score.get(p)+' pts');
+  await table(ranked.map(p=>({p,txt:score.get(p)+' punts'})),'Bolos humans',3400);
+  return ranked;
+}
+
+/* =============== SALTA AMUNT =============== */
+async function salta(list){
+  const secs=30,seed=Math.floor(Math.random()*1e9),CW=300,GRAV=1500,JUMP=820,SPRING=1450;
+  /* plataformes iguals per a tothom */
+  const R=rng(seed),plats=[{y:20,x:CW/2,w:110,t:'n'}];let y=20;
+  while(y<30000){const hard=Math.min(1,y/9000);y+=70+R()*(40+hard*70);const t=R()<.1+hard*.1?'m':R()<.08+hard*.08?'b':'n';plats.push({y,x:40+R()*(CW-80),w:t==='b'?70:80-hard*15,t,spring:R()<.09,ph:R()*6})}
+  const st=new Map(list.map(p=>[p,{x:CW/2,y:40,vy:0,vx:0,inp:0,best:0,cam:0,lastP:0,fall:0,face:1,sq:0,broken:new Set()}]));
+  info('Salteu tan amunt com pugueu en '+secs+' segons!');foot(list,null,null);
+  mgAll(list,{g:'tilt2',joy:1,title:'Salta amunt!',sub:'Mou el joystick a esquerra i dreta. El salt és automàtic'});
+  listen((p,d)=>{if(d.a==='mv'&&Array.isArray(d.v)&&st.has(p))st.get(p).inp=clamp(+d.v[0]||0,-1,1)});
+  const N=list.length,W=1100,H=660,colW=Math.min(300,(W-20)/N),sc=colW/CW;
+  const g=canvasBody(W,H);
+  const platX=(pl,t)=>pl.t==='m'?pl.x+Math.sin(t/900+pl.ph)*60:pl.x;
+  const drawCol=(p,ci,t)=>{const s2=st.get(p),x0=10+ci*colW+(W-20-N*colW)/2;g.save();g.beginPath();g.rect(x0,0,colW-6,H);g.clip();
+    const hh=s2.cam/6000,sky=g.createLinearGradient(0,0,0,H);sky.addColorStop(0,`hsl(${210-hh*30},${70-hh*30}%,${Math.max(8,62-hh*45)}%)`);sky.addColorStop(1,`hsl(${200-hh*20},70%,${Math.max(14,78-hh*40)}%)`);g.fillStyle=sky;g.fillRect(x0,0,colW,H);
+    if(hh>.5){g.fillStyle='#fff';for(let i=0;i<30;i++){g.globalAlpha=Math.min(1,(hh-.5)*2)*.8;g.fillRect(x0+(i*61)%colW,(i*113+s2.cam*.05)%H,2,2)}g.globalAlpha=1}
+    g.fillStyle='rgba(255,255,255,.7)';for(let i=0;i<4;i++){const cy=((i*230+s2.cam*.3)%(H+120))-60;g.beginPath();g.ellipse(x0+(i*97)%colW,H-cy,40*sc+20,14,0,0,7);g.fill()}
+    const SY=wy=>H-60-(wy-s2.cam)*sc;
+    plats.forEach((pl,pi)=>{const sy=SY(pl.y);if(sy<-20||sy>H+20)return;if(s2.broken.has(pi))return;const px=x0+platX(pl,t)*sc,pw=pl.w*sc;
+      g.fillStyle=pl.t==='m'?'#3a86ff':pl.t==='b'?'#a0612c':'#7a4a24';g.beginPath();g.roundRect(px-pw/2,sy,pw,12,6);g.fill();
+      if(pl.t==='n'){g.fillStyle='#4caf50';g.beginPath();g.roundRect(px-pw/2,sy-3,pw,7,4);g.fill()}
+      if(pl.t==='b'){g.strokeStyle='#5e3d27';g.lineWidth=2;g.beginPath();g.moveTo(px-4,sy);g.lineTo(px+2,sy+12);g.stroke()}
+      if(pl.spring){g.strokeStyle='#ff5a5f';g.lineWidth=3;g.beginPath();for(let k=0;k<5;k++){g.lineTo(px+(k%2?6:-6),sy-3-k*3)}g.stroke();g.fillStyle='#ff5a5f';g.fillRect(px-9,sy-18,18,4)}});
+    const px=x0+s2.x*sc,py=SY(s2.y);g.save();g.translate(px,py);g.scale(1+s2.sq*.25,1-s2.sq*.3);walker(g,p,0,0,Math.max(46,80*sc),t,true,s2.face,s2.fall?.5:1);g.restore();
+    g.fillStyle='rgba(0,0,0,.45)';g.fillRect(x0,0,colW-6,46);tok(g,p,x0+24,23,17);g.save();g.font=`800 ${Math.max(13,17*sc)}px Nunito`;g.fillStyle='#fff';g.textAlign='left';g.fillText(p.name,x0+46,18);g.fillStyle='#ffd166';g.fillText(Math.floor(s2.best/50)+' m',x0+46,38);g.restore();
+    g.restore();g.fillStyle='rgba(0,0,0,.4)';g.fillRect(x0+colW-6,0,6,H)};
+  const step=(p,dt,t)=>{const s2=st.get(p);
+    if(p.bot){const base=plats[s2.lastP].y;if(s2.tgt==null||plats[s2.tgt].y<=base){const i=plats.findIndex((pl,pi)=>pl.y>base+15&&pl.y<base+225&&!s2.broken.has(pi)&&pl.t!=='b');s2.tgt=i>=0?i:null}
+      if(s2.tgt!=null){const dx=platX(plats[s2.tgt],t)-s2.x;s2.inp=clamp(dx/35,-1,1)*(s2.sk||(s2.sk=.75+Math.random()*.25))}}
+    s2.vx+=(s2.inp*330-s2.vx)*Math.min(1,dt*10);s2.x+=s2.vx*dt;if(s2.x<0)s2.x+=CW;if(s2.x>CW)s2.x-=CW;if(Math.abs(s2.vx)>20)s2.face=s2.vx>0?1:-1;
+    const py=s2.y;s2.vy-=GRAV*dt;s2.y+=s2.vy*dt;s2.sq=Math.max(0,s2.sq-dt*4);
+    if(s2.vy<0)plats.forEach((pl,pi)=>{if(s2.broken.has(pi))return;if(py>=pl.y&&s2.y<=pl.y&&Math.abs(s2.x-platX(pl,t))<pl.w/2+10){
+      if(pl.t==='b'){s2.broken.add(pi);X.sfx('crash');return}
+      s2.y=pl.y;s2.vy=pl.spring?SPRING:JUMP;s2.sq=1;s2.lastP=pi;if(pl.spring)X.sfx('whoosh')}});
+    s2.best=Math.max(s2.best,s2.y);s2.cam+=(Math.max(s2.cam,s2.y-H/sc*.45)-s2.cam)*Math.min(1,dt*6);
+    if(s2.y<s2.cam-80){/* caiguda: tornes a l'última plataforma */const pl=plats[s2.lastP];s2.y=pl.y+30;s2.x=platX(pl,t);s2.vy=JUMP*.6;s2.cam=Math.min(s2.cam,s2.y-60);s2.fall=performance.now();X.sfx('bad')}
+    if(s2.fall&&performance.now()-s2.fall>900)s2.fall=0};
+  await cvCountdown(()=>{const t=performance.now();list.forEach((p,i)=>drawCol(p,i,t));return g});
+  const T0=performance.now();let last=T0;
+  while(performance.now()-T0<secs*1000){const now=performance.now();let rem=Math.min(.12,(now-last)/1000);last=now;while(rem>0){const dt=Math.min(.016,rem);rem-=dt;list.forEach(p=>step(p,dt,now))}list.forEach((p,i)=>drawCol(p,i,now));
+    const left=Math.ceil(secs-(now-T0)/1000);label(g,left+' s',W/2,H-56,44,left<=5?'#ff5a5f':'#fff');await nextFrame()}
+  stop();X.sfx('fanfare');mgAll(list,{g:'msg',msg:'Temps! Mira la tele'});
+  const ranked=rankBy(list,p=>st.get(p).best);ranked.forEach(p=>p.mgLabel=Math.floor(st.get(p).best/50)+' m');
+  await table(ranked.map(p=>({p,txt:Math.floor(st.get(p).best/50)+' metres'})),'Salta amunt',3400);
+  return ranked;
+}
+
 /* =============== instruccions i exemples animats =============== */
 const HOW={
   duel:{d:'tap',t:['Torneig 1 contra 1. Quan et toqui, toca el botó del mòbil tan ràpid com puguis.','Només amb UN dit! Estira la corda fins a la teva marca (32 tocs d\'avantatge) o ves per davant als 15 segons.','Punts: qui perd queda eliminat. Campió 1r, finalista 2n, la resta segons fins on arriben.']},
@@ -1420,6 +1671,10 @@ const HOW={
   cegues:{d:'run',t:['2 rondes. Mantén premut el botó per córrer a ritme constant (5 m/s).','Els cartells de metres desapareixen a mig camí. Prem HE ARRIBAT als metres que et demanen.','Punts: fins a 100 segons com t\'hi acostes (perds 5 per cada metre). +30 si et quedes a menys d\'1 m.']},
   laberint:{d:'arrows',t:['Mou-te amb les 4 fletxes. Cadascú surt d\'una cantonada i el camí és igual per a tothom.','Arriba al trofeu del centre (90 segons). Els remolins 🌀 giren els teus controls 90°.','Punts: per ordre d\'arribada. Qui no arriba, segons com n\'és de lluny.']},
   talps:{d:'moles',t:['40 segons picant talps als 9 forats.','🐹 = +1 · ⭐ = +3 (dura poc!) · 💣 = −3.','Punts: guanya qui en té més. Cada cop van més ràpid!']},
+  pistoler:{d:'tap',t:['Torneig de duels al far west, 1 contra 1.','Espera amb el dit a punt. Quan la tele (i el mòbil) diguin BANG!, prem el botó. Si prems abans, perds el duel!','Punts: guanya el més ràpid de cada duel. Campió 1r, finalista 2n, la resta segons fins on arriben.']},
+  penalts:{d:'choice',t:['Cadascú xuta uns quants penals i fa de porter dels altres.','Xutador: tria a quin dels 9 forats de la porteria xutes. Porter: tria si et llances a l\'esquerra, al centre o a la dreta.','Punts: gol = 1 per al xutador. Si el porter endevina la columna, parada = 1 per al porter.']},
+  bolos:{d:'tap',t:['El teu Mii és la bola de bitlles! Tens 2 tirades per tombar les 10 bitlles.','Al mòbil: primer toca per fixar la direcció i després per fixar la força.','Punts: 1 per bitlla. STRIKE (totes a la primera) +10, SPARE (totes a la segona) +5.']},
+  salta:{d:'joy',t:['El teu Mii salta sol de plataforma en plataforma. Mou-lo a esquerra i dreta amb el joystick.','Tens 30 segons. Si caus, tornes a l\'última plataforma i segueixes. Les molles vermelles et fan saltar molt!','Punts: guanya qui arriba més amunt (en metres). Compte: les plataformes marrons es trenquen.']},
   mapa:{d:'map',t:['5 ciutats del món, 25 segons cadascuna.','Fes zoom al mapa del mòbil (dos dits o + i −), toca on creguis que és i confirma.','Punts: fins a 100 per ciutat. 0 km = 100 punts, a 2.500 km o més = 0.']}
 };
 
@@ -1499,6 +1754,10 @@ const GAMES=[
   {id:'cegues',name:'Cursa a cegues',desc:'Corre i atura\'t just als metres que et diuen',color:'#2e9e4f',run:cegues},
   {id:'laberint',name:'Laberint',desc:'Arrossega el dit fins a la sortida sense tocar les parets',color:'#5a4fcf',run:laberint},
   {id:'talps',name:'Talps',desc:'Pica els talps i evita les bombes',color:'#8a5a2b',run:talps},
+  {id:'pistoler',name:'Pistoler',desc:'Duel del far west: dispara quan senti BANG',color:'#c4622d',run:pistoler},
+  {id:'penalts',name:'Penals',desc:'Xuta i para penals contra els teus amics',color:'#2e9e4f',run:penalts},
+  {id:'bolos',name:'Bolos humans',desc:'El teu Mii és la bola de bitlles',color:'#6a3fb5',run:bolos},
+  {id:'salta',name:'Salta amunt',desc:'Salta de plataforma en plataforma fins al cel',color:'#3a86ff',run:salta},
   {id:'mapa',name:'On és?',desc:'Marca la ciutat al mapa d\'Europa',color:'#19b5c9',run:mapa}
 ];
 /* proves guardades per més endavant: reflexos, memòria, qui és */
@@ -1625,21 +1884,50 @@ window.Minigames={
       return;
     }
     if(d.g==='tilt2'){
-      let x=0,y=0,base=null,touch=false,tiltOn=false;
-      box.innerHTML=`<h2>${esc(d.title)}</h2><p style="font-size:15px">${esc(d.sub||'')}</p><button id="tp" class="big" style="background:#19b5c9;min-height:70px;font-size:22px;${d.joy?'display:none':''}">Activa el moviment</button>
-        <div id="pad" style="position:relative;width:min(78vw,320px);aspect-ratio:1;margin:14px auto 0;border-radius:50%;background:radial-gradient(#e6edf0,#c7d3dd);border:5px solid #1f2d3d;touch-action:none"><i id="knob" style="position:absolute;left:50%;top:50%;width:34%;height:34%;border-radius:50%;background:#ff5a5f;border:5px solid #fff;transform:translate(-50%,-50%);box-shadow:0 4px 0 rgba(0,0,0,.25)"></i></div>
-        <p style="font-size:13px;opacity:.75;text-align:center">${d.joy?'Arrossega el botó vermell amb el dit':'Pots inclinar el mòbil o arrossegar el botó vermell'}</p>`;
-      const on=e=>{if(e.gamma==null)return;if(!base)base={b:e.beta||0,g:e.gamma||0};tiltOn=true;if(touch)return;x=clamp(((e.gamma||0)-base.g)/22,-1,1);y=clamp(((e.beta||0)-base.b)/22,-1,1)};
-      const start=async()=>{try{if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){const r=await DeviceOrientationEvent.requestPermission();if(r!=='granted')throw 0}window.addEventListener('deviceorientation',on);base=null;$('#tp').textContent='Moviment activat! (toca per recalibrar)';$('#tp').style.background='#2ec4b6'}catch(e){$('#tp').textContent='Sense moviment: fes servir el joystick'}};
-      $('#tp').onclick=start;
-      if(!d.joy&&typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission!=='function'){window.addEventListener('deviceorientation',on);$('#tp').textContent='Moviment activat! (toca per recalibrar)';$('#tp').style.background='#2ec4b6';$('#tp').onclick=()=>{base=null}}
-      const pad=$('#pad'),kn=$('#knob');
-      const mv=e=>{const r=pad.getBoundingClientRect();const dx=(e.clientX-r.left-r.width/2)/(r.width/2),dy=(e.clientY-r.top-r.height/2)/(r.height/2),m=Math.hypot(dx,dy);x=m>1?dx/m:dx;y=m>1?dy/m:dy};
-      pad.addEventListener('pointerdown',e=>{e.preventDefault();pad.setPointerCapture(e.pointerId);touch=true;mv(e)});pad.addEventListener('pointermove',e=>{if(touch)mv(e)});
-      ['pointerup','pointercancel'].forEach(t=>pad.addEventListener(t,()=>{touch=false;if(!tiltOn){x=0;y=0}}));
-      let lx=9,ly=9;const iv=setInterval(()=>{if(!document.body.contains(pad)){clearInterval(iv);window.removeEventListener('deviceorientation',on);return}
-        kn.style.left=(50+x*33)+'%';kn.style.top=(50+y*33)+'%';const rx=Math.round(x*100)/100,ry=Math.round(y*100)/100;if(rx!==lx||ry!==ly||Math.random()<.2){lx=rx;ly=ry;send('mv',[rx,ry])}},90);
+      /* joystick "flotant": allà on poses el dit és el centre; es mou amb el dit i envia sovint */
+      let x=0,y=0,base=null,touch=null,tiltOn=false,ox=0,oy=0;
+      const R0=Math.min(innerWidth*.22,110);
+      box.innerHTML=`<h2>${esc(d.title)}</h2><p style="font-size:15px">${esc(d.sub||'')}</p>${d.joy?'':'<button id="tp" style="width:100%;min-height:52px;background:#19b5c9">Activa la inclinació</button>'}
+        <div id="pad" style="position:relative;height:min(56vh,460px);margin-top:10px;border-radius:24px;background:repeating-linear-gradient(45deg,#eef3f5 0 16px,#e6edf0 16px 32px);border:3px dashed #b9c6cf;touch-action:none;overflow:hidden">
+          <div id="jb" style="position:absolute;left:50%;top:50%;width:${R0*2}px;height:${R0*2}px;margin:-${R0}px 0 0 -${R0}px;border-radius:50%;background:radial-gradient(#dfe7ec,#c4d0d8);border:4px solid #1f2d3d;opacity:.55"></div>
+          <div id="knob" style="position:absolute;left:50%;top:50%;width:${R0*.9}px;height:${R0*.9}px;margin:-${R0*.45}px 0 0 -${R0*.45}px;border-radius:50%;background:#ff5a5f;border:5px solid #fff;box-shadow:0 4px 0 rgba(0,0,0,.25)"></div>
+          <p style="position:absolute;bottom:6px;left:0;right:0;text-align:center;font-size:13px;opacity:.7">Posa el dit on vulguis d'aquesta zona i arrossega'l</p></div>`;
+      const pad=$('#pad'),kn=$('#knob'),jb=$('#jb');
+      const on=e=>{if(e.gamma==null)return;if(!base)base={b:e.beta||0,g:e.gamma||0};tiltOn=true;if(touch!==null)return;x=clamp(((e.gamma||0)-base.g)/22,-1,1);y=clamp(((e.beta||0)-base.b)/22,-1,1)};
+      if(!d.joy){const tp=$('#tp');const start=async()=>{try{if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){const r=await DeviceOrientationEvent.requestPermission();if(r!=='granted')throw 0}window.addEventListener('deviceorientation',on);base=null;tp.textContent='Inclinació activada (toca per recalibrar)';tp.style.background='#2ec4b6'}catch(e){tp.textContent='Sense inclinació: fes servir el dit'}};tp.onclick=start}
+      let lx=9,ly=9,lt=0;
+      const push=force=>{const rx=Math.round(x*100)/100,ry=Math.round(y*100)/100;const now=performance.now();if(force||((rx!==lx||ry!==ly)&&now-lt>45)||now-lt>300){lx=rx;ly=ry;lt=now;send('mv',[rx,ry])}};
+      const show=()=>{const pr=pad.getBoundingClientRect();if(touch!==null){jb.style.left=(ox-pr.left)+'px';jb.style.top=(oy-pr.top)+'px';kn.style.left=(ox-pr.left+x*R0)+'px';kn.style.top=(oy-pr.top+y*R0)+'px'}else{jb.style.left='50%';jb.style.top='50%';kn.style.left=`calc(50% + ${x*R0}px)`;kn.style.top=`calc(50% + ${y*R0}px)`}};
+      const mv=e=>{let dx=(e.clientX-ox)/R0,dy=(e.clientY-oy)/R0;const m=Math.hypot(dx,dy);if(m>1){dx/=m;dy/=m}if(m<.12){dx=0;dy=0}x=dx;y=dy;show();push()};
+      pad.addEventListener('pointerdown',e=>{e.preventDefault();pad.setPointerCapture(e.pointerId);touch=e.pointerId;ox=e.clientX;oy=e.clientY;x=0;y=0;show();try{navigator.vibrate(10)}catch(z){}});
+      pad.addEventListener('pointermove',e=>{if(e.pointerId===touch)mv(e)});
+      ['pointerup','pointercancel'].forEach(t=>pad.addEventListener(t,e=>{if(e.pointerId!==touch)return;touch=null;if(!tiltOn){x=0;y=0}show();push(true)}));
+      const iv=setInterval(()=>{if(!document.body.contains(pad)){clearInterval(iv);window.removeEventListener('deviceorientation',on);return}if(tiltOn&&touch===null)show();push()},60);
       return;
+    }
+    if(d.g==='gun'){
+      if(d.phase==='wait'){box.innerHTML=`<h2>Duel contra ${esc(d.vs||'')}</h2><p>Quan la tele digui <b>BANG!</b>, prem el botó. Si prems abans, perds!</p><button id="gb" class="big" style="background:#5e3d27;min-height:55vh;font-size:40px;touch-action:manipulation">Espera...</button>`;
+        $('#gb').addEventListener('pointerdown',e=>{e.preventDefault();send('shoot',{early:true});box.innerHTML='<h2>Massa aviat! 😬</h2><p>Mira la tele</p>'});return}
+      const t0=performance.now();box.innerHTML=`<h2 style="color:#ff3b30">BANG!</h2><button id="gb" class="big" style="background:#ff3b30;min-height:60vh;font-size:56px;touch-action:manipulation">DISPARA!</button>`;
+      try{navigator.vibrate(80)}catch(z){}
+      $('#gb').addEventListener('pointerdown',e=>{e.preventDefault();send('shoot',Math.round(performance.now()-t0));box.innerHTML='<h2>Pam! 🤠</h2><p>Mira la tele</p>'});return;
+    }
+    if(d.g==='pen'){
+      if(d.role==='shoot'){box.innerHTML=`<h2>Xutes contra ${esc(d.vs)}</h2><p>Tria on vols xutar (tal com es veu a la tele)</p><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:10px;border:8px solid #fff;border-bottom:none;box-shadow:0 0 0 3px #1f2d3d;background:repeating-linear-gradient(90deg,#3cae55 0 20px,#36a04d 20px 40px);border-radius:10px 10px 0 0">${Array.from({length:9},(_,i)=>`<button data-z="${i}" style="aspect-ratio:1.4;min-height:0;font-size:30px;background:rgba(255,255,255,.25);border:2px dashed #fff">⚽</button>`).join('')}</div>`;
+        box.querySelectorAll('button[data-z]').forEach(b=>b.onclick=()=>{send('pen',+b.dataset.z);box.innerHTML='<h2>Xut! ⚽</h2><p>Mira la tele</p>'});return}
+      box.innerHTML=`<h2>Ets el porter contra ${esc(d.vs)}</h2><p>Cap a on et llances? (tal com es veu a la tele)</p><div class="row" style="gap:10px"><button data-c="0" style="min-height:140px;font-size:44px">⬅️</button><button data-c="1" style="min-height:140px;font-size:44px">⬆️</button><button data-c="2" style="min-height:140px;font-size:44px">➡️</button></div>`;
+      box.querySelectorAll('button[data-c]').forEach(b=>b.onclick=()=>{send('pen',+b.dataset.c);box.innerHTML='<h2>🧤 Preparat!</h2><p>Mira la tele</p>'});return;
+    }
+    if(d.g==='bowl'){
+      let ph=0,aim=0,pow=0;const t0=performance.now();
+      box.innerHTML=`<h2>Et toca tirar! 🎳</h2><p id="bh">1) Toca quan la fletxa apunti on vols</p><div id="bl" style="position:relative;height:60px;border-radius:12px;background:linear-gradient(90deg,#3a3f4a 0 6%,#e7b87a 6% 94%,#3a3f4a 94%)"><div id="ba" style="position:absolute;top:4px;font-size:40px;transform:translateX(-50%)">⬆️</div></div>
+        <div style="position:relative;height:40px;margin-top:16px;border-radius:12px;background:linear-gradient(90deg,#2ec4b6,#ffd166,#ff5a5f)"><i id="bp" style="position:absolute;top:-6px;width:10px;height:52px;border-radius:5px;background:#1f2d3d;left:0"></i></div>
+        <button id="bb" class="big" style="margin-top:16px;background:#3a86ff">FIXA!</button>`;
+      let lt=0;const loop=()=>{if(ph>1||!document.body.contains($('#bb')))return;const t=(performance.now()-t0)/1000;
+        if(ph===0){aim=Math.sin(t*2.2)*.95;$('#ba').style.left=(50+aim*44)+'%';if(performance.now()-lt>120){lt=performance.now();send('baim',Math.round(aim*100)/100)}}
+        else{pow=(Math.sin((t-pt)*3.4-Math.PI/2)+1)/2;$('#bp').style.left=`calc(${pow*100}% - 5px)`}requestAnimationFrame(loop)};let pt=0;
+      $('#bb').addEventListener('pointerdown',e=>{e.preventDefault();if(ph===0){ph=1;pt=(performance.now()-t0)/1000;send('baim',Math.round(aim*100)/100);$('#bh').textContent='2) Ara la força: toca quan sigui al màxim (vermell)';$('#bb').style.background='#ff5a5f'}else if(ph===1){ph=2;send('bowl',[Math.round(aim*100)/100,Math.round(pow*100)/100]);box.innerHTML='<h2>Allà va! 🎳</h2><p>Mira la tele</p>'}});
+      requestAnimationFrame(loop);return;
     }
     if(d.g==='stopwatch'){
       const t0=performance.now();let done=false;
