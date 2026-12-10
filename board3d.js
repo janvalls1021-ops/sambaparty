@@ -136,8 +136,10 @@ function tileTex(label,fill){
 function blobTex(){return canvasTex(128,128,(g)=>{const r=g.createRadialGradient(64,64,4,64,64,62);r.addColorStop(0,'rgba(0,0,0,.45)');r.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=r;g.fillRect(0,0,128,128)})}
 function fallTex(){const t=canvasTex(64,256,(g,w,h)=>{const gr=g.createLinearGradient(0,0,w,0);gr.addColorStop(0,'#7fe0f0');gr.addColorStop(.5,'#e6fbff');gr.addColorStop(1,'#5fd0e6');g.fillStyle=gr;g.fillRect(0,0,w,h);for(let y=0;y<h;y+=24){g.fillStyle='rgba(255,255,255,.8)';g.fillRect(8+(y%48?24:0),y,14,12)}});t.wrapS=t.wrapT=T().RepeatWrapping;return t}
 async function toDataURL(src){const b=await fetch(src).then(r=>r.blob());return await new Promise(res=>{const f=new FileReader();f.onload=()=>res(f.result);f.readAsDataURL(b)})}
-async function figureTex(c){
-  let svg=charSVG(c,{img:c.img?await toDataURL(c.img):undefined});
+const _durl={};
+async function figureTex(c,pose){
+  if(c.img&&!_durl[c.img])_durl[c.img]=await toDataURL(c.img);
+  let svg=charSVG(c,{img:c.img?_durl[c.img]:undefined,pose});
   svg=svg.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="368" height="1160" ');
   const img=new Image();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);await img.decode();
   return canvasTex(368,1160,g=>g.drawImage(img,0,0,368,1160));
@@ -652,7 +654,7 @@ window.Board3D={
     const THREE=T();
     window.__LAYOUT=layout;this._wallI=layout.indexOf('Q')>0?layout.indexOf('Q'):0;PATH=buildPath(layout.length,zoneStarts,gateIdx);this._c=container;
     R=new THREE.WebGLRenderer({antialias:true});
-    R.setPixelRatio(Math.min(2,devicePixelRatio));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+    R.setPixelRatio(Math.min(1.25,devicePixelRatio));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
     R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.12;
     container.prepend(R.domElement);R.domElement.style.cssText='position:absolute;inset:0;width:100%;height:100%';
     S=new THREE.Scene();S.fog=new THREE.Fog(0xc6e9f4,750,2200);sky=skyDome();S.add(sky);
@@ -660,7 +662,7 @@ window.Board3D={
     C=new THREE.PerspectiveCamera(42,1,1,3400);
     S.add(new THREE.HemisphereLight(0xe2f4ff,0x8fbf6a,1.05));
     const sun=new THREE.DirectionalLight(0xfff0d2,2.7);sun.position.set(220,380,160);sun.castShadow=true;
-    sun.shadow.mapSize.set(4096,4096);Object.assign(sun.shadow.camera,{left:-430,right:430,top:430,bottom:-430,near:10,far:1200});sun.shadow.bias=-.0006;S.add(sun);
+    sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-430,right:430,top:430,bottom:-430,near:10,far:1200});sun.shadow.bias=-.0006;S.add(sun);
     root=new THREE.Group();S.add(root);
     root.add(terrain());root.add(grass());
     const og=new THREE.PlaneGeometry(2600,2600,110,110);og.rotateX(-Math.PI/2);
@@ -692,6 +694,7 @@ window.Board3D={
       const sh=new THREE.Mesh(new THREE.PlaneGeometry(7,7),new THREE.MeshBasicMaterial({map:blob,transparent:true,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.y=.15;
       const ring=new THREE.Mesh(new THREE.RingGeometry(3.4,4.2,32),new THREE.MeshBasicMaterial({color:0xffd166,transparent:true,opacity:0}));ring.rotation.x=-Math.PI/2;ring.position.y=.3;
       const g=new THREE.Group();g.add(spr);g.add(sh);g.add(ring);p.g=g;p.spr=spr;p.ring=ring;p.sh=sh;root.add(g);
+      p.tex={'':spr.material.map};p._c=c;['win','sad','sit'].forEach(k=>figureTex(c,k).then(t=>p.tex[k]=t).catch(()=>{}));
     }
     this.place();
     clock=new THREE.Clock();
@@ -940,6 +943,14 @@ window.Board3D={
   },
   diceHide(B){B.live=false;const bl=B.blocks;(async()=>{await anim(300,k=>bl.forEach(m=>m.scale.setScalar(Math.max(.01,1-k))));bl.forEach(m=>root.remove(m))})()},
   /* la trampa de pedra empeny el jugador pel precipici i acaba dins el volcà */
+  /* el mur rebenta per a tothom: els blocs surten volant i en queda només la runa */
+  async wallBreak(){if(!WALL||WALL.broken)return;WALL.broken=true;const THREE=T(),wp=new THREE.Vector3();WALL.g.getWorldPosition(wp);
+    this.focusAt(wp.x,wp.y,wp.z,.8);await sleep(300);cam.shake=1.6;
+    this.burst(wp.x,wp.y+8,wp.z,{n:40,cols:[0x5a3a2c,0x2e1c16,0xff7a1a,0xffd166],speed:26,g:14,size:1.3,life:1.2});
+    const parts=WALL.g.children.filter(c=>c.isMesh),v=parts.map(()=>new THREE.Vector3((Math.random()-.5)*20,8+Math.random()*12,(Math.random()-.5)*20));WALL.glow.intensity=0;
+    await anim(1300,k=>{parts.forEach((m,i)=>{m.position.x+=v[i].x*.016;m.position.z+=v[i].z*.016;m.position.y=Math.max(.6,m.position.y+(v[i].y-30*k)*.016);m.rotation.x+=.05;m.rotation.z+=.04})});
+    parts.forEach(m=>{m.scale.y=Math.min(m.scale.y,.35)});WALL.disc.visible=false;WALL.ball.visible=false;
+  },
   async wallOpen(open){if(!WALL||!!WALL.open===open)return;WALL.open=open;const y0=WALL.g.position.y,y1=open?y0-17:y0+17;if(open){cam.shake=.6}
     await anim(700,k=>{WALL.g.position.y=y0+(y1-y0)*ease(k)})},
   wallNum(n){if(!WALL)return;WALL.disc.material.map=numTex(n);WALL.disc.material.needsUpdate=true},
@@ -958,20 +969,27 @@ window.Board3D={
     /* rodola costa avall: tothom qui toca surt volant fins a la casella de baix */
     const end=to-1,hit=new Set(),L=wi-end,dur=900+L*260;
     const at=u=>{const f=wi-u*L,a=Math.floor(f),b=Math.max(end,a-1)===a?a:a+0,A=PATH[Math.max(0,Math.floor(f))],B=PATH[Math.max(0,Math.ceil(f))],t=f-Math.floor(f);return new THREE.Vector3(A.x+(B.x-A.x)*t,A.y+(B.y-A.y)*t+4.6,A.z+(B.z-A.z)*t)};
-    const fly=[];
+    const fly=[],run=new Map(victims.map(p=>[p,{f:p.pos}]));
+    /* en veure la bola, tothom fuig corrents costa avall... però la bola els atrapa */
     await anim(dur,k=>{const q=at(k);ball.position.copy(q);ball.rotation.x-=.35;ball.rotation.z+=.12;
+      const fb=wi-k*L;run.forEach((r,p)=>{if(hit.has(p))return;if(fb-r.f<5){r.f=Math.max(end+.5,r.f-.045);const P=at((wi-r.f)/L);p.g.position.set(P.x,P.y-4.6+Math.abs(Math.sin(performance.now()/70))*1.2,P.z)}});
       cam.tlook.copy(q);cam.tpos.set(q.x+side.x*34-WALL.d.x*14,q.y+18,q.z+side.z*34-WALL.d.z*14);
-      const f=wi-k*L;victims.forEach(p=>{if(!hit.has(p)&&f<=p.pos+.3){hit.add(p);cam.shake=.9;this.burst(p.g.position.x,p.g.position.y+3,p.g.position.z,{n:12,cols:[0xffffff,0xff5a5f],speed:14,life:.5});
+      const f=wi-k*L;victims.forEach(p=>{if(!hit.has(p)&&f<=run.get(p).f+.4){hit.add(p);cam.shake=.9;this.burst(p.g.position.x,p.g.position.y+3,p.g.position.z,{n:12,cols:[0xffffff,0xff5a5f],speed:14,life:.5});
         const a=p.g.position.clone();p.pos=to;const b=this.slot(p);fly.push(anim(1300,j=>{const e=ease(j);p.g.position.set(a.x+(b.x-a.x)*e,a.y+(b.y-a.y)*e+Math.sin(j*Math.PI)*22,a.z+(b.z-a.z)*e);p.spr.material.rotation=j*Math.PI*4}).then(()=>{p.spr.material.rotation=0}))}})});
     /* i se'n va pel precipici */
     const o=TRAP?TRAP.out:{x:0,z:1},q0=ball.position.clone();
-    await anim(1300,k=>{ball.position.set(q0.x+o.x*30*k,q0.y+6*Math.sin(Math.min(1,k*2)*Math.PI)-70*k*k,q0.z+o.z*30*k);ball.rotation.x-=.3;cam.tlook.copy(ball.position)});
+    cam.mode='follow';cam.tpos.set(q0.x+o.x*70+side.x*20,q0.y+10,q0.z+o.z*70+side.z*20);
+    await anim(2200,k=>{ball.position.set(q0.x+o.x*30*k,q0.y+6*Math.sin(Math.min(1,k*2)*Math.PI)-90*k*k,q0.z+o.z*30*k);ball.rotation.x-=.3;cam.tlook.copy(ball.position)});
+    cam.shake=1.2;this.burst(ball.position.x,ball.position.y+4,ball.position.z,{n:30,cols:[0x9a7a5a,0xd9c7a0,0xff7a1a],speed:22,g:10,size:1.4,life:1});await sleep(500);
     await Promise.all(fly);root.remove(ball);this.place();
     /* surt una bola nova al damunt del mur */
     WALL.g.add(ball);ball.position.set(0,14.6,0);ball.rotation.set(0,0,0);ball.scale.setScalar(.01);this.focusAt(P0.x,P0.y,P0.z,.6);
     await anim(600,k=>ball.scale.setScalar(Math.max(.01,ease(k))));
     await this.cine(0);
   },
+  /* expressions: 'win' (braços amunt), 'sad' (trist, núvol), 'sit' (de cul); ms=0 la deixa posada */
+  pose(p,kind,ms){if(!p||!p.tex)return;const t=p.tex[kind||'']||p.tex[''];p.spr.material.map=t;p.spr.material.needsUpdate=true;clearTimeout(p._pt);
+    if(kind&&ms)p._pt=setTimeout(()=>{p.spr.material.map=p.tex[''];p.spr.material.needsUpdate=true},ms)},
   async ledgeFall(p){
     const THREE=T();if(!TRAP)return this.toVolcano(p);
     await this.cine(1);const P=p.g.position.clone(),o=TRAP.out,rk=TRAP.rock,r0=rk.position.clone();
