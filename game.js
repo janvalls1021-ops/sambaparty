@@ -501,10 +501,10 @@ async function wallEvent(p,gt){
 async function liana(p,left){
   say(p.name+' s\'agafa a la liana!','Treu 3 o més per sortir propulsat');
   await sleep(700);
-  const v=await rollDice(p,[6],p.name+': salta amb la liana!','Menys de 3: caus al forat · 3 o més: et propulsa');
+  const v=await rollDice(p,[6],p.name+': salta amb la liana!','Menys de 3: caus al forat i perds la resta · 3 o més: dau + el que et quedava');
   if(v<3){
-    say('Ai! '+p.name+' rellisca...','Cau al forat i surt per l\'altra banda');
-    Sfx.play('whoosh');setTimeout(()=>Sfx.play('crash'),2600);setTimeout(()=>quip('bad'),2800);await Board3D.lianaSwing(p,false,capFwd(p.pos,1));drawRank(p);return Math.max(0,left-1); /* surt del forat i continua el que li faltava */
+    say('Ai! '+p.name+' rellisca...',left?'Cau al forat i perd les '+left+' caselles que li quedaven':'Cau al forat');
+    Sfx.play('whoosh');setTimeout(()=>Sfx.play('crash'),2600);setTimeout(()=>quip('bad'),2800);await Board3D.lianaSwing(p,false,capFwd(p.pos,1));drawRank(p);return 0; /* caure té càstig: es perden els passos que quedaven */
   }
   const n=v+left,target=capFwd(p.pos,n);
   say('La liana el propulsa '+(target-p.pos)+' caselles!',v+' del dau'+(left?' + '+left+' que li quedaven':''));
