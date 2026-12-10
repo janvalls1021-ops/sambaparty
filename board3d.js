@@ -807,14 +807,15 @@ window.Board3D={
   },
   /* ---- daus: primer pla del jugador, que salta i colpeja els blocs amb el cap ---- */
   _dieTex(sides,v,col){this._dt=this._dt||{};const key=sides+':'+v+':'+col;if(this._dt[key])return this._dt[key];
-    const t=canvasTex(128,128,(g,w,h)=>{g.fillStyle='#fffdf6';g.fillRect(0,0,w,h);g.strokeStyle=col;g.lineWidth=14;g.beginPath();g.roundRect(9,9,w-18,h-18,22);g.stroke();
-      g.fillStyle=col;g.font="900 78px 'Lilita One',Nunito,sans-serif";g.textAlign='center';g.textBaseline='middle';g.fillText(String(v),w/2,h/2+5)});return this._dt[key]=t},
+    const t=canvasTex(128,128,(g,w,h)=>{g.fillStyle=col;g.fillRect(0,0,w,h);g.strokeStyle='rgba(255,255,255,.9)';g.lineWidth=10;g.beginPath();g.roundRect(9,9,w-18,h-18,22);g.stroke();
+      g.font="900 80px 'Lilita One',Nunito,sans-serif";g.textAlign='center';g.textBaseline='middle';g.lineWidth=10;g.strokeStyle='#1f2d3d';g.strokeText(String(v),w/2,h/2+5);g.fillStyle='#fff';g.fillText(String(v),w/2,h/2+5)});return this._dt[key]=t},
   async diceShow(p,dice){
     const THREE=T(),COLS=['#ff5a5f','#2ec4b6','#7b61ff'],L={6:[1,6,3,4,2,5],3:[1,1,2,2,3,3],2:[1,2,1,2,1,2]};
     const P=p.g.position.clone(),n=dice.length,blocks=[];
     const o=p.inV?new THREE.Vector2(20,78).normalize():new THREE.Vector2(P.x,P.z);if(o.length()<.01)o.set(1,0);o.normalize();
     const side=new THREE.Vector3(-o.y,0,o.x);
-    dice.forEach((sd,i)=>{const col=COLS[i%3],mats=(L[sd]||L[6]).map(v=>new THREE.MeshStandardMaterial({map:this._dieTex(sd,v,col),roughness:.35,emissive:0xffffff,emissiveIntensity:.08}));
+    const pc=(window.CHARS||[]).find(c=>c.id===p.char),own=(pc&&pc.color)||p.color||COLS[0];
+    dice.forEach((sd,i)=>{const col=own,mats=(L[sd]||L[6]).map(v=>new THREE.MeshStandardMaterial({map:this._dieTex(sd,v,col),roughness:.35,emissive:0xffffff,emissiveIntensity:.08}));
       const m=new THREE.Mesh(new THREE.BoxGeometry(5,5,5),mats);const off=(i-(n-1)/2)*6.4;m.position.set(P.x+side.x*off,P.y+26,P.z+side.z*off);m.castShadow=true;m.userData.sd=sd;m.userData.spin=true;root.add(m);blocks.push(m);
       const glow=new THREE.Mesh(new THREE.BoxGeometry(5.6,5.6,5.6),new THREE.MeshBasicMaterial({color:new THREE.Color(col),transparent:true,opacity:.25,depthWrite:false}));m.add(glow)});
     cam.mode='follow';cam.tpos.set(P.x+o.x*44,P.y+19,P.z+o.y*44);cam.tlook.set(P.x,P.y+16,P.z);cam.pos.copy(cam.tpos);cam.look.copy(cam.tlook); /* tall directe al primer pla */
