@@ -786,10 +786,11 @@ function quip(kind){
 }
 /* intro del presentador amb la seva veu i un vol per l'illa; es pot saltar */
 async function presenterIntro(){
+  /* temps tret de les pauses de la veu (audio/intro.mp3) */
   const LINES=[['Bona nit, bona nit! Benvinguts a… SAMBAPARTY!',0,null],['Sóc el vostre amfitrió, i aquesta nit us espera una illa plena de sorpreses.',3.5,null],
-    ['Començareu aquí, a la Platja. Sol, sorra… i alguna trampa.',8.2,0],['Després, la Jungla: agafeu-vos fort a la liana, que el forat no perdona.',15,23],
-    ['I al final, el Volcà. Compte amb el camí estret… o acabareu ben calentets!',20,44],['Cada ronda, un minijoc: com millor quedeu, millors daus.',25.1,null],
-    ['El primer que arribi al cim i tregui un 6… guanya! Que comenci la festa!',27.2,LAST]];
+    ['Començareu aquí, a la Platja. Sol, sorra… i alguna trampa.',8.2,0],['Després, la Jungla: agafeu-vos fort a la liana, que el forat no perdona.',13.2,23],
+    ['I al final, el Volcà. Compte amb el camí estret… o acabareu ben calentets!',19.95,44],['Cada ronda, un minijoc: com millor quedeu, millors daus.',25.1,null],
+    ['Us estimo! ❤️',29.4,LAST]];
   const ov=document.createElement('div');ov.id='pIntro';ov.className='hud';ov.style.pointerEvents='auto';
   ov.innerHTML=`<div class="pfig">${presenterSVG()}</div><div class="pb toy"><b></b></div><button id="skipIntro">Saltar ⏭</button>`;board().appendChild(ov);
   $('#hMsg').style.visibility='hidden';const hud=['#hRank','#hRoundW','#hZoneW'].map(q=>$(q)).filter(Boolean);hud.forEach(e=>e.style.opacity=0);
