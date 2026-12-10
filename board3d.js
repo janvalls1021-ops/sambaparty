@@ -42,7 +42,7 @@ function baseH(x,z){
   const r=Math.hypot(x,z),a=Math.atan2(z,x),u=r/coastR(a),land=1-u;
   if(land<0)return Math.max(-12,-1.2+land*90+fbm(x*.05,z*.05,2)*1.5);
   const wx=x+fbm(x*.01,z*.01,2)*40,wz=z+fbm(x*.01+9,z*.01-4,2)*40,dv=Math.hypot(x-VC.x,z-VC.z);
-  let h=-1.2+4.6*sstep(0,.05,land)+15*sstep(.05,.45,land);
+  let h=-1.2+3.5*sstep(0,.025,land)+28*sstep(.025,.32,land);
   /* el volcà: un con suau amb el cim desplaçat */
   h+=92*Math.pow(Math.max(0,1-dv/155),1.75);
   /* turons i valls */
@@ -50,8 +50,8 @@ function baseH(x,z){
   /* serralada rocosa al nord-est (zona de les coves) */
   const dc=Math.hypot(x-170,z+150);h+=Math.pow(Math.max(0,fbm(wx*.035+3,wz*.035,3)),1.5)*26*(1-sstep(40,120,dc));
   /* pisos de roca irregulars amb penya-segats (com l'illa de referència) */
-  const st=13,hw=h+fbm(wx*.02+5,wz*.02,3)*7,k=Math.floor(hw/st),f=hw/st-k,hT=(k+sstep(.72,.96,f))*st;
-  return h+(hT-h)*sstep(5,11,h);
+  const st=17,hw=h+fbm(wx*.015+5,wz*.015,3)*8,k=Math.floor(hw/st),f=hw/st-k,hT=(k+sstep(.8,.97,f))*st;
+  return h+(hT-h)*sstep(3,8,h);
 }
 /* graelles precalculades */
 const GN=421,GC=2,G0=-420;let HG=null,PG=null,DG=null,WG=null,LG=null;
@@ -141,7 +141,7 @@ const M=(c,o)=>new (T().MeshStandardMaterial)(Object.assign({color:c,flatShading
 
 /* ---------- Textures del terreny ---------- */
 /* colors per zona: [clar, fosc, roca, camí] */
-const ZPAL=[[0xfbe8b4,0xf2d08c,0xdccaa4,0xe9c98e],[0x6fd34e,0x4cb944,0xcdb894,0xe4c48e],[0x9fe06a,0x7dd05a,0xd4c4a2,0xeccb90],[0x9fcf6e,0x86bd5e,0xc2b6a0,0xe2d6bc],[0xa8623f,0x84462f,0xa47a62,0xcf9f78]];
+const ZPAL=[[0xfbe8b4,0xf2d08c,0xdccaa4,0xe9c98e],[0x6fd34e,0x4cb944,0xcdb894,0xe4c48e],[0x9fe06a,0x7dd05a,0xd4c4a2,0xeccb90],[0x9fcf6e,0x86bd5e,0xc2b6a0,0xe2d6bc],[0x8fc75e,0x7ab650,0xbfa486,0xdcc7a4]];
 const GTONE=ZPAL.map(z=>[z[0],z[1]]),CTONE=ZPAL.map(z=>[z[2],z[2]]);
 function zoneMix(x,z,c,c2,i){/* color segons la zona, amb transició suau */
   const p=zoneP(x,z);let k=0;for(let q=1;q<ZS.length;q++)if(p>=ZS[q])k=q;
@@ -154,10 +154,9 @@ function terrain(){
   const n=g.attributes.normal,col=new Float32Array(pos.count*3),c=new THREE.Color(),c2=new THREE.Color(),cc=new THREE.Color(),c3=new THREE.Color();
   for(let i=0;i<pos.count;i++){
     const x=pos.getX(i),z=pos.getZ(i),y=pos.getY(i),r=Math.hypot(x,z),ny=n.getY(i),u=r/coastR(Math.atan2(z,x));
-    const v=fbm(x*.06,z*.06,3)*.5+.5,zk=zoneAt(x,z);
+    const v=fbm(x*.02,z*.02,2)*.25+.5,zk=zoneAt(x,z);
     zoneMix(x,z,cc,c3,0);zoneMix(x,z,c,c3,1);c.lerp(cc,v);
     /* clapes de color (prats, molsa, cendra) */
-    const pt=fbm(x*.11+7,z*.11,2);if(pt>.25)c.lerp(c3.setHex([0xfff2c4,0x4fbf55,0xc4e27a,0x9a9eac,0x6b4a3a][zk]),sstep(.25,.6,pt)*.45);
     /* la platja només a tocar del mar: terra endins, prat */
     if(zk===0)c.lerp(c3.setHex(v>.5?0xb5e07a:0x9fd36a),sstep(.86,.7,u)*.75);
     /* roca als pendents, amb estrats */
@@ -174,7 +173,6 @@ function terrain(){
     if(y<.3)c.lerp(c3.setHex(0xd6b47c),sstep(.3,-1.2,y));
     if(y<-1.5&&u>.8)c.lerp(c3.setHex(0x7fd0c4),sstep(-1.5,-7,y)*.75);
     /* esquerdes de lava al volcà */
-    const dvc=Math.hypot(x-VC.x,z-VC.z);if(zk===4&&rd>6.5&&dvc>14&&dvc<120){const lv=Math.abs(Math.sin(Math.atan2(z-VC.z,x-VC.x)*5+dvc*.03+fbm(x*.03,z*.03,2)*2));if(lv>.988)c.lerp(c3.setHex(0xff6a1a),sstep(.988,.999,lv)*(1-steep*.5)*(1-sstep(80,120,dvc)))}
     col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b;
   }
   g.setAttribute('color',new THREE.BufferAttribute(col,3));
@@ -191,7 +189,7 @@ function grass(){
     d.position.set(x,y-.1,z);d.rotation.set((rnd()-.5)*.4,rnd()*6,(rnd()-.5)*.4);const sc=.6+rnd()*.9;d.scale.set(sc,sc*(.7+rnd()*.8),sc);d.updateMatrix();im.setMatrixAt(k,d.matrix);
     c.setHex(b===1?0x44b84a:b===2?0x86d85a:b===3?0xa9b27a:0xaac65e).offsetHSL((rnd()-.5)*.04,0,(rnd()-.5)*.12);im.setColorAt(k,c);k++}
   im.count=k;im.receiveShadow=true;
-  const fgeo=new THREE.SphereGeometry(.38,6,4),F=1400,fm=new THREE.InstancedMesh(fgeo,new THREE.MeshStandardMaterial({roughness:.6}),F),fc=[0xff5a5f,0xffd166,0xffffff,0xff8fab,0xb48cff];let j=0;
+  const fgeo=new THREE.SphereGeometry(.38,6,4),F=0,fm=new THREE.InstancedMesh(fgeo,new THREE.MeshStandardMaterial({roughness:.6}),F),fc=[0xff5a5f,0xffd166,0xffffff,0xff8fab,0xb48cff];let j=0;
   for(let t=0;t<F*10&&j<F;t++){const x=(rnd()-.5)*780,z=(rnd()-.5)*560,b=zoneAt(x,z);if(b!==2&&b!==1)continue;if(roadD(x,z)<5||riverD(x,z)<5||slope(x,z)>.5||H(x,z)<1.5)continue;
     d.position.set(x,H(x,z)+.5,z);d.rotation.set(0,0,0);d.scale.setScalar(.7+rnd()*.6);d.updateMatrix();fm.setMatrixAt(j,d.matrix);fm.setColorAt(j,c.setHex(fc[Math.floor(rnd()*fc.length)]));j++}
   fm.count=j;const g=new THREE.Group();g.add(im);g.add(fm);return g;
@@ -573,11 +571,11 @@ window.Board3D={
     gates=GATE_IDX.map((g,k)=>{const m=gateMesh(k);root.add(m);return m});
     root.add(volcanoTop());
     /* decorats per zona */
-    scatterZ(0,34,9,palm,11,{coast:true});scatterZ(0,14,9,palm,12);scatterZ(0,5,10,umbrella,23,{coast:true});scatterZ(0,16,8,(x,z,r)=>rock(x,z,r,0xc9c2b4),13,{coast:true});scatterZ(0,3,12,tiki,17);scatterZ(0,2,10,sandcastle,19,{coast:true});
-    scatterZ(1,46,9,jungleTree,31);scatterZ(1,34,7,fern,33);scatterZ(1,10,8,bush,37);scatterZ(1,4,11,totem,39);scatterZ(1,3,13,ruin,29);
-    scatterZ(2,22,9,roundTree,41);scatterZ(2,10,9,pine,42);scatterZ(2,4,14,lake,43);scatterZ(2,10,6,reed,44,{river:0});scatterZ(2,8,8,rock,45);scatterZ(2,10,7,bush,46);
-    scatterZ(3,20,9,spire,53,{slope:1.4});scatterZ(3,18,8,crystal,59);scatterZ(3,16,8,(x,z,r)=>rock(x,z,r,0x9ca2b2),57,{slope:1.4});scatterZ(3,3,14,mine,55);scatterZ(3,8,9,pine,56);
-    scatterZ(4,14,8,obsidian,61,{slope:1.6,rmin:16});scatterZ(4,6,9,lavaPool,67,{rmin:16});scatterZ(4,8,8,deadTree,63,{slope:1.6,rmin:16});scatterZ(4,6,9,vent,65,{slope:1.6,rmin:16});
+    /* pocs decorats i grans: l'illa ha de semblar sòlida i neta */
+    scatterZ(0,14,10,palm,11,{coast:true});scatterZ(0,4,10,(x,z,r)=>rock(x,z,r,0xd8c7a2),13,{coast:true});
+    scatterZ(1,14,10,jungleTree,31);scatterZ(2,8,10,roundTree,41);scatterZ(2,2,14,lake,43);
+    scatterZ(3,5,10,pine,56);scatterZ(3,5,10,(x,z,r)=>rock(x,z,r,0xd2c2a0),57,{slope:1.4});scatterZ(3,2,14,mine,55);
+    scatterZ(4,4,9,(x,z,r)=>rock(x,z,r,0x8a6a54),61,{slope:1.6,rmin:16});
     for(let k=0;k<6;k++)clouds.push(cloud(Math.cos(k)*520,190+k*10,Math.sin(k*1.7)*420,1.5+k%3*.35));clouds.forEach(c=>root.add(c));
     const sm=M(0xd9d4cf,{transparent:true,opacity:.7});
     for(let k=0;k<10;k++){const s=new THREE.Mesh(new THREE.IcosahedronGeometry(3,0),sm.clone());s.userData.t=k/10;smokes.push(s);root.add(s)}
