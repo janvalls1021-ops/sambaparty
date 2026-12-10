@@ -622,17 +622,17 @@ async function surf(list){
   listen((p,d)=>{if(d.a==='tilt'&&st.has(p))st.get(p).t=Math.max(-1,Math.min(1,+d.v||0))});
   const obs=[];let spawn=0,elapsed=0;const DUR=60000;
   await loop(DUR,(dt,el)=>{
-    elapsed=el;const sp=.3+el/DUR*.6;
-    spawn-=dt;if(spawn<=0){spawn=Math.max(.17,.62-el/DUR*.45);const big=Math.random()<.15;obs.push({x:Math.random()*2-1,y:-.1,k:Math.random()<.45?'shark':'rock',r:big?.15:.08+Math.random()*.05,ph:Math.random()*6});
+    elapsed=el;const sp=.28+el/DUR*.5;
+    spawn-=dt;if(spawn<=0){spawn=Math.max(.21,.66-el/DUR*.42);const big=Math.random()<.15;obs.push({x:Math.random()*2-1,y:-.1,k:Math.random()<.45?'shark':'rock',r:big?.15:.08+Math.random()*.05,ph:Math.random()*6});
       /* de tant en tant, una paret de roques amb un forat */
-      if(el>15000&&Math.random()<.12){const gap=Math.random()*1.6-.8;for(let x=-1;x<=1;x+=.22)if(Math.abs(x-gap)>.3)obs.push({x,y:-.1,k:'rock',r:.08,ph:0})}}
+      if(el>15000&&Math.random()<.09){const gap=Math.random()*1.6-.8;for(let x=-1;x<=1;x+=.22)if(Math.abs(x-gap)>.36)obs.push({x,y:-.1,k:'rock',r:.08,ph:0})}}
     obs.forEach(o=>{o.y+=sp*dt*(o.k==='shark'?1.25:1);if(o.k==='shark')o.x=Math.max(-1,Math.min(1,o.x+Math.sin(el/400+o.ph)*dt*.5))});
     for(let i=obs.length-1;i>=0;i--)if(obs[i].y>1.15)obs.splice(i,1);
     st.forEach((s,p)=>{
       if(s.out)return;
       if(p.bot){const near=obs.filter(o=>o.y>.4&&o.y<.85).sort((a,b)=>Math.abs(a.x-s.x)-Math.abs(b.x-s.x))[0];s.t=near&&Math.abs(near.x-s.x)<.25?(near.x>s.x?-1:1)*(.6+Math.random()*.4):s.t*.9+(Math.random()-.5)*.2}
       if(p.bot)s.x=Math.max(-1,Math.min(1,s.x+s.t*dt*1.6));else s.x+=(s.t-s.x)*Math.min(1,dt*9);s.inv=Math.max(0,s.inv-dt);
-      if(!s.inv)for(const o of obs){if(Math.abs(o.y-.82)<o.r*1.1&&Math.abs(o.x-s.x)<o.r+.06){s.lives--;s.inv=1.5;X.sfx('bad');if(s.lives<=0){s.out=el;mg(p,{g:'msg',msg:'Fora! Has aguantat '+(el/1000).toFixed(1)+' s'})}break}}
+      if(!s.inv)for(const o of obs){if(Math.abs(o.y-.82)<o.r*1.1&&Math.abs(o.x-s.x)<o.r+.045){s.lives--;s.inv=1.8;X.sfx('bad');if(s.lives<=0){s.out=el;mg(p,{g:'msg',msg:'Fora! Has aguantat '+(el/1000).toFixed(1)+' s'})}break}}
     });
     /* dibuix */
     const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#0e7f9e');gr.addColorStop(1,'#2fc3d6');g.fillStyle=gr;g.fillRect(0,0,W,H);
@@ -971,13 +971,13 @@ async function bomba(list){
     const pass=async(from)=>{busy=true;const others=alive.filter(q=>q!==from);const to=others[Math.floor(Math.random()*others.length)];
       body(`<div style="display:grid;gap:16px;justify-items:center"><div style="display:flex;align-items:center;gap:26px;font:400 44px 'Lilita One'">${headHTML(from,80)}<span style="font-size:90px">💣➜</span>${headHTML(to,110)}</div><div style="font:400 46px 'Lilita One'">Ara la té ${esc(to.name)}!</div></div>`);
       foot(list,p=>out.includes(p)?'out':p===to?'bad':'',p=>good.get(p)+' encerts');
-      X.sfx('swap');await sleep(1300);if(boom)return;holder=to;msg='';busy=false;ask()};
+      X.sfx('swap');await sleep(550);if(boom)return;holder=to;msg='';busy=false;ask()};
     const answer=(p,v)=>{if(busy||boom||p!==holder||!cur||!String(v).startsWith(cur.id+'_'))return;const i=+String(v).split('_')[1];
       if(i===cur.ok){good.set(p,good.get(p)+1);mg(p,{g:'msg',msg:'Correcte! Bomba passada'});pass(p)}
       else{X.sfx('bad');fails.set(p,fails.get(p)+1);busy=true;
         if(fails.get(p)>=3){boom=true;return}
         msg='Malament! La resposta era "'+cur.opts[cur.ok]+'" · '+p.name+' es queda la bomba';draw();mg(p,{g:'msg',msg:'Malament! ('+fails.get(p)+'/3)'});
-        setTimeout(()=>{busy=false;if(!boom&&holder===p){msg='';ask()}},1700)}};
+        setTimeout(()=>{busy=false;if(!boom&&holder===p){msg='';ask()}},900)}};
     listen((p,d)=>{if(d.a==='choice')answer(p,d.v)});
     ask();
     let lt=0;while(!boom&&Date.now()-t0<fuse){const left=fuse-(Date.now()-t0),k=Math.max(0,left/fuse*100),f=$('#fuse'),sp=$('#spark');if(f)f.style.width=k+'%';if(sp){sp.style.left=`calc(${k}% - 16px)`;sp.style.transform=`scale(${1+Math.random()*.5}) rotate(${Math.random()*40-20}deg)`}
@@ -1123,7 +1123,7 @@ async function meteorits(list){
 
 /* =============== ATURA EL TEMPS =============== */
 async function atura(list){
-  const pts=new Map(list.map(p=>[p,0])),tg=[0,1].map(()=>Math.round((5+Math.random()*5)*10)/10);let n=0;
+  const pts=new Map(list.map(p=>[p,0])),tg=(()=>{const a=5+Math.floor(Math.random()*6);let b;do b=5+Math.floor(Math.random()*6);while(b===a);return[a,b]})();let n=0;
   for(const T of tg){
     n++;info('Ronda '+n+' de 2 · el comptador desapareix als 3 segons');foot(list,null,p=>pts.get(p)+' pts');
     const st=new Map(),res=new Map();
@@ -1211,10 +1211,14 @@ function walker(g,p,x,y,sz,t,moving,face,alpha){
 function quadMaze(seed,q){ /* laberint perfecte d'un quadrant (q×q), de (0,0) a (q-1,q-1) */
   const R=rng(seed),open=makeMaze(seed,q,q);
   /* uns quants forats extra perquè no sigui un sol passadís */
-  for(let k=0;k<Math.floor(q*.6);k++){const i=Math.floor(R()*q*q),x=i%q,y=(i/q)|0;if(x<q-1&&R()<.5){open[i]|=2;open[i+1]|=8}else if(y<q-1){open[i]|=4;open[i+q]|=1}}
+  for(let k=0;k<Math.floor(q*.25);k++){const i=Math.floor(R()*q*q),x=i%q,y=(i/q)|0;if(x<q-1&&R()<.5){open[i]|=2;open[i+1]|=8}else if(y<q-1){open[i]|=4;open[i+q]|=1}}
   return open}
 async function laberint(list){
-  const q=8,n=q*2,seed=Math.floor(Math.random()*1e9),Q=quadMaze(seed,q);
+  /* laberint gran (22×22): provem uns quants i ens quedem el que té el camí més llarg */
+  const q=11,n=q*2;let seed=0,Q=null,best=-1;
+  for(let t=0;t<14;t++){const sd=Math.floor(Math.random()*1e9),M=quadMaze(sd,q),d=new Array(q*q).fill(-1),qu=[0];d[0]=0;
+    while(qu.length){const a=qu.shift(),x=a%q,y=(a/q)|0,o=M[a];[[1,a-q,y>0],[2,a+1,x<q-1],[4,a+q,y<q-1],[8,a-1,x>0]].forEach(([b,c,ok])=>{if(ok&&(o&b)&&d[c]<0){d[c]=d[a]+1;qu.push(c)}})}
+    const L=d[q*q-1];if(L>best){best=L;seed=sd;Q=M}}
   /* graella completa per mirall: bits 1=N 2=E 4=S 8=W */
   const open=new Array(n*n).fill(0);
   for(let y=0;y<n;y++)for(let x=0;x<n;x++){const mx=x<q?x:n-1-x,my=y<q?y:n-1-y;let o=Q[my*q+mx];
@@ -1226,11 +1230,11 @@ async function laberint(list){
   /* remolins: al camí bo del quadrant, en mirall */
   const path=[];{let a=0;while(dist[a]>0){path.push(a);a=[a-n,a+1,a+n,a-1].find(b=>b>=0&&b<n*n&&mazeMove(open,n,a,b)&&dist[b]<dist[a])}}
   const wq=[];const R=rng(seed+7);const picks=[.3,.55,.8].map(f=>path[Math.floor(path.length*f)]);
-  const swirls=new Set();picks.forEach(c=>{const x=c%n,y=(c/n)|0;[[x,y],[n-1-x,y],[x,n-1-y],[n-1-x,n-1-y]].forEach(([a,b])=>swirls.add(b*n+a))});
+  const swirls=new Set();/* sense remolins */
   const corners=[0,n-1,(n-1)*n,n*n-1];
   const st=new Map(list.map((p,i)=>{const c=corners[i%4];return[p,{c,px:c%n,py:(c/n)|0,from:c,t0:0,rot:0,fin:null,face:1,moving:false,off:i>=4?.18:0,last:0}]}));
-  const DIRS=[-n,1,n,-1],DN=['↑','→','↓','←'];const secs=90;
-  info('Arribeu al centre! Els remolins 🌀 giren els controls');foot(list,null,null);
+  const DIRS=[-n,1,n,-1],DN=['↑','→','↓','←'];const secs=100;
+  info('Arribeu al trofeu del centre! El laberint és gran: compte amb els carrerons sense sortida');foot(list,null,null);
   list.forEach(p=>mg(p,{g:'arrows',rot:0}));
   let T0=Date.now(),started=false;
   const tryMove=(p,k)=>{const s2=st.get(p);if(!started||s2.fin||s2.moving)return;const d=(k+s2.rot)%4,to=s2.c+DIRS[d];
@@ -1271,7 +1275,7 @@ async function laberint(list){
       if(s2.spin&&now-s2.spin<900){g.save();g.translate(X1,Y1-cs*1.25);g.rotate((now-s2.spin)/90);g.font=`${cs*.5}px serif`;g.fillText('🌀',0,0);g.restore()}});
     /* panell lateral */
     const rx=W-300;g.fillStyle='rgba(15,30,45,.85)';g.fillRect(rx,0,300,H);label(g,'⏱ '+Math.max(0,Math.ceil(secs-(Date.now()-T0)/1000))+' s',rx+150,14,34,'#ffd166');
-    [...list].sort((a,b)=>{const A=st.get(a),B=st.get(b);return(A.fin??1e9+dist[A.c]*1000)-(B.fin??1e9+dist[B.c]*1000)}).forEach((p,i)=>{const s2=st.get(p),y=74+i*70;tok(g,p,rx+34,y+22,22);g.save();g.textAlign='left';g.font='800 18px Nunito';g.fillStyle='#fff';g.fillText(p.name,rx+66,y+16);g.font='800 15px Nunito';g.fillStyle=s2.fin?'#2ec4b6':'#c7d3dd';g.fillText(s2.fin?'Al centre! '+(s2.fin/1000).toFixed(1)+' s':'falten '+dist[s2.c]+' · 🌀×'+s2.rot,rx+66,y+38);g.restore()});
+    [...list].sort((a,b)=>{const A=st.get(a),B=st.get(b);return(A.fin??1e9+dist[A.c]*1000)-(B.fin??1e9+dist[B.c]*1000)}).forEach((p,i)=>{const s2=st.get(p),y=74+i*70;tok(g,p,rx+34,y+22,22);g.save();g.textAlign='left';g.font='800 18px Nunito';g.fillStyle='#fff';g.fillText(p.name,rx+66,y+16);g.font='800 15px Nunito';g.fillStyle=s2.fin?'#2ec4b6':'#c7d3dd';g.fillText(s2.fin?'Al centre! '+(s2.fin/1000).toFixed(1)+' s':'falten '+dist[s2.c]+' passos',rx+66,y+38);g.restore()});
     await nextFrame()}
   stop();
   const order=[...list].sort((a,b)=>{const A=st.get(a),B=st.get(b);return(A.fin??1e9+dist[A.c]*1000)-(B.fin??1e9+dist[B.c]*1000)});
@@ -1396,7 +1400,7 @@ async function mapa(list){
     const rows=list.map(p=>{const a=ans.get(p);if(!a)return{p,km:null,s:0};const [la,lo]=n2geo(a[0],a[1]);const km=Math.round(hav(lat,lon,la,lo));const s2=Math.max(0,Math.round(100*(1-km/2500)));pts.set(p,pts.get(p)+s2);return{p,a,km,s:s2}}).sort((x,y)=>(x.km==null?1e9:x.km)-(y.km==null?1e9:y.km));
     X.sfx('good');mgAll(list,{g:'msg',msg:name+': mira la tele!'});
     const pins=rows.filter(r=>r.a).map(r=>`<svg style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none" viewBox="0 0 1000 1000" preserveAspectRatio="none"><line x1="${tx*1000}" y1="${ty*1000}" x2="${r.a[0]*1000}" y2="${r.a[1]*1000}" stroke="${r.p.color||'#fff'}" stroke-width="3" stroke-dasharray="8 6" vector-effect="non-scaling-stroke"/></svg><div class="mpin" style="position:absolute;left:${r.a[0]*100}%;top:${r.a[1]*100}%;transform:translate(-50%,-50%);display:grid;justify-items:center">${headHTML(r.p,30)}<b style="font:800 11px Nunito;background:rgba(0,0,0,.65);padding:1px 6px;border-radius:8px;white-space:nowrap">${r.km} km</b></div>`).join('');
-    body(`<div style="display:grid;gap:10px;justify-items:center;width:100%"><div class="big" style="font-size:38px">${esc(name)} · guanya ${rows[0].km!=null?esc(rows[0].p.name):'ningú'}</div>${mapBox(pins+`<div class="mpin" style="position:absolute;left:${tx*100}%;top:${ty*100}%;transform:translate(-50%,-50%);font-size:40px;filter:drop-shadow(0 2px 2px #000)">⭐</div>`)}</div>`);
+    body(`<div style="display:grid;gap:10px;justify-items:center;width:100%"><div class="big" style="font-size:38px">${esc(name)} · guanya ${rows[0].km!=null?esc(rows[0].p.name):'ningú'}</div>${mapBox(pins+`<div class="mpin" style="position:absolute;left:${tx*100}%;top:${ty*100}%;transform:translate(-50%,-50%);font-size:14px;line-height:1;filter:drop-shadow(0 1px 1px #000)">⭐</div>`)}</div>`);
     foot(list,null,p=>{const r=rows.find(x=>x.p===p);return(r.km==null?'—':r.km+' km · +'+r.s)+' · '+pts.get(p)+' pts'});
     /* zoom a la zona de la ciutat i les marques */
     {const xs=[tx,...rows.filter(r=>r.a).map(r=>r.a[0])],ys=[ty,...rows.filter(r=>r.a).map(r=>r.a[1])];
@@ -1566,7 +1570,7 @@ async function bolos(list){
     let pins=pinsInit(),standing=10,frame=[];
     for(let th=0;th<2&&standing>0;th++){
       info(p.name+' · tirada '+(th+1)+' de 2 · bitlles dretes: '+standing);foot(list,q=>q===p?'ok':'',q=>score.get(q)+' pts');
-      const g=canvasBody(W,H);let ball={x:0,z:0,vx:0,vz:0,rot:0,on:false,gut:0},txt='',aimShow=null;
+      const g=canvasBody(W,H);let ball={x:0,z:0,vx:0,vz:0,rot:0,on:false,gut:0},txt='',aimShow=null,aimBar=0,powBar=null,aimFix=false,powFix=false;
       const draw=()=>{const t=performance.now();
         const bg=g.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#2a1d3d');bg.addColorStop(1,'#140d22');g.fillStyle=bg;g.fillRect(0,0,W,H);
         for(let i=0;i<14;i++){g.fillStyle=`hsla(${(i*40+t/20)%360},80%,60%,.18)`;g.beginPath();g.arc((i*173)%W,(i*97)%200+20,30+i%3*10,0,7);g.fill()}
@@ -1585,11 +1589,19 @@ async function bolos(list){
         objs.sort((u,v)=>v.z-u.z).forEach(o=>o.f());
         if(!ball.on){walker(g,p,W/2+(aimShow||0)*HW*.85*360,H-20,150,t,false,1)}
         label(g,p.name+(frame.length?' · '+frame.join(' / '):''),W/2,12,26);
+        /* barres de direcció i força, com al mòbil */
+        {const bx=24,by=H-130,bw=250;g.fillStyle='rgba(0,0,0,.55)';g.fillRect(bx-12,by-34,bw+24,124);
+          g.font='800 16px Nunito';g.textAlign='left';g.textBaseline='alphabetic';g.fillStyle=aimFix?'#ffd166':'#fff';g.fillText('DIRECCIÓ'+(aimFix?' ✔':''),bx,by-12);
+          g.fillStyle='#3a3f4a';g.fillRect(bx,by,bw,26);g.fillStyle='#e7b87a';g.fillRect(bx+bw*.06,by,bw*.88,26);
+          const ax=bx+bw*(.5+aimBar*.44);g.fillStyle=aimFix?'#ffd166':'#1f2d3d';g.beginPath();g.moveTo(ax,by-4);g.lineTo(ax-9,by+30);g.lineTo(ax+9,by+30);g.fill();
+          g.fillStyle=powFix?'#ffd166':'#fff';g.fillText('FORÇA'+(powFix?' ✔':''),bx,by+52);
+          const pg=g.createLinearGradient(bx,0,bx+bw,0);pg.addColorStop(0,'#2ec4b6');pg.addColorStop(.5,'#ffd166');pg.addColorStop(1,'#ff5a5f');g.fillStyle=pg;g.fillRect(bx,by+60,bw,20);
+          if(powBar!=null){g.fillStyle=powFix?'#fff':'#1f2d3d';g.fillRect(bx+bw*powBar-4,by+55,8,30)}}
         if(txt)label(g,txt,W/2,H*.35,84,'#ffd166');
       };
       mg(p,{g:'bowl'});list.filter(q=>q!==p).forEach(q=>mg(q,{g:'msg',msg:'Mira la tele: tira '+p.name}));
-      let shot=null;listen((q,d)=>{if(q===p&&d.a==='bowl'&&Array.isArray(d.v)&&!shot)shot=[clamp(+d.v[0],-1,1),clamp(+d.v[1],0,1)];if(q===p&&d.a==='baim')aimShow=clamp(+d.v,-1,1)});
-      if(p.bot)setTimeout(()=>{if(!shot)shot=[(Math.random()-.5)*.6,.55+Math.random()*.45]},1800+Math.random()*1500);
+      let shot=null;listen((q,d)=>{if(q!==p)return;if(d.a==='bowl'&&Array.isArray(d.v)&&!shot){shot=[clamp(+d.v[0],-1,1),clamp(+d.v[1],0,1)];aimBar=shot[0];powBar=shot[1];aimFix=powFix=true}if(d.a==='baim'&&!aimFix){aimShow=aimBar=clamp(+d.v,-1,1)}if(d.a==='bpow'&&!powFix){aimFix=true;powBar=clamp(+d.v,0,1)}});
+      if(p.bot){const bt0=performance.now(),A=(Math.random()-.5)*.6,P=.55+Math.random()*.45;const bi=setInterval(()=>{if(shot){clearInterval(bi);return}const t=(performance.now()-bt0)/1000;if(t<1.6){aimShow=aimBar=Math.sin(t*5)*.95}else if(t<1.7){aimShow=aimBar=A;aimFix=true}else{powBar=(Math.sin((t-1.7)*8-Math.PI/2)+1)/2}if(t>3){shot=[A,P];powBar=P;powFix=true;clearInterval(bi)}},60)}
       const tw=performance.now();while(!shot&&performance.now()-tw<15000){draw();await nextFrame()}
       stop();if(!shot)shot=[0,.5];
       /* llançament */
@@ -1603,7 +1615,7 @@ async function bolos(list){
           for(let i=0;i<pins.length;i++)for(let j=i+1;j<pins.length;j++){const A=pins[i],B=pins[j],dx=B.x-A.x,dz=B.z-A.z,d=Math.hypot(dx,dz);if(d<PR*2&&d>0){const nx=dx/d,nz=dz/d,rv=(A.vx-B.vx)*nx+(A.vz-B.vz)*nz;if(rv>0){A.vx-=nx*rv*.9;A.vz-=nz*rv*.9;B.vx+=nx*rv*.9;B.vz+=nz*rv*.9}const o=(PR*2-d)/2;A.x-=nx*o;A.z-=nz*o;B.x+=nx*o;B.z+=nz*o}}
           pins.forEach(q=>{q.x+=q.vx*h;q.z+=q.vz*h;q.vx*=Math.pow(.25,h);q.vz*=Math.pow(.25,h);if(!q.down&&Math.hypot(q.x-q.ox,q.z-q.oz)>.07){q.down=true;q.rot=(Math.random()<.5?-1:1)*(1.2+Math.random()*.4)}})}
         draw();if(ball.z>LANE+1.5&&pins.every(q=>Math.hypot(q.vx,q.vz)<.05))break;await nextFrame()}
-      const nowDown=pins.filter(q=>q.down).length,hit=standing-(10-nowDown);standing=10-nowDown;frame.push(hit);
+      const nowDown=pins.filter(q=>q.down).length,hit=nowDown;standing=pins.length-nowDown;frame.push(hit);
       let bonus=0;if(th===0&&standing===0){txt='STRIKE!';bonus=10;X.sfx('fanfare')}else if(th===1&&standing===0){txt='SPARE!';bonus=5;X.sfx('fanfare')}else{txt=hit+(hit===1?' bitlla':' bitlles');X.sfx(hit?'good':'bad')}
       score.set(p,score.get(p)+hit+bonus);
       const te=performance.now();while(performance.now()-te<1700){draw();await nextFrame()}
@@ -1621,7 +1633,12 @@ async function salta(list){
   const secs=30,seed=Math.floor(Math.random()*1e9),CW=300,GRAV=1500,JUMP=820,SPRING=1450;
   /* plataformes iguals per a tothom */
   const R=rng(seed),plats=[{y:20,x:CW/2,w:110,t:'n'}];let y=20;
-  while(y<30000){const hard=Math.min(1,y/9000);y+=70+R()*(40+hard*70);const t=R()<.1+hard*.1?'m':R()<.08+hard*.08?'b':'n';plats.push({y,x:40+R()*(CW-80),w:t==='b'?70:80-hard*15,t,spring:R()<.09,ph:R()*6})}
+  /* camí sempre possible: les plataformes bones mai estan a més de 175 (el salt arriba a ~220).
+     Les marrons que es trenquen són trampes de més, mai les úniques per pujar */
+  while(y<30000){const hard=Math.min(1,y/9000),gap=70+R()*(40+hard*65);
+    if(R()<.08+hard*.12){plats.push({y:y+gap*.5,x:40+R()*(CW-80),w:70,t:'b',spring:false,ph:0})}
+    y+=gap;const t=R()<.1+hard*.1?'m':'n';plats.push({y,x:40+R()*(CW-80),w:80-hard*15,t,spring:R()<.09,ph:R()*6})}
+  plats.sort((a,b)=>a.y-b.y);
   const st=new Map(list.map(p=>[p,{x:CW/2,y:40,vy:0,vx:0,inp:0,best:0,cam:0,lastP:0,fall:0,face:1,sq:0,broken:new Set()}]));
   info('Salteu tan amunt com pugueu en '+secs+' segons!');foot(list,null,null);
   mgAll(list,{g:'tilt',wheel:1,title:'Salta amunt!',sub:'Inclina el mòbil a esquerra i dreta. El salt és automàtic'});
@@ -1704,9 +1721,9 @@ const HOW={
   mesmenys:{d:'choice',t:['Surt una dada i una altra cosa del mateix tema sense el número.','Tria si en té MÉS o MENYS (10 segons). Si falles, quedes eliminat (si falleu tots, seguiu tots).','Punts: guanya qui encerta més seguides. Empat: qui ha respost més ràpid.']},
   color:{d:'slider',t:['3 colors. Cada color surt a la tele 22 segons.','Mou les 3 barres del mòbil (to, intensitat, llum) fins que sigui igual i prem Enviar.','Punts: fins a 100 per color segons com s\'assembla. Si no envies, compta el que tinguis al final.']},
   bomba:{d:'choice',t:['Qui té la bomba rep preguntes de cert o fals.','Si l\'encertes, la bomba passa a un altre a l\'atzar. Si falles 3 cops, t\'esclata!','Punts: qui té la bomba quan s\'acaba la metxa queda eliminat. Fins a 3 bombes; guanyen els supervivents.']},
-  atura:{d:'stop',t:['2 rondes. La tele diu 3, 2, 1 i comenceu tots alhora.','El comptador desapareix als 3 segons: compta mentalment i prem PARA al temps que demanen (pot tenir decimals!).','Punts: fins a 100 segons com t\'hi acostes (perds 6 punts per cada dècima). +30 si l\'encertes a la centèsima.']},
+  atura:{d:'stop',t:['2 rondes. La tele diu 3, 2, 1 i comenceu tots alhora.','El comptador desapareix als 3 segons: compta mentalment i prem PARA al temps que demanen (un número sencer del 5 al 10).','Punts: fins a 100 segons com t\'hi acostes (perds 6 punts per cada dècima). +30 si l\'encertes a la centèsima.']},
   cegues:{d:'run',t:['2 rondes. Mantén premut el botó per córrer a ritme constant (5 m/s).','Els cartells de metres desapareixen a mig camí. Prem HE ARRIBAT als metres que et demanen.','Punts: fins a 100 segons com t\'hi acostes (perds 5 per cada metre). +30 si et quedes a menys d\'1 m.']},
-  laberint:{d:'arrows',t:['Mou-te amb les 4 fletxes. Cadascú surt d\'una cantonada i el camí és igual per a tothom.','Arriba al trofeu del centre (90 segons). Els remolins 🌀 giren els teus controls 90°.','Punts: per ordre d\'arribada. Qui no arriba, segons com n\'és de lluny.']},
+  laberint:{d:'arrows',t:['Mou-te amb les 4 fletxes. Cadascú surt d\'una cantonada i el camí és igual per a tothom.','Laberint gran amb molts carrerons sense sortida. Arriba al trofeu del centre en 100 segons.','Punts: per ordre d\'arribada. Qui no arriba, segons com n\'és de lluny.']},
   talps:{d:'moles',t:['40 segons picant talps als 9 forats.','🐹 = +1 · ⭐ = +3 (dura poc!) · 💣 = −3.','Punts: guanya qui en té més. Cada cop van més ràpid!']},
   pistoler:{d:'tap',t:['Torneig de duels al far west, 1 contra 1.','Espera amb el dit a punt. Quan la tele (i el mòbil) diguin BANG!, prem el botó. Si prems abans, perds el duel!','Punts: guanya el més ràpid de cada duel. Campió 1r, finalista 2n, la resta segons fins on arriben.']},
   penalts:{d:'choice',t:['Cadascú xuta uns quants penals i fa de porter dels altres.','Xutador: tria a quin dels 9 forats de la porteria xutes. Porter: tria si et llances a l\'esquerra, al centre o a la dreta.','Punts: gol = 1 per al xutador. Si el porter endevina la columna, parada = 1 per al porter.']},
@@ -1781,7 +1798,7 @@ const GAMES=[
   {id:'duel',name:'Duel de dits',desc:'Torneig 1 contra 1: toca més ràpid que el rival',color:'#f77f00',run:duel},
   {id:'quiz',name:'Pregunta difícil',desc:'Cultura general per a cracks',color:'#2ec4b6',run:quiz},
   {id:'calcula',name:'Calcula',desc:'Qui s\'acosta més al número guanya',color:'#ffb400',run:calcula},
-  {id:'surf',name:'Surf esquivant',desc:'Inclina el mòbil per esquivar roques i taurons',color:'#19b5c9',run:surf},
+  {id:'surf',name:'Surf esquivant',desc:'Gira el mòbil com un volant per esquivar roques i taurons',color:'#19b5c9',run:surf},
   {id:'dibuixa',name:'Dibuixa tu',desc:'Un dibuixa al mòbil i els altres endevinen',color:'#ff8fab',run:dibuixa},
   {id:'mentider',name:'L\'impostor',desc:'Tots teniu la paraula menys l\'impostor, que només té una pista',color:'#8338ec',run:mentider},
   {id:'mesmenys',name:'Més o menys',desc:'Encerta o quedes eliminat',color:'#06a77d',run:mesmenys},
@@ -1789,7 +1806,7 @@ const GAMES=[
   {id:'bomba',name:'Bomba calenta',desc:'Encerta per passar la bomba abans que esclati',color:'#d62828',run:bomba},
   {id:'atura',name:'Atura el temps',desc:'Para el cronòmetre al segon exacte, a cegues',color:'#3a86ff',run:atura},
   {id:'cegues',name:'Cursa a cegues',desc:'Corre i atura\'t just als metres que et diuen',color:'#2e9e4f',run:cegues},
-  {id:'laberint',name:'Laberint',desc:'Arrossega el dit fins a la sortida sense tocar les parets',color:'#5a4fcf',run:laberint},
+  {id:'laberint',name:'Laberint',desc:'Arriba al centre amb les 4 fletxes. Compte amb els remolins!',color:'#5a4fcf',run:laberint},
   {id:'talps',name:'Talps',desc:'Pica els talps i evita les bombes',color:'#8a5a2b',run:talps},
   {id:'pistoler',name:'Pistoler',desc:'Duel del far west: dispara quan senti BANG',color:'#c4622d',run:pistoler},
   {id:'penalts',name:'Penals',desc:'Xuta i para penals contra els teus amics',color:'#2e9e4f',run:penalts},
@@ -1963,8 +1980,8 @@ window.Minigames={
         <div style="position:relative;height:40px;margin-top:16px;border-radius:12px;background:linear-gradient(90deg,#2ec4b6,#ffd166,#ff5a5f)"><i id="bp" style="position:absolute;top:-6px;width:10px;height:52px;border-radius:5px;background:#1f2d3d;left:0"></i></div>
         <button id="bb" class="big" style="margin-top:16px;background:#3a86ff">FIXA!</button>`;
       let lt=0;const loop=()=>{if(ph>1||!document.body.contains($('#bb')))return;const t=(performance.now()-t0)/1000;
-        if(ph===0){aim=Math.sin(t*3.8)*.95;$('#ba').style.left=(50+aim*44)+'%';if(performance.now()-lt>120){lt=performance.now();send('baim',Math.round(aim*100)/100)}}
-        else{pow=(Math.sin((t-pt)*6-Math.PI/2)+1)/2;$('#bp').style.left=`calc(${pow*100}% - 5px)`}requestAnimationFrame(loop)};let pt=0;
+        if(ph===0){aim=Math.sin(t*5)*.95;$('#ba').style.left=(50+aim*44)+'%';if(performance.now()-lt>90){lt=performance.now();send('baim',Math.round(aim*100)/100)}}
+        else{pow=(Math.sin((t-pt)*8-Math.PI/2)+1)/2;$('#bp').style.left=`calc(${pow*100}% - 5px)`;if(performance.now()-lt>90){lt=performance.now();send('bpow',Math.round(pow*100)/100)}}requestAnimationFrame(loop)};let pt=0;
       $('#bb').addEventListener('pointerdown',e=>{e.preventDefault();if(ph===0){ph=1;pt=(performance.now()-t0)/1000;send('baim',Math.round(aim*100)/100);$('#bh').textContent='2) Ara la força: toca quan sigui al màxim (vermell)';$('#bb').style.background='#ff5a5f'}else if(ph===1){ph=2;send('bowl',[Math.round(aim*100)/100,Math.round(pow*100)/100]);box.innerHTML='<h2>Allà va! 🎳</h2><p>Mira la tele</p>'}});
       requestAnimationFrame(loop);return;
     }
