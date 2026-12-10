@@ -167,15 +167,15 @@ input{font:800 18px Nunito,system-ui,sans-serif;width:100%;min-height:52px;paddi
 </section>
 
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
-<script src="net.js?v=1643"></script>
+<script src="net.js?v=1730"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="chars.js?v=1643"></script>
+<script src="chars.js?v=1730"></script>
 <script src="lib/three.min.js"></script>
-<script src="audio.js?v=1643"></script>
-<script src="board3d.js?v=1643"></script>
-<script src="ai.js?v=1643"></script>
-<script src="minigames.js?v=1643"></script>
-<script src="game.js?v=1643"></script>
+<script src="audio.js?v=1730"></script>
+<script src="board3d.js?v=1730"></script>
+<script src="ai.js?v=1730"></script>
+<script src="minigames.js?v=1730"></script>
+<script src="game.js?v=1730"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -233,7 +233,7 @@ function onTV(conn,d){
   if(!d||typeof d!=='object')return;
   if(d.t==='hello'){
     const p=players.find(p=>p.id===d.id);
-    if(p){p.conn=conn;p.online=true;conn.send({t:'ok',name:p.name,char:p.char,color:p.color,started});if(p===hostP())setTimeout(()=>{try{conn.send({t:'host',mode:HMODE})}catch(e){}},400);if(p.lastUI)setTimeout(()=>{try{conn.send(p.lastUI)}catch(e){}},300);renderTV();hop(p.id);return}
+    if(p){p.conn=conn;p.online=true;conn.send({t:'ok',name:p.name,char:p.char,color:p.color,started});if(p===hostP()){lastHost=p;setTimeout(()=>{try{conn.send({t:'host',mode:HMODE})}catch(e){}},400)}if(p.lastUI)setTimeout(()=>{try{conn.send(p.lastUI)}catch(e){}},300);renderTV();hop(p.id);return}
     conn.send({t:'lobby',taken:taken(),full:players.length>=MAX,started});
   }else if(d.t==='join'){
     if(players.find(p=>p.id===d.id))return;
@@ -245,8 +245,7 @@ function onTV(conn,d){
               :{id:String(d.id),char:null,name:String(d.name||'Convidat').slice(0,14),color:freeColor()};
     p.conn=conn;p.online=true;players.push(p);
     conn.send({t:'ok',name:p.name,char:p.char,color:p.color,started});
-    renderTV();hop(p.id);sendLobby();
-    if(p===hostP())setTimeout(()=>{try{conn.send({t:'host',mode:HMODE})}catch(e){}},400);
+    renderTV();hop(p.id);sendLobby();refreshHost();
   }else if(d.t==='act'){
     const p=players.find(p=>p.conn===conn);if(p&&window.Game)Game.onAct(p,d);
   }else if(d.t==='hostcmd'){
@@ -258,8 +257,10 @@ function onTV(conn,d){
   }
 }
 /* amfitrió: el primer jugador humà que ha entrat */
-function hostP(){return players.find(p=>!p.bot&&p.conn)}
-let HMODE='lobby';window.hostMode=m=>{HMODE=m;const h=hostP();if(h&&h.conn)try{h.conn.send({t:'host',mode:m})}catch(e){}};
+/* l'amfitrió és el Jan si juga; si no, el primer que s'ha connectat */
+function hostP(){const hs=players.filter(p=>!p.bot&&p.conn);return hs.find(p=>p.char==='jan')||hs[0]}
+let lastHost=null;function refreshHost(){const h=hostP();if(h===lastHost)return;if(lastHost&&lastHost.conn)try{lastHost.conn.send({t:'host',mode:'none'})}catch(e){}lastHost=h;if(h&&h.conn)setTimeout(()=>{try{h.conn.send({t:'host',mode:HMODE})}catch(e){}},400)}
+let HMODE='lobby';window.hostMode=m=>{HMODE=m;const h=hostP();lastHost=h;if(h&&h.conn)try{h.conn.send({t:'host',mode:m})}catch(e){}};
 function renderTV(){
   let h='';
   for(let i=0;i<MAX;i++){

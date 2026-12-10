@@ -8,7 +8,8 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const rnd=n=>1+Math.floor(Math.random()*n);
 const pickR=a=>a[Math.floor(Math.random()*a.length)];
 const charOf=p=>window.CHARS&&CHARS.find(c=>c.id===p.char);
-const figOf=p=>{const c=charOf(p);return charSVG(c||{name:p.name,color:p.color,h:172,skin:'#f0b083'})};
+const figOf=(p,pose)=>{const c=charOf(p);return charSVG(c||{name:p.name,color:p.color,h:172,skin:'#f0b083'},{pose})};
+const pose=(p,k,ms=2800)=>{if(window.Board3D&&Board3D.pose)Board3D.pose(p,k,ms)};
 
 /* ================= REGLES ================= */
 /* S sortida · N normal · A +3 · R −3 · I intercanvi · D duel · C cofre · F cim */
@@ -433,7 +434,7 @@ async function podium(ranked){
   const n=ranked.length,H=[150,118,92,70,56,46],BG=['#ffc93c','#d9dde6','#e7a46a','#fff8e8','#fff8e8','#fff8e8'],POS=['1r','2n','3r','4t','5è','6è'];
   const order=[];for(let i=0;i<n;i++){if(i%2)order.unshift(i);else order.push(i)} /* ...3,1,0,2,4... */
   const conf=[...Array(46)].map((_,i)=>`<i style="left:${(i*37)%100}%;animation-delay:${(i%9)*.18}s;background:${['#ff5a5f','#ffc93c','#2ec4b6','#6fd34e','#fff'][i%5]}"></i>`).join('');
-  center(`<div class="pod2"><div class="conf">${conf}</div>${order.map(i=>`<div class="pd2">${figOf(ranked[i]).replace('class="fig"','class="fig'+(i===0?' jump':'')+'"')}<div class="base" style="height:${H[i]}px;background:${BG[i]}"><b>${POS[i]}</b><span class="nm">${esc(ranked[i].name)}</span><small>${esc(ranked[i].mgLabel||'')}</small></div></div>`).join('')}</div>`);
+  center(`<div class="pod2"><div class="conf">${conf}</div>${order.map(i=>`<div class="pd2">${figOf(ranked[i],i===0?'win':(i===ranked.length-1&&ranked.length>1?'sad':'')).replace('class="fig"','class="fig'+(i===0?' jump':'')+'"')}<div class="base" style="height:${H[i]}px;background:${BG[i]}"><b>${POS[i]}</b><span class="nm">${esc(ranked[i].name)}</span><small>${esc(ranked[i].mgLabel||'')}</small></div></div>`).join('')}</div>`);
   $('#hMsg').style.visibility='hidden';
   await sleep(4800);center('');$('#hMsg').style.visibility='';
 }
@@ -447,7 +448,8 @@ async function stepTo(p,np){
 const GATES=GATE_AT.map((g,k)=>({g,k,need:5,open:false}));
 const gateBefore=np=>GATES.find(G=>!G.open&&G.g===np);
 /* avança sense creuar cap barrera tancada */
-function capFwd(pos,n){let t=pos;for(let i=0;i<n&&t<LAST;i++){if(gateBefore(t+1))break;t++}return t}
+/* els salts (trampolí, limo...) tampoc poden saltar-se la liana: s'aturen just abans */
+function capFwd(pos,n){let t=pos;for(let i=0;i<n&&t<LAST;i++){if(gateBefore(t+1)||(LAYOUT[t+1]==='L'&&LAYOUT[pos]!=='L'))break;t++}return t}
 async function zoneCheck(p){
   const z=ZONE_OF[p.pos];
   if(!seenZone.has(z)){seenZone.add(z);Sfx.play('zone');await banner(ZONES[z].name,p.name+' és el primer a arribar-hi',ZONES[z].color,1800)}
@@ -463,6 +465,7 @@ async function flyTo(p,target,h){Sfx.play('whoosh');await Board3D.fly(p,target,h
 async function advance(p,steps,rank){
   let left=Math.min(steps,LAST-p.pos);
   setMe(p);camOn(p);await sleep(250);
+  if(LAYOUT[p.pos]==='L')left=await liana(p,left); /* l'han fet tornar just a la liana: l'ha de tornar a fer */
   while(left>0&&p.pos<LAST){
     const gt=gateBefore(p.pos+1);
     if(gt){left=await gateEvent(p,gt,left);if(left<0){drawRank(p);return 'blocked'}continue}
@@ -473,27 +476,27 @@ async function advance(p,steps,rank){
 }
 /* camí estret vora el precipici: t'hi atures i tires; amb 1 o 2 una trampa de pedra t'empeny i caus dins el volcà */
 async function gateEvent(p,gt,left){
-  if(LAYOUT[gt.g]==='Q')return wallEvent(p,gt);
+  if(LAYOUT[gt.g]==='Q')return wallEvent(p,gt,left);
   await stepTo(p,gt.g);drawRank(p);
   Sfx.play('rumble');
   await banner('Camí estret!','Vora el precipici... amb 1 o 2, la trampa de pedra t\'empeny!','#6a3a28',1900);
-  const v=await rollDice(p,[6],p.name+': passa pel camí estret!','1 o 2: caus al volcà · 3 o més: avances el que treguis');
-  if(v>=3){Sfx.play('good');say('Uf, per poc!',p.name+' passa i avança '+v);await sleep(1200);return v} /* passa: avança el que ha tret */
+  const v=await rollDice(p,[6],p.name+': passa pel camí estret!','1 o 2: caus al volcà · 3 o més: passes i avances el que et quedava');
+  if(v>=3){Sfx.play('good');say('Uf, per poc!',left>1?p.name+' passa i avança les '+(left-1)+' que li quedaven':p.name+' passa');await sleep(1200);return Math.max(0,left-1)} /* el dau només diu si passes; després avances el que et quedava */
   say('Una trampa de pedra!',p.name+' cau pel precipici... directe dins el volcà!');Sfx.play('crash');
-  quip('bad');p.inV={from:gt.g,step:0};await Board3D.ledgeFall(p);Sfx.play('splash');drawRank(p);
+  quip('bad');p.inV={from:gt.g,step:0};await Board3D.ledgeFall(p);pose(p,'sit');Sfx.play('splash');drawRank(p);
   await banner('Dins el volcà!','Als propers torns, avança per les 9 caselles de dins per sortir','#2e2424',2000);
   return -1;
 }
 /* barrera del Volcà: cal treure el número del tòtem; si falles, la bola de pinxos s'emporta tothom del tram fins a baix i el número baixa */
 const WALL_FROM=LAYOUT.indexOf('X')+1;
-async function wallEvent(p,gt){
+async function wallEvent(p,gt,left){
   await stepTo(p,gt.g);drawRank(p);Sfx.play('rumble');
   await banner('El mur del Volcà!','Treu un '+gt.need+' o més per passar. Si falles... compte amb la bola!','#5a3a2c',2000);
   const v=await rollDice(p,[6],p.name+': treu un '+gt.need+' o més!','Si no, la bola de pinxos baixa rodolant');
-  if(v>=gt.need){Sfx.play('fanfare');quip('good');say('El mur s\'obre!',p.name+' passa i avança '+v);await Board3D.wallOpen(true);gt.need=5;Board3D.wallNum(5);await sleep(600);return v}
+  if(v>=gt.need){Sfx.play('fanfare');quip('good');say(p.name+' rebenta el mur!',left>1?'I avança les '+(left-1)+' que li quedaven':'El camí queda obert');await Board3D.wallBreak();gt.open=true;pose(p,'win'); /* el mur queda rebentat per a tothom */await banner('Mur rebentat!','Ara el camí queda obert per a tothom','#ff7a1a',1800);return Math.max(0,left-1)}
   const victims=G.players.filter(q=>!q.inV&&q.pos>=WALL_FROM&&q.pos<=gt.g);
   say('Cuidado amb la bola!',victims.length>1?'S\'emporta tothom qui és al camí!':'Torna avall!');Sfx.play('crash');quip('bad');
-  await Board3D.wallBoulder(victims,WALL_FROM);
+  await Board3D.wallBoulder(victims,WALL_FROM);victims.forEach(q=>pose(q,'sit',3200));
   gt.need=Math.max(2,gt.need-1);Board3D.wallNum(gt.need);drawRank(p);
   await banner('Ara només cal un '+gt.need+'!','El tòtem baixa el número cada cop que algú falla','#ff7a1a',1900);
   return -1;
@@ -504,11 +507,12 @@ async function liana(p,left){
   const v=await rollDice(p,[6],p.name+': salta amb la liana!','Menys de 3: caus al forat i perds la resta · 3 o més: dau + el que et quedava');
   if(v<3){
     say('Ai! '+p.name+' rellisca...',left?'Cau al forat i perd les '+left+' caselles que li quedaven':'Cau al forat');
-    Sfx.play('whoosh');setTimeout(()=>Sfx.play('crash'),2600);setTimeout(()=>quip('bad'),2800);await Board3D.lianaSwing(p,false,capFwd(p.pos,1));drawRank(p);return 0; /* caure té càstig: es perden els passos que quedaven */
+    Sfx.play('whoosh');setTimeout(()=>Sfx.play('crash'),2600);setTimeout(()=>quip('bad'),2800);await Board3D.lianaSwing(p,false,capFwd(p.pos,1));pose(p,'sit');drawRank(p);return 0; /* caure té càstig: es perden els passos que quedaven */
   }
-  const n=v+left,target=capFwd(p.pos,n);
-  say('La liana el propulsa '+(target-p.pos)+' caselles!',v+' del dau'+(left?' + '+left+' que li quedaven':''));
-  Sfx.play('whoosh');quip('good');await Board3D.lianaSwing(p,true,target);drawRank(p);await zoneCheck(p);return 0;
+  /* la liana el llança el que diu el dau; després camina, una a una, les caselles que li quedaven */
+  const target=capFwd(p.pos,v);
+  say('La liana el propulsa '+(target-p.pos)+' caselles!',left?'Després camina les '+left+' que li quedaven':'');
+  Sfx.play('whoosh');quip('good');await Board3D.lianaSwing(p,true,target);pose(p,'win');drawRank(p);await zoneCheck(p);return left;
 }
 async function flySwap(a,b){
   Sfx.play('swap');
@@ -532,13 +536,13 @@ async function resolve(p,rank){
   let t=LAYOUT[p.pos];if(FORCE){t=FORCE;FORCE=null}
   const PLUS={A:3,E:4,H:5},MINUS={R:3,J:4,M:5};
   if(PLUS[t]){const n=PLUS[t];say('Trampolí!',p.name+' rebota '+n+' caselles endavant');Sfx.play('good');await sleep(600);
-    const to=capFwd(p.pos,Math.min(n,LAST-1-p.pos));Sfx.play('whoosh');await Board3D.trampoline(p,to,n);drawRank(p);await zoneCheck(p)}
+    const to=capFwd(p.pos,Math.min(n,LAST-1-p.pos));Sfx.play('whoosh');await Board3D.trampoline(p,to,n);pose(p,'win');drawRank(p);await zoneCheck(p)}
   else if(MINUS[t]){const n=MINUS[t];say('Compte, un goril·la!',p.name+' rep una puntada: '+n+' enrere');Sfx.play('rumble');
-    quip('bad');await Board3D.gorilla(p,Math.max(0,p.pos-n));Sfx.play('bad');drawRank(p)}
+    quip('bad');await Board3D.gorilla(p,Math.max(0,p.pos-n));pose(p,'sit');Sfx.play('bad');drawRank(p)}
   else if(t==='Z'){say('Limusina!',p.name+' puja al cotxe: 10 caselles endavant');Sfx.play('fanfare');await sleep(500);
-    const to=capFwd(p.pos,10);quip('good');await Board3D.limo(p,to);drawRank(p);await zoneCheck(p)}
+    const to=capFwd(p.pos,10);quip('good');await Board3D.limo(p,to);pose(p,'win');drawRank(p);await zoneCheck(p)}
   else if(t==='W'){say('Tobogan!',p.name+' baixa tobogan avall: 10 caselles enrere');Sfx.play('whoosh');await sleep(500);
-    quip('bad');await Board3D.slide(p,Math.max(0,p.pos-10));Sfx.play('splash');drawRank(p)}
+    quip('bad');await Board3D.slide(p,Math.max(0,p.pos-10));pose(p,'sit');Sfx.play('splash');drawRank(p)}
   else if(t==='P'){
     const on=G.players.filter(x=>!x.inV&&LAYOUT[x.pos]==='P');
     if(on.length>=2){say('El pont es trenca!',on.map(x=>x.name).join(', ')+' cauen al riu');Sfx.play('crash');
@@ -549,7 +553,9 @@ async function resolve(p,rank){
     const others=G.players.filter(x=>x!==p&&x.pos<LAST&&!x.inV);if(!others.length)return;
     const o=await faceDice(p,others);
     say('Un OVNI!',p.name+' i '+o.name+' són abduïts i canvien de lloc');Sfx.play('whoosh');
-    await Board3D.ufoSwap(p,o);drawRank(p);
+    const before=p.pos;await Board3D.ufoSwap(p,o);
+    /* qui guanya amb el canvi cau de peu i content; qui hi perd, de cul */
+    const [up,down]=p.pos>before?[p,o]:[o,p];pose(up,'win',3200);pose(down,'sit',3200);drawRank(p);
   }
   else if(t==='D'){
     const others=G.players.filter(x=>x!==p);if(!others.length)return;
@@ -608,8 +614,8 @@ async function resolve(p,rank){
   else if(t==='T'){
     say('Casella dels dinosaures!','Pterodàctil: 7 endavant · T-Rex: 7 enrere');await sleep(800);
     const kind=await dinoDice(p);
-    if(kind==='ptero'){Sfx.play('whoosh');quip('good');say('Un pterodàctil s\'emporta '+p.name+'!','7 caselles endavant');await Board3D.ptero(p,capFwd(p.pos,7));drawRank(p);await zoneCheck(p)}
-    else{Sfx.play('rumble');quip('bad');say('GRRRR! El T-Rex!',p.name+' fuig 7 caselles enrere');await Board3D.trex(p,Math.max(0,p.pos-7));drawRank(p)}
+    if(kind==='ptero'){Sfx.play('whoosh');quip('good');say('Un pterodàctil s\'emporta '+p.name+'!','7 caselles endavant');await Board3D.ptero(p,capFwd(p.pos,7));pose(p,'win');drawRank(p);await zoneCheck(p)}
+    else{Sfx.play('rumble');quip('bad');say('GRRRR! El T-Rex!',p.name+' fuig 7 caselles enrere');await Board3D.trex(p,Math.max(0,p.pos-7));pose(p,'sad');drawRank(p)}
   }
   else if(t==='C'){
     say('Cofre sorpresa!',p.name+' l\'obre...');
@@ -653,7 +659,6 @@ async function intro(){
 
 /* ================= RONDA ================= */
 async function turn(p,rank){
-  if(window.Board3D&&Board3D.ready)await Board3D.wallOpen(false);
   drawRank(p);setMe(p);camOn(p);
   await sleep(700);
   const dice=diceFor(rank);
@@ -681,8 +686,8 @@ async function turn(p,rank){
   if(dice.length===2&&p.lastVals&&p.lastVals[0]===p.lastVals[1]){const dv=p.lastVals[0];
     Sfx.play('fanfare');await banner('Dobles!','Tens un tercer dau... però si torna a sortir un '+dv+', no suma res!','#7b61ff',2000);
     const t=await rollDice(p,[6],p.name+': tercer dau!','Si surt un '+dv+', no suma res');
-    if(t===dv){Sfx.play('bad');await banner('Un altre '+dv+'!','El tercer dau no suma res','#8a99a8',1600)}else{s+=t;Sfx.play('good')}}
-  if(s===1||(dice.length===1&&s<=1))quip('bad');else if(s>=11||(dice.length===1&&s===6))quip('good');
+    if(t===dv){Sfx.play('bad');pose(p,'sad',2200);await banner('Un altre '+dv+'!','El tercer dau no suma res','#8a99a8',1600)}else{s+=t;Sfx.play('good')}}
+  if(s===1||(dice.length===1&&s<=1)){quip('bad');pose(p,'sad',2200)}else if(s>=11||(dice.length===1&&s===6)){quip('good');pose(p,'win',2200)}
   say(p.name+' avança '+Math.min(s,LAST-p.pos),'');
   if(await advance(p,s,rank)==='blocked'){await sleep(500);return}
   if(p.pos===LAST){Sfx.play('fanfare');await Board3D.summit(p);await banner('Al cim!',p.name+': a la propera ronda, treu '+NEED+' o més per guanyar','#ff5a5f',2200);return}
@@ -700,7 +705,7 @@ async function loop(){
     await sleep(1200);
     $('#hMsg').style.visibility='hidden';
     const QS=new URLSearchParams(location.search),PRACT=QS.get('jocs');
-    const forcedMg=PRACT?Minigames.GAMES[(G.round-1+(+QS.get('des')||0))%Minigames.GAMES.length].id:QS.get('mg');
+    const forcedMg=PRACT&&QS.get('mg')?QS.get('mg'):PRACT?Minigames.GAMES[(G.round-1+(+QS.get('des')||0))%Minigames.GAMES.length].id:QS.get('mg');
     if(PRACT){const gi=Minigames.GAMES.findIndex(g=>g.id===forcedMg);await banner('Prova '+(gi+1)+' de '+Minigames.GAMES.length,Minigames.GAMES[gi].name,'#7b61ff',1800)}
     /* a partir de la ronda 5, l'últim tria el minijoc entre 3 opcions */
     let pickMg=forcedMg;
@@ -725,6 +730,8 @@ async function loop(){
     ranked.forEach((p,i)=>ui(p,'watch',{msg:(i+1)+'è lloc! Mira la tele'}));
     say('Resultats de la prova','Com millor quedes, millors daus');
     await podium(ranked);
+    /* al tauler: qui ha guanyat la prova ho celebra, l'últim està trist */
+    pose(ranked[0],'win',7000);if(ranked.length>1)pose(ranked[ranked.length-1],'sad',7000);
     for(let i=0;i<ranked.length&&!G.winner;i++){
       $('#hZone').textContent=ZONES[ZONE_OF[ranked[i].pos]].icon+' '+ZONES[ZONE_OF[ranked[i].pos]].name;
       $('#hZone').style.background=ZONES[ZONE_OF[ranked[i].pos]].color;
@@ -734,18 +741,18 @@ async function loop(){
     G.hist.push(G.players.map(p=>p.pos));
   }
   const w=G.winner;
-  Sfx.play('win');Board3D.victory(w);setTimeout(()=>Sfx.play('fanfare'),1200);
+  Sfx.play('win');pose(w,'win',0);G.players.filter(q=>q!==w).forEach(q=>pose(q,'sad',0));Board3D.victory(w);setTimeout(()=>Sfx.play('fanfare'),1200);
   say(w.name+' guanya SambaParty!','Enhorabona!');
   await sleep(4500);
-  center(`<div style="display:grid;justify-items:center"><div class="ban" style="background:#ffb400">${esc(w.name)} guanya!</div><div style="height:380px;margin-top:10px" class="jump">${figOf(w).replace('class="fig"','class="fig" style="height:380px;width:auto"')}</div></div>`);
+  center(`<div style="display:grid;justify-items:center"><div class="ban" style="background:#ffb400">${esc(w.name)} guanya!</div><div style="height:380px;margin-top:10px" class="jump">${figOf(w,'win').replace('class="fig"','class="fig" style="height:380px;width:auto"')}</div></div>`);
   confetti();
   uiAll('end',{winner:w.name});
   await sleep(7000);await progressChart();
   /* final: tornar a jugar a la mateixa sala o tornar al menú */
-  center(`<div class="toy" style="display:grid;gap:16px;justify-items:center;padding:28px 40px;background:#fff;border-radius:28px">
-    <div class="ban" style="background:#ffb400">Què fem ara?</div>
-    <button id="goAgain" class="toy" style="font:400 32px 'Lilita One',sans-serif;padding:14px 34px;border-radius:20px;border:0;background:#2ec4b6;color:#fff;cursor:pointer">🔄 Tornar a jugar</button>
-    <button id="goMenu" class="toy" style="font:400 26px 'Lilita One',sans-serif;padding:12px 30px;border-radius:20px;border:0;background:#1f2d3d;color:#fff;cursor:pointer">🏠 Tornar al menú principal</button></div>`);
+  /* el gràfic es queda a la pantalla; a sota, tornar a jugar o al menú (també des del mòbil de l'amfitrió) */
+  const pcv=$('#pc');const row=document.createElement('div');row.style.cssText='display:flex;gap:16px;justify-content:center;margin-top:14px;pointer-events:auto';
+  row.innerHTML=`<button id="goAgain" class="toy" style="font:400 28px 'Lilita One',sans-serif;padding:12px 30px;border-radius:20px;border:0;background:#2ec4b6;color:#fff;cursor:pointer">🔄 Tornar a jugar</button><button id="goMenu" class="toy" style="font:400 24px 'Lilita One',sans-serif;padding:12px 26px;border-radius:20px;border:0;background:#1f2d3d;color:#fff;cursor:pointer">🏠 Tornar al menú principal</button>`;
+  (pcv?pcv.parentNode:$('#hCenter')).appendChild(row);
   $('#hCenter').style.pointerEvents='auto';
   const go=again=>{uiAll(again?'again':'menu',{});setTimeout(()=>{
     try{if(again&&window.__room)sessionStorage.setItem('sp-tvroom',window.__room)}catch(e){}
