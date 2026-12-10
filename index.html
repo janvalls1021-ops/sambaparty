@@ -167,15 +167,15 @@ input{font:800 18px Nunito,system-ui,sans-serif;width:100%;min-height:52px;paddi
 </section>
 
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
-<script src="net.js?v=1640"></script>
+<script src="net.js?v=1643"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="chars.js?v=1640"></script>
+<script src="chars.js?v=1643"></script>
 <script src="lib/three.min.js"></script>
-<script src="audio.js?v=1640"></script>
-<script src="board3d.js?v=1640"></script>
-<script src="ai.js?v=1640"></script>
-<script src="minigames.js?v=1640"></script>
-<script src="game.js?v=1640"></script>
+<script src="audio.js?v=1643"></script>
+<script src="board3d.js?v=1643"></script>
+<script src="ai.js?v=1643"></script>
+<script src="minigames.js?v=1643"></script>
+<script src="game.js?v=1643"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -233,7 +233,7 @@ function onTV(conn,d){
   if(!d||typeof d!=='object')return;
   if(d.t==='hello'){
     const p=players.find(p=>p.id===d.id);
-    if(p){p.conn=conn;p.online=true;conn.send({t:'ok',name:p.name,char:p.char,color:p.color,started});if(p===hostP())setTimeout(()=>{try{conn.send({t:'host',lobby:!started})}catch(e){}},400);if(p.lastUI)setTimeout(()=>{try{conn.send(p.lastUI)}catch(e){}},300);renderTV();hop(p.id);return}
+    if(p){p.conn=conn;p.online=true;conn.send({t:'ok',name:p.name,char:p.char,color:p.color,started});if(p===hostP())setTimeout(()=>{try{conn.send({t:'host',mode:HMODE})}catch(e){}},400);if(p.lastUI)setTimeout(()=>{try{conn.send(p.lastUI)}catch(e){}},300);renderTV();hop(p.id);return}
     conn.send({t:'lobby',taken:taken(),full:players.length>=MAX,started});
   }else if(d.t==='join'){
     if(players.find(p=>p.id===d.id))return;
@@ -246,19 +246,20 @@ function onTV(conn,d){
     p.conn=conn;p.online=true;players.push(p);
     conn.send({t:'ok',name:p.name,char:p.char,color:p.color,started});
     renderTV();hop(p.id);sendLobby();
-    if(p===hostP())setTimeout(()=>{try{conn.send({t:'host',lobby:true})}catch(e){}},400);
+    if(p===hostP())setTimeout(()=>{try{conn.send({t:'host',mode:HMODE})}catch(e){}},400);
   }else if(d.t==='act'){
     const p=players.find(p=>p.conn===conn);if(p&&window.Game)Game.onAct(p,d);
   }else if(d.t==='hostcmd'){
     const p=players.find(p=>p.conn===conn);if(!p||p!==hostP())return;
-    if(d.cmd==='start'){if(!started&&!$('#bStart').disabled)$('#bStart').click();return}
-    if(window.Game)Game.hostCmd(d.cmd);
+    if(d.cmd==='start'&&HMODE==='lobby'){if(!started&&!$('#bStart').disabled)$('#bStart').click();return}
+    const sel={skip:'#skipIntro',again:'#goAgain',menu:'#goMenu'}[d.cmd],el=sel&&document.querySelector(sel);if(el)el.click();
   }else if(d.t==='wave'){
     const p=players.find(p=>p.conn===conn);if(p)hop(p.id);
   }
 }
 /* amfitrió: el primer jugador humà que ha entrat */
 function hostP(){return players.find(p=>!p.bot&&p.conn)}
+let HMODE='lobby';window.hostMode=m=>{HMODE=m;const h=hostP();if(h&&h.conn)try{h.conn.send({t:'host',mode:m})}catch(e){}};
 function renderTV(){
   let h='';
   for(let i=0;i<MAX;i++){
@@ -280,7 +281,7 @@ $('#bStart').addEventListener('click',()=>{
   for(const p of players)if(p.online&&p.conn)try{p.conn.send({t:'start'})}catch(e){}
   tvStatus('Partida començada!');
   Game.start(players.filter(p=>p.online||p.bot));
-  const h=hostP();if(h&&h.conn)try{h.conn.send({t:'host'})}catch(e){}
+  hostMode('intro');
 });
 
 /* ---------- MÒBIL ---------- */
@@ -342,9 +343,11 @@ $('#pGuest').addEventListener('submit',e=>{
 $('#bBack').addEventListener('click',()=>phView('pPick'));
 function onPhone(d){
   if(!d||typeof d!=='object')return;
-  if(d.t==='host'){const old=$('#hostBar');if(old)old.remove();
-    const bs=d.lobby?`<button data-c="start" style="flex:1;min-height:56px;background:#2ec4b6;font-size:18px">▶ Començar la partida</button>`
-      :`<button data-c="next" style="flex:1;min-height:48px;background:#2ec4b6">▶ Continua</button><button data-c="skip" style="flex:1;min-height:48px;background:#ff5a5f">⏭ Salta</button>`;
+  if(d.t==='host'){const old=$('#hostBar');if(old)old.remove();document.body.style.paddingBottom='';
+    /* l'amfitrió només té botons al principi (començar, saltar la intro) i al final (tornar a jugar / menú) */
+    const m=d.mode||(d.lobby?'lobby':'none'),B=(c,t,bg)=>`<button data-c="${c}" style="flex:1;min-height:56px;background:${bg};font-size:17px">${t}</button>`;
+    const bs=m==='lobby'?B('start','▶ Començar la partida','#2ec4b6'):m==='intro'?B('skip','⏭ Saltar la intro','#ff5a5f'):m==='end'?B('again','🔄 Tornar a jugar','#2ec4b6')+B('menu','🏠 Menú','#3a86ff'):'';
+    if(!bs)return;
     document.body.insertAdjacentHTML('beforeend',`<div id="hostBar" style="position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;padding:10px;background:#1f2d3d;z-index:20"><span style="color:#fff;font:800 13px Nunito;align-self:center">👑 Amfitrió</span>${bs}</div>`);
     document.querySelectorAll('#hostBar button').forEach(b=>b.onclick=()=>{if(conn&&conn.open)conn.send({t:'hostcmd',cmd:b.dataset.c})});document.body.style.paddingBottom='80px';return}
   if(d.t==='ui'){if(window.Game)Game.phone(d,(a,v)=>{if(conn&&conn.open)conn.send({t:'act',a,v})});return}
