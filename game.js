@@ -775,7 +775,7 @@ function presenterSVG(){
   return svg.replace(/<\/svg>\s*$/,extra);
 }
 const QUIPS={bad:['Avui no és el teu dia, xato!','Llàstima!…','Això és penós!','De les pitjors tirades que han vist els meus ulls!'],good:['Quina llet, nena!','Fot-li canya!','Això és una passada!']};
-let quipT=0;const QAUD={};['bad1','bad2','bad3','bad4','good1','good2','good3'].forEach(k=>{const a=new Audio('audio/'+k+'.mp3');a.preload='auto';QAUD[k]=a});
+let quipT=0;const QAUD={};['bad1','bad2','bad3','bad4','good1','good2','good3'].forEach(k=>{const a=new Audio('audio/'+k+'.mp3?v=2');a.preload='auto';QAUD[k]=a});
 function quip(kind){
   if(Date.now()-quipT<1800)return;quipT=Date.now();
   const L=QUIPS[kind],i=Math.floor(Math.random()*L.length),t=L[i];
