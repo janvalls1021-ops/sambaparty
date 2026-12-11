@@ -1530,21 +1530,26 @@ async function liana(list){
     /* banderes dels que ja han saltat */
     res.forEach((d,q)=>{const x=sx(d);if(x<-60||x>W+60)return;g.fillStyle='#fff';g.fillRect(x-2,GY-110,4,110);g.fillStyle=q.color||'#ff5a5f';g.beginPath();g.moveTo(x+2,GY-110);g.lineTo(x+56,GY-94);g.lineTo(x+2,GY-78);g.fill();drawHead(g,q,x+24,GY-94,26)})};
   const swingPos=th=>[L*Math.sin(th),PY-L*Math.cos(th)];
-  info('Per torns: 1) toca ràpid per agafar impuls  2) SALTA quan posi ARA!');
+  info('Per torns: puja i baixa el mòbil com diu la fletxa i prem SALTA quan vulguis');
   for(const p of order){
     /* 2 passos clars: 1) TOCA ràpid per agafar impuls (5 s)  2) SALTA quan vagis endavant */
-    const trail=[];let landFx=null;camX=-9;let th=0,om=0,amp=.15,taps=0,ph=0,step=1,tJump=0,state='swing',x=0,y=0,vx=0,vy=0,jt=0,pressed=false;const t0=performance.now();let last=t0;const PUMP=5;
-    list.forEach(q=>mg(q,q===p?{g:'swing',ph:'pump'}:{g:'msg',msg:'Torn de '+p.name+' 🌿'}));
+    const trail=[];let landFx=null;camX=-9;let th=-.12,om=0,amp=0,state='swing',x=0,y=0,vx=0,vy=0,jt=0,pressed=false,push=0,good=0;const t0=performance.now();let last=t0;const PUMP=15;
+    /* el mòbil fa de liana: quan la liana és enrere, PUJA el mòbil; quan passa del mig cap amunt, BAIXA'l. Cada moviment bo dona velocitat. 15 s i SALTA quan vulguis */
+    list.forEach(q=>mg(q,q===p?{g:'swing'}:{g:'msg',msg:'Torn de '+p.name+' 🌿'}));
     foot(list,q=>q===p?'ok':(res.has(q)?'':''),q=>res.has(q)?'fet':(q===p?'li toca':''));
-    listen((q,d)=>{if(q!==p)return;if(d.a==='tap'&&step===1)taps+=Math.min(6,+d.v||1);if(d.a==='jump'&&step===2)pressed=true});
-    const botRate=p.bot?3+Math.random()*5:0,botZ=.25+Math.random()*.65;
+    const el0=()=>(performance.now()-t0)/1000,botSkill=.5+Math.random()*.5,botAt=p.bot?6+Math.random()*8:0,botZ=.25+Math.random()*.6;
+    listen((q,d)=>{if(q!==p)return;if(d.a==='pmv')push+=clamp(+d.v||0,-40,40);if(d.a==='jump'&&el0()>1)pressed=true});
     while(true){const now=performance.now(),dt=Math.min(.033,(now-last)/1000);last=now;const el=(now-t0)/1000;
       if(state==='swing'){
-        if(step===1){if(p.bot)taps+=botRate*dt;if(el>=PUMP){step=2;tJump=el;if(!p.bot)mg(p,{g:'swing',ph:'jump'});X.sfx('ready')}}
-        const want=Math.min(1.3,.15+taps*.045);amp+=(want-amp)*Math.min(1,dt*2);ph+=wv*1.15*dt;th=amp*Math.sin(ph);om=amp*wv*1.15*Math.cos(ph);
-        if(step===2&&p.bot&&el-tJump>.8&&om>0&&th>botZ*amp)pressed=true;
-        if(step===2&&el-tJump>6)pressed=true;
-        if(pressed){state='fly';[x,y]=swingPos(th);const v=L*om*2.3;vx=v*Math.cos(th);vy=v*Math.sin(th)+2;X.sfx('whoosh');trail.length=0;if(!p.bot)mg(p,{g:'msg',msg:'Volant! 🌿'})}}
+        const req=th<0?1:-1; /* enrere: puja · passat el mig: baixa */
+        if(p.bot&&Math.random()<botSkill)push+=req*60*dt;
+        const m=clamp(push*req/12,-1,1);push=0;good=good*.9+Math.max(0,m)*.1;
+        const a=-(9.8/L)*Math.sin(th)-.04*om,sg=om>=0?1:-1;
+        om+=a*dt+sg*Math.max(-.3,m)*.9*dt*6;th+=om*dt;if(Math.abs(th)>1.45){th=Math.sign(th)*1.45;om*=-.3}
+        amp=Math.max(amp*.995,Math.abs(th));
+        if(p.bot&&el>botAt&&om>0&&th>botZ*amp)pressed=true;
+        if(el>PUMP)pressed=true;
+        if(pressed){state='fly';[x,y]=swingPos(th);const v=L*Math.max(om,-1)*2.3;vx=v*Math.cos(th);vy=v*Math.sin(th)+2;X.sfx('whoosh');trail.length=0;if(!p.bot)mg(p,{g:'msg',msg:'Volant! 🌿'})}}
       else if(state==='fly'){jt+=dt;vy-=9.8*dt;x+=vx*dt;y+=vy*dt;trail.push([x,y,now]);
         if(y<=0){y=0;state='land';const d=Math.max(0,Math.round(x*10)/10),rec=[...res.values()].every(v=>d>v);res.set(p,d);X.sfx(rec?'fanfare':'land');landFx={t:now,rec,d,parts:[...Array(40)].map(()=>({a:Math.random()*Math.PI,v:3+Math.random()*7}))}}}
       const want=state==='swing'?-9:Math.max(-9,x-14);camX=state==='fly'&&camX>=want-.5?want:camX+(want-camX)*Math.min(1,dt*6);
@@ -1554,9 +1559,15 @@ async function liana(list){
         g.strokeStyle=om>0?'rgba(46,196,182,.9)':'rgba(46,196,182,.3)';g.beginPath();g.arc(sx(0),sy(PY),L*SX,Math.PI/2-1.25,Math.PI/2-.35);g.stroke();
         const [ex,ey]=swingPos(th);g.strokeStyle='#3f7a2a';g.lineWidth=5;g.beginPath();g.moveTo(sx(0),sy(PY));g.lineTo(sx(ex),sy(ey));g.stroke();
         g.save();g.translate(sx(ex),sy(ey));g.rotate(-th);walker(g,p,0,100,100,now,false,1);g.restore();
-        if(step===1){const k=Math.min(1,(amp-.15)/1.15);g.fillStyle='rgba(0,0,0,.45)';g.fillRect(W/2-260,64,520,96);label(g,'1. TOCA RÀPID per agafar impuls!  '+Math.max(0,Math.ceil(PUMP-el))+' s',W/2,72,30,'#fff');
-          g.fillStyle='rgba(255,255,255,.3)';g.fillRect(W/2-220,118,440,26);g.fillStyle=k>.75?'#2ec4b6':k>.4?'#ffd166':'#ff5a5f';g.fillRect(W/2-220,118,440*k,26);label(g,'IMPULS',W/2,120,20,'#1f2d3d')}
-        else{g.fillStyle='rgba(0,0,0,.45)';g.fillRect(W/2-300,64,600,96);label(g,'2. Prem SALTA quan vagi ENDAVANT',W/2,72,30,'#fff');label(g,om>0?'ARA! ▶▶':'espera... ◀',W/2,112,36,om>0?'#6fd34e':'#ff8a8a')}}
+        /* fletxa gegant: què has de fer amb el mòbil ara mateix, i velocímetre */
+        const up=th<0,ac=up?'#2ec4b6':'#ff9f1c',tx=W-150,ty=230,bounce=Math.sin(now/120)*8;
+        g.fillStyle='rgba(0,0,0,.4)';g.beginPath();g.roundRect(tx-110,ty-130,220,260,24);g.fill();
+        g.fillStyle=ac;g.beginPath();if(up){g.moveTo(tx,ty-90+bounce);g.lineTo(tx+60,ty-20+bounce);g.lineTo(tx+25,ty-20+bounce);g.lineTo(tx+25,ty+40+bounce);g.lineTo(tx-25,ty+40+bounce);g.lineTo(tx-25,ty-20+bounce);g.lineTo(tx-60,ty-20+bounce)}else{g.moveTo(tx,ty+60-bounce);g.lineTo(tx+60,ty-10-bounce);g.lineTo(tx+25,ty-10-bounce);g.lineTo(tx+25,ty-70-bounce);g.lineTo(tx-25,ty-70-bounce);g.lineTo(tx-25,ty-10-bounce);g.lineTo(tx-60,ty-10-bounce)}g.fill();
+        label(g,up?'PUJA!':'BAIXA!',tx,ty+70,44,ac);if(good>.25){g.strokeStyle='#6fd34e';g.lineWidth=6;g.beginPath();g.roundRect(tx-110,ty-130,220,260,24);g.stroke()}
+        const spd=Math.min(1,Math.max(Math.abs(om)/1.6,amp/1.45));g.fillStyle='rgba(0,0,0,.45)';g.fillRect(W/2-250,64,500,80);label(g,'VELOCITAT',W/2,68,20,'#fff');
+        g.fillStyle='rgba(255,255,255,.25)';g.fillRect(W/2-220,96,440,28);g.fillStyle=spd>.7?'#ff5a5f':spd>.4?'#ffd166':'#2ec4b6';g.fillRect(W/2-220,96,440*spd,28);
+        label(g,Math.max(0,Math.ceil(PUMP-el))+' s · prem SALTA quan vulguis',W/2,150,22,'#fff');
+        if(Math.abs(om)>1.1){g.strokeStyle='rgba(255,255,255,.5)';g.lineWidth=3;for(let k=1;k<6;k++){const [ex2,ey2]=swingPos(th-om*.05*k);g.beginPath();g.arc(sx(ex2),sy(ey2)+40,30-k*4,0,7);g.stroke()}}}
       else{/* estela de colors i ratlles de velocitat mentre vola */
         trail.forEach(([tx,ty,tt])=>{const a=1-(now-tt)/600;if(a<=0)return;g.globalAlpha=a*.8;g.fillStyle=p.color||'#ffd166';g.beginPath();g.arc(sx(tx),sy(ty)-30,10*a+3,0,7);g.fill()});g.globalAlpha=1;
         while(trail.length&&now-trail[0][2]>600)trail.shift();
@@ -1950,7 +1961,7 @@ const HOW={
   bolos:{d:'tap',t:['El teu Mii és la bola de bitlles! Tens 2 tirades per tombar les 10 bitlles.','Al mòbil: primer toca per fixar la direcció i després per fixar la força.','Punts: 1 per bitlla. STRIKE (totes a la primera) +10, SPARE (totes a la segona) +5.']},
   salta:{d:'tilt',t:['El teu Mii salta sol de plataforma en plataforma. Inclina el mòbil a esquerra i dreta per moure\'l.','Tens 30 segons. Si caus, tornes a l\'última plataforma i segueixes. Les molles vermelles et fan saltar molt!','Punts: guanya qui arriba més amunt (en metres). Compte: les plataformes marrons es trenquen.']},
   focs:{d:'choice',t:['Joc de sort! Tria un coet al mòbil (cada un és diferent).','Tots s\'enlairen amb el vostre color i es van apagant un a un.','L\'últim que queda encès explota amb la teva cara i guanya. El primer que s\'apaga queda últim.']},
-  liana:{d:'tap',t:['Per torns. 1: TOCA RÀPID el botó del mòbil 5 segons: com més toquis, més fort et balancejaràs.','2: Prem SALTA quan a la tele posi ARA! (quan vas endavant).','Guanya qui arribi més lluny.']},
+  liana:{d:'tap',t:['Per torns. Tens 15 segons per balancejar-te: quan la fletxa de la tele digui PUJA, aixeca el mòbil; quan digui BAIXA, abaixa\'l.','Com millor segueixis el ritme, més velocitat agafes. Prem SALTA quan vulguis (millor quan vas endavant i ràpid).','Guanya qui arribi més lluny.']},
   mapa:{d:'map',t:['3 ciutats del món, 25 segons cadascuna.','Fes zoom al mapa del mòbil (dos dits o + i −), toca on creguis que és i confirma.','Punts: fins a 100 per ciutat. 0 km = 100 punts, a 2.500 km o més = 0.']}
 };
 
@@ -2263,11 +2274,18 @@ window.Minigames={
       return;
     }
     if(d.g==='swing'){
-      if(d.ph==='pump'){let n=0;box.innerHTML=`<h2>1. TOCA RÀPID! 🌿</h2><p>Com més toquis, més fort et balancejaràs</p><button id="sj" style="background:#f77f00;min-height:240px;font-size:52px;width:100%;margin-top:10px;touch-action:manipulation">TOCA!</button>`;
-        $('#sj').addEventListener('pointerdown',e=>{e.preventDefault();n++;if(navigator.vibrate)navigator.vibrate(15)});
-        const iv=setInterval(()=>{if(!document.body.contains($('#sj'))){clearInterval(iv);return}if(n){send('tap',n);n=0}},120);return}
-      box.innerHTML=`<h2>2. SALTA! 🌿</h2><p>Prem quan a la tele posi <b>ARA!</b> (quan vas endavant)</p><button id="sj" style="background:#2ec4b6;min-height:240px;font-size:52px;width:100%;margin-top:10px;touch-action:manipulation">SALTA!</button>`;
+      box.innerHTML=`<h2>Balanceja't! 🌿</h2><p>Mira la fletxa de la tele: <b>PUJA</b> el mòbil o <b>BAIXA'l</b> al ritme de la liana. Tens 15 s.</p>
+        <button id="sp" style="background:#3a86ff">Activa el moviment</button>
+        <div class="row" style="margin-top:8px"><button id="pu" style="background:#2ec4b6;min-height:70px;font-size:28px">⬆ PUJA</button><button id="pd" style="background:#ff9f1c;min-height:70px;font-size:28px">⬇ BAIXA</button></div>
+        <button id="sj" style="background:#ff5a5f;min-height:150px;font-size:48px;width:100%;margin-top:10px;touch-action:manipulation">SALTA!</button>`;
+      let acc=0,lastB=null;
+      /* inclinar el mòbil amunt / avall (beta); sense sensor, els botons PUJA / BAIXA */
+      const on=e=>{const b=e.beta;if(b==null)return;if(lastB!=null){const dl=b-lastB;if(Math.abs(dl)<40)acc+=dl}lastB=b};
+      const start=async()=>{try{if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){if(await DeviceOrientationEvent.requestPermission()!=='granted')throw 0}window.addEventListener('deviceorientation',on);$('#sp').textContent='Moviment activat! ✔';$('#sp').style.background='#2ec4b6'}catch(e){$('#sp').textContent='Sense moviment: fes servir PUJA / BAIXA'}};
+      $('#sp').onclick=start;if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission!=='function')start();
+      $('#pu').addEventListener('pointerdown',e=>{e.preventDefault();acc+=15});$('#pd').addEventListener('pointerdown',e=>{e.preventDefault();acc-=15});
       $('#sj').addEventListener('pointerdown',e=>{e.preventDefault();send('jump',1);if(navigator.vibrate)navigator.vibrate(60);$('#sj').disabled=true;$('#sj').textContent='🌿'});
+      const iv=setInterval(()=>{if(!document.body.contains($('#sj'))){clearInterval(iv);window.removeEventListener('deviceorientation',on);return}if(acc){send('pmv',Math.round(acc));acc=0}},100);
       return;
     }
     if(d.g==='tilt'){

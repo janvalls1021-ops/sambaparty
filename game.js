@@ -247,8 +247,8 @@ function css(){
 .pd2 .base small{font:800 13px Nunito,sans-serif;color:#1f2d3d}
 .pfig{position:absolute;left:3%;bottom:0;height:78%}.pfig svg{height:100%;width:auto;filter:drop-shadow(0 8px 0 rgba(31,45,61,.35))}
 #pIntro{inset:0;z-index:7;background:linear-gradient(90deg,rgba(31,45,61,.55),rgba(31,45,61,0) 55%)}
-#pIntro .pb{position:absolute;left:30%;bottom:12%;max-width:58%;padding:18px 26px;font:400 clamp(24px,2.6vw,38px)/1.15 "Lilita One",sans-serif}
-#pIntro .pb.pop{animation:pop .35s}
+#pIntro .pb{position:absolute;left:30%;bottom:10%;width:58%;min-height:3.6em;box-sizing:border-box;display:flex;align-items:center;padding:18px 26px;font:400 clamp(24px,2.6vw,38px)/1.2 "Lilita One",sans-serif}#pIntro .pb span{transition:opacity .25s}
+#pIntro .pb.pop b{animation:pfade .3s}@keyframes pfade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 #skipIntro{position:absolute;right:20px;bottom:20px;font:400 22px "Lilita One";background:#ff5a5f;color:#fff;border:4px solid #1f2d3d;border-radius:16px;padding:8px 18px;box-shadow:0 5px 0 #1f2d3d;cursor:pointer}
 #quip{right:16px;bottom:110px;display:flex;align-items:flex-end;gap:6px;transform:translateX(130%);transition:transform .35s cubic-bezier(.2,1.4,.4,1);z-index:6}
 #quip.on{transform:none}#quip .qfig svg{height:210px;width:auto}#quip .qb{padding:10px 16px;font:400 24px "Lilita One";max-width:260px;margin-bottom:120px}
@@ -795,10 +795,14 @@ function quip(kind){
 /* intro del presentador amb la seva veu i un vol per l'illa; es pot saltar */
 async function presenterIntro(){
   /* temps tret de les pauses de la veu (audio/intro.mp3) */
-  const LINES=[['Bona nit, bona nit! Benvinguts a… SAMBAPARTY!',0,null],['Sóc el vostre amfitrió, i aquesta nit us espera una illa plena de sorpreses.',3.5,null],
-    ['Començareu aquí, a la Platja. Sol, sorra… i alguna trampa.',8.2,0],['Després, la Jungla: agafeu-vos fort a la liana, que el forat no perdona.',13.2,23],
-    ['I al final, el Volcà. Compte amb el camí estret… o acabareu ben calentets!',19.95,44],['Cada ronda, un minijoc: com millor quedeu, millors daus.',25.1,null],
-    ['Us estimo! ❤️',29.4,LAST]];
+  /* cada frase partida en trossos que coincideixen amb les pauses reals de la veu (silencis mesurats a audio/intro.mp3) */
+  const LINES=[[[['Bona nit, bona nit! Benvinguts a… SAMBAPARTY!',0]],null],
+    [[['Sóc el vostre amfitrió,',3.5],[' i aquesta nit us espera una illa plena de sorpreses.',4.85]],null],
+    [[['Començareu aquí,',8.2],[' a la Platja.',9.25],[' Sol, sorra…',10.2],[' i alguna trampa.',11.85]],0],
+    [[['Després, la Jungla:',13.2],[' agafeu-vos fort a la liana,',14.9],[' que el forat no perdona.',18.1]],23],
+    [[['I al final, el Volcà.',19.95],[' Compte amb el camí estret…',21.3],[' o acabareu ben calentets!',23.3]],44],
+    [[['Cada ronda, un minijoc:',25.1],[' com millor quedeu, millors daus.',27.15]],null],
+    [[['Us estimo! ❤️',29.4]],LAST]];
   const ov=document.createElement('div');ov.id='pIntro';ov.className='hud';ov.style.pointerEvents='auto';
   ov.innerHTML=`<div class="pfig">${presenterSVG()}</div><div class="pb toy"><b></b></div><button id="skipIntro">Saltar ⏭</button>`;board().appendChild(ov);
   $('#hMsg').style.visibility='hidden';const hud=['#hRank','#hRoundW','#hZoneW'].map(q=>$(q)).filter(Boolean);hud.forEach(e=>e.style.opacity=0);
@@ -812,9 +816,12 @@ async function presenterIntro(){
   au.play().catch(()=>{t0=performance.now()}); /* sense so (autoplay bloquejat): anem pel rellotge */
   setTimeout(()=>{if(!t0)t0=performance.now()},4000);
   const tick=()=>{if(done)return;if(!t0){requestAnimationFrame(tick);return}const t=live?au.currentTime:(performance.now()-t0)/1000;
-    let k=0;LINES.forEach((L,i)=>{if(t>=L[1])k=i});
-    if(k!==li){li=k;ov.querySelector('.pb b').textContent=LINES[k][0];ov.querySelector('.pb').classList.remove('pop');void ov.offsetWidth;ov.querySelector('.pb').classList.add('pop');
-      const tile=LINES[k][2];if(tile==null)overview();else Board3D.focusTile(Math.min(tile,LAST),.55)}
+    let k=0;LINES.forEach((L,i)=>{if(t>=L[0][0][1])k=i});
+    const b=ov.querySelector('.pb b');
+    if(k!==li){li=k;b.innerHTML=LINES[k][0].map(([w])=>`<span>${esc(w)}</span>`).join('');ov.querySelector('.pb').classList.remove('pop');void ov.offsetWidth;ov.querySelector('.pb').classList.add('pop');
+      const tile=LINES[k][1];if(tile==null)overview();else Board3D.focusTile(Math.min(tile,LAST),.55)}
+    /* tipus karaoke: cada tros s'encén quan el dius */
+    LINES[k][0].forEach(([w,ts],i)=>{const sp=b.children[i];if(sp)sp.style.opacity=t>=ts-.05?1:.3});
     if(t>32||(au.ended))end();else requestAnimationFrame(tick)};
   requestAnimationFrame(tick);
   await fin;
