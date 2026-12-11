@@ -167,15 +167,15 @@ input{font:800 18px Nunito,system-ui,sans-serif;width:100%;min-height:52px;paddi
 </section>
 
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
-<script src="net.js?v=1326"></script>
+<script src="net.js?v=1328"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="chars.js?v=1326"></script>
+<script src="chars.js?v=1328"></script>
 <script src="lib/three.min.js"></script>
-<script src="audio.js?v=1326"></script>
-<script src="board3d.js?v=1326"></script>
-<script src="ai.js?v=1326"></script>
-<script src="minigames.js?v=1326"></script>
-<script src="game.js?v=1326"></script>
+<script src="audio.js?v=1328"></script>
+<script src="board3d.js?v=1328"></script>
+<script src="ai.js?v=1328"></script>
+<script src="minigames.js?v=1328"></script>
+<script src="game.js?v=1328"></script>
 <script>
 /* GitHub Pages deixa la pàgina guardada uns minuts: si n'hi ha una de més nova, la baixem i recarreguem (un sol cop) */
 (function(){const cur=(document.querySelector('script[src*="game.js"]').src.match(/v=(\d+)/)||[])[1];
@@ -272,11 +272,13 @@ function onTV(conn,d){
     renderTV();hop(p.id);sendLobby();refreshHost();
     if(new URLSearchParams(location.search).get('prova'))setTimeout(()=>{if(!started&&!$('#bStart').disabled)$('#bStart').click()},1500); /* prova d'un joc: comença tan bon punt entres */
   }else if(d.t==='act'){
-    const p=players.find(p=>p.conn===conn);if(p&&window.Game)Game.onAct(p,d);
+    const p=players.find(p=>p.conn===conn);
+    if(p&&window.pvPick&&d.a==='pick'&&pvPick(d.v))return; /* sala de proves: el mòbil tria el joc */
+    if(p&&window.Game)Game.onAct(p,d);
   }else if(d.t==='hostcmd'){
     const p=players.find(p=>p.conn===conn);if(!p||p!==hostP())return;
     if(d.cmd==='start'&&HMODE==='lobby'){if(!started&&!$('#bStart').disabled)$('#bStart').click();return}
-    const sel={skip:'#skipIntro',again:'#goAgain',menu:'#goMenu'}[d.cmd],el=sel&&document.querySelector(sel);if(el)el.click();
+    const sel={skip:'#skipIntro',again:'#goAgain',menu:'#goMenu',quit:'#mgSkip'}[d.cmd],el=sel&&document.querySelector(sel);if(el)el.click();
   }else if(d.t==='wave'){
     const p=players.find(p=>p.conn===conn);if(p)hop(p.id);
   }
@@ -375,7 +377,7 @@ function onPhone(d){
   if(d.t==='host'){const old=$('#hostBar');if(old)old.remove();document.body.style.paddingBottom='';
     /* l'amfitrió només té botons al principi (començar, saltar la intro) i al final (tornar a jugar / menú) */
     const m=d.mode||(d.lobby?'lobby':'none'),B=(c,t,bg)=>`<button data-c="${c}" style="flex:1;min-height:56px;background:${bg};font-size:17px">${t}</button>`;
-    const bs=m==='lobby'?B('start','▶ Començar la partida','#2ec4b6'):m==='intro'?B('skip','⏭ Saltar la intro','#ff5a5f'):m==='end'?B('again','🔄 Tornar a jugar','#2ec4b6')+B('menu','🏠 Menú','#3a86ff'):'';
+    const bs=m==='lobby'?B('start','▶ Començar la partida','#2ec4b6'):m==='intro'?B('skip','⏭ Saltar la intro','#ff5a5f'):m==='end'?B('again','🔄 Tornar a jugar','#2ec4b6')+B('menu','🏠 Menú','#3a86ff'):m==='proves'?B('quit','✖ Sortir del joc','#ff5a5f'):'';
     if(!bs)return;
     document.body.insertAdjacentHTML('beforeend',`<div id="hostBar" style="position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;padding:10px;background:#1f2d3d;z-index:20"><span style="color:#fff;font:800 13px Nunito;align-self:center">👑 Amfitrió</span>${bs}</div>`);
     document.querySelectorAll('#hostBar button').forEach(b=>b.onclick=()=>{if(conn&&conn.open)conn.send({t:'hostcmd',cmd:b.dataset.c})});document.body.style.paddingBottom='80px';return}
@@ -417,24 +419,35 @@ try{if(sessionStorage.getItem('sp-tvroom')||new URLSearchParams(location.search)
 $('#bPh').addEventListener('click',()=>startPhone(''));
 const sala=new URLSearchParams(location.search).get('sala');
 /* a l'ordinador (sense pantalla tàctil) s'obre directament la tele; als mòbils, el menú */
-/* sala de proves (?proves): QR per entrar amb el mòbil + una targeta per minijoc. Es juga amb 3 bots i, en acabar, es torna aquí */
+/* sala de proves (?proves): primer el QR gran; quan entra un mòbil, quadre de jocs a la tele i llista al mòbil.
+   Tot es controla des del mòbil (triar joc i sortir-ne); es juga amb 3 bots i, en acabar, es torna al quadre */
 function showProves(){
   const d=document.createElement('section');d.id='proves';
   d.style.cssText='position:fixed;inset:0;overflow:auto;background:linear-gradient(160deg,#3a86ff,#7b61ff);padding:18px 22px;z-index:6';
-  d.innerHTML=`<div style="display:flex;gap:22px;align-items:center;justify-content:center;flex-wrap:wrap;margin-bottom:18px">
-      <div id="pvQr" style="background:#fff;padding:8px;border-radius:14px;border:4px solid #1f2d3d;line-height:0;min-width:150px;min-height:150px"></div>
-      <div style="color:#fff"><h1 style="font:400 46px 'Lilita One',sans-serif;margin:0;text-shadow:0 4px 0 #1f2d3d">Proves de minijocs</h1>
-        <div style="font:800 18px Nunito,sans-serif">Entra amb el mòbil (codi <b id="pvCode">····</b>) i clica un joc · ${Minigames.GAMES.length} jocs</div>
-        <div id="pvPl" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"></div></div></div>
-    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:18px">${Minigames.GAMES.map((g,i)=>
-    `<button type="button" data-g="${esc(g.id)}" style="all:unset;cursor:pointer;color:#1f2d3d;background:#fffdf6;border:4px solid #1f2d3d;border-radius:20px;overflow:hidden;box-shadow:0 6px 0 #1f2d3d;display:block">
-      <div style="height:120px;display:grid;place-items:center;background:${g.color};font-size:68px;border-bottom:4px solid #1f2d3d">${g.icon||'🎮'}</div>
-      <div style="padding:10px 8px;text-align:center;font:400 22px 'Lilita One',sans-serif">${i+1}. ${esc(g.name)}</div>
-      <div style="padding:0 10px 12px;text-align:center;font:600 13px Nunito,sans-serif;color:#55657a">${esc(g.desc||'')}</div></button>`).join('')}</div>`;
+  const card='color:#1f2d3d;background:#fffdf6;border:4px solid #1f2d3d;border-radius:20px;overflow:hidden;box-shadow:0 6px 0 #1f2d3d';
+  d.innerHTML=`<style>#mgSkip{display:none!important}</style>
+    <div id="pvWait" style="min-height:calc(100vh - 36px);display:grid;place-content:center;justify-items:center;gap:18px;color:#fff;text-align:center">
+      <h1 style="font:400 54px 'Lilita One',sans-serif;margin:0;text-shadow:0 4px 0 #1f2d3d">Proves de minijocs</h1>
+      <div id="pvQr" style="background:#fff;padding:14px;border-radius:20px;border:5px solid #1f2d3d;line-height:0;min-width:300px;min-height:300px"></div>
+      <div style="font:800 22px Nunito,sans-serif">Escaneja el QR amb el mòbil · codi <b id="pvCode">····</b></div></div>
+    <div id="pvMain" hidden>
+      <div style="display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:16px;color:#fff">
+        <h1 style="font:400 42px 'Lilita One',sans-serif;margin:0;text-shadow:0 4px 0 #1f2d3d">Tria un joc al mòbil 📱</h1>
+        <div id="pvPl" style="display:flex;gap:8px;flex-wrap:wrap"></div></div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:18px">${Minigames.GAMES.map((g,i)=>
+      `<div style="${card}"><div style="height:120px;display:grid;place-items:center;background:${g.color};font-size:68px;border-bottom:4px solid #1f2d3d">${g.icon||'🎮'}</div>
+        <div style="padding:10px 8px;text-align:center;font:400 22px 'Lilita One',sans-serif">${i+1}. ${esc(g.name)}</div>
+        <div style="padding:0 10px 12px;text-align:center;font:600 13px Nunito,sans-serif;color:#55657a">${esc(g.desc||'')}</div></div>`).join('')}</div></div>`;
   document.body.appendChild(d);
-  d.addEventListener('click',async e=>{const b=e.target.closest('[data-g]');if(!b||d.hidden)return;
-    d.hidden=true;try{await Game.playTest(players.filter(p=>p.online||p.bot),b.dataset.g)}finally{d.hidden=false}});
-  window.pvPlayers=()=>{$('#pvPl').innerHTML=players.map(p=>`<span style="background:${p.online?p.color:'#8a99a8'};color:#fff;border:3px solid #1f2d3d;border-radius:99px;padding:3px 12px;font:800 15px Nunito,sans-serif">${p.bot?'🤖':'📱'} ${esc(p.name)}</span>`).join('')};
+  const humans=()=>players.filter(p=>!p.bot&&p.online&&p.conn);
+  let busy=false;
+  const menu=()=>{if(busy)return;humans().forEach(p=>{try{p.conn.send({t:'ui',mode:'pick',title:'Tria un joc',opts:Minigames.GAMES.map((g,i)=>({id:g.id,name:(i+1)+'. '+(g.icon||'')+' '+g.name}))})}catch(e){}})};
+  window.pvPlayers=()=>{const on=humans().length>0;$('#pvWait').style.display=on?'none':'grid';$('#pvMain').hidden=!on;
+    $('#pvPl').innerHTML=players.map(p=>`<span style="background:${p.online?p.color:'#8a99a8'};color:#fff;border:3px solid #1f2d3d;border-radius:99px;padding:3px 12px;font:800 15px Nunito,sans-serif">${p.bot?'🤖':'📱'} ${esc(p.name)}</span>`).join('');
+    setTimeout(menu,300)}; /* qui entra (o torna) rep la llista de jocs */
+  /* torna true si ha començat el joc (si ja n'hi ha un en marxa, el «pick» és del minijoc) */
+  window.pvPick=id=>{if(busy||!Minigames.GAMES.some(g=>g.id===id))return false;busy=true;d.hidden=true;hostMode('proves');
+    Game.playTest(players.filter(p=>p.online||p.bot),id).finally(()=>{hostMode('none');busy=false;d.hidden=false;menu()});return true};
   startTV();pvPlayers();
 }
 if(new URLSearchParams(location.search).has('proves'))showProves();
