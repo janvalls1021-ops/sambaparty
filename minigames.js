@@ -1394,17 +1394,33 @@ function dog(g,x,y,sz,t,look,happy){
   g.restore();
 }
 async function duel(list){
-  const W=1100,H=600,g=canvasBody(W,H),n=list.length,cx=W/2,cy=H*.52,RX=430,RY=215,DUR=20000;
+  const W=1100,H=600,g=canvasBody(W,H),n=list.length,cx=W/2,cy=H*.52,RX=430,RY=215,DUR=10000;
   const st=new Map(list.map((p,i)=>{const a=-Math.PI/2+i/n*Math.PI*2+(n%2?0:Math.PI/n);return[p,{x:cx+Math.cos(a)*RX,y:cy+Math.sin(a)*RY,taps:0,pull:0}]}));
-  const D={x:cx,y:cy,vx:0,vy:0};let t0=0,end=false;
+  const D={x:cx,y:cy,vx:0,vy:0};let t0=0,end=false;const dust=[];
+  /* parc dibuixat un sol cop: gespa a ratlles, sorral central, arbres, flors i tanca */
+  const park=document.createElement('canvas');park.width=W;park.height=H;{const b=park.getContext('2d');
+    for(let i=0;i<12;i++){b.fillStyle=i%2?'#7fd257':'#74c84d';b.fillRect(i*W/12,0,W/12+1,H)}
+    const sg=b.createRadialGradient(cx,cy,40,cx,cy,RX*.75);sg.addColorStop(0,'#f2d9a0');sg.addColorStop(1,'#e0bf7a');b.fillStyle=sg;b.beginPath();b.ellipse(cx,cy,RX*.72,RY*.72,0,0,7);b.fill();
+    b.strokeStyle='#c9a35f';b.lineWidth=6;b.stroke();for(let k=0;k<40;k++){const a=k/40*Math.PI*2;b.fillStyle=k%2?'#b8b0a2':'#d6cfc2';b.beginPath();b.ellipse(cx+Math.cos(a)*RX*.74,cy+Math.sin(a)*RY*.74,11,7,0,0,7);b.fill()}
+    b.strokeStyle='rgba(255,255,255,.6)';b.lineWidth=4;b.setLineDash([14,12]);b.beginPath();b.ellipse(cx,cy,RX*.3,RY*.3,0,0,7);b.stroke();b.setLineDash([]);
+    [[70,70],[1030,80],[60,540],[1040,530],[300,30],[800,25]].forEach(([x,y],k)=>{b.fillStyle='rgba(0,0,0,.18)';b.beginPath();b.ellipse(x+12,y+18,58,26,0,0,7);b.fill();
+      b.fillStyle=k%2?'#2e9e3e':'#3fae4a';for(const [ox,oy,r] of [[0,0,44],[-26,8,30],[26,6,32],[0,-18,30]]){b.beginPath();b.arc(x+ox,y+oy,r,0,7);b.fill()}b.fillStyle='rgba(255,255,255,.18)';b.beginPath();b.arc(x-10,y-14,16,0,7);b.fill()});
+    for(let k=0;k<60;k++){const x=hash01(k*3)*W,y=hash01(k*7)*H;if(Math.hypot((x-cx)/RX,(y-cy)/RY)<.8)continue;b.fillStyle=['#ff6b8a','#ffd166','#fff','#c77dff'][k%4];b.beginPath();b.arc(x,y,4,0,7);b.fill();b.fillStyle='#ffd166';b.beginPath();b.arc(x,y,1.6,0,7);b.fill()}
+    b.fillStyle='#a0703a';for(let x=0;x<W;x+=34){b.fillRect(x,H-22,8,22);b.fillRect(x,0,8,18)}b.fillRect(0,H-16,W,5);b.fillRect(0,8,W,5)}
   const draw=t=>{
-    const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#9be36a');gr.addColorStop(1,'#5fbf4a');g.fillStyle=gr;g.fillRect(0,0,W,H);
-    g.fillStyle='rgba(255,255,255,.12)';for(let i=0;i<14;i++){g.beginPath();g.ellipse((i*173)%W,(i*97)%H,60,18,0,0,7);g.fill()}
-    g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=4;g.setLineDash([14,12]);g.beginPath();g.ellipse(cx,cy,RX*.55,RY*.55,0,0,7);g.stroke();g.setLineDash([]);
+    g.drawImage(park,0,0);
+    /* pols quan el gos s'arrossega */
+    if(Math.hypot(D.vx,D.vy)>60&&Math.random()<.6)dust.push({x:D.x+(Math.random()-.5)*40,y:D.y+30,t});
+    for(let i=dust.length-1;i>=0;i--){const q=dust[i],a=(t-q.t)/700;if(a>1){dust.splice(i,1);continue}g.fillStyle=`rgba(200,170,120,${.5*(1-a)})`;g.beginPath();g.arc(q.x,q.y-a*12,8+a*18,0,7);g.fill()}
     list.forEach(p=>{const s2=st.get(p),k=Math.min(1,s2.pull);
-      g.strokeStyle='#8a5a2b';g.lineWidth=5;g.beginPath();g.moveTo(s2.x,s2.y-40);g.quadraticCurveTo((s2.x+D.x)/2,(s2.y-40+D.y)/2+30*(1-k),D.x,D.y);g.stroke();
-      const lean=Math.sign(s2.x-D.x)||1;g.save();g.translate(s2.x,s2.y);g.rotate(lean*k*.25);walker(g,p,0,0,110,t,k>.3,lean);g.restore();
-      label(g,p.name,s2.x,s2.y+6,18);});
+      /* corda: es tensa i s'enrogeix quan estires */
+      g.strokeStyle='rgba(0,0,0,.2)';g.lineWidth=9;g.beginPath();g.moveTo(s2.x,s2.y-36);g.quadraticCurveTo((s2.x+D.x)/2,(s2.y-36+D.y)/2+34*(1-k)+6,D.x,D.y+6);g.stroke();
+      g.strokeStyle=k>.7?'#e85d3a':k>.35?'#c98a3a':'#9a6a32';g.lineWidth=6;g.beginPath();g.moveTo(s2.x,s2.y-40);g.quadraticCurveTo((s2.x+D.x)/2,(s2.y-40+D.y)/2+34*(1-k),D.x,D.y);g.stroke();
+      const lean=Math.sign(s2.x-D.x)||1;g.fillStyle='rgba(0,0,0,.2)';g.beginPath();g.ellipse(s2.x,s2.y+4,34,10,0,0,7);g.fill();
+      g.save();g.translate(s2.x,s2.y);g.rotate(lean*k*.3);walker(g,p,0,0,110,t,k>.3,lean);g.restore();
+      g.fillStyle='rgba(0,0,0,.55)';g.beginPath();g.roundRect(s2.x-56,s2.y+8,112,40,12);g.fill();label(g,p.name,s2.x,s2.y+10,18,'#fff');
+      g.fillStyle='rgba(255,255,255,.25)';g.fillRect(s2.x-44,s2.y+34,88,8);g.fillStyle=p.color||'#ffd166';g.fillRect(s2.x-44,s2.y+34,88*k,8)});
+    g.fillStyle='rgba(0,0,0,.22)';g.beginPath();g.ellipse(D.x,D.y+44,52,14,0,0,7);g.fill();
     dog(g,D.x,D.y,120,t,Math.sign(D.vx),end);
   };
   info('Estireu el gos cap a vosaltres! Toqueu el botó del mòbil tan ràpid com pugueu');
@@ -1419,7 +1435,8 @@ async function duel(list){
     let fx=0,fy=0;list.forEach(p=>{const s2=st.get(p),dx=s2.x-D.x,dy=(s2.y-D.y)*2,L=Math.hypot(dx,dy)||1;fx+=dx/L*s2.pull;fy+=dy/L*s2.pull*.5;s2.pull*=Math.pow(.15,dt)});
     D.vx=(D.vx+fx*260*dt)*Math.pow(.2,dt);D.vy=(D.vy+fy*260*dt)*Math.pow(.2,dt);D.x+=D.vx*dt;D.y+=D.vy*dt;
     const ex=(D.x-cx)/(RX-70),ey=(D.y-cy)/(RY-50),e=Math.hypot(ex,ey);if(e>1){D.x=cx+ex/e*(RX-70);D.y=cy+ey/e*(RY-50)}
-    draw(now);const left=Math.ceil((DUR-(now-t0))/1000);label(g,left+' s',W/2,16,44,left<=5?'#ff5a5f':'#fff');
+    draw(now);const left=Math.ceil((DUR-(now-t0))/1000),fr=(DUR-(now-t0))/DUR;
+    g.fillStyle='rgba(0,0,0,.45)';g.beginPath();g.arc(W/2,54,40,0,7);g.fill();g.strokeStyle=left<=3?'#ff5a5f':'#ffd166';g.lineWidth=8;g.beginPath();g.arc(W/2,54,36,-Math.PI/2,-Math.PI/2+fr*Math.PI*2);g.stroke();label(g,left+'',W/2,30,40,left<=3?'#ff5a5f':'#fff');
     await nextFrame()}
   end=true;stop();X.sfx('good');
   const dist=p=>{const s2=st.get(p);return Math.hypot(s2.x-D.x,(s2.y-D.y)*2)};
@@ -1894,7 +1911,7 @@ async function salta(list){
   const step=(p,dt,t)=>{const s2=st.get(p);
     if(p.bot){const base=plats[s2.lastP].y;if(s2.tgt==null||plats[s2.tgt].y<=base){const i=plats.findIndex((pl,pi)=>pl.y>base+15&&pl.y<base+225&&!s2.broken.has(pi)&&pl.t!=='b');s2.tgt=i>=0?i:null}
       if(s2.tgt!=null){const dx=platX(plats[s2.tgt],t)-s2.x;s2.inp=clamp(dx/35,-1,1)*(s2.sk||(s2.sk=.75+Math.random()*.25))}}
-    s2.vx+=(s2.inp*330-s2.vx)*Math.min(1,dt*10);s2.x+=s2.vx*dt;if(s2.x<0)s2.x+=CW;if(s2.x>CW)s2.x-=CW;if(Math.abs(s2.vx)>20)s2.face=s2.vx>0?1:-1;
+    s2.vx+=(s2.inp*340-s2.vx)*Math.min(1,dt*14);s2.x+=s2.vx*dt;if(s2.x<0)s2.x+=CW;if(s2.x>CW)s2.x-=CW;if(Math.abs(s2.vx)>20)s2.face=s2.vx>0?1:-1;
     const py=s2.y;s2.vy-=GRAV*dt;s2.y+=s2.vy*dt;s2.sq=Math.max(0,s2.sq-dt*4);
     if(s2.vy<0)plats.forEach((pl,pi)=>{if(s2.broken.has(pi))return;if(py>=pl.y&&s2.y<=pl.y&&Math.abs(s2.x-platX(pl,t))<pl.w/2+10){
       if(pl.t==='b'){s2.broken.add(pi);X.sfx('crash');return}
@@ -1944,7 +1961,7 @@ async function dieOff(grp,pos,again){
 }
 /* =============== instruccions i exemples animats =============== */
 const HOW={
-  duel:{d:'tap',t:['Hi ha un gos al mig i tothom té una corda lligada al gos. Toca el botó del mòbil tan ràpid com puguis durant 20 segons per estirar-lo cap a tu.','Qui tingui el gos més a prop quan s\'acabi el temps, se l\'emporta!','Punts: per ordre de qui té el gos més a prop.']},
+  duel:{d:'tap',t:['Hi ha un gos al mig i tothom té una corda lligada al gos. Toca el botó del mòbil tan ràpid com puguis durant 10 segons per estirar-lo cap a tu.','Qui tingui el gos més a prop quan s\'acabi el temps, se l\'emporta!','Punts: per ordre de qui té el gos més a prop.']},
   quiz:{d:'choice',t:['3 preguntes difícils de cultura general amb 4 respostes. Tens 12 segons.','Tria la bona al mòbil.','Punts: encertar = 50 punts + fins a 50 més si respons ràpid. Fallar = 0.']},
   calcula:{d:'type',t:['3 preguntes amb resposta numèrica. Tens 18 segons.','Escriu el número al mòbil.','Punts: a cada pregunta, qui s\'hi acosta més en guanya més. Si l\'encertes exacte, extra.']},
   surf:{d:'tilt',t:['Gira el mòbil com un volant per moure el surfista. Dura 60 segons.','Esquiva roques, taurons i parets de roca. Tens 3 vides.','Punts: guanya qui aguanta més. Si aguanteu tots, qui té més vides.']},
@@ -2190,7 +2207,6 @@ const GAMES=[
   {id:'duel',icon:'🐶',name:'Estira el gos',desc:'Estira la corda i endú-te el gos!',color:'#f77f00',run:duel},
   {id:'quiz',icon:'❓',name:'Pregunta difícil',desc:'Cultura general per a cracks',color:'#2ec4b6',run:quiz},
   {id:'calcula',icon:'🧮',name:'Calcula',desc:'Qui s\'acosta més al número guanya',color:'#ffb400',run:calcula},
-  {id:'surf',icon:'🏄',name:'Surf esquivant',desc:'Gira el mòbil com un volant per esquivar roques i taurons',color:'#19b5c9',run:surf},
   {id:'dibuixa',icon:'🎨',name:'Dibuixa tu',desc:'Un dibuixa al mòbil i els altres endevinen',color:'#ff8fab',run:dibuixa},
   {id:'mentider',icon:'🕵️',name:'L\'impostor',desc:'Tots teniu la paraula menys l\'impostor, que només té una pista',color:'#8338ec',run:mentider},
   {id:'mesmenys',icon:'⚖️',name:'Més o menys',desc:'Encerta o quedes eliminat',color:'#06a77d',run:mesmenys},
@@ -2200,10 +2216,7 @@ const GAMES=[
   {id:'cegues',icon:'🙈',name:'Cursa a cegues',desc:'Corre i atura\'t just als metres que et diuen',color:'#2e9e4f',run:cegues},
   {id:'laberint',icon:'🌀',name:'Laberint',desc:'Arriba al centre amb les 4 fletxes. Compte amb els remolins!',color:'#5a4fcf',run:laberint},
   {id:'pistoler',icon:'🤠',name:'Pistoler',desc:'Tots contra el bandit: dispara quan surti BANG',color:'#c4622d',run:pistoler},
-  {id:'bolos',icon:'🎳',name:'Bolos humans',desc:'El teu Mii és la bola de bitlles',color:'#6a3fb5',run:bolos},
   {id:'salta',icon:'🦘',name:'Salta amunt',desc:'Salta de plataforma en plataforma fins al cel',color:'#3a86ff',run:salta},
-  {id:'focs',icon:'🎆',name:'Focs artificials',desc:'Tria un coet: l\'últim encès guanya',color:'#7b61ff',run:focs},
-  {id:'liana',icon:'🌿',name:'Salt de liana',desc:'Agafa velocitat i salta tan lluny com puguis',color:'#2e9e3e',run:liana},
   {id:'mapa',icon:'🌍',name:'On és?',desc:'Marca la ciutat al mapa del món',color:'#19b5c9',run:mapa}
 ];
 /* proves guardades per més endavant: reflexos, memòria, qui és */
@@ -2291,16 +2304,21 @@ window.Minigames={
     if(d.g==='tilt'){
       let v=0,keys=0;const has='DeviceOrientationEvent' in window;
       box.innerHTML=`<h2>${esc(d.title)}</h2><p>${esc(d.sub||'')}</p>${d.wheel?'<svg id="twh" viewBox="0 0 100 100" style="display:block;width:130px;margin:0 auto 8px;transition:transform .08s"><circle cx="50" cy="50" r="42" fill="none" stroke="#1f2d3d" stroke-width="10"/><circle cx="50" cy="50" r="9" fill="#1f2d3d"/><path d="M50 50L12 44M50 50L88 44M50 50L50 90" stroke="#1f2d3d" stroke-width="8" stroke-linecap="round"/><circle cx="50" cy="8" r="5" fill="#ff5a5f"/></svg>':''}<button id="tp" class="big" style="background:#19b5c9;min-height:90px">Activa el moviment</button><p style="font-size:14px;opacity:.8">Si no funciona el moviment, mantén premudes les fletxes:</p><div class="row"><button id="tl" style="min-height:90px;font-size:34px">◀</button><button id="tr" style="min-height:90px;font-size:34px">▶</button></div><div id="tbar" style="height:14px;border-radius:9px;background:#e6edf0;margin-top:12px;position:relative"><i id="tdot" style="position:absolute;top:-4px;left:50%;width:22px;height:22px;border-radius:50%;background:#ff5a5f;transform:translateX(-50%)"></i></div>`;
-      /* inclinació: té en compte si el mòbil està de costat, centra la posició inicial, zona morta i suavitzat */
-      let zero=null;const on=e=>{if(keys)return;const ang=(screen.orientation&&screen.orientation.angle)||window.orientation||0;
-        let raw=ang===90?-(e.beta||0):ang===-90||ang===270?(e.beta||0):(e.gamma||0);if(zero==null)zero=Math.max(-15,Math.min(15,raw));raw-=zero;
-        let t=raw/(d.wheel?26:18);if(Math.abs(t)<.07)t=0;t=Math.max(-1,Math.min(1,t));v=v*.4+t*.6};
-      const start=async()=>{try{if(has&&typeof DeviceOrientationEvent.requestPermission==='function'){const r=await DeviceOrientationEvent.requestPermission();if(r!=='granted')throw 0}window.addEventListener('deviceorientation',on);$('#tp').textContent='Moviment activat!';$('#tp').style.background='#2ec4b6'}catch(e){$('#tp').textContent='Sense moviment: fes servir les fletxes'}};
+      /* inclinació amb la gravetat (acceleròmetre): estable encara que aguantis el mòbil dret o pla; es calibra al començar */
+      let zero=null,flip=null;
+      const onM=e=>{if(keys)return;const a=e.accelerationIncludingGravity;if(!a||a.x==null)return;
+        if(flip==null)flip=(a.z||0)<-3?-1:1; /* iOS dona els eixos amb el signe girat */
+        const ang=(screen.orientation&&screen.orientation.angle)||window.orientation||0;
+        let raw=ang===90?a.y:(ang===-90||ang===270)?-a.y:-a.x;raw*=flip; /* positiu = dreta */
+        if(zero==null)zero=Math.max(-2,Math.min(2,raw));raw-=zero;
+        let t=raw/(d.wheel?4.2:3.4);if(Math.abs(t)<.06)t=0;t=Math.max(-1,Math.min(1,t));v=v*.35+t*.65};
+      const go=()=>{window.addEventListener('devicemotion',onM);$('#tp').textContent='Moviment activat!';$('#tp').style.background='#2ec4b6'};
+      const start=async()=>{try{if(typeof DeviceMotionEvent!=='undefined'&&typeof DeviceMotionEvent.requestPermission==='function'){const r=await DeviceMotionEvent.requestPermission();if(r!=='granted')throw 0}go()}catch(e){$('#tp').textContent='Sense moviment: fes servir les fletxes'}};
       $('#tp').onclick=start;
-      if(has&&typeof DeviceOrientationEvent.requestPermission!=='function'){window.addEventListener('deviceorientation',on);$('#tp').textContent='Moviment activat!';$('#tp').style.background='#2ec4b6'}
+      if(typeof DeviceMotionEvent!=='undefined'&&typeof DeviceMotionEvent.requestPermission!=='function')go();
       const hold=(b,val)=>{b.addEventListener('pointerdown',e=>{e.preventDefault();keys=val;v=val});['pointerup','pointerleave','pointercancel'].forEach(t=>b.addEventListener(t,()=>{if(keys===val){keys=0;v=0}}))};
       hold($('#tl'),-1);hold($('#tr'),1);
-      const iv=setInterval(()=>{if(!document.body.contains($('#tdot'))){clearInterval(iv);window.removeEventListener('deviceorientation',on);return}$('#tdot').style.left=(50+v*45)+'%';const wh=$('#twh');if(wh)wh.style.transform=`rotate(${v*70}deg)`;send('tilt',Math.round(v*100)/100)},50);
+      const iv=setInterval(()=>{if(!document.body.contains($('#tdot'))){clearInterval(iv);window.removeEventListener('devicemotion',onM);return}$('#tdot').style.left=(50+v*45)+'%';const wh=$('#twh');if(wh)wh.style.transform=`rotate(${v*70}deg)`;send('tilt',Math.round(v*100)/100)},50);
       return;
     }
     if(d.g==='aim'){
