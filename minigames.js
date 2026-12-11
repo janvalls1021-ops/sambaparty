@@ -1251,7 +1251,7 @@ async function cegues(list){
 /* =============== MEMORY (parelles per torns) =============== */
 async function memory(list){
   /* 10 parelles (20 cartes, 5x4), sense límit de temps: si encertes tornes a tirar, si falles passa el següent */
-  const FACES=shuffle(['🐶','🐱','🦊','🐸','🐵','🐧','🦁','🐼','🐙','🦄','🐝','🐢','🍕','🍉','⚽','🎸','🚀','🌵','🍩','🎈','🐳','🦖','🍓','🎩','🐞','🌈','🍔','🎲']).slice(0,10);
+  const FACES=shuffle(['🐶','🐱','🦊','🐸','🐵','🐧','🦁','🐼','🐙','🦄','🐝','🐢','🍕','🍉','⚽','🎸','🚀','🌵','🍩','🎈','🐳','🦖','🍓','🎩','🐞','🌈','🍔','🎲','🦒','🐘','🦋','🍒','🍦','🏀','🚲','⭐','🦀','🍄','🌻','🐨']).slice(0,10);
   const N=FACES.length*2,cards=shuffle([...FACES,...FACES]).map(f=>({f,up:false,by:null})),pts=new Map(list.map(p=>[p,0])),seen=new Map();
   const W=1100,H=600,g=canvasBody(W,H),C=5,gap=12,oy=62,ch=(H-oy-50-3*gap)/4,cw=ch*1.25,ox=(W-(C*cw+(C-1)*gap))/2;
   const flip=new Map();let cur=0,msg='';
@@ -2129,12 +2129,11 @@ EST.push(
 MM.push(
 {q:"Alçada",u:"m",it:[["Everest",8849],["Aneto",3404],["Pica d'Estats",3143],["Montserrat (Sant Jeroni)",1236],["Tibidabo",512],["Torre Eiffel",330],["Sagrada Família",172],["Mont Blanc",4806],["Teide",3715],["Kilimanjaro",5895],["Burj Khalifa",828],["Montseny (Turó de l'Home)",1706]]},
 {q:"Població (milions)",u:"M",it:[["Xina",1410],["Índia",1430],["Estats Units",335],["Brasil",216],["Japó",124],["Alemanya",84],["França",68],["Espanya",48],["Catalunya",8],["Andorra",0.08],["Islàndia",0.38],["Portugal",10]]},
-{q:"Any d'estrena",u:"",it:[["Titanic",1997],["Star Wars",1977],["El Rei Lleó",1994],["Shrek",2001],["Frozen",2013],["Toy Story",1995],["Harry Potter 1",2001],["Avatar",2009],["Jurassic Park",1993],["Barbie",2023],["Matrix",1999],["Coco",2017]]},
+{q:"Any d'estrena",u:"",it:[["Titanic",1997],["Star Wars",1977],["El Rei Lleó",1994],["Shrek",2001],["Frozen",2013],["Toy Story",1995],["Harry Potter 3",2004],["Avatar",2009],["Jurassic Park",1993],["Barbie",2023],["Matrix",1999],["Coco",2017]]},
 {q:"Pes mitjà",u:"kg",it:[["Balena blava",150000],["Elefant africà",6000],["Hipopòtam",1500],["Girafa",1200],["Ós polar",450],["Lleó",190],["Humà",70],["Gos labrador",30],["Gat",4.5],["Gallina",2],["Hàmster",0.1],["Colibrí",0.003]]},
 {q:"Vida mitjana",u:"anys",it:[["Tortuga gegant",150],["Elefant",65],["Humà",80],["Cavall",28],["Gos",12],["Gat",15],["Conill",9],["Hàmster",2.5],["Papallona",0.1],["Lloro",50],["Balena de Groenlàndia",200],["Ratolí",2]]},
-{q:"Distància des de Barcelona",u:"km",it:[["Girona",100],["Lleida",160],["Tarragona",100],["Madrid",505],["París",830],["Londres",1140],["Roma",860],["Nova York",6160],["Tòquio",10400],["Sydney",17200],["Vilafranca",50],["Andorra",150]]},
-{q:"Graus de temperatura de fusió",u:"ºC",it:[["Gel",0],["Xocolata",34],["Mantega",35],["Plom",327],["Alumini",660],["Or",1064],["Ferro",1538],["Tungstè",3422],["Estany",232],["Cera d'espelma",60],["Plata",962],["Coure",1085]]},
-{q:"Seguidors a Instagram (milions, aprox.)",u:"M",it:[["Cristiano Ronaldo",640],["Messi",500],["Selena Gomez",420],["Kylie Jenner",395],["Dwayne Johnson",395],["Neymar",220],["Rosalía",28],["Shakira",90],["Ibai",11],["FC Barcelona",130],["Real Madrid",170],["Bad Bunny",50]]}
+{q:"Distància des de Barcelona",u:"km",it:[["Girona",103],["Lleida",160],["Tarragona",98],["Madrid",505],["París",830],["Londres",1140],["Roma",860],["Nova York",6160],["Tòquio",10400],["Sydney",17200],["Vilafranca",50],["Andorra",150]]},
+{q:"Graus de temperatura de fusió",u:"ºC",it:[["Gel",0],["Xocolata",34],["Mantega",35],["Plom",327],["Alumini",660],["Or",1064],["Ferro",1538],["Tungstè",3422],["Estany",232],["Cera d'espelma",60],["Plata",962],["Coure",1085]]}
 );
 LIAR.push(
 ["castell","palau",["torres","muralla","cavallers"],["rei","luxe","jardins"]],["dofí","tauró",["intel·ligent","salta","mar"],["dents","perill","mar"]],
@@ -2171,6 +2170,149 @@ const GAMES=[
   {id:'salta',icon:'🦘',name:'Salta amunt',desc:'Salta de plataforma en plataforma fins al cel',color:'#3a86ff',run:salta},
   {id:'mapa',icon:'🌍',name:'On és?',desc:'Marca la ciutat al mapa del món',color:'#19b5c9',run:mapa}
 ];
+/* =============== MÉS REPERTORI (desembre 2026) =============== */
+/* On és?: més ciutats de cada nivell, repartides per tot el món */
+CITY_E.push(['Venècia',45.44,12.32],['Amsterdam',52.37,4.90],['València',39.47,-0.38],['Sevilla',37.39,-5.98],['Palma',39.57,2.65],['Chicago',41.88,-87.63],['Washington',38.91,-77.04],['Hong Kong',22.32,114.17],['Jerusalem',31.77,35.21]);
+CITY_M.push(['Estocolm',59.33,18.07],['Viena',48.21,16.37],['Praga',50.08,14.44],['Dublín',53.35,-6.26],['Varsòvia',52.23,21.01],['Oslo',59.91,10.75],['Hèlsinki',60.17,24.94],['Copenhaguen',55.68,12.57],['Kíev',50.45,30.52],['Bombai',19.08,72.88],['Xangai',31.23,121.47],['Mont-real',45.50,-73.57],['Vancouver',49.28,-123.12],['Casablanca',33.57,-7.59],['Melbourne',-37.81,144.96]);
+CITY_H.push(['Kinshasa',-4.44,15.27],['Dakar',14.72,-17.47],['Caracas',10.48,-66.90],['Quito',-0.18,-78.47],['La Paz',-16.50,-68.15],['Montevideo',-34.90,-56.16],['Katmandú',27.72,85.32],['Taixkent',41.30,69.24],['Riad',24.71,46.68],['Kuala Lumpur',3.14,101.69],['Vladivostok',43.12,131.89],['Honolulu',21.31,-157.86],['Antananarivo',-18.88,47.51],['Wellington',-41.29,174.78],['Nuuk',64.18,-51.69]);
+/* Més o menys: temes nous, sense empats dins de cada tema */
+MM.push(
+  {q:'Superfície',u:'km²',it:[['Rússia',17098246],['Canadà',9984670],['Xina',9596960],['Brasil',8515767],['Austràlia',7692024],['Índia',3287263],['Argentina',2780400],['França',551695],['Espanya',505990],['Japó',377975],['Itàlia',302073],['Catalunya',32108],['Andorra',468],['Mònaco',2]]},
+  {q:'Any de fundació',u:'',it:[['Coca-Cola',1886],['Nintendo',1889],['FC Barcelona',1899],['Real Madrid',1902],['Lego',1932],['McDonald\'s',1940],['Ikea',1943],['Nike',1964],['Microsoft',1975],['Apple',1976],['Amazon',1994],['Netflix',1997],['Google',1998],['Facebook',2004]]},
+  {q:'Dies d\'embaràs',u:'dies',it:[['Hàmster',16],['Ratolí',20],['Conill',31],['Gos',63],['Gat',65],['Porc',114],['Humà',280],['Vaca',283],['Balena blava',330],['Cavall',340],['Girafa',450],['Elefant',645]]},
+  {q:'Diàmetre',u:'km',it:[['Sol',1392700],['Júpiter',139820],['Saturn',116460],['Urà',50724],['Neptú',49244],['Terra',12742],['Venus',12104],['Mart',6779],['Mercuri',4879],['Lluna',3474],['Plutó',2377]]},
+  {q:'Any de llançament',u:'',it:[['Pac-Man',1980],['Tetris',1984],['Super Mario Bros.',1985],['Game Boy',1989],['PlayStation',1994],['Pokémon Vermell i Verd',1996],['Xbox',2001],['Wii',2006],['Minecraft',2011],['GTA V',2013],['Nintendo Switch',2017],['Among Us',2018],['PlayStation 5',2020]]}
+);
+/* Pregunta difícil: [pregunta, 'correcta|incorrecta|incorrecta|incorrecta'] */
+QUIZ.push(
+  ["Quina és la capital del Perú?","Lima|Quito|La Paz|Bogotà"],
+  ["Quina és la capital de l'Argentina?","Buenos Aires|Córdoba|Rosario|Montevideo"],
+  ["Quina és la capital d'Egipte?","El Caire|Alexandria|Luxor|Gizeh"],
+  ["Quina és la capital de la Xina?","Pequín|Xangai|Hong Kong|Canton"],
+  ["Quina és la capital de l'Índia?","Nova Delhi|Bombai|Calcuta|Bangalore"],
+  ["Quina és la capital de Polònia?","Varsòvia|Cracòvia|Gdańsk|Praga"],
+  ["Quina és la capital de Finlàndia?","Hèlsinki|Oslo|Tallinn|Estocolm"],
+  ["Quina és la capital d'Hongria?","Budapest|Bucarest|Belgrad|Viena"],
+  ["Quina és la capital de Xile?","Santiago|Valparaíso|Lima|Concepción"],
+  ["Quin és el país amb més habitants del món?","Índia|Xina|Estats Units|Indonèsia"],
+  ["Quin és el riu més llarg de la península Ibèrica?","Tajo|Ebre|Duero|Guadalquivir"],
+  ["A quin país és el desert d'Atacama?","Xile|Mèxic|Austràlia|Namíbia"],
+  ["Quina ciutat queda partida entre Europa i Àsia?","Istanbul|Atenes|Moscou|El Caire"],
+  ["De quin país depèn Groenlàndia?","Dinamarca|Canadà|Noruega|Islàndia"],
+  ["Quin és el llac més profund del món?","Baikal|Titicaca|Victòria|Superior"],
+  ["Qui va dir 'Ciutadans de Catalunya, ja sóc aquí' el 1977?","Josep Tarradellas|Lluís Companys|Jordi Pujol|Francesc Macià"],
+  ["Quin emperador va perdre la batalla de Waterloo?","Napoleó|Lluís XIV|Carlemany|Juli Cèsar"],
+  ["Qui va construir les piràmides de Gizeh?","Els egipcis|Els romans|Els maies|Els grecs"],
+  ["En quin any va començar la Guerra Civil espanyola?","1936|1931|1939|1923"],
+  ["Qui va escriure el 'Manifest comunista' amb Engels?","Karl Marx|Lenin|Trotski|Stalin"],
+  ["Quin vaixell es va enfonsar el 1912 en el seu primer viatge?","Titanic|Lusitania|Britannic|Queen Mary"],
+  ["Quin és el símbol químic de la plata?","Ag|Pt|Au|Pl"],
+  ["Quin planeta té els anells més visibles?","Saturn|Júpiter|Urà|Neptú"],
+  ["Com es diu el pas de l'aigua líquida a vapor?","Evaporació|Condensació|Fusió|Sublimació"],
+  ["Qui va descriure la llei de la gravitació universal?","Isaac Newton|Galileu|Kepler|Copèrnic"],
+  ["En quina unitat es mesura la resistència elèctrica?","Ohm|Volt|Ampere|Watt"],
+  ["Quants minuts triga, més o menys, la llum del Sol a arribar a la Terra?","8|1|30|60"],
+  ["Quin mamífer pon ous i té bec d'ànec?","Ornitorinc|Koala|Cangur|Armadillo"],
+  ["Quantes cavitats té l'estómac d'una vaca?","4|1|2|6"],
+  ["Quin és el peix més gran del món?","Tauró balena|Tauró blanc|Manta|Peix lluna"],
+  ["Com es diu la cria de l'ovella?","Xai|Cabrit|Vedell|Poltre"],
+  ["Qui va escriure 'L'Odissea'?","Homer|Virgili|Sòfocles|Plató"],
+  ["Qui va pintar 'La noia de la perla'?","Vermeer|Rembrandt|Rubens|Van Dyck"],
+  ["Qui va fer la Casa Batlló?","Gaudí|Domènech i Montaner|Puig i Cadafalch|Le Corbusier"],
+  ["Qui va escriure 'Canigó'?","Jacint Verdaguer|Àngel Guimerà|Joan Maragall|Narcís Oller"],
+  ["Qui va escriure 'Terra baixa'?","Àngel Guimerà|Jacint Verdaguer|Mercè Rodoreda|Josep Pla"],
+  ["Quin compositor era sord quan va escriure la Novena Simfonia?","Beethoven|Mozart|Bach|Chopin"],
+  ["De quin país era Frida Kahlo?","Mèxic|Argentina|Espanya|Colòmbia"],
+  ["Com es diu la princesa de 'Frozen' amb poders de gel?","Elsa|Anna|Rapunzel|Ariel"],
+  ["A quina saga surt Darth Vader?","Star Wars|Star Trek|Dune|Matrix"],
+  ["Quin superheroi és Peter Parker?","Spider-Man|Batman|Superman|Iron Man"],
+  ["Com es diu el robot de Pixar que recull escombraries a la Terra?","WALL·E|EVE|R2-D2|Baymax"],
+  ["A qui deien 'el Rei del Pop'?","Michael Jackson|Prince|Elvis Presley|Freddie Mercury"],
+  ["De quin poble és la cantant Rosalía?","Sant Esteve Sesrovires|Sabadell|Badalona|Vilanova i la Geltrú"],
+  ["En quin esport va destacar Rafa Nadal?","Tennis|Pàdel|Golf|Esquaix"],
+  ["Quantes voltes a la pista són els 400 metres d'atletisme?","1|2|4|Mitja"],
+  ["Quin país ha guanyat més Mundials de futbol masculins?","Brasil|Alemanya|Itàlia|Argentina"],
+  ["En quin esport es fa un 'home run'?","Beisbol|Criquet|Rugbi|Golf"],
+  ["De quin país és la feijoada?","Brasil|Portugal|Mèxic|Argentina"],
+  ["Quin és l'ingredient principal del gaspatxo?","Tomàquet|Pebrot|Cogombre|Ceba"],
+  ["De quin animal es fa el pernil ibèric?","Porc|Vaca|Xai|Cabra"],
+  ["Qui va fundar Apple amb Steve Wozniak?","Steve Jobs|Bill Gates|Elon Musk|Mark Zuckerberg"],
+  ["Quantes lletres té l'abecedari català?","26|27|24|29"]
+);
+/* Calcula: [pregunta, resposta, unitat] */
+EST.push(
+  ["Quantes cordes té un violí?",4,''],
+  ["Quantes peces té cada jugador d'escacs al començar?",16,''],
+  ["Quants km fa el diàmetre de la Terra (aprox.)?",12742,'km'],
+  ["A quants km de la Terra és la Lluna (aprox.)?",384400,'km'],
+  ["Quants km² fa Andorra?",468,'km²'],
+  ["Quants metres fa el Canigó?",2784,'m'],
+  ["En quin any es va inaugurar el metro de Barcelona?",1924,''],
+  ["En quin any va néixer Messi?",1987,''],
+  ["Quants gols oficials va marcar Messi amb el Barça?",672,''],
+  ["En quin any es va fundar l'Espanyol?",1900,''],
+  ["Quantes persones han caminat per la Lluna?",12,''],
+  ["Quantes dents de llet té un nen?",20,''],
+  ["A quants graus és el zero absolut (aprox.)?",-273,'ºC'],
+  ["A quina velocitat cau en picat un falcó pelegrí (aprox.)?",390,'km/h'],
+  ["Quantes notes té l'escala (do, re, mi...)?",7,''],
+  ["Quants jugadors té un equip de waterpolo a l'aigua?",7,''],
+  ["Quants dies té febrer en un any de traspàs?",29,''],
+  ["En quin any va sortir el primer llibre de Harry Potter?",1997,''],
+  ["En quin any es va estrenar 'Toy Story'?",1995,''],
+  ["Quants km fa de llarg l'Ebre?",910,'km'],
+  ["Quants cm fa el cèrcol d'una cistella de bàsquet?",45,'cm'],
+  ["En quin any es va construir el mur de Berlín?",1961,''],
+  ["Quants anys va regnar Isabel II del Regne Unit?",70,''],
+  ["Quants metres fa d'alt l'Empire State Building (sense antena)?",381,'m'],
+  ["Quants minuts dura un partit de bàsquet FIBA (sense pròrroga)?",40,'min'],
+  ["En quin any va morir Gaudí?",1926,'']
+);
+/* Bomba calenta: [frase, 1 = cert / 0 = fals] */
+TF.push(
+  ["La capital del Canadà és Toronto",0],["L'Amazones desemboca a l'oceà Atlàntic",1],["Groenlàndia és més gran que Austràlia",0],["El Japó està format per illes",1],
+  ["Andorra té mar",0],["La Xina té més habitants que l'Índia",0],["Saturn és l'únic planeta amb anells",0],["Un any a Mart dura més que un any a la Terra",1],
+  ["L'aigua salada es congela a la mateixa temperatura que la dolça",0],["Les ungles creixen més ràpid que els cabells",0],["Els pingüins tenen genolls",1],["Els koales mengen sobretot eucaliptus",1],
+  ["L'ornitorinc pon ous",1],["Les abelles poden veure la llum ultraviolada",1],["El Guernica és al Museu del Prado",0],["Gaudí va morir atropellat per un tramvia",1],
+  ["Montserrat Caballé era cantant d'òpera",1],["Beethoven era italià",0],["Mercè Rodoreda era pintora",0],["Els Jocs Olímpics moderns van començar el 1896",1],
+  ["El Titanic es va enfonsar el 1912",1],["Colom va arribar a l'Índia",0],["La capital de l'Imperi Romà era Atenes",0],["S'han fet castells de 10 pisos",1],
+  ["La sardana es balla en rotllana",1],["Sant Jordi és el 23 d'abril",1],["La Diada de Catalunya és el 12 d'octubre",0],["La Mercè és la festa major de Girona",0],
+  ["El Barça va guanyar el sextet el 2009",1],["Una marató fa més de 40 km",1],["En tennis, 'love' vol dir zero",1],["El rugbi es juga amb una pilota rodona",0],
+  ["Una pilota de golf té clotets",1],["WhatsApp el va crear Google",0],["El primer iPhone va sortir el 2007",1],["Pac-Man és groc",1],
+  ["La pizza va néixer a Nàpols",1],["El cacauet creix sota terra",1],["El guacamole es fa amb alvocat",1],["La xocolata blanca porta cacau en pols",0],
+  ["El Montsec és a la Garrotxa",0],["Tarragona té un amfiteatre romà",1],["El Delta de l'Ebre és a la Catalunya Central",0],["L'Estany de Banyoles és el llac natural més gran de Catalunya",1]
+);
+/* L'impostor: [paraula, paraula semblant, pistes dels bots normals, pistes del bot impostor] i la categoria que veu l'impostor */
+LIAR.push(
+  ['tortuga','cargol',['closca','mar','lenta'],['closca','bava','jardí']],
+  ['paraigua','impermeable',['pluja','obrir','vareta'],['pluja','caputxa','botons']],
+  ['bombeta','espelma',['llum','endoll','interruptor'],['llum','foc','cera']],
+  ['ratolí','hàmster',['formatge','cua','trampa'],['gàbia','roda','mascota']],
+  ['bruixa','mag',['escombra','olla','berruga'],['barret','conill','vareta']],
+  ['cangur','koala',['bossa','salt','Austràlia'],['eucaliptus','arbre','Austràlia']],
+  ['escacs','dames',['rei','alfil','torre'],['fitxes','tauler','menjar']],
+  ['patinet','monopatí',['manillar','rodes','fre'],['taula','trucs','rampa']],
+  ['rellotge','calendari',['agulles','hores','tictac'],['dies','mesos','paret']],
+  ['vaixell','submarí',['vela','port','coberta'],['periscopi','fons','torpede']],
+  ['microones','forn',['escalfar','minuts','girar'],['pastís','graus','safata']],
+  ['tobogan','gronxador',['baixar','parc','relliscar'],['amunt','cadenes','parc']],
+  ['ninot de neu','iglú',['pastanaga','bufanda','boles'],['gel','esquimal','casa']],
+  ['futbolí','ping-pong',['barres','ninots','bar'],['raqueta','taula','xarxa']],
+  ['carta','correu electrònic',['segell','sobre','bústia'],['arrova','ordinador','adjunt']],
+  ['veterinari','metge',['animals','vacuna','gos'],['hospital','bata','pacient']],
+  ['xurros','bunyols',['xocolata','sucre','fregits'],['Quaresma','crema','fregits']],
+  ['tió','arbre de Nadal',['bastó','manta','cantar'],['boles','llums','estrella']],
+  ['Park Güell','Sagrada Família',['drac','banc','trencadís'],['torres','obres','temple']],
+  ['casteller','dansaire',['pinya','faixa','enxaneta'],['ball','vestit','música']]
+);
+Object.assign(HINT,{tortuga:'animal',paraigua:'roba',bombeta:'casa',ratolí:'animal',bruixa:'conte',cangur:'animal',escacs:'joc',patinet:'transport',rellotge:'temps',vaixell:'mar','microones':'cuina',tobogan:'parc','ninot de neu':'hivern',futbolí:'joc',carta:'missatge',veterinari:'feina',xurros:'esmorzar',tió:'Nadal','Park Güell':'Barcelona',casteller:'tradició'});
+/* Dibuixa tu: paraules fàcils de dibuixar */
+WORD1.push('avió','bicicleta','cavall','cotxe','gelat','guitarra','hamburguesa','lluna','ocell','ou ferrat','pastís','peix','pilota','pizza','plàtan','poma','porc','serp','sol','tren','vaixell','vaca','dinosaure','elefant','globus','ulleres','sabata','mitjó','barret','bolet','núvol','arbre','flor','casa','ampolla','tassa','porró','calçot','gegant','llamp','muntanya','illa','pont','campana','espelma','regal','nau espacial','extraterrestre','cuc','cranc','conill','gos','gat','ànec','gira-sol','pastanaga','raïm','cirera','maduixa','síndria');
+/* fora repetits (la mateixa pregunta o paraula dues vegades) */
+{const dedup=(a,k)=>{const s=new Set(),o=a.filter(x=>{const t=k(x);if(s.has(t))return false;s.add(t);return true});a.length=0;a.push(...o)};
+ const nk=t=>String(t).toLowerCase().replace(/[‘’'"«»]/g,'').replace(/\s+/g,' ').trim();
+ [QUIZ,EST,TF].forEach(a=>dedup(a,x=>nk(x[0])));dedup(WORD1,nk);dedup(LIAR,x=>[nk(x[0]),nk(x[1])].sort().join('/'));[CITY_E,CITY_M,CITY_H].forEach(a=>dedup(a,x=>nk(x[0])))}
+
 /* proves guardades per més endavant: reflexos, memòria, qui és */
 const SPARE={reflexos,memoria,quies,cursa,tir,pintura,paraules,ordena,rara,equilibri,sumo,meteorits};
 let last=[],timers=new Set();
