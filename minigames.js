@@ -1248,6 +1248,45 @@ async function cegues(list){
   const ranked=rankBy(list,p=>pts.get(p));ranked.forEach(p=>p.mgLabel=pts.get(p)+' pts');return ranked;
 }
 
+/* =============== MEMORY (parelles per torns) =============== */
+async function memory(list){
+  /* 8 parelles (16 cartes): si encertes tornes a tirar, si falles passa el següent. Màxim 60 s */
+  const FACES=shuffle(['🐶','🐱','🦊','🐸','🐵','🐧','🦁','🐼','🐙','🦄','🐝','🐢','🍕','🍉','⚽','🎸']).slice(0,8);
+  const cards=shuffle([...FACES,...FACES]).map(f=>({f,up:false,by:null})),pts=new Map(list.map(p=>[p,0])),seen=new Map();
+  const W=1100,H=600,g=canvasBody(W,H),C=4,R=4,cw=118,ch=118,gap=14,ox=(W-(C*cw+(C-1)*gap))/2,oy=70;
+  const flip=new Map();let cur=0,msg='';const t0=performance.now(),DUR=60000;
+  const draw=()=>{const now=performance.now();g.fillStyle='#1d3557';g.fillRect(0,0,W,H);
+    cards.forEach((c,i)=>{const x=ox+(i%C)*(cw+gap),y=oy+Math.floor(i/C)*(ch+gap),fa=flip.get(i);let k=c.up?1:0;if(fa){k=Math.min(1,(now-fa.t)/220);if(!fa.up)k=1-k}
+      const sc=Math.abs(Math.cos(k*Math.PI)),showFace=k>.5;g.save();g.translate(x+cw/2,y+ch/2);g.scale(sc||.02,1);
+      g.fillStyle=showFace?'#fffdf6':'#e63946';g.beginPath();g.roundRect(-cw/2,-ch/2,cw,ch,16);g.fill();g.lineWidth=6;g.strokeStyle=c.by?c.by.color:'#fff';g.stroke();
+      if(showFace){g.font='64px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(c.f,0,4)}else{label(g,String(i+1),0,-18,40,'#fff')}g.restore()});
+    const p=list[cur],left=Math.max(0,Math.ceil((DUR-(now-t0))/1000));
+    label(g,'Torn de '+p.name,W/2,14,38,p.color||'#fff');label(g,left+' s',W-70,14,34,left<=10?'#ff5a5f':'#fff');if(msg)label(g,msg,W/2,H-46,32,'#ffd166')};
+  const loop=async ms=>{const e=performance.now()+ms;while(performance.now()<e){draw();await nextFrame()}};
+  const turn=c=>flip.set(c,{t:performance.now(),up:true});
+  info('Per torns: tria 2 cartes al mòbil. Si fan parella, tornes a tirar!');
+  while(performance.now()-t0<DUR&&cards.some(c=>!c.by)){
+    const p=list[cur];foot(list,q=>q===p?'ok':'',q=>pts.get(q)+' parelles');
+    list.forEach(q=>mg(q,q===p?{g:'mem',n:16,done:cards.map(c=>!!c.by)}:{g:'msg',msg:'Torn de '+p.name+' 🃏'}));
+    const picks=[];let wait=null;listen((q,d)=>{if(q===p&&d.a==='pick'){const i=+d.v;if(i>=0&&i<16&&!cards[i].by&&!picks.includes(i)&&picks.length<2){picks.push(i);if(wait)wait()}}});
+    for(let k=0;k<2;k++){const tk=performance.now();
+      if(p.bot){/* el bot recorda algunes cartes vistes */const known=[...seen].filter(([i])=>!cards[i].by&&!picks.includes(i));let ch2=null;
+        if(k===1){const m=known.find(([i,f])=>f===cards[picks[0]].f&&i!==picks[0]);if(m&&Math.random()<.7)ch2=m[0]}
+        else{const pair=known.find(([i,f])=>known.some(([j,f2])=>j!==i&&f2===f));if(pair&&Math.random()<.6)ch2=pair[0]}
+        if(ch2==null){const free=cards.map((c,i)=>i).filter(i=>!cards[i].by&&!picks.includes(i)&&!seen.has(i));const all=cards.map((c,i)=>i).filter(i=>!cards[i].by&&!picks.includes(i));ch2=(free.length?free:all)[Math.floor(Math.random()*(free.length?free:all).length)]}
+        await loop(700);picks.push(ch2)}
+      else while(picks.length<=k&&performance.now()-tk<7000){await new Promise(r=>{wait=r;setTimeout(r,60)});draw();await nextFrame()}
+      if(picks.length<=k){const all=cards.map((c,i)=>i).filter(i=>!cards[i].by&&!picks.includes(i));picks.push(all[Math.floor(Math.random()*all.length)])}
+      const i=picks[k];cards[i].up=true;turn(i);seen.set(i,cards[i].f);X.sfx('tick')}
+    stop();await loop(500);
+    const [a,b]=picks;
+    if(cards[a].f===cards[b].f){cards[a].by=cards[b].by=p;pts.set(p,pts.get(p)+1);X.sfx('good');msg='Parella! '+p.name+' torna a tirar';await loop(900);msg=''}
+    else{X.sfx('bad');msg='No! Passa el torn';await loop(1000);[a,b].forEach(i=>{cards[i].up=false;flip.set(i,{t:performance.now(),up:false})});await loop(300);msg='';cur=(cur+1)%list.length}
+  }
+  mgAll(list,{g:'msg',msg:'Fi del memory!'});
+  const ranked=rankBy(list,p=>pts.get(p));ranked.forEach(p=>p.mgLabel=pts.get(p)+' parelles');return ranked;
+}
+
 /* =============== LABERINT =============== */
 function makeMaze(seed,c,r){const R=rng(seed),open=new Array(c*r).fill(0),vis=new Array(c*r).fill(false),st=[0];vis[0]=true;
   while(st.length){const cur=st[st.length-1],x=cur%c,y=(cur/c)|0,nb=[];
@@ -1961,6 +2000,7 @@ async function dieOff(grp,pos,again){
 }
 /* =============== instruccions i exemples animats =============== */
 const HOW={
+  memory:{d:'choice',t:['Per torns. Tria 2 cartes al mòbil (pel número).','Si fan parella te les quedes i tornes a tirar; si no, passa el torn. Tens 7 s per triar.','Guanya qui tingui més parelles en 1 minut.']},
   duel:{d:'tap',t:['Hi ha un gos al mig i tothom té una corda lligada al gos. Toca el botó del mòbil tan ràpid com puguis durant 10 segons per estirar-lo cap a tu.','Qui tingui el gos més a prop quan s\'acabi el temps, se l\'emporta!','Punts: per ordre de qui té el gos més a prop.']},
   quiz:{d:'choice',t:['3 preguntes difícils de cultura general amb 4 respostes. Tens 12 segons.','Tria la bona al mòbil.','Punts: encertar = 50 punts + fins a 50 més si respons ràpid. Fallar = 0.']},
   calcula:{d:'type',t:['3 preguntes amb resposta numèrica. Tens 18 segons.','Escriu el número al mòbil.','Punts: a cada pregunta, qui s\'hi acosta més en guanya més. Si l\'encertes exacte, extra.']},
@@ -2204,6 +2244,7 @@ Object.assign(HINT,{castell:'història',dofí:'aigua',bicicleta:'roda',violí:'m
 WORDS.push("eclipse solar","ressaca","efecte papallona","déjà-vu","gravetat zero","ludopatia","influencer","teletreball","jet lag","nostàlgia","al·lèrgia al pol·len","embús de trànsit","examen de recuperació","calçotada","casteller","tramuntana","festa major","enxaneta","caga tió","sardana","porró","coca de Sant Joan","pubilla","correfoc","gegants i capgrossos","bolet verinós","pluja d'estels","forat negre","marea alta","terratrèmol","tsunami","boira","aurora boreal","càmping","flotador","dutxa d'aigua freda","despertador","insomni","esternut","singlot","mal de panxa","rentadora","paperera de reciclatge","contrasenya oblidada","bateria baixa","cobertura zero","àudio de WhatsApp","videotrucada","emoji","captura de pantalla","codi QR","autocorrector","spoiler","clickbait","maratonar una sèrie","palomitero","cita a cegues","primer petó","proposta de matrimoni","divorci","sogra","nòvia gelosa","mal perdedor","gol en pròpia porta","fora de joc","targeta vermella","VAR","penal fallat","pròrroga","hat-trick","dopatge","mascota de l'equip","olla a pressió","microones","congelador","nevera buida","rebaixes","cua del súper","tiquet de compra","propina","factura de la llum");
 
 const GAMES=[
+  {id:'memory',icon:'🃏',name:'Memory',desc:'Troba les parelles: si encertes, tornes a tirar',color:'#e63946',run:memory},
   {id:'duel',icon:'🐶',name:'Estira el gos',desc:'Estira la corda i endú-te el gos!',color:'#f77f00',run:duel},
   {id:'quiz',icon:'❓',name:'Pregunta difícil',desc:'Cultura general per a cracks',color:'#2ec4b6',run:quiz},
   {id:'calcula',icon:'🧮',name:'Calcula',desc:'Qui s\'acosta més al número guanya',color:'#ffb400',run:calcula},
@@ -2256,6 +2297,8 @@ window.Minigames={
   /* ---- mòbil ---- */
   phone(d,send,box){
     css();box.classList.add('mgp');
+    if(d.g==='mem'){box.innerHTML=`<h2>Tria 2 cartes 🃏</h2><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">${Array.from({length:d.n},(_,i)=>`<button data-i="${i}" ${d.done[i]?'disabled style="opacity:.25"':'style="background:#e63946;min-height:64px;font-size:24px"'}>${i+1}</button>`).join('')}</div>`;
+      box.querySelectorAll('button[data-i]').forEach(b=>b.onclick=()=>{send('pick',+b.dataset.i);b.disabled=true;b.style.opacity=.4});return}
     if(d.g==='msg'){box.innerHTML=`<h2>SambaParty</h2><p>${esc(d.msg)}</p>`;return}
     if(d.g==='die'){box.innerHTML=`<h2>Empat! 🎲</h2><p>Tira el dau per desempatar</p><button class="big" id="dieB" style="background:#7b61ff;min-height:45vh;font-size:44px">🎲 TIRA!</button>`;$('#dieB').addEventListener('pointerdown',e=>{e.preventDefault();send('roll',1);try{navigator.vibrate(40)}catch(z){}box.innerHTML='<h2>🎲</h2><p>Mira la tele!</p>'});return}
     if(d.g==='ready'){box.innerHTML=`<h2>${esc(d.name)}</h2><ol style="text-align:left;font-weight:800;line-height:1.35;padding-left:22px">${(d.how||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ol><button class="big" id="rdyB" style="background:#2ec4b6">Llest!</button>`;$('#rdyB').onclick=()=>{send('ready',1);box.innerHTML='<h2>Llest!</h2><p>Esperant els altres...</p>'};return}
