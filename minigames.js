@@ -1678,99 +1678,9 @@ async function mapa(list){
 }
 
 /* ======================================================================
-   JOCS ANIMATS: pistoler, penalts, bolos, salta amunt
+   JOCS ANIMATS: penalts, bolos, salta amunt
    ====================================================================== */
-/* =============== PISTOLER =============== */
-function cowboy(g,p,x,y,sz,dir,st){ /* st: {draw:0..1, fall:0..1, flash} */
-  g.save();g.translate(x,y);
-  if(st.fall){g.translate(-dir*st.fall*sz*.3,0);g.rotate(-dir*st.fall*1.45)}
-  walker(g,p,0,0,sz,0,false,dir);
-  /* barret */
-  const hy=figImg(p)?-sz*.84:-sz*.55-sz*.62*.92+sz*.02;
-  g.fillStyle='#7a4a24';g.beginPath();g.ellipse(0,hy+sz*.03,sz*.33,sz*.07,0,0,7);g.fill();
-  g.fillStyle='#8a5a2b';g.beginPath();g.roundRect(-sz*.17,hy-sz*.2,sz*.34,sz*.22,[sz*.08,sz*.08,sz*.02,sz*.02]);g.fill();
-  g.fillStyle='#5e3d27';g.fillRect(-sz*.17,hy-sz*.04,sz*.34,sz*.05);
-  /* pistola */
-  const k=st.draw||0,ax=dir*sz*.2,ay=-sz*.42;
-  g.save();g.translate(ax,ay);g.rotate(dir>0?(-Math.PI/2+k*Math.PI/2)*-1+Math.PI/2*(1-k)*0:0);
-  const ang=dir>0?(1-k)*1.3:Math.PI-(1-k)*1.3;
-  g.rotate(ang);g.strokeStyle=p.color||'#ff5a5f';g.lineWidth=sz*.08;g.lineCap='round';g.beginPath();g.moveTo(0,0);g.lineTo(sz*.26,0);g.stroke();
-  g.fillStyle='#2b2b30';g.fillRect(sz*.24,-sz*.05,sz*.16,sz*.06);g.fillRect(sz*.24,-sz*.02,sz*.05,sz*.09);
-  if(st.flash){g.fillStyle='#ffe066';g.beginPath();for(let i=0;i<10;i++){const a=i/10*Math.PI*2,r=i%2?sz*.06:sz*.16;g.lineTo(sz*.44+Math.cos(a)*r,-sz*.02+Math.sin(a)*r)}g.fill()}
-  g.restore();g.restore();
-}
 const anim2=(ms,fn)=>new Promise(async(res,rej)=>{const t0=performance.now();try{while(true){const k=Math.min(1,(performance.now()-t0)/ms);fn(k);if(k>=1)break;await nextFrame()}res()}catch(e){rej(e)}});
-/* carrer del far west pintat un sol cop */
-let _westBG=null;
-function westBG(W,H){if(_westBG)return _westBG;const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
-  const sky=g.createLinearGradient(0,0,0,H*.62);sky.addColorStop(0,'#5b6fd6');sky.addColorStop(.45,'#ff8a5b');sky.addColorStop(1,'#ffd08a');g.fillStyle=sky;g.fillRect(0,0,W,H);
-  const sun=g.createRadialGradient(W*.5,H*.5,10,W*.5,H*.5,220);sun.addColorStop(0,'rgba(255,250,220,1)');sun.addColorStop(.25,'rgba(255,230,160,.9)');sun.addColorStop(1,'rgba(255,200,120,0)');g.fillStyle=sun;g.fillRect(0,0,W,H);
-  /* mesetes llunyanes en dues capes */
-  [['#c9785a',.5,.1],['#a85a44',.56,.16]].forEach(([col,base,hh],L)=>{g.fillStyle=col;g.beginPath();g.moveTo(0,H*.62);for(let x=0;x<=W;x+=W/12){const k=Math.sin(x*.013+L*2)*.5+Math.sin(x*.031+L)*.5;g.lineTo(x,H*(base-hh*Math.max(0,k)))}g.lineTo(W,H*.62);g.fill()});
-  /* terra amb perspectiva */
-  const gr=g.createLinearGradient(0,H*.6,0,H);gr.addColorStop(0,'#e9b97a');gr.addColorStop(1,'#c98d4f');g.fillStyle=gr;g.fillRect(0,H*.6,W,H*.4);
-  g.strokeStyle='rgba(140,90,40,.35)';g.lineWidth=3;for(const k of[-.3,-.12,.12,.3]){g.beginPath();g.moveTo(W/2+k*120,H*.6);g.lineTo(W/2+k*1400,H);g.stroke()}
-  /* façanes: saloon i xèrif */
-  const house=(x,w,h,col,sign)=>{const y=H*.62-h;g.fillStyle='rgba(0,0,0,.18)';g.fillRect(x+8,y+8,w,h);g.fillStyle=col;g.fillRect(x,y,w,h);
-    g.strokeStyle='rgba(0,0,0,.18)';g.lineWidth=2;for(let yy=y+12;yy<H*.62;yy+=14){g.beginPath();g.moveTo(x,yy);g.lineTo(x+w,yy);g.stroke()}
-    g.fillStyle='#5e3d27';g.fillRect(x-8,y-14,w+16,18);g.fillStyle='#fff1cc';g.fillRect(x+w*.15,y+18,w*.7,30);g.fillStyle='#5e3d27';g.font="bold 22px 'Lilita One',sans-serif";g.textAlign='center';g.textBaseline='middle';g.fillText(sign,x+w/2,y+34);
-    g.fillStyle='#3d2a1c';g.fillRect(x+w*.38,H*.62-70,w*.24,70);g.fillStyle='#ffd88a';g.fillRect(x+w*.1,y+64,w*.18,30);g.fillRect(x+w*.72,y+64,w*.18,30);
-    g.fillStyle='#7a5232';g.fillRect(x-8,H*.62-76,w+16,8);for(let k=0;k<4;k++)g.fillRect(x-4+k*(w+8)/3,H*.62-76,6,76)};
-  house(20,230,200,'#b86b3c','SALOON');house(W-250,230,180,'#9c6b4a','XÈRIF');
-  /* cactus */
-  const cactus=(x,y,s)=>{g.fillStyle='#3f8f4a';g.strokeStyle='#2c6b35';g.lineWidth=3;[[x-8*s,y-80*s,16*s,80*s],[x-30*s,y-56*s,12*s,28*s],[x+18*s,y-64*s,12*s,32*s]].forEach(([a,b,w,h])=>{g.beginPath();g.roundRect(a,b,w,h,6*s);g.fill();g.stroke()});g.fillRect(x-30*s,y-36*s,24*s,9*s);g.fillRect(x+6*s,y-40*s,24*s,9*s)};
-  cactus(300,H*.66,1);cactus(W-300,H*.65,.85);
-  return _westBG=c}
-/* tots alhora contra el bandit: 2 rondes, guanya qui dispari més ràpid en total */
-async function pistoler(list){
-  const W=1100,H=600,g=canvasBody(W,H),n=list.length,tot=new Map(list.map(p=>[p,0])),PEN=1500;
-  const bandit={id:'bandit',name:'Bandit',color:'#3a3a44'};
-  for(let r=1;r<=2;r++){
-    info('Ronda '+r+' de 2 · dispareu al bandit quan surti BANG! (si dispares abans, '+PEN+' ms de càstig)');
-    const shots=new Map();let phase='wait',bangAt=0,msg='Ronda '+r+' de 2',bfall=0,bdraw=0;const R0=performance.now();
-    const pos=list.map((p,i)=>({p,x:W*(n===1?.5:.1+.8*i/(n-1))}));
-    let shake=0;const smoke=[];
-    const draw=()=>{const t=performance.now()-R0;
-      g.save();if(shake>0){g.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);shake*=.9}
-      g.drawImage(westBG(W,H),0,0);
-      /* el bandit, al fons al mig */
-      cowboy(g,bandit,W/2,H*.6,200,1,{draw:bdraw,fall:bfall});
-      if(!bfall){g.fillStyle='#2b2b33';g.beginPath();g.moveTo(W/2-34,H*.6-200*.74);g.lineTo(W/2+34,H*.6-200*.74);g.lineTo(W/2,H*.6-200*.6);g.fill()} /* mocador de bandit */
-      const rows=n>5?2:1;
-      pos.forEach(({p,x},i)=>{const row=rows===2?i%2:0,y=H*(row?.86:.99),sc=rows===2?150:Math.min(190,1000/n),sh=shots.get(p);
-        cowboy(g,p,x,y,sc,x<W/2?1:-1,{draw:sh&&!sh.e?1:0,fall:sh&&sh.e?.5:0,flash:sh&&!sh.e&&performance.now()-sh.at<120});
-        if(sh&&!sh.e&&!sh.smoked){sh.smoked=1;for(let k=0;k<6;k++)smoke.push({x:x+(x<W/2?1:-1)*sc*.45,y:y-sc*.45,vx:(Math.random()-.5)*30,vy:-20-Math.random()*30,t:performance.now()})}
-        g.fillStyle='rgba(31,45,61,.75)';const tw=Math.max(80,p.name.length*11+20);g.beginPath();g.roundRect(x-tw/2,y-sc*1.25-30,tw,sh?48:26,10);g.fill();
-        label(g,p.name,x,y-sc*1.25-27,17,'#fff');if(sh)label(g,sh.e?'massa aviat!':sh.ms+' ms',x,y-sc*1.25-7,17,sh.e?'#ff6b6b':'#ffd166')});
-      const now=performance.now();for(let k=smoke.length-1;k>=0;k--){const q=smoke[k],a2=(now-q.t)/1000;if(a2>1.2){smoke.splice(k,1);continue}g.fillStyle=`rgba(240,235,225,${.55*(1-a2/1.2)})`;g.beginPath();g.arc(q.x+q.vx*a2,q.y+q.vy*a2,8+a2*22,0,7);g.fill()}
-      /* vinyeta */
-      const vg=g.createRadialGradient(W/2,H/2,H*.35,W/2,H/2,H*.95);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(60,20,0,.45)');g.fillStyle=vg;g.fillRect(0,0,W,H);
-      g.restore();
-      if(phase==='bang'){const e=performance.now()-bangAt,k=Math.min(1,e/250);if(e<220){g.fillStyle=`rgba(255,255,255,${.85*(1-e/220)})`;g.fillRect(0,0,W,H)}g.save();g.translate(W/2,H*.22);g.scale(.6+k*.6,.6+k*.6);label(g,'BANG!',0,-50,110,'#ff3b30');g.restore()}
-      else{label(g,msg,W/2,H*.08,48,'#fff');if(msg==='ATENTS...')label(g,'No disparis fins que surti BANG!',W/2,H*.2,24,'#ffe2a8')}
-    };
-    mgAll(list,{g:'msg',msg:'Ronda '+r+': posa el dit a punt...'});
-    for(const c of['3','2','1']){X.sfx('tick');const tc=performance.now();while(performance.now()-tc<800){draw();label(g,c,W/2,H*.3,140,'#fff');await nextFrame()}}
-    msg='ATENTS...';mgAll(list,{g:'gun',phase:'wait',vs:'el bandit'});
-    listen((p,d)=>{if(d.a!=='shoot'||shots.has(p))return;
-      if(phase==='wait'){shots.set(p,{e:1,at:performance.now()});X.sfx('bad');mg(p,{g:'msg',msg:'Massa aviat! 😬'})}else if(phase==='bang'){shots.set(p,{ms:Math.max(1,+d.v||999),at:performance.now()});X.sfx('crash')}});
-    list.filter(p=>p.bot).forEach(p=>{if(Math.random()<.08)setTimeout(()=>{if(phase==='wait'&&!shots.has(p))shots.set(p,{e:1,at:performance.now()})},800+Math.random()*1500)});
-    const wait=2200+Math.random()*3500,tw=performance.now();let last=0;
-    while(performance.now()-tw<wait){draw();if(performance.now()-last>900){X.sfx('tick');last=performance.now()}await nextFrame()}
-    phase='bang';bangAt=performance.now();shake=18;X.sfx('crash');list.forEach(p=>{if(!shots.has(p))mg(p,{g:'gun',phase:'bang'})});
-    list.filter(p=>p.bot).forEach(p=>setTimeout(()=>{if(!shots.has(p))shots.set(p,{ms:Math.round(230+Math.random()*300),at:performance.now()})},260+Math.random()*250));
-    const tb=performance.now();let fell=false;
-    while(performance.now()-tb<4000&&shots.size<n){draw();if(!fell&&[...shots.values()].some(v=>!v.e)){fell=true;anim2(700,k=>{bfall=k}).catch(()=>{})}await nextFrame()}
-    stop();
-    const ms=p=>{const v=shots.get(p);return !v||v.e?PEN:v.ms};list.forEach(p=>tot.set(p,tot.get(p)+ms(p)));
-    const first=[...list].filter(p=>shots.get(p)&&!shots.get(p).e).sort((a,b)=>ms(a)-ms(b))[0];
-    msg=first?first.name+' és el més ràpid!':'Ningú ha encertat...';phase='done';if(!fell)await anim2(600,k=>{bfall=k;draw()});
-    foot(list,null,p=>ms(p)+' ms · total '+tot.get(p));const te=performance.now();while(performance.now()-te<2600){draw();await nextFrame()}
-    bfall=0;
-  }
-  const ranked=rankBy(list,p=>-tot.get(p));ranked.forEach(p=>p.mgLabel=tot.get(p)+' ms');return ranked;
-}
-
 /* =============== PENALTS =============== */
 let _stadBG=null;
 function stadiumBG(W,H){if(_stadBG)return _stadBG;const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
@@ -2013,7 +1923,6 @@ const HOW={
   atura:{d:'stop',t:['1 ronda. La tele diu 3, 2, 1 i comenceu tots alhora.','El comptador desapareix als 3 segons: compta mentalment i prem PARA al temps que demanen (un número sencer del 5 al 10).','Punts: fins a 100 segons com t\'hi acostes (perds 6 punts per cada dècima). +30 si l\'encertes a la centèsima.']},
   cegues:{d:'run',t:['2 rondes. Mantén premut el botó del mòbil i el teu Mii camina a ritme constant.','Hi ha cartells de 10, 20 i 30 m; després només arbres. Deixa anar quan creguis que has arribat als metres que et demanen.','Punts: fins a 100 segons com t\'hi acostes (perds 5 per cada metre). +30 si et quedes a menys d\'1 m.']},
   laberint:{d:'arrows',t:['Mou-te amb les 4 fletxes. Cadascú surt d\'una cantonada i el camí és igual per a tothom.','Hi ha més d\'un camí: un de curt i un de llarg. Quan hi arribeu tots menys un, s\'acaba.','Punts: per ordre d\'arribada. Qui no arriba, segons com n\'és de lluny.']},
-  pistoler:{d:'tap',t:['Tots contra el bandit del far west, 2 rondes.','Espera amb el dit a punt. Quan surti BANG!, prem el botó. Si prems abans, sumes 1500 ms de càstig.','Punts: guanya qui sumi menys temps entre les 2 rondes.']},
   penalts:{d:'choice',t:['Cadascú xuta uns quants penals i fa de porter dels altres.','Xutador: tria a quin dels 9 forats de la porteria xutes. Porter: tria si et llances a l\'esquerra, al centre o a la dreta.','Punts: gol = 1 per al xutador. Si el porter endevina la columna, parada = 1 per al porter.']},
   bolos:{d:'tap',t:['El teu Mii és la bola de bitlles! Tens 2 tirades per tombar les 10 bitlles.','Al mòbil: primer toca per fixar la direcció i després per fixar la força.','Punts: 1 per bitlla. STRIKE (totes a la primera) +10, SPARE (totes a la segona) +5.']},
   salta:{d:'tilt',t:['El teu Mii salta sol de plataforma en plataforma. Inclina el mòbil a esquerra i dreta per moure\'l.','Tens 30 segons. Si caus, tornes a l\'última plataforma i segueixes. Les molles vermelles et fan saltar molt!','Punts: guanya qui arriba més amunt (en metres). Compte: les plataformes marrons es trenquen.']},
@@ -2255,7 +2164,6 @@ const GAMES=[
   {id:'atura',icon:'⏱️',name:'Atura el temps',desc:'Para el cronòmetre al segon exacte, a cegues',color:'#3a86ff',run:atura},
   {id:'cegues',icon:'🙈',name:'Cursa a cegues',desc:'Corre i atura\'t just als metres que et diuen',color:'#2e9e4f',run:cegues},
   {id:'laberint',icon:'🌀',name:'Laberint',desc:'Arriba al centre amb les 4 fletxes. Compte amb els remolins!',color:'#5a4fcf',run:laberint},
-  {id:'pistoler',icon:'🤠',name:'Pistoler',desc:'Tots contra el bandit: dispara quan surti BANG',color:'#c4622d',run:pistoler},
   {id:'salta',icon:'🦘',name:'Salta amunt',desc:'Salta de plataforma en plataforma fins al cel',color:'#3a86ff',run:salta},
   {id:'mapa',icon:'🌍',name:'On és?',desc:'Marca la ciutat al mapa del món',color:'#19b5c9',run:mapa}
 ];
@@ -2430,13 +2338,6 @@ window.Minigames={
       ['pointerup','pointercancel'].forEach(t=>pad.addEventListener(t,e=>{if(e.pointerId!==touch)return;touch=null;if(!tiltOn){x=0;y=0}show();push(true)}));
       const iv=setInterval(()=>{if(!document.body.contains(pad)){clearInterval(iv);window.removeEventListener('deviceorientation',on);return}if(tiltOn&&touch===null)show();push()},60);
       return;
-    }
-    if(d.g==='gun'){
-      if(d.phase==='wait'){box.innerHTML=`<h2>Duel contra ${esc(d.vs||'')}</h2><p>Quan la tele digui <b>BANG!</b>, prem el botó. Si prems abans, perds!</p><button id="gb" class="big" style="background:#ffb400;color:#1f2d3d;min-height:55vh;font-size:36px;touch-action:manipulation">ATENTS...<br>no toquis!</button>`;try{navigator.vibrate(30)}catch(z){}
-        $('#gb').addEventListener('pointerdown',e=>{e.preventDefault();send('shoot',{early:true});box.innerHTML='<h2>Massa aviat! 😬</h2><p>Mira la tele</p>'});return}
-      const t0=performance.now();box.style.background='#ff3b30';setTimeout(()=>{box.style.background=''},250);box.innerHTML=`<h2 style="color:#ff3b30">BANG!</h2><button id="gb" class="big" style="background:#ff3b30;min-height:60vh;font-size:56px;touch-action:manipulation">DISPARA!</button>`;
-      try{navigator.vibrate(80)}catch(z){}
-      $('#gb').addEventListener('pointerdown',e=>{e.preventDefault();send('shoot',Math.round(performance.now()-t0));box.innerHTML='<h2>Pam! 🤠</h2><p>Mira la tele</p>'});return;
     }
     if(d.g==='pen'){
       if(d.role==='shoot'){box.innerHTML=`<h2>Xutes contra ${esc(d.vs)}</h2><p>Tria on vols xutar (tal com es veu a la tele)</p><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:10px;border:8px solid #fff;border-bottom:none;box-shadow:0 0 0 3px #1f2d3d;background:repeating-linear-gradient(90deg,#3cae55 0 20px,#36a04d 20px 40px);border-radius:10px 10px 0 0">${Array.from({length:9},(_,i)=>`<button data-z="${i}" style="aspect-ratio:1.4;min-height:0;font-size:30px;background:rgba(255,255,255,.25);border:2px dashed #fff">⚽</button>`).join('')}</div>`;
