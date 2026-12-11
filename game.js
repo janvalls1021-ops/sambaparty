@@ -800,11 +800,6 @@ async function presenterIntro(){
   /* temps tret de les pauses de la veu (audio/intro.mp3) */
   /* cada frase partida en trossos que coincideixen amb les pauses reals de la veu (silencis mesurats a audio/intro.mp3) */
   const LINES=[[[['Bona nit, bona nit! Benvinguts a… SAMBAPARTY!',0]],null],
-    [[['Sóc el vostre amfitrió,',3.5],[' i aquesta nit us espera una illa plena de sorpreses.',4.85]],null],
-    [[['Començareu aquí,',8.2],[' a la Platja.',9.25],[' Sol, sorra…',10.2],[' i alguna trampa.',11.85]],0],
-    [[['Després, la Jungla:',13.2],[' agafeu-vos fort a la liana,',14.9],[' que el forat no perdona.',18.1]],23],
-    [[['I al final, el Volcà.',19.95],[' Compte amb el camí estret…',21.3],[' o acabareu ben calentets!',23.3]],44],
-    [[['Cada ronda, un minijoc:',25.1],[' com millor quedeu, millors daus.',27.15]],null],
     [[['Us estimo! ❤️',29.4]],LAST]];
   const ov=document.createElement('div');ov.id='pIntro';ov.className='hud';ov.style.pointerEvents='auto';
   ov.innerHTML=`<div class="pfig">${presenterSVG()}</div><div class="pb toy"><b></b></div><button id="skipIntro">Saltar ⏭</button>`;board().appendChild(ov);
@@ -821,6 +816,8 @@ async function presenterIntro(){
     ov.addEventListener('pointerdown',e=>{if(e.target.id==='skipIntro')return;hint.remove();au.currentTime=(performance.now()-t0)/1000*RATE;au.play().then(()=>{live=true}).catch(()=>{});Sfx.start()},{once:true})});
   setTimeout(()=>{if(!t0)t0=performance.now()},4000);
   const tick=()=>{if(done)return;if(!t0){requestAnimationFrame(tick);return}const t=live?au.currentTime:(performance.now()-t0)/1000*RATE;
+    /* intro curta: després de la benvinguda saltem directament a l'«Us estimo» */
+    if(t>=3.4&&t<29.3){if(live)au.currentTime=29.4;else t0-=(29.4-t)/RATE*1000;requestAnimationFrame(tick);return}
     let k=0;LINES.forEach((L,i)=>{if(t>=L[0][0][1])k=i});
     const b=ov.querySelector('.pb b');
     if(k!==li){li=k;b.innerHTML=LINES[k][0].map(([w])=>`<span>${esc(w)}</span>`).join('');ov.querySelector('.pb').classList.remove('pop');void ov.offsetWidth;ov.querySelector('.pb').classList.add('pop');
