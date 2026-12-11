@@ -800,7 +800,6 @@ async function presenterIntro(){
   /* temps tret de les pauses de la veu (audio/intro.mp3) */
   /* cada frase partida en trossos que coincideixen amb les pauses reals de la veu (silencis mesurats a audio/intro.mp3) */
   const LINES=[[[['Bona nit, bona nit! Benvinguts a… SAMBAPARTY!',0]],null],
-    [[['I al final, el Volcà.',19.95],[' Compte amb el camí estret…',21.3],[' o acabareu ben calentets!',23.3]],44],
     [[['Cada ronda, un minijoc:',25.1],[' com millor quedeu, millors daus.',27.15]],null],
     [[['Arriba al cim i treu un 6 o més per guanyar! 🌋',29.4],[' Us estimo! ❤️',29.4]],LAST]];
   const ov=document.createElement('div');ov.id='pIntro';ov.className='hud';ov.style.pointerEvents='auto';
@@ -818,8 +817,8 @@ async function presenterIntro(){
     ov.addEventListener('pointerdown',e=>{if(e.target.id==='skipIntro')return;hint.remove();au.currentTime=(performance.now()-t0)/1000*RATE;au.play().then(()=>{live=true}).catch(()=>{});Sfx.start()},{once:true})});
   setTimeout(()=>{if(!t0)t0=performance.now()},4000);
   const tick=()=>{if(done)return;if(!t0){requestAnimationFrame(tick);return}const t=live?au.currentTime:(performance.now()-t0)/1000*RATE;
-    /* intro curta: després de la benvinguda saltem directament al volcà, el minijoc i el final */
-    if(t>=3.4&&t<19.9){if(live)au.currentTime=19.95;else t0-=(19.95-t)/RATE*1000;requestAnimationFrame(tick);return}
+    /* intro curta: després de la benvinguda saltem directament al minijoc i al final */
+    if(t>=3.4&&t<25){if(live)au.currentTime=25.1;else t0-=(25.1-t)/RATE*1000;requestAnimationFrame(tick);return}
     let k=0;LINES.forEach((L,i)=>{if(t>=L[0][0][1])k=i});
     const b=ov.querySelector('.pb b');
     if(k!==li){li=k;b.innerHTML=LINES[k][0].map(([w])=>`<span>${esc(w)}</span>`).join('');ov.querySelector('.pb').classList.remove('pop');void ov.offsetWidth;ov.querySelector('.pb').classList.add('pop');
