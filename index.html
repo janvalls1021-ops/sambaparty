@@ -167,15 +167,15 @@ input{font:800 18px Nunito,system-ui,sans-serif;width:100%;min-height:52px;paddi
 </section>
 
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
-<script src="net.js?v=1322"></script>
+<script src="net.js?v=1323"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="chars.js?v=1322"></script>
+<script src="chars.js?v=1323"></script>
 <script src="lib/three.min.js"></script>
-<script src="audio.js?v=1322"></script>
-<script src="board3d.js?v=1322"></script>
-<script src="ai.js?v=1322"></script>
-<script src="minigames.js?v=1322"></script>
-<script src="game.js?v=1322"></script>
+<script src="audio.js?v=1323"></script>
+<script src="board3d.js?v=1323"></script>
+<script src="ai.js?v=1323"></script>
+<script src="minigames.js?v=1323"></script>
+<script src="game.js?v=1323"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -212,6 +212,11 @@ function startTV(){
     const off=()=>{h.remove();['pointerdown','keydown'].forEach(t=>document.removeEventListener(t,off))};['pointerdown','keydown'].forEach(t=>document.addEventListener(t,off))}
   const PROVA=new URLSearchParams(location.search).get('prova');const demo=parseInt(new URLSearchParams(location.search).get('demo')||(PROVA?'3':'0'),10);
   if(PROVA)setTimeout(()=>{if(!started&&!$('#bStart').disabled)$('#bStart').click()},30000); /* si ningú entra amb el mòbil, comença igualment amb bots */
+  /* mode prova: res de sala ni QR, només una pantalla de càrrega fins que comença el joc */
+  if(PROVA){$('#tv').style.visibility='hidden';const g=window.Minigames&&Minigames.GAMES.find(x=>x.id===PROVA);const ld=document.createElement('div');
+    ld.style.cssText='position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:10px;background:'+(g?g.color:'#3a86ff')+';color:#fff;font:400 44px "Lilita One",sans-serif;text-shadow:0 4px 0 #1f2d3d;z-index:4';
+    ld.innerHTML=`<div style="font-size:110px">${g?g.icon:'🎮'}</div><div>${esc(g?g.name:PROVA)}</div><div style="font:800 18px Nunito,sans-serif;text-shadow:none">Carregant amb 3 bots…</div>`;document.body.appendChild(ld);
+    $('#bStart').addEventListener('click',()=>ld.remove())}
   const JO=new URLSearchParams(location.search).get('jo')||'jan'; /* en mode prova, el personatge del mòbil virtual */
   if(demo&&!players.length){players=CHARS.filter(c=>!PROVA||c.id!==JO).slice(0,Math.min(demo,MAX)).map(c=>({id:'bot-'+c.id,char:c.id,name:c.name,color:c.color,bot:true,online:true}));renderTV()}
   if(typeof SPNet==='undefined'||typeof mqtt==='undefined'){tvStatus('Sense connexió per als mòbils');return}
