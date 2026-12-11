@@ -2188,7 +2188,9 @@ window.Minigames={
     if(ctx.practice){const b=document.createElement('button');b.textContent='✖ Sortir del joc';b.id='mgSkip';b.style.cssText='position:absolute;bottom:14px;left:18px;z-index:5;min-height:44px;padding:0 18px;font-size:18px;background:#1f2d3d';b.onclick=doSkip;$('#mg').appendChild(b)}
     /* pantalla de preparació: instruccions, exemple animat i qui està llest */
     const oT=window.setTimeout,oI=window.setInterval;timers=new Set();
-    window.setTimeout=(f,ms,...a)=>{const id=oT(f,ms,...a);timers.add(id);return id};window.setInterval=(f,ms,...a)=>{const id=oI(f,ms,...a);timers.add(id);return id};
+    /* els temporitzadors de la xarxa (mqtt/net.js) no s'han d'esborrar en sortir del joc, o el mòbil es queda sense connexió */
+    const mine=()=>!/mqtt|net\.js/.test(new Error().stack||'');
+    window.setTimeout=(f,ms,...a)=>{const id=oT(f,ms,...a);if(mine())timers.add(id);return id};window.setInterval=(f,ms,...a)=>{const id=oI(f,ms,...a);if(mine())timers.add(id);return id};
     let ranked;
     try{
       const r0=await Promise.race([readyScreen(g,list),skipP]);
