@@ -35,7 +35,7 @@ function mgAll(list,data){list.forEach(p=>mg(p,data))}
 /* ---------- pantalla de la prova a la tele ---------- */
 function css(){
   if($('#mgCss'))return;const st=document.createElement('style');st.id='mgCss';st.textContent=`
-#mg{position:absolute;inset:0;z-index:4;display:grid;grid-template-rows:auto 1fr auto;background:linear-gradient(160deg,rgba(11,40,60,.92),rgba(20,70,95,.9));color:#fff;padding:10px 14px;gap:8px;font-family:Nunito,sans-serif}
+#mg{position:fixed;inset:0;z-index:40;display:grid;grid-template-rows:auto 1fr auto;background:linear-gradient(160deg,rgba(11,40,60,.92),rgba(20,70,95,.9));color:#fff;padding:10px 14px;gap:8px;font-family:Nunito,sans-serif}
 #mg h2{margin:0;font:400 clamp(28px,3.4vw,44px) "Lilita One",sans-serif;paint-order:stroke fill;-webkit-text-stroke:6px #1f2d3d;text-shadow:0 4px 0 rgba(31,45,61,.35);display:flex;justify-content:space-between;align-items:center;gap:12px}
 #mg h2 small{font:800 16px Nunito,sans-serif;opacity:.8}
 #mg .mgBody{min-height:0;display:grid;place-items:center;position:relative}
@@ -1066,7 +1066,7 @@ function tok(g,p,x,y,r,alpha){
   g.restore();
 }
 function label(g,t,x,y,size,col){g.save();g.font=`800 ${size||15}px Nunito,sans-serif`;g.textAlign='center';g.textBaseline='top';g.lineWidth=4;g.strokeStyle='rgba(0,0,0,.55)';g.strokeText(t,x,y);g.fillStyle=col||'#fff';g.fillText(t,x,y);g.restore()}
-function canvasBody(w,h){body(`<canvas id="mgCv" width="${w}" height="${h}" style="width:min(100%,calc((100vh - 150px)*${w/h}));aspect-ratio:${w}/${h};border-radius:24px;box-shadow:0 10px 0 rgba(0,0,0,.25)"></canvas>`);return $('#mgCv').getContext('2d')}
+function canvasBody(w,h){body(`<canvas id="mgCv" width="${w}" height="${h}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain"></canvas>`);return $('#mgCv').getContext('2d')}
 async function cvCountdown(drawBg){for(const n of['3','2','1','Som-hi!']){X.sfx(n==='Som-hi!'?'go':'tick');const t0=performance.now();while(performance.now()-t0<(n==='Som-hi!'?500:700)){const g=drawBg();g.save();g.fillStyle='rgba(0,0,0,.25)';g.fillRect(0,0,g.canvas.width,g.canvas.height);label(g,n,g.canvas.width/2,g.canvas.height/2-50,90);g.restore();await nextFrame()}}}
 
 /* ---------- control de moviment 2D (inclinació o joystick) ---------- */
@@ -1250,16 +1250,16 @@ async function cegues(list){
 
 /* =============== MEMORY (parelles per torns) =============== */
 async function memory(list){
-  /* 20 parelles (40 cartes, 8x5), sense límit de temps: si encertes tornes a tirar, si falles passa el següent */
-  const FACES=shuffle(['🐶','🐱','🦊','🐸','🐵','🐧','🦁','🐼','🐙','🦄','🐝','🐢','🍕','🍉','⚽','🎸','🚀','🌵','🍩','🎈','🐳','🦖','🍓','🎩','🐞','🌈','🍔','🎲']).slice(0,20);
+  /* 10 parelles (20 cartes, 5x4), sense límit de temps: si encertes tornes a tirar, si falles passa el següent */
+  const FACES=shuffle(['🐶','🐱','🦊','🐸','🐵','🐧','🦁','🐼','🐙','🦄','🐝','🐢','🍕','🍉','⚽','🎸','🚀','🌵','🍩','🎈','🐳','🦖','🍓','🎩','🐞','🌈','🍔','🎲']).slice(0,10);
   const N=FACES.length*2,cards=shuffle([...FACES,...FACES]).map(f=>({f,up:false,by:null})),pts=new Map(list.map(p=>[p,0])),seen=new Map();
-  const W=1100,H=600,g=canvasBody(W,H),C=8,gap=10,oy=62,cw=(W-40-(C-1)*gap)/C,ch=(H-oy-50-4*gap)/5,ox=20;
+  const W=1100,H=600,g=canvasBody(W,H),C=5,gap=12,oy=62,ch=(H-oy-50-3*gap)/4,cw=ch*1.25,ox=(W-(C*cw+(C-1)*gap))/2;
   const flip=new Map();let cur=0,msg='';
   const draw=()=>{const now=performance.now();g.fillStyle='#1d3557';g.fillRect(0,0,W,H);
     cards.forEach((c,i)=>{const x=ox+(i%C)*(cw+gap),y=oy+Math.floor(i/C)*(ch+gap),fa=flip.get(i);let k=c.up?1:0;if(fa){k=Math.min(1,(now-fa.t)/220);if(!fa.up)k=1-k}
       const sc=Math.abs(Math.cos(k*Math.PI)),showFace=k>.5;g.save();g.translate(x+cw/2,y+ch/2);g.scale(sc||.02,1);
       g.fillStyle=showFace?'#fffdf6':'#e63946';g.beginPath();g.roundRect(-cw/2,-ch/2,cw,ch,16);g.fill();g.lineWidth=6;g.strokeStyle=c.by?c.by.color:'#fff';g.stroke();
-      if(showFace){g.font='48px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(c.f,0,3)}else{g.fillStyle='rgba(255,255,255,.22)';g.beginPath();g.arc(0,0,ch*.22,0,7);g.fill()}g.restore()});
+      if(showFace){g.font='64px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(c.f,0,4)}else{g.fillStyle='rgba(255,255,255,.22)';g.beginPath();g.arc(0,0,ch*.22,0,7);g.fill()}g.restore()});
     const p=list[cur];
     label(g,'Torn de '+p.name,W/2,10,36,p.color||'#fff');label(g,'Queden '+(N/2-cards.filter(c=>c.by).length/2),W-90,12,26,'#fff');if(msg)label(g,msg,W/2,H-42,30,'#ffd166')};
   const loop=async ms=>{const e=performance.now()+ms;while(performance.now()<e){draw();await nextFrame()}};
@@ -1910,7 +1910,7 @@ async function dieOff(grp,pos,again){
 }
 /* =============== instruccions i exemples animats =============== */
 const HOW={
-  memory:{d:'choice',t:['Per torns. Al mòbil tens les cartes a la mateixa posició que a la tele: toca\'n 2.','Si fan parella te les quedes i tornes a tirar; si no, passa el torn. Tens 7 s per triar.','20 parelles i sense límit de temps: guanya qui en tingui més al final.']},
+  memory:{d:'choice',t:['Per torns. Al mòbil tens les cartes a la mateixa posició que a la tele: toca\'n 2.','Si fan parella te les quedes i tornes a tirar; si no, passa el torn. Tens 7 s per triar.','10 parelles i sense límit de temps: guanya qui en tingui més al final.']},
   duel:{d:'tap',t:['Hi ha un gos al mig i tothom té una corda lligada al gos. Toca el botó del mòbil tan ràpid com puguis durant 10 segons per estirar-lo cap a tu.','Qui tingui el gos més a prop quan s\'acabi el temps, se l\'emporta!','Punts: per ordre de qui té el gos més a prop.']},
   quiz:{d:'choice',t:['3 preguntes difícils de cultura general amb 4 respostes. Tens 12 segons.','Tria la bona al mòbil.','Punts: encertar = 50 punts + fins a 50 més si respons ràpid. Fallar = 0.']},
   calcula:{d:'type',t:['3 preguntes amb resposta numèrica. Tens 18 segons.','Escriu el número al mòbil.','Punts: a cada pregunta, qui s\'hi acosta més en guanya més. Si l\'encertes exacte, extra.']},
@@ -2206,7 +2206,7 @@ window.Minigames={
   /* ---- mòbil ---- */
   phone(d,send,box){
     css();box.classList.add('mgp');
-    if(d.g==='mem'){box.innerHTML=`<h2>Tria 2 cartes 🃏</h2><p style="margin:0 0 8px">Mateixa posició que a la tele</p><div style="display:grid;grid-template-columns:repeat(8,1fr);gap:5px">${Array.from({length:d.n},(_,i)=>`<button data-i="${i}" ${d.done[i]?'disabled style="opacity:.35;min-height:46px;padding:0;font-size:20px;background:#fff"':'style="background:#e63946;min-height:46px;padding:0"'}>${d.done[i]||''}</button>`).join('')}</div>`;
+    if(d.g==='mem'){box.innerHTML=`<h2>Tria 2 cartes 🃏</h2><p style="margin:0 0 8px">Mateixa posició que a la tele</p><div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px">${Array.from({length:d.n},(_,i)=>`<button data-i="${i}" ${d.done[i]?'disabled style="opacity:.35;min-height:46px;padding:0;font-size:20px;background:#fff"':'style="background:#e63946;min-height:46px;padding:0"'}>${d.done[i]||''}</button>`).join('')}</div>`;
       box.querySelectorAll('button[data-i]').forEach(b=>b.onclick=()=>{send('pick',+b.dataset.i);b.disabled=true;b.style.opacity=.4});return}
     if(d.g==='msg'){box.innerHTML=`<h2>SambaParty</h2><p>${esc(d.msg)}</p>`;return}
     if(d.g==='die'){box.innerHTML=`<h2>Empat! 🎲</h2><p>Tira el dau per desempatar</p><button class="big" id="dieB" style="background:#7b61ff;min-height:45vh;font-size:44px">🎲 TIRA!</button>`;$('#dieB').addEventListener('pointerdown',e=>{e.preventDefault();send('roll',1);try{navigator.vibrate(40)}catch(z){}box.innerHTML='<h2>🎲</h2><p>Mira la tele!</p>'});return}
