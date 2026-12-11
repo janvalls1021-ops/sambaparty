@@ -585,8 +585,8 @@ async function resolve(p,rank){
   else if(t==='B'){
     say(p.name+' puja a la barca!','Els ràpids són traïdors...');await sleep(600);
     const v=await rollDice(p,[6],p.name+': navega pel riu!','1-2: el corrent t\'arrossega 5 enrere · 3-6: avances el que treguis');
-    if(v<=2){Sfx.play('splash');say('El corrent t\'arrossega!','5 caselles enrere');await flyTo(p,Math.max(0,p.pos-5),8)}
-    else{say('Bona remada!',p.name+' avança '+v);await flyTo(p,capFwd(p.pos,v),8)}
+    if(v<=2){Sfx.play('splash');say('El corrent t\'arrossega!','5 caselles enrere');await flyTo(p,Math.max(0,p.pos-5),8);pose(p,'sad')}
+    else{say('Bona remada!',p.name+' avança '+v);await flyTo(p,capFwd(p.pos,v),8);pose(p,'win')}
   }
   else if(t==='V'){
     say(p.name+' puja a la vagoneta!','Tria un túnel al mòbil: un et porta 3 endavant, l\'altre 3 enrere');
@@ -594,15 +594,15 @@ async function resolve(p,rank){
     const ch=await waitAct(p,'pick',()=>Math.random()<.5?'e':'d');ui(p,'watch',{msg:'Mira la tele!'});
     const good=Math.random()<.5?'e':'d';
     await banner(ch==='e'?'Túnel esquerre':'Túnel dret','Avall que fa baixada!','#6b7a85',1400);
-    if(ch===good){Sfx.play('good');say('Túnel bo!',p.name+' avança 3');await flyTo(p,capFwd(p.pos,3),12)}
-    else{Sfx.play('bad');say('Carreró sense sortida!',p.name+' torna 3 enrere');await flyTo(p,Math.max(0,p.pos-3),12)}
+    if(ch===good){Sfx.play('good');say('Túnel bo!',p.name+' avança 3');await flyTo(p,capFwd(p.pos,3),12);pose(p,'win')}
+    else{Sfx.play('bad');say('Carreró sense sortida!',p.name+' torna 3 enrere');await flyTo(p,Math.max(0,p.pos-3),12);pose(p,'sad')}
   }
   else if(t==='G'){
     say('Guèiser de lava!','Treu 4 o més per sortir disparat endavant');await sleep(600);
     const v=await rollDice(p,[6],p.name+': el guèiser rugeix!','1-3: et llança 4 enrere · 4-6: 3 endavant');
     Sfx.play('rumble');await Board3D.geyser(p);
-    if(v>=4){say('Cap amunt!',p.name+' surt disparat 3 endavant');await flyTo(p,capFwd(p.pos,3),40)}
-    else{say('Massa calent!',p.name+' surt disparat 4 enrere');await flyTo(p,Math.max(0,p.pos-4),40)}
+    if(v>=4){say('Cap amunt!',p.name+' surt disparat 3 endavant');await flyTo(p,capFwd(p.pos,3),40);pose(p,'win')}
+    else{say('Massa calent!',p.name+' surt disparat 4 enrere');await flyTo(p,Math.max(0,p.pos-4),40);pose(p,'sit')}
   }
   else if(t==='K'){
     Sfx.play('rumble');

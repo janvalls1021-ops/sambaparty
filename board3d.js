@@ -834,8 +834,11 @@ window.Board3D={
     mat.position.y=1.6;cam.shake=.4;
     p.pos=to;const b=this.slot(p);
     const mid=new THREE.Vector3((a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2);this.focusAt(mid.x,mid.y,mid.z,.55);
-    await anim(1500,k=>{const e=ease(k);p.g.position.set(a.x+(b.x-a.x)*e,a.y+2.6+(b.y-a.y-2.6)*e+Math.sin(k*Math.PI)*(22+n*3),a.z+(b.z-a.z)*e);p.spr.material.rotation=k*Math.PI*2});
-    p.spr.material.rotation=0;mat.position.y=2.4;this.place();this.focus(p);
+    /* mortal endavant: gira pel centre del cos i cap al costat on avança a la pantalla */
+    const s=p.spr,W=17*368/1160,fw=new THREE.Vector3(b.x,b.y,b.z).project(C).x>new THREE.Vector3(a.x,a.y,a.z).project(C).x?-1:1;
+    s.center.set(.5,.5);s.position.y=17*.48;
+    await anim(1500,k=>{const e=ease(k),f=Math.min(1,Math.max(0,(k-.15)/.7)),tuck=Math.sin(f*Math.PI);p.g.position.set(a.x+(b.x-a.x)*e,a.y+2.6+(b.y-a.y-2.6)*e+Math.sin(k*Math.PI)*(22+n*3),a.z+(b.z-a.z)*e);s.material.rotation=fw*ease(f)*Math.PI*2;s.scale.set(W*(1+.15*tuck),17*(1-.3*tuck),1)});
+    s.center.set(.5,.02);s.position.y=0;s.scale.set(W,17,1);p.spr.material.rotation=0;mat.position.y=2.4;this.place();this.focus(p);
     this.burst(b.x,b.y+1,b.z,{n:16,cols:[0x2ec4b6,0xffd166],speed:12,g:8,size:.7,life:.8});
     await anim(300,k=>g.scale.setScalar(1-k));root.remove(g);
   },
@@ -993,7 +996,15 @@ window.Board3D={
   },
   /* expressions: 'win' (braços amunt), 'sad' (trist, núvol), 'sit' (de cul); ms=0 la deixa posada */
   pose(p,kind,ms){if(!p||!p.tex)return;const t=p.tex[kind||'']||p.tex[''];p.spr.material.map=t;p.spr.material.needsUpdate=true;clearTimeout(p._pt);
-    if(kind&&ms)p._pt=setTimeout(()=>{p.spr.material.map=p.tex[''];p.spr.material.needsUpdate=true},ms)},
+    /* reacció amb el cos: només mou el sprite (no el grup), així no xoca amb els desplaçaments del tauler */
+    const s=p.spr,W=17*368/1160,id=(p._rx=(p._rx||0)+1);const sq=(x,y)=>s.scale.set(W*x,17*y,1);
+    if(kind&&ms)p._pt=setTimeout(()=>{p.spr.material.map=p.tex[''];p.spr.material.needsUpdate=true;if(p._rx===id){s.position.y=0;sq(1,1)}},ms);
+    (async()=>{
+      if(kind==='win')for(let i=0;i<3&&p._rx===id;i++){await anim(110,k=>sq(1+.12*k,1-.14*k));await anim(330,k=>{s.position.y=Math.sin(k*Math.PI)*5;sq(1-.06*Math.sin(k*Math.PI),1+.08*Math.sin(k*Math.PI))})}
+      else if(kind==='sad')await anim(900,k=>sq(1+.05*Math.sin(k*Math.PI),1-.08*Math.sin(k*Math.PI*.5)));
+      else if(kind==='sit')await anim(380,k=>{s.position.y=(1-k)*4;sq(1+.18*Math.sin(k*Math.PI),1-.2*Math.sin(k*Math.PI))});
+      if(p._rx===id){s.position.y=0;if(kind!=='sad')sq(1,1)}
+    })()},
   async ledgeFall(p){
     const THREE=T();if(!TRAP)return this.toVolcano(p);
     await this.cine(1);const P=p.g.position.clone(),o=TRAP.out,rk=TRAP.rock,r0=rk.position.clone();
