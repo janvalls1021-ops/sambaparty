@@ -151,7 +151,7 @@ input{font:800 18px Nunito,system-ui,sans-serif;width:100%;min-height:52px;paddi
       <label for="iName">El teu nom</label>
       <input id="iName" maxlength="14" autocomplete="nickname" placeholder="Com et diuen?">
       <label>La teva cara</label>
-      <label id="gCam" style="position:relative;display:grid;place-items:center;gap:6px;padding:14px;border:3px dashed #1f2d3d;border-radius:18px;cursor:pointer;font-weight:800;text-align:center"><img id="gPh" alt="" hidden style="width:110px;height:138px"><span id="gPhT">📸 Fes-te una foto (de cara, ben a prop)</span><input id="gFile" type="file" accept="image/*" capture="user" style="position:absolute;opacity:0;width:1px;height:1px;pointer-events:none"></label>
+      <label id="gCam" style="position:relative;display:grid;place-items:center;gap:6px;padding:14px;border:3px dashed #1f2d3d;border-radius:18px;cursor:pointer;font-weight:800;text-align:center"><img id="gPh" alt="" hidden style="width:110px;height:138px"><span id="gPhT">📸 Fes-te una foto (de cara, ben a prop)</span><input id="gFile" type="file" accept="image/*" style="position:absolute;opacity:0;width:1px;height:1px;pointer-events:none"></label>
       <label>Color</label>
       <div class="cols" id="cols"></div>
       <button type="submit">Entrar</button>
@@ -169,15 +169,15 @@ input{font:800 18px Nunito,system-ui,sans-serif;width:100%;min-height:52px;paddi
 </section>
 
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
-<script src="net.js?v=1331"></script>
+<script src="net.js?v=1332"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="chars.js?v=1331"></script>
+<script src="chars.js?v=1332"></script>
 <script src="lib/three.min.js"></script>
-<script src="audio.js?v=1331"></script>
-<script src="board3d.js?v=1331"></script>
-<script src="ai.js?v=1331"></script>
-<script src="minigames.js?v=1331"></script>
-<script src="game.js?v=1331"></script>
+<script src="audio.js?v=1332"></script>
+<script src="board3d.js?v=1332"></script>
+<script src="ai.js?v=1332"></script>
+<script src="minigames.js?v=1332"></script>
+<script src="game.js?v=1332"></script>
 <script>
 /* GitHub Pages deixa la pàgina guardada uns minuts: si n'hi ha una de més nova, la baixem i recarreguem (un sol cop) */
 (function(){const cur=(document.querySelector('script[src*="game.js"]').src.match(/v=(\d+)/)||[])[1];
