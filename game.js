@@ -813,7 +813,9 @@ async function presenterIntro(){
   /* el text segueix el rellotge de l'àudio: esperem que soni de veritat (a GitHub Pages triga a carregar) */
   let t0=null,live=false,li=-1;
   au.addEventListener('playing',()=>{live=true;if(!t0)t0=performance.now()},{once:true});
-  au.play().catch(()=>{t0=performance.now()}); /* sense so (autoplay bloquejat): anem pel rellotge */
+  au.play().catch(()=>{t0=performance.now(); /* sense so (autoplay bloquejat): anem pel rellotge i, si algú clica, la veu s'hi enganxa */
+    const hint=document.createElement('div');hint.className='toy';hint.style.cssText='position:absolute;left:50%;top:16px;transform:translateX(-50%);font:400 22px "Lilita One";padding:8px 18px';hint.textContent='🔊 Clica per sentir la intro';ov.appendChild(hint);
+    ov.addEventListener('pointerdown',e=>{if(e.target.id==='skipIntro')return;hint.remove();au.currentTime=(performance.now()-t0)/1000;au.play().then(()=>{live=true}).catch(()=>{});Sfx.start()},{once:true})});
   setTimeout(()=>{if(!t0)t0=performance.now()},4000);
   const tick=()=>{if(done)return;if(!t0){requestAnimationFrame(tick);return}const t=live?au.currentTime:(performance.now()-t0)/1000;
     let k=0;LINES.forEach((L,i)=>{if(t>=L[0][0][1])k=i});
