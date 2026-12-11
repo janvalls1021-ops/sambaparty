@@ -151,7 +151,7 @@ input{font:800 18px Nunito,system-ui,sans-serif;width:100%;min-height:52px;paddi
       <label for="iName">El teu nom</label>
       <input id="iName" maxlength="14" autocomplete="nickname" placeholder="Com et diuen?">
       <label>La teva cara</label>
-      <label id="gCam" style="position:relative;display:grid;place-items:center;gap:6px;padding:14px;border:3px dashed #1f2d3d;border-radius:18px;cursor:pointer;font-weight:800;text-align:center"><img id="gPh" alt="" hidden style="width:110px;height:138px"><span id="gPhT">📸 Fes-te una foto (de cara, ben a prop)</span><input id="gFile" type="file" accept="image/*" style="position:absolute;opacity:0;width:1px;height:1px;pointer-events:none"></label>
+      <div id="gCam" style="display:grid;place-items:center;gap:8px;padding:14px;border:3px dashed #1f2d3d;border-radius:18px;font-weight:800;text-align:center"><video id="gVid" playsinline muted hidden style="width:180px;height:180px;border-radius:50%;object-fit:cover;transform:scaleX(-1);border:4px solid #1f2d3d;background:#000"></video><img id="gPh" alt="" hidden style="width:120px;height:120px"><span id="gPhT">Fes-te una foto de cara: serà el cap del teu Mii</span><button type="button" id="gOpen" style="margin:0">📸 Obrir la càmera</button><button type="button" id="gShot" hidden style="margin:0;background:#ff5a5f">Fes la foto!</button><label style="font-size:14px;text-decoration:underline;cursor:pointer;position:relative">o tria una foto de la galeria<input id="gFile" type="file" accept="image/*" style="position:absolute;opacity:0;width:1px;height:1px;pointer-events:none"></label></div>
       <label>Color</label>
       <div class="cols" id="cols"></div>
       <button type="submit">Entrar</button>
@@ -169,15 +169,15 @@ input{font:800 18px Nunito,system-ui,sans-serif;width:100%;min-height:52px;paddi
 </section>
 
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
-<script src="net.js?v=1332"></script>
+<script src="net.js?v=1333"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="chars.js?v=1332"></script>
+<script src="chars.js?v=1333"></script>
 <script src="lib/three.min.js"></script>
-<script src="audio.js?v=1332"></script>
-<script src="board3d.js?v=1332"></script>
-<script src="ai.js?v=1332"></script>
-<script src="minigames.js?v=1332"></script>
-<script src="game.js?v=1332"></script>
+<script src="audio.js?v=1333"></script>
+<script src="board3d.js?v=1333"></script>
+<script src="ai.js?v=1333"></script>
+<script src="minigames.js?v=1333"></script>
+<script src="game.js?v=1333"></script>
 <script>
 /* GitHub Pages deixa la pàgina guardada uns minuts: si n'hi ha una de més nova, la baixem i recarreguem (un sol cop) */
 (function(){const cur=(document.querySelector('script[src*="game.js"]').src.match(/v=(\d+)/)||[])[1];
@@ -200,7 +200,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 function show(id){for(const s of ['home','tv','phone'])$('#'+s).hidden=s!==id}
 /* retalla una foto en oval amb vora (fons transparent) */
-function ovalHead(src,cb){const im=new Image();im.onload=()=>{const W=128,H=160,cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
+function ovalHead(src,cb){const im=new Image();im.onload=()=>{const W=140,H=140,cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
   g.beginPath();g.ellipse(W/2,H/2,W/2-3,H/2-3,0,0,7);g.save();g.clip();g.drawImage(im,0,0,W,H);g.restore();g.lineWidth=4;g.strokeStyle='#1f2d3d';g.stroke();cb(cv.toDataURL('image/png'))};im.src=src}
 function figOf(p){
   const c=CHARS.find(c=>c.id===p.char);
@@ -273,7 +273,7 @@ function onTV(conn,d){
     const p=ch?{id:String(d.id),char:ch.id,name:ch.name,color:ch.color}
               :{id:String(d.id),char:null,name:String(d.name||'Convidat').slice(0,14),color:freeColor()};
     /* convidat amb foto: es crea un personatge nou amb la seva cara */
-    if(!ch&&typeof d.photo==='string'&&/^data:image\/(png|jpeg);base64,/.test(d.photo)&&d.photo.length<200000){const gid='g-'+p.id;if(!CHARS.find(c=>c.id===gid)){const gc={id:gid,name:p.name,img:d.photo,color:p.color,h:172,skin:'#e8b088',hc:.97,ha:.8};CHARS.push(gc);ovalHead(d.photo,u=>{gc.img=u;renderTV()})}p.char=gid}
+    if(!ch&&typeof d.photo==='string'&&/^data:image\/(png|jpeg);base64,/.test(d.photo)&&d.photo.length<200000){const gid='g-'+p.id;if(!CHARS.find(c=>c.id===gid)){const gc={id:gid,name:p.name,img:d.photo,color:p.color,h:172,skin:'#e8b088',hc:.97,ha:1};CHARS.push(gc);ovalHead(d.photo,u=>{gc.img=u;renderTV()})}p.char=gid}
     p.conn=conn;p.online=true;players.push(p);
     conn.send({t:'ok',name:p.name,char:p.char,color:p.color,started});
     renderTV();hop(p.id);sendLobby();refreshHost();
@@ -376,20 +376,26 @@ $('#pGuest').addEventListener('submit',e=>{
   const name=$('#iName').value.trim();
   if(!name){$('#iName').focus();return}
   if(!guestPhoto){$('#gPhT').textContent='📸 Primer fes-te una foto!';return}
-  store.set('sp-name',name);
+  store.set('sp-name',name);camStop();
   conn.send({t:'join',id:myId,name,color:myColor,photo:guestPhoto});
 });
-$('#bBack').addEventListener('click',()=>phView('pPick'));
-/* foto del convidat: el mòbil l'envia petita en JPG (pocs KB) i cada pantalla la retalla en un oval com els caps dels personatges */
-let guestPhoto=null,guestHead=null;
-$('#gFile').addEventListener('change',()=>{const f=$('#gFile').files[0];if(!f)return;$('#gPhT').textContent='Carregant la foto…';const im=new Image();
+$('#bBack').addEventListener('click',()=>{camStop();phView('pPick')});
+/* foto del convidat: càmera dins la pàgina (o una foto de la galeria). S'envia petita en JPG i cada pantalla la retalla rodona: és el cap del Mii */
+let guestPhoto=null,guestHead=null,camStream=null;
+const camStop=()=>{if(camStream)camStream.getTracks().forEach(t=>t.stop());camStream=null;$('#gVid').hidden=true;$('#gShot').hidden=true;$('#gOpen').hidden=false};
+const useShot=(src,w,h,mirror)=>{const S=140,cv=document.createElement('canvas');cv.width=cv.height=S;const g=cv.getContext('2d');
+  const s=Math.min(w,h)*.85; /* quadrat del mig, una mica de zoom: la cara */
+  if(mirror){g.translate(S,0);g.scale(-1,1)}g.drawImage(src,(w-s)/2,(h-s)/2-s*.04,s,s,0,0,S,S);
+  guestPhoto=cv.toDataURL('image/jpeg',.75);
+  ovalHead(guestPhoto,u=>{guestHead=u;$('#gPh').src=u;$('#gPh').hidden=false;$('#gPhT').textContent='Foto feta! ✔';$('#gOpen').textContent='📸 Repetir la foto'})};
+$('#gOpen').onclick=async()=>{
+  try{camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:720},height:{ideal:720}},audio:false});
+    const v=$('#gVid');v.srcObject=camStream;v.hidden=false;$('#gPh').hidden=true;await v.play();$('#gShot').hidden=false;$('#gOpen').hidden=true;$('#gPhT').textContent='Posa la cara dins el cercle'}
+  catch(e){camStop();$('#gPhT').textContent='No es pot obrir la càmera aquí: tria una foto de la galeria 👇'}};
+$('#gShot').onclick=()=>{const v=$('#gVid');if(!v.videoWidth)return;useShot(v,v.videoWidth,v.videoHeight,true);camStop()};
+$('#gFile').addEventListener('change',()=>{const f=$('#gFile').files[0];if(!f)return;camStop();$('#gPhT').textContent='Carregant la foto…';const im=new Image();
   im.onerror=()=>{$('#gPhT').textContent='No s\'ha pogut llegir la foto. Torna-ho a provar 📸'};
-  im.onload=()=>{
-  const W=128,H=160,cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
-  const s=Math.min(im.width/W,im.height/H)*.8,sw=W*s,sh=H*s; /* una mica de zoom al mig: la cara */
-  g.drawImage(im,(im.width-sw)/2,(im.height-sh)/2-sh*.05,sw,sh,0,0,W,H);
-  guestPhoto=cv.toDataURL('image/jpeg',.75);URL.revokeObjectURL(im.src);
-  ovalHead(guestPhoto,u=>{guestHead=u;$('#gPh').src=u;$('#gPh').hidden=false;$('#gPhT').textContent='Repetir la foto'})};im.src=URL.createObjectURL(f)});
+  im.onload=()=>{useShot(im,im.width,im.height,false);URL.revokeObjectURL(im.src)};im.src=URL.createObjectURL(f)});
 function onPhone(d){
   if(!d||typeof d!=='object')return;
   if(d.t==='host'){const old=$('#hostBar');if(old)old.remove();document.body.style.paddingBottom='';
@@ -411,7 +417,7 @@ function onPhone(d){
   if(d.t==='no'){$('#pMsg3').textContent=d.why;phView('pPick')}
   if(d.t==='ok'){
     store.set('sp-room',($('#iCode').value.trim().toUpperCase())+'|'+Date.now());
-    if(guestHead&&String(d.char).startsWith('g-')&&!CHARS.find(c=>c.id===d.char))CHARS.push({id:d.char,name:d.name,img:guestHead,color:d.color,h:172,skin:'#e8b088',hc:.97,ha:.8}); /* el mòbil també veu la teva cara */
+    if(guestHead&&String(d.char).startsWith('g-')&&!CHARS.find(c=>c.id===d.char))CHARS.push({id:d.char,name:d.name,img:guestHead,color:d.color,h:172,skin:'#e8b088',hc:.97,ha:1}); /* el mòbil també veu la teva cara */
     phView('pIn');setAvatar($('#pAv'),d);
     window.ME_INFO=d;document.body.classList.add('ingame');document.body.style.setProperty('--me',d.color||'#ff5a5f');
     $('#pName').textContent=d.name;
