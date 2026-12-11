@@ -167,15 +167,15 @@ input{font:800 18px Nunito,system-ui,sans-serif;width:100%;min-height:52px;paddi
 </section>
 
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
-<script src="net.js?v=1320"></script>
+<script src="net.js?v=1321"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="chars.js?v=1320"></script>
+<script src="chars.js?v=1321"></script>
 <script src="lib/three.min.js"></script>
-<script src="audio.js?v=1320"></script>
-<script src="board3d.js?v=1320"></script>
-<script src="ai.js?v=1320"></script>
-<script src="minigames.js?v=1320"></script>
-<script src="game.js?v=1320"></script>
+<script src="audio.js?v=1321"></script>
+<script src="board3d.js?v=1321"></script>
+<script src="ai.js?v=1321"></script>
+<script src="minigames.js?v=1321"></script>
+<script src="game.js?v=1321"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -212,7 +212,8 @@ function startTV(){
     const off=()=>{h.remove();['pointerdown','keydown'].forEach(t=>document.removeEventListener(t,off))};['pointerdown','keydown'].forEach(t=>document.addEventListener(t,off))}
   const PROVA=new URLSearchParams(location.search).get('prova');const demo=parseInt(new URLSearchParams(location.search).get('demo')||(PROVA?'3':'0'),10);
   if(PROVA)setTimeout(()=>{if(!started&&!$('#bStart').disabled)$('#bStart').click()},30000); /* si ningú entra amb el mòbil, comença igualment amb bots */
-  if(demo&&!players.length){players=CHARS.slice(0,Math.min(demo,MAX)).map(c=>({id:'bot-'+c.id,char:c.id,name:c.name,color:c.color,bot:true,online:true}));renderTV()}
+  const JO=new URLSearchParams(location.search).get('jo')||'jan'; /* en mode prova, el personatge del mòbil virtual */
+  if(demo&&!players.length){players=CHARS.filter(c=>!PROVA||c.id!==JO).slice(0,Math.min(demo,MAX)).map(c=>({id:'bot-'+c.id,char:c.id,name:c.name,color:c.color,bot:true,online:true}));renderTV()}
   if(typeof SPNet==='undefined'||typeof mqtt==='undefined'){tvStatus('Sense connexió per als mòbils');return}
   let c=null;try{c=sessionStorage.getItem('sp-tvroom');sessionStorage.removeItem('sp-tvroom')}catch(e){}c=c||newCode();window.__room=c; /* «tornar a jugar» manté la mateixa sala */
   tvStatus('Connectant…');
@@ -224,6 +225,9 @@ function startTV(){
       $('#qr').innerHTML='';
       if(window.QRCode)new QRCode($('#qr'),{text:url,width:180,height:180});
       tvStatus('Esperant jugadors…');
+      /* mode prova: un mòbil virtual a la cantonada que entra sol; així es juga des del mateix ordinador */
+      if(PROVA&&!$('#ctl')){const f=document.createElement('iframe');f.id='ctl';f.src=location.pathname+'?sala='+c+'&auto='+encodeURIComponent(JO);
+        f.style.cssText='position:fixed;right:12px;bottom:12px;width:340px;height:min(640px,calc(100vh - 24px));border:5px solid #1f2d3d;border-radius:26px;z-index:60;background:#fff;box-shadow:0 8px 0 rgba(0,0,0,.25)';document.body.appendChild(f)}
     },
     onError(){tvStatus('No hi ha connexió a internet')},
     onConn(conn){
@@ -295,6 +299,8 @@ $('#bStart').addEventListener('click',()=>{
 let myId=store.get('sp-id');
 if(!myId){myId=Math.random().toString(36).slice(2,10);store.set('sp-id',myId)}
 let myColor=COLORS[0],conn=null,phPeer=null,lobby={taken:[]};
+const AUTO=new URLSearchParams(location.search).get('auto');let autoSent=false; /* mòbil virtual del mode prova: tria personatge sol */
+if(AUTO){myId='prova-'+AUTO}
 function phView(id){for(const s of ['pJoin','pPick','pGuest','pIn'])$('#'+s).hidden=s!==id}
 function renderChars(){
   $('#chars').innerHTML=CHARS.map(c=>`<button type="button" data-c="${c.id}"${lobby.taken.includes(c.id)?' disabled':''}><div class="figbox">${charSVG(c)}</div><span>${esc(c.name)}</span></button>`).join('')
@@ -310,7 +316,7 @@ function startPhone(code){
   renderCols();
   /* si ja érem dins d'aquesta sala (p. ex. el mòbil s'ha bloquejat i s'ha recarregat), hi tornem a entrar sols */
   const last=store.get('sp-room');
-  if(code&&last&&last.split('|')[0]===code.toUpperCase()&&Date.now()-(+last.split('|')[1])<6*36e5)setTimeout(()=>$('#pJoin').requestSubmit(),200);
+  if(AUTO||(code&&last&&last.split('|')[0]===code.toUpperCase()&&Date.now()-(+last.split('|')[1])<6*36e5))setTimeout(()=>$('#pJoin').requestSubmit(),200);
 }
 /* en tornar a obrir el mòbil, demanem a la tele que ens torni a enviar la pantalla */
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&conn&&conn.open)try{conn.send({t:'hello',id:myId})}catch(e){}});
@@ -360,6 +366,7 @@ function onPhone(d){
   if(d.t==='ui'){if(window.Game)Game.phone(d,(a,v)=>{if(conn&&conn.open)conn.send({t:'act',a,v})});return}
   if(d.t==='lobby'){
     lobby=d;
+    if(AUTO&&!autoSent&&!d.started){autoSent=true;conn.send({t:'join',id:myId,char:AUTO});return}
     if(!$('#pIn').hidden)return;
     if(d.started){phView('pJoin');$('#pMsg').textContent='La partida ja ha començat.';$('#bJoin').disabled=false;return}
     if(d.full){phView('pJoin');$('#pMsg').textContent='La sala és plena (màxim 6).';$('#bJoin').disabled=false;return}
