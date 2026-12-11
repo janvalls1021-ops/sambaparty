@@ -7,7 +7,8 @@ const T=()=>window.THREE;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
 const frame=()=>new Promise(requestAnimationFrame);
-async function anim(ms,fn){const t0=performance.now();while(true){const k=Math.min(1,(performance.now()-t0)/ms);fn(k);if(k>=1)break;await frame()}}
+let animating=0; /* mentre hi ha alguna animació, les ombres es recalculen; si no, són estàtiques */
+async function anim(ms,fn){const t0=performance.now();animating++;try{while(true){const k=Math.min(1,(performance.now()-t0)/ms);fn(k);if(k>=1)break;await frame()}}finally{animating--}}
 
 /* ---------- Camí i relleu ---------- */
 /* L'illa ja no són pisos: és una muntanya volcànica amb costa irregular, turons i un camí
@@ -654,7 +655,7 @@ window.Board3D={
     const THREE=T();
     window.__LAYOUT=layout;this._wallI=layout.indexOf('Q')>0?layout.indexOf('Q'):0;PATH=buildPath(layout.length,zoneStarts,gateIdx);this._c=container;
     R=new THREE.WebGLRenderer({antialias:true});
-    R.setPixelRatio(Math.min(1.25,devicePixelRatio));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+    R.setPixelRatio(Math.min(1.25,devicePixelRatio));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.shadowMap.autoUpdate=false;
     R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.12;
     container.prepend(R.domElement);R.domElement.style.cssText='position:absolute;inset:0;width:100%;height:100%';
     S=new THREE.Scene();S.fog=new THREE.Fog(0xc6e9f4,750,2200);sky=skyDome();S.add(sky);
@@ -673,7 +674,7 @@ window.Board3D={
     root.add(road());if(this._wallI)root.add(wallMesh(this._wallI));{const tm=trapMesh();if(tm)root.add(tm)}{const rv=riverMesh();if(rv)root.add(rv)}{const pm=pitMesh();if(pm)root.add(pm)}
     LAYOUT_TYPES=layout;layout.split('').forEach((ty,i)=>{if(ty!=='F'){const tm=tileMesh(PATH[i],i,typeInfo[ty]);tileMeshes[i]=tm;root.add(tm)}});
     root.add(volcanoWorld());
-    const fd=document.createElement('div');fd.style.cssText='position:absolute;inset:0;background:#000;opacity:0;transition:opacity .5s;pointer-events:none;z-index:2';container.querySelector('canvas').after(fd);this._fade=fd;
+    const fd=document.createElement('div');fd.style.cssText='position:absolute;inset:0;background:#000;opacity:0;transition:opacity .5s ease-in-out;pointer-events:none;z-index:2';container.querySelector('canvas').after(fd);this._fade=fd;
     layout.split('').forEach((ty,i)=>{if(ty==='W')root.add(waterSlide(i,Math.max(0,i-10)));else if('OBVGKTPZ'.includes(ty))root.add(specialMesh(ty,i))});
     gates=GATE_IDX.map((g,k)=>{const m=gateMesh(k);root.add(m);return m});
     root.add(volcanoTop());
@@ -710,7 +711,9 @@ window.Board3D={
     for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i);p.setY(i,Math.sin(x*.05+t*1.2)*.6+Math.cos(z*.06+t)*.5+Math.sin((x+z)*.11+t*2.1)*.18)}
     p.needsUpdate=true;this._fr=(this._fr||0)+1;if(this._fr%3===0)ocean.geometry.computeVertexNormals();
     fallTexs.forEach(f=>f.offset.y+=dt*1.8);
-    root.traverse(o=>{const u=o.userData;
+    /* llista d'objectes animats: es refà cada segon en lloc de recórrer tota l'escena cada fotograma */
+    if(!this._animObjs||this._fr%60===1){const L=[];root.traverse(o=>{const u=o.userData;for(const k in u){L.push(o);break}});this._animObjs=L}
+    this._animObjs.forEach(o=>{const u=o.userData;
       if(u.flag){const a=o.geometry.attributes.position;for(let i=0;i<a.count;i++){const x=a.getX(i);a.setZ(i,Math.sin(x*.9+t*6)*(x+4)*.12)}a.needsUpdate=true}
       if(u.sway!==undefined)o.rotation.z=Math.sin(t*1.3+u.sway)*.03;
       if(u.foam)o.material.opacity=.35+Math.sin(t*2)*.15;
@@ -733,7 +736,8 @@ window.Board3D={
     /* que la muntanya no tapi mai la càmera: si el terreny talla la línia de visió, la pugem */
     {let lift=0;if(cam.pos.x<1500&&HG){for(let s2=.25;s2<=1.001;s2+=.125){const x=cam.look.x+(cam.pos.x-cam.look.x)*s2,z=cam.look.z+(cam.pos.z-cam.look.z)*s2,y=cam.look.y+(cam.pos.y-cam.look.y)*s2,need=H(x,z)+6-y;if(need>0)lift=Math.max(lift,need/s2)}}
      cam.lift=(cam.lift||0)+(lift-(cam.lift||0))*Math.min(1,dt*5)}
-    C.position.copy(cam.pos);C.position.y+=cam.lift;if(cam.shake>0){cam.shake=Math.max(0,cam.shake-dt*2.2);C.position.x+=(Math.random()-.5)*cam.shake*3;C.position.y+=(Math.random()-.5)*cam.shake*3}C.lookAt(cam.look);R.render(S,C);
+    C.position.copy(cam.pos);C.position.y+=cam.lift;if(cam.shake>0){cam.shake=Math.max(0,cam.shake-dt*2.2);C.position.x+=Math.sin(t*41)*cam.shake*1.5;C.position.y+=Math.sin(t*53+1)*cam.shake*1.5}C.lookAt(cam.look);
+    if(animating||this._fr<5||this._fr%30===0)R.shadowMap.needsUpdate=true;R.render(S,C);
   },
   slot(p){
     const here=players.filter(q=>q.pos===p.pos),k=here.indexOf(p),n=here.length,P=PATH[p.pos];
@@ -1111,7 +1115,7 @@ window.Board3D={
     await anim(600,k=>{planks.forEach(t=>t.scale.setScalar(.01+ease(k)*.99));bridgeParts.forEach(w=>w.scale.setScalar(.01+ease(k)*.99))});
     await this.cine(0);
   },
-  async cine(on,bars=true){if(!this._bars){const mk=t=>{const d=document.createElement('div');d.style.cssText=`position:absolute;left:0;right:0;${t}:0;height:0;background:#000;transition:height .45s;pointer-events:none;z-index:3`;this._c.querySelector('canvas').after(d);return d};this._bars=[mk('top'),mk('bottom')]}this._bars.forEach(b=>b.style.height=on&&bars?'11%':'0');['#hRank','#hRoundW','#hZoneW'].forEach(q=>{const e=document.querySelector(q);if(e){e.style.transition='opacity .3s';e.style.opacity=on?0:1}});const hm=document.querySelector('#hMsg');if(hm)hm.style.opacity=on?0:'';await sleep(460)},
+  async cine(on,bars=true){if(!this._bars){const mk=t=>{const d=document.createElement('div');d.style.cssText=`position:absolute;left:0;right:0;${t}:0;height:0;background:#000;transition:height .45s cubic-bezier(.4,0,.2,1);pointer-events:none;z-index:3`;this._c.querySelector('canvas').after(d);return d};this._bars=[mk('top'),mk('bottom')]}this._bars.forEach(b=>b.style.height=on&&bars?'11%':'0');['#hRank','#hRoundW','#hZoneW'].forEach(q=>{const e=document.querySelector(q);if(e){e.style.transition='opacity .3s';e.style.opacity=on?0:1}});const hm=document.querySelector('#hMsg');if(hm)hm.style.opacity=on?0:'';await sleep(460)},
   async fade(on){if(this._fade){this._fade.style.opacity=on?1:0;await sleep(520)}},
   focusAt(x,y,z,zoom,dist){const sw=this._world('main');const THREE=T(),out=new THREE.Vector2(x,z);const d=out.length()<5?new THREE.Vector2(0,1):out.normalize();const zz=zoom||1,D=dist||40;cam.mode='follow';cam.tpos.set(x+d.x*D*.8/zz,y+D*.9/zz,z+d.y*D*.8/zz);cam.tlook.set(x,y+6,z);if(sw){cam.pos.copy(cam.tpos);cam.look.copy(cam.tlook)}},
   focus(p,zoom){const P=PATH[p.pos];this.focusAt(P.x,P.y,P.z,zoom)},
