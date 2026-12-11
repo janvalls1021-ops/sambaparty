@@ -881,11 +881,11 @@ window.Board3D={
     /* pla proper d'un lloc: càmera des de fora de l'illa */
     const close=(P,snap)=>{const o=new THREE.Vector2(P.x,P.z);if(o.length()<1)o.set(1,0);o.normalize();const sd=new THREE.Vector2(-o.y,o.x);
       cam.mode='follow';cam.tpos.set(P.x+o.x*52+sd.x*18,P.y+24,P.z+o.y*52+sd.y*18);cam.tlook.set(P.x,P.y+14,P.z);if(snap){cam.pos.copy(cam.tpos);cam.look.copy(cam.tlook)}};
-    const lift=async(pl,P0)=>{beam.scale.set(1,hy(P0.y)-P0.y,1);await anim(400,k=>{beam.material.opacity=.45*k;spin()});
-      await anim(1100,k=>{pl.g.position.set(P0.x,P0.y+(hy(P0.y)-4-P0.y)*ease(k),P0.z);pl.spr.material.rotation=Math.sin(k*12)*.3;spin()});
-      await anim(300,k=>{beam.material.opacity=.45*(1-k);spin()})};
-    const drop=async(pl)=>{const s2=this.slot(pl);pl.g.visible=true;pl.g.position.set(s2.x,hy(s2.y)-4,s2.z);beam.scale.set(1,hy(s2.y)-s2.y,1);await anim(300,k=>{beam.material.opacity=.45*k;spin()});
-      await anim(900,k=>{pl.g.position.set(s2.x,hy(s2.y)-4-(hy(s2.y)-4-s2.y)*ease(k),s2.z);pl.spr.material.rotation=0;spin()});await anim(250,k=>{beam.material.opacity=.45*(1-k);spin()})};
+    const lift=async(pl,P0)=>{beam.scale.set(1,hy(P0.y)-P0.y,1);await anim(220,k=>{beam.material.opacity=.45*k;spin()});
+      await anim(600,k=>{pl.g.position.set(P0.x,P0.y+(hy(P0.y)-4-P0.y)*ease(k),P0.z);pl.spr.material.rotation=Math.sin(k*12)*.3;spin()});
+      await anim(150,k=>{beam.material.opacity=.45*(1-k);spin()})};
+    const drop=async(pl)=>{const s2=this.slot(pl);pl.g.visible=true;pl.g.position.set(s2.x,hy(s2.y)-4,s2.z);beam.scale.set(1,hy(s2.y)-s2.y,1);await anim(150,k=>{beam.material.opacity=.45*k;spin()});
+      await anim(500,k=>{pl.g.position.set(s2.x,hy(s2.y)-4-(hy(s2.y)-4-s2.y)*ease(k),s2.z);pl.spr.material.rotation=0;spin()});await anim(150,k=>{beam.material.opacity=.45*(1-k);spin()})};
     /* viatge: pla general des de dalt seguint l'OVNI */
     const travel=async(F,Tt,ms)=>{const f=new THREE.Vector3(F.x,hy(F.y),F.z),t2=new THREE.Vector3(Tt.x,hy(Tt.y),Tt.z);
       await anim(ms,k=>{const e=ease(k),up=f.y+(cruise-f.y)*sstep(0,.3,k),y=up+(t2.y-up)*sstep(.7,1,k);
@@ -895,18 +895,18 @@ window.Board3D={
     const pa=a.pos,pb=b.pos,sc0=a.spr.scale.clone();
     /* 1: arriba a A i se l'emporta */
     close(A,true);g.position.set(A.x-70,hy(A.y)+40,A.z-20);
-    await anim(1200,k=>{const e=ease(k);g.position.set(A.x-70*(1-e),hy(A.y)+40*(1-e),A.z-20*(1-e));cam.tlook.set(g.position.x,(g.position.y+A.y)/2,g.position.z);spin()});
+    await anim(700,k=>{const e=ease(k);g.position.set(A.x-70*(1-e),hy(A.y)+40*(1-e),A.z-20*(1-e));cam.tlook.set(g.position.x,(g.position.y+A.y)/2,g.position.z);spin()});
     close(A);await lift(a,A);a.g.visible=false;
     /* 2: vola fins a B */
-    await travel(A,B,2200);
-    close(B,true);await sleep(150);await lift(b,B);b.g.visible=false;
+    await travel(A,B,1300);
+    close(B,true);await lift(b,B);b.g.visible=false;
     a.pos=pb;b.pos=pa;a.spr.scale.copy(sc0);b.spr.scale.copy(sc0);
     /* 3: deixa A al lloc de B */
     await drop(a);
     /* 4: torna i deixa B on era A */
-    await travel(B,A,2000);
-    close(A,true);await sleep(150);await drop(b);
-    await anim(900,k=>{g.position.y+=k*4;g.position.x+=1.5;spin()});root.remove(g);
+    await travel(B,A,1200);
+    close(A,true);await drop(b);
+    await anim(450,k=>{g.position.y+=k*8;g.position.x+=3;spin()});root.remove(g);
     this.place();await this.cine(0);
   },
   /* ---- daus: primer pla del jugador, que salta i colpeja els blocs amb el cap ---- */
@@ -1079,17 +1079,17 @@ window.Board3D={
     const t0=curve.getTangent(0),st=new THREE.Vector3(a.x-t0.x*40,0,a.z-t0.z*40);
     lm.position.set(st.x,H(st.x,st.z)+.6,st.z);lm.lookAt(a.x,lm.position.y,a.z);lm.rotateY(Math.PI/2);
     const sd=new THREE.Vector2(a.x,a.z).normalize();cam.mode='follow';cam.tpos.set(a.x+sd.x*48,a.y+24,a.z+sd.y*48);cam.tlook.set(a.x,a.y+3,a.z);cam.pos.copy(cam.tpos);cam.look.copy(cam.tlook);
-    await anim(1100,k=>{const e=1-(1-k)*(1-k);lm.position.set(st.x+(a.x-st.x)*e,H(st.x+(a.x-st.x)*e,st.z+(a.z-st.z)*e)+.6,st.z+(a.z-st.z)*e)});
+    await anim(650,k=>{const e=1-(1-k)*(1-k);lm.position.set(st.x+(a.x-st.x)*e,H(st.x+(a.x-st.x)*e,st.z+(a.z-st.z)*e)+.6,st.z+(a.z-st.z)*e)});
     this.burst(a.x,a.y+4,a.z,{n:24,cols:[0xffd166,0xffffff],speed:10,g:3,size:.5,life:1});
-    await anim(500,k=>{p.g.position.y=PATH[from].y+.5+Math.sin(k*Math.PI)*5});
+    await anim(320,k=>{p.g.position.y=PATH[from].y+.5+Math.sin(k*Math.PI)*5});
     /* recorregut */
-    const L=curve.getLength(),ms=Math.max(2200,L*28);
+    const L=curve.getLength(),ms=Math.min(2600,Math.max(1500,L*10));
     await anim(ms,k=>{const e=k<.15?k*k/.3:k>.85?1-(1-k)*(1-k)/.3:(k-.075)/.85;const u=Math.min(1,Math.max(0,e));const q=curve.getPointAt(u),tg=curve.getTangentAt(Math.min(.999,u));
       lm.position.copy(q);lm.lookAt(q.x+tg.x,q.y+tg.y,q.z+tg.z);lm.rotateY(Math.PI/2);p.g.position.set(q.x,q.y+5.2,q.z);
       const s2=new THREE.Vector3(-tg.z,0,tg.x);const ou=new THREE.Vector2(q.x,q.z).normalize();cam.tpos.set(q.x+ou.x*48-tg.x*16,q.y+26,q.z+ou.y*48-tg.z*16);cam.tlook.set(q.x,q.y+4,q.z);
       if(Math.random()<.3)this.burst(q.x-tg.x*8,q.y+1,q.z-tg.z*8,{n:1,col:0xd9c7a0,speed:3,g:1,size:.8,life:.6,grow:1})});
     p.pos=to;this.place();this.focus(p,.85);
-    await anim(700,k=>{lm.position.addScaledVector(curve.getTangentAt(.999),1.4);lm.position.y+=.05});root.remove(lm);await this.cine(0);
+    await anim(400,k=>{lm.position.addScaledVector(curve.getTangentAt(.999),2.4);lm.position.y+=.05});root.remove(lm);await this.cine(0);
   },
   async slide(p,to){
     const THREE=T(),from=p.pos,S=SLIDES[from];
