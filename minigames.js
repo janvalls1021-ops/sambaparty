@@ -1361,16 +1361,14 @@ async function laberint(list){
       if(goalSet.has(s2.c)&&!s2.fin){s2.fin=Date.now()-T0;X.sfx('fanfare');if(!p.bot)mg(p,{g:'msg',msg:'Has arribat al centre! 🏆'})}},170)};
   listen((p,d)=>{if(d.a==='dir'&&st.has(p)&&d.v>=0&&d.v<4)tryMove(p,+d.v)});
   const W=1100,H=680,PW=230,cs=Math.floor(Math.min((H-16)/n,(W-PW-20)/n)),x0=Math.floor((W-PW-cs*n)/2),y0=(H-cs*n)/2;
-  await countdown();
-  const g=canvasBody(W,H);T0=Date.now();started=true;
+  const g=canvasBody(W,H);let drawFrame=null;
   list.filter(p=>p.bot).forEach(p=>{const s2=st.get(p),sp=260+Math.random()*260;const step=()=>{if(s2.fin||Date.now()-T0>secs*1000)return;
     if(!s2.moving){const opts=[0,1,2,3].filter(d=>{const to=s2.c+DIRS[d];return to>=0&&to<n*n&&mazeMove(open,n,s2.c,to)});let d=opts.find(d=>dist[s2.c+DIRS[d]]<dist[s2.c]);if(Math.random()<.12)d=opts[Math.floor(Math.random()*opts.length)];
       if(d!=null)tryMove(p,(d-s2.rot+4)%4)}setTimeout(step,sp)};setTimeout(step,600)});
   /* textura de gespa precalculada */
   const floor=document.createElement('canvas');floor.width=cs*n;floor.height=cs*n;{const f=floor.getContext('2d');for(let y=0;y<n;y++)for(let x=0;x<n;x++){f.fillStyle=(x+y)%2?'#cfe7a6':'#c3df98';f.fillRect(x*cs,y*cs,cs,cs)}
     for(let i=0;i<500;i++){f.fillStyle=`rgba(80,140,60,${.15+Math.random()*.2})`;const X0=Math.random()*cs*n,Y0=Math.random()*cs*n;f.fillRect(X0,Y0,2,4)}}
-  /* s'acaba quan hi han arribat tots menys un (o s'acaba el temps) */
-  while(Date.now()-T0<secs*1000&&[...st.values()].filter(s2=>!s2.fin).length>(list.length>1?1:0)){
+  drawFrame=()=>{
     const now=performance.now();
     g.fillStyle='#2b6e3a';g.fillRect(0,0,W,H);
     g.drawImage(floor,x0,y0);
@@ -1393,8 +1391,15 @@ async function laberint(list){
       if(s2.spin&&now-s2.spin<900){g.save();g.translate(X1,Y1-cs*1.25);g.rotate((now-s2.spin)/90);g.font=`${cs*.5}px serif`;g.fillText('🌀',0,0);g.restore()}});
     /* panell lateral */
     const rx=W-PW;g.fillStyle='rgba(15,30,45,.85)';g.fillRect(rx,0,PW,H);label(g,'⏱ '+Math.max(0,Math.ceil(secs-(Date.now()-T0)/1000))+' s',rx+PW/2,14,34,'#ffd166');
-    [...list].sort((a,b)=>{const A=st.get(a),B=st.get(b);return(A.fin??1e9+dist[A.c]*1000)-(B.fin??1e9+dist[B.c]*1000)}).forEach((p,i)=>{const s2=st.get(p),y=74+i*70;tok(g,p,rx+34,y+22,22);g.save();g.textAlign='left';g.font='800 18px Nunito';g.fillStyle='#fff';g.fillText(p.name,rx+66,y+16);g.font='800 15px Nunito';g.fillStyle=s2.fin?'#2ec4b6':'#c7d3dd';g.fillText(s2.fin?'Al centre! '+(s2.fin/1000).toFixed(1)+' s':'falten '+dist[s2.c]+' passos',rx+66,y+38);g.restore()});
-    await nextFrame()}
+    [...list].sort((a,b)=>{const A=st.get(a),B=st.get(b);return(A.fin??1e9+dist[A.c]*1000)-(B.fin??1e9+dist[B.c]*1000)}).forEach((p,i)=>{const s2=st.get(p),y=74+i*70;tok(g,p,rx+34,y+22,22);g.save();g.textAlign='left';g.font='800 18px Nunito';g.fillStyle='#fff';g.fillText(p.name,rx+66,y+16);g.font='800 15px Nunito';g.fillStyle=s2.fin?'#2ec4b6':'#c7d3dd';g.fillText(s2.fin?'Al centre! '+(s2.fin/1000).toFixed(1)+' s':'falten '+dist[s2.c]+' passos',rx+66,y+38);g.restore()})};
+  /* 2 s per veure el mapa i trobar el teu Mii (els cercles marquen on comença cadascú) */
+  {const t1=performance.now()+2000;while(performance.now()<t1){drawFrame();const now=performance.now();
+    list.forEach(p=>{const s2=st.get(p);g.strokeStyle=p.color||'#fff';g.lineWidth=5;g.beginPath();g.arc(x0+(s2.px+.5)*cs,y0+(s2.py+.5)*cs,cs*(.9+.15*Math.sin(now/120)),0,7);g.stroke()});
+    label(g,'Busca el teu Mii! 👀',(W-PW)/2,H/2-30,54,'#ffd166');await nextFrame()}}
+  await cvCountdown(()=>{drawFrame();return g});
+  T0=Date.now();started=true;
+  /* s'acaba quan hi han arribat tots menys un (o s'acaba el temps) */
+  while(Date.now()-T0<secs*1000&&[...st.values()].filter(s2=>!s2.fin).length>(list.length>1?1:0)){drawFrame();await nextFrame()}
   stop();
   const order=[...list].sort((a,b)=>{const A=st.get(a),B=st.get(b);return(A.fin??1e9+dist[A.c]*1000)-(B.fin??1e9+dist[B.c]*1000)});
   order.forEach(p=>{const s2=st.get(p);p.mgLabel=s2.fin?(s2.fin/1000).toFixed(1)+' s':'falten '+dist[s2.c]});
@@ -1642,20 +1647,19 @@ async function liana(list){
 
 /* =============== MAPA D'EUROPA =============== */
 const MAPV={L0:-180,A1:80,K:4,W:1440,H:552,img:'world.svg'};
-const CITY=[['Barcelona',41.39,2.17],['Madrid',40.42,-3.70],['Londres',51.51,-0.13],['París',48.86,2.35],['Roma',41.90,12.50],['Berlín',52.52,13.40],['Moscou',55.76,37.62],['Atenes',37.98,23.73],['Istanbul',41.01,28.98],['Reykjavík',64.15,-21.94],['Lisboa',38.72,-9.14],['Estocolm',59.33,18.07],['Amsterdam',52.37,4.90],['Viena',48.21,16.37],['Dublín',53.35,-6.26],['Praga',50.08,14.44],['Budapest',47.50,19.04],['Varsòvia',52.23,21.01],['Oslo',59.91,10.75],['Copenhaguen',55.68,12.57],['Brussel·les',50.85,4.35],['Milà',45.46,9.19],['Venècia',45.44,12.32],['Sevilla',37.39,-5.98],['Palma',39.57,2.65],['Munic',48.14,11.58],['Ginebra',46.20,6.14],['Edimburg',55.95,-3.19],['Hèlsinki',60.17,24.94],['Nàpols',40.85,14.27],
-['Nova York',40.71,-74.01],['Los Angeles',34.05,-118.24],['Miami',25.76,-80.19],['Toronto',43.65,-79.38],['Ciutat de Mèxic',19.43,-99.13],['Rio de Janeiro',-22.91,-43.17],['Buenos Aires',-34.60,-58.38],['Las Vegas',36.17,-115.14],['San Francisco',37.77,-122.42],
-['El Caire',30.04,31.24],['Marràqueix',31.63,-7.99],['Ciutat del Cap',-33.92,18.42],
-['Tòquio',35.68,139.69],['Pequín',39.90,116.41],['Bangkok',13.76,100.50],['Nova Delhi',28.61,77.21],['Dubai',25.20,55.27],['Seül',37.57,126.98],
-['Sydney',-33.87,151.21]];
+/* ciutats de tot el món per dificultat: a cada partida, una fàcil, una mitjana i una difícil */
+const CITY_E=[['Barcelona',41.39,2.17],['Madrid',40.42,-3.70],['París',48.86,2.35],['Londres',51.51,-0.13],['Roma',41.90,12.50],['Nova York',40.71,-74.01],['Tòquio',35.68,139.69],['Sydney',-33.87,151.21],['Rio de Janeiro',-22.91,-43.17],['El Caire',30.04,31.24],['Moscou',55.76,37.62],['Los Angeles',34.05,-118.24]];
+const CITY_M=[['Berlín',52.52,13.40],['Lisboa',38.72,-9.14],['Atenes',37.98,23.73],['Istanbul',41.01,28.98],['Dubai',25.20,55.27],['Pequín',39.90,116.41],['Bangkok',13.76,100.50],['Ciutat de Mèxic',19.43,-99.13],['Buenos Aires',-34.60,-58.38],['Toronto',43.65,-79.38],['Ciutat del Cap',-33.92,18.42],['Nova Delhi',28.61,77.21],['Seül',37.57,126.98],['Marràqueix',31.63,-7.99],['San Francisco',37.77,-122.42],['Reykjavík',64.15,-21.94],['Miami',25.76,-80.19]];
+const CITY_H=[['Nairobi',-1.29,36.82],['Lima',-12.05,-77.04],['Santiago de Xile',-33.45,-70.67],['Jakarta',-6.21,106.85],['Singapur',1.35,103.82],['Manila',14.60,120.98],['Hanoi',21.03,105.85],['Teheran',35.69,51.39],['Lagos',6.52,3.38],['Anchorage',61.22,-149.90],['Auckland',-36.85,174.76],['Bogotà',4.71,-74.07],['Ulan Bator',47.89,106.91],['Addis Abeba',9.03,38.74],['L\'Havana',23.11,-82.37],['Perth',-31.95,115.86],['Karachi',24.86,67.01]];
 const geo2n=(lat,lon)=>[((lon-MAPV.L0)*MAPV.K)/MAPV.W,((MAPV.A1-lat)*MAPV.K)/MAPV.H];
 const n2geo=(x,y)=>[MAPV.A1-y*MAPV.H/MAPV.K,x*MAPV.W/MAPV.K+MAPV.L0];
 const hav=(a,b,c,d)=>{const R=6371,t=Math.PI/180,dl=(c-a)*t,dn=(d-b)*t,h=Math.sin(dl/2)**2+Math.cos(a*t)*Math.cos(c*t)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
 async function mapa(list){
-  const pts=new Map(list.map(p=>[p,0])),cs=fresh('wcity2',CITY,3);let n=0;
+  const pts=new Map(list.map(p=>[p,0])),cs=[...fresh('wcityE',CITY_E,1),...fresh('wcityM',CITY_M,1),...fresh('wcityH',CITY_H,1)],LV=['Fàcil','Mitjana','Difícil'];let n=0;
   for(const [name,lat,lon] of cs){
     n++;info('Ciutat '+n+' de '+cs.length+' · marqueu-la al mapa del mòbil (feu zoom amb dos dits)');foot(list,null,p=>pts.get(p)+' pts');
     const mapBox=(inner,id)=>`<div style="position:relative;width:min(100%,calc((100vh - 230px)*${MAPV.W/MAPV.H}));aspect-ratio:${MAPV.W}/${MAPV.H};border-radius:22px;overflow:hidden;border:5px solid #fff;box-shadow:0 10px 0 rgba(0,0,0,.25)"><div id="${id||'mapIn'}" style="position:absolute;inset:0;transform-origin:0 0;transition:transform 1.4s cubic-bezier(.3,.7,.3,1)"><img src="${MAPV.img}" alt="" style="width:100%;height:100%;display:block">${inner||''}</div></div>`;
-    body(`<div style="display:grid;gap:12px;justify-items:center;width:100%"><div class="big" style="font-size:44px">On és <span style="color:#ffd166">${esc(name)}</span>?</div>${mapBox()}</div>`);
+    body(`<div style="display:grid;gap:12px;justify-items:center;width:100%"><div class="big" style="font-size:44px"><small style="font-size:24px;opacity:.85">${LV[n-1]} · </small>On és <span style="color:#ffd166">${esc(name)}</span>?</div>${mapBox()}</div>`);
     const ans=new Map();
     mgAll(list,{g:'map',city:name,secs:25});
     listen((p,d)=>{if(d.a==='map'&&Array.isArray(d.v)&&!ans.has(p)){const x=clamp(+d.v[0],0,1),y=clamp(+d.v[1],0,1);ans.set(p,[x,y]);mg(p,{g:'msg',msg:'Marcat! Mira la tele'});foot(list,q=>ans.has(q)?'ok':'',q=>pts.get(q)+' pts')}});
@@ -1665,12 +1669,12 @@ async function mapa(list){
     const rows=list.map(p=>{const a=ans.get(p);if(!a)return{p,km:null,s:0};const [la,lo]=n2geo(a[0],a[1]);const km=Math.round(hav(lat,lon,la,lo));const s2=Math.max(0,Math.round(100*(1-km/2500)));pts.set(p,pts.get(p)+s2);return{p,a,km,s:s2}}).sort((x,y)=>(x.km==null?1e9:x.km)-(y.km==null?1e9:y.km));
     X.sfx('good');mgAll(list,{g:'msg',msg:name+': mira la tele!'});
     const pins=rows.filter(r=>r.a).map(r=>`<svg style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none" viewBox="0 0 1000 1000" preserveAspectRatio="none"><line x1="${tx*1000}" y1="${ty*1000}" x2="${r.a[0]*1000}" y2="${r.a[1]*1000}" stroke="${r.p.color||'#fff'}" stroke-width="3" stroke-dasharray="8 6" vector-effect="non-scaling-stroke"/></svg><div class="mpin" style="position:absolute;left:${r.a[0]*100}%;top:${r.a[1]*100}%;transform:translate(-50%,-50%);display:grid;justify-items:center">${headHTML(r.p,30)}<b style="font:800 11px Nunito;background:rgba(0,0,0,.65);padding:1px 6px;border-radius:8px;white-space:nowrap">${r.km} km</b></div>`).join('');
-    body(`<div style="display:grid;gap:10px;justify-items:center;width:100%"><div class="big" style="font-size:38px">${esc(name)} · guanya ${rows[0].km!=null?esc(rows[0].p.name):'ningú'}</div>${mapBox(pins+`<div class="mpin" style="position:absolute;left:${tx*100}%;top:${ty*100}%;transform:translate(-50%,-50%);font-size:14px;line-height:1;filter:drop-shadow(0 1px 1px #000)">⭐</div>`)}</div>`);
+    body(`<div style="display:grid;gap:10px;justify-items:center;width:100%"><div class="big" style="font-size:38px">${esc(name)} · guanya ${rows[0].km!=null?esc(rows[0].p.name):'ningú'}</div>${mapBox(pins+`<div class="mpin" style="position:absolute;left:${tx*100}%;top:${ty*100}%;transform:translate(-50%,-50%);width:14px;height:14px;border-radius:50%;background:#ff1f2d;border:2px solid #fff;box-shadow:0 0 0 2px #1f2d3d,0 0 12px #ff1f2d"></div>`)}</div>`);
     foot(list,null,p=>{const r=rows.find(x=>x.p===p);return(r.km==null?'—':r.km+' km · +'+r.s)+' · '+pts.get(p)+' pts'});
     /* zoom a la zona de la ciutat i les marques */
     {const xs=[tx,...rows.filter(r=>r.a).map(r=>r.a[0])],ys=[ty,...rows.filter(r=>r.a).map(r=>r.a[1])];
-     let x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);const pad=.06;x0-=pad;x1+=pad;y0-=pad*3.4;y1+=pad*3.4;
-     const z=Math.max(1,Math.min(5,1/Math.max(x1-x0,(y1-y0)*MAPV.H/MAPV.W)));const cx=(x0+x1)/2,cy=(y0+y1)/2;
+     let x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);const pad=.015;x0-=pad;x1+=pad;y0-=pad*2.6;y1+=pad*2.6; /* si tothom ha quedat a prop, molt més zoom */
+     const z=Math.max(1,Math.min(16,1/Math.max(x1-x0,(y1-y0)*MAPV.H/MAPV.W)));const cx=(x0+x1)/2,cy=(y0+y1)/2;
      await sleep(900);const el=$('#mapIn');if(el){const ox=clamp(.5-cx*z,1-z,0),oy=clamp(.5-cy*z,1-z,0);el.style.transform=`translate(${ox*100}%,${oy*100}%) scale(${z})`;el.querySelectorAll('.mpin').forEach(m=>{m.style.transform=`translate(-50%,-50%) scale(${1/z*1.6})`});el.querySelectorAll('line').forEach(l=>{l.setAttribute('stroke-width',3/z*1.4);l.setAttribute('stroke-dasharray',`${8/z} ${6/z}`)})}}
     await sleep(6200);
   }
@@ -2255,7 +2259,7 @@ window.Minigames={
     }
     if(d.g==='tilt'){
       let v=0,keys=0;const has='DeviceOrientationEvent' in window;
-      box.innerHTML=`<h2>${esc(d.title)}</h2><p>${esc(d.sub||'')}</p>${d.wheel?'<svg id="twh" viewBox="0 0 100 100" style="display:block;width:130px;margin:0 auto 8px;transition:transform .08s"><circle cx="50" cy="50" r="42" fill="none" stroke="#1f2d3d" stroke-width="10"/><circle cx="50" cy="50" r="9" fill="#1f2d3d"/><path d="M50 50L12 44M50 50L88 44M50 50L50 90" stroke="#1f2d3d" stroke-width="8" stroke-linecap="round"/><circle cx="50" cy="8" r="5" fill="#ff5a5f"/></svg>':''}<button id="tp" class="big" style="background:#19b5c9;min-height:90px">Activa el moviment</button><p style="font-size:14px;opacity:.8">Si no funciona el moviment, mantén premudes les fletxes:</p><div class="row"><button id="tl" style="min-height:90px;font-size:34px">◀</button><button id="tr" style="min-height:90px;font-size:34px">▶</button></div><div id="tbar" style="height:14px;border-radius:9px;background:#e6edf0;margin-top:12px;position:relative"><i id="tdot" style="position:absolute;top:-4px;left:50%;width:22px;height:22px;border-radius:50%;background:#ff5a5f;transform:translateX(-50%)"></i></div>`;
+      box.innerHTML=`<h2>${esc(d.title)}</h2><p>${esc(d.sub||'')}</p>${d.wheel?'<svg id="twh" viewBox="0 0 100 100" style="display:block;width:130px;margin:0 auto 8px;transition:transform .08s"><circle cx="50" cy="50" r="42" fill="none" stroke="#1f2d3d" stroke-width="10"/><circle cx="50" cy="50" r="9" fill="#1f2d3d"/><path d="M50 50L12 44M50 50L88 44M50 50L50 90" stroke="#1f2d3d" stroke-width="8" stroke-linecap="round"/><circle cx="50" cy="8" r="5" fill="#ff5a5f"/></svg>':''}<button id="tp" hidden>Moviment</button><p style="font-size:14px;opacity:.8">Si no funciona el moviment, mantén premudes les fletxes:</p><div class="row"><button id="tl" style="min-height:90px;font-size:34px">◀</button><button id="tr" style="min-height:90px;font-size:34px">▶</button></div><div id="tbar" style="height:14px;border-radius:9px;background:#e6edf0;margin-top:12px;position:relative"><i id="tdot" style="position:absolute;top:-4px;left:50%;width:22px;height:22px;border-radius:50%;background:#ff5a5f;transform:translateX(-50%)"></i></div>`;
       /* inclinació amb la gravetat (acceleròmetre): estable encara que aguantis el mòbil dret o pla; es calibra al començar */
       let zero=null,flip=null;
       const onM=e=>{if(keys)return;const a=e.accelerationIncludingGravity;if(!a||a.x==null)return;
@@ -2266,7 +2270,7 @@ window.Minigames={
         let t=raw/(d.wheel?4.2:3.4);if(Math.abs(t)<.06)t=0;t=Math.max(-1,Math.min(1,t));v=v*.35+t*.65};
       const go=()=>{window.addEventListener('devicemotion',onM);$('#tp').textContent='Moviment activat!';$('#tp').style.background='#2ec4b6'};
       const start=async()=>{try{if(typeof DeviceMotionEvent!=='undefined'&&typeof DeviceMotionEvent.requestPermission==='function'){const r=await DeviceMotionEvent.requestPermission();if(r!=='granted')throw 0}go()}catch(e){$('#tp').textContent='Sense moviment: fes servir les fletxes'}};
-      $('#tp').onclick=start;
+      /* sense demanar permís: on el sensor va sol (Android) s'activa; si no, fletxes */
       if(typeof DeviceMotionEvent!=='undefined'&&typeof DeviceMotionEvent.requestPermission!=='function')go();
       const hold=(b,val)=>{b.addEventListener('pointerdown',e=>{e.preventDefault();keys=val;v=val});['pointerup','pointerleave','pointercancel'].forEach(t=>b.addEventListener(t,()=>{if(keys===val){keys=0;v=0}}))};
       hold($('#tl'),-1);hold($('#tr'),1);
@@ -2369,13 +2373,13 @@ window.Minigames={
     if(d.g==='run'){
       let dist=0,hold=false,tiltRun=false,base=null,ended=false,last=performance.now();const t0=performance.now();
       box.innerHTML=`<h2>Atura't als ${d.target} metres</h2><p style="font-size:15px">Mentre inclines el mòbil endavant (o mantens premut el botó) corres a ritme constant. Quan creguis que ets a ${d.target} m, prem <b>HE ARRIBAT</b>.</p>
-        <button id="rtilt" style="width:100%;min-height:50px;background:#19b5c9">Activa la inclinació</button>
+        <button id="rtilt" hidden></button>
         <div id="rst" style="font:400 40px 'Lilita One';text-align:center;margin:10px 0">🧍 Quiet</div>
         <button id="rhold" class="big" style="background:#f77f00;touch-action:none;user-select:none">MANTÉN PER CÓRRER</button>
         <div class="row"><button id="rend" style="background:#2ec4b6;min-height:64px;font-size:22px">HE ARRIBAT!</button></div>`;
       const on=e=>{if(e.beta==null)return;if(base==null)base=e.beta;tiltRun=Math.abs(e.beta-base)>22};
       const en=async()=>{try{if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){const r=await DeviceOrientationEvent.requestPermission();if(r!=='granted')throw 0}base=null;window.addEventListener('deviceorientation',on);$('#rtilt').textContent='Inclinació activada (aguanta el mòbil recte i inclina per córrer)';$('#rtilt').style.background='#2ec4b6'}catch(x){$('#rtilt').textContent='Sense inclinació: fes servir el botó'}};
-      $('#rtilt').onclick=en;
+      if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission!=='function')en(); /* sense demanar permís */
       const hb=$('#rhold');hb.addEventListener('pointerdown',e=>{e.preventDefault();hb.setPointerCapture(e.pointerId);hold=true});['pointerup','pointercancel','pointerleave'].forEach(t=>hb.addEventListener(t,()=>{hold=false}));
       const end=()=>{if(ended)return;ended=true;window.removeEventListener('deviceorientation',on);send('runend',Math.round(dist*10)/10);box.innerHTML='<h2>Has parat!</h2><p>Mira la tele per veure on ets</p>'};
       $('#rend').onclick=end;
