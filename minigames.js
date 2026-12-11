@@ -23,7 +23,7 @@ function fresh(key,arr,n){
 }
 const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9 ]/g,'').trim();
 const charOf=p=>window.CHARS&&CHARS.find(c=>c.id===p.char);
-const headHTML=(p,s)=>charOf(p)?`<img src="${charOf(p).img}" alt="" style="height:${s}px;width:auto">`:`<b style="display:inline-grid;place-items:center;width:${s}px;height:${s}px;border-radius:50%;background:${p.color};color:#fff;font:400 ${s*.5}px 'Lilita One'">${esc(p.name[0])}</b>`;
+const headHTML=(p,s)=>p.avatar?`<img src="${p.avatar}" alt="" style="height:${s}px;width:${s}px;border-radius:50%;object-fit:cover;border:2px solid ${p.color||'#fff'}">`:charOf(p)?`<img src="${charOf(p).img}" alt="" style="height:${s}px;width:auto">`:`<b style="display:inline-grid;place-items:center;width:${s}px;height:${s}px;border-radius:50%;background:${p.color};color:#fff;font:400 ${s*.5}px 'Lilita One'">${esc(p.name[0])}</b>`;
 
 let X=null; /* context de game.js: {ui, players, sfx, listen} */
 let handler=null;
