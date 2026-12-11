@@ -169,15 +169,15 @@ input{font:800 18px Nunito,system-ui,sans-serif;width:100%;min-height:52px;paddi
 </section>
 
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
-<script src="net.js?v=1333"></script>
+<script src="net.js?v=1334"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="chars.js?v=1333"></script>
+<script src="chars.js?v=1334"></script>
 <script src="lib/three.min.js"></script>
-<script src="audio.js?v=1333"></script>
-<script src="board3d.js?v=1333"></script>
-<script src="ai.js?v=1333"></script>
-<script src="minigames.js?v=1333"></script>
-<script src="game.js?v=1333"></script>
+<script src="audio.js?v=1334"></script>
+<script src="board3d.js?v=1334"></script>
+<script src="ai.js?v=1334"></script>
+<script src="minigames.js?v=1334"></script>
+<script src="game.js?v=1334"></script>
 <script>
 /* GitHub Pages deixa la pàgina guardada uns minuts: si n'hi ha una de més nova, la baixem i recarreguem (un sol cop) */
 (function(){const cur=(document.querySelector('script[src*="game.js"]').src.match(/v=(\d+)/)||[])[1];
@@ -391,7 +391,7 @@ const useShot=(src,w,h,mirror)=>{const S=140,cv=document.createElement('canvas')
 $('#gOpen').onclick=async()=>{
   try{camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:720},height:{ideal:720}},audio:false});
     const v=$('#gVid');v.srcObject=camStream;v.hidden=false;$('#gPh').hidden=true;await v.play();$('#gShot').hidden=false;$('#gOpen').hidden=true;$('#gPhT').textContent='Posa la cara dins el cercle'}
-  catch(e){camStop();$('#gPhT').textContent='No es pot obrir la càmera aquí: tria una foto de la galeria 👇'}};
+  catch(e){camStop();const why=!window.isSecureContext?'la pàgina no és segura (https)':!navigator.mediaDevices?'aquest navegador no deixa fer servir la càmera':e&&e.name==='NotAllowedError'?'no hi has donat permís':e&&e.name==='NotFoundError'?'no s\'ha trobat cap càmera':e&&e.name==='NotReadableError'?'una altra app està fent servir la càmera':(e&&(e.name+' '+e.message))||'error desconegut';$('#gPhT').textContent='No s\'obre la càmera ('+why+'). Pots triar una foto de la galeria 👇'}};
 $('#gShot').onclick=()=>{const v=$('#gVid');if(!v.videoWidth)return;useShot(v,v.videoWidth,v.videoHeight,true);camStop()};
 $('#gFile').addEventListener('change',()=>{const f=$('#gFile').files[0];if(!f)return;camStop();$('#gPhT').textContent='Carregant la foto…';const im=new Image();
   im.onerror=()=>{$('#gPhT').textContent='No s\'ha pogut llegir la foto. Torna-ho a provar 📸'};
