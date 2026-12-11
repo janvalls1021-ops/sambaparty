@@ -167,15 +167,15 @@ input{font:800 18px Nunito,system-ui,sans-serif;width:100%;min-height:52px;paddi
 </section>
 
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
-<script src="net.js?v=1321"></script>
+<script src="net.js?v=1322"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="chars.js?v=1321"></script>
+<script src="chars.js?v=1322"></script>
 <script src="lib/three.min.js"></script>
-<script src="audio.js?v=1321"></script>
-<script src="board3d.js?v=1321"></script>
-<script src="ai.js?v=1321"></script>
-<script src="minigames.js?v=1321"></script>
-<script src="game.js?v=1321"></script>
+<script src="audio.js?v=1322"></script>
+<script src="board3d.js?v=1322"></script>
+<script src="ai.js?v=1322"></script>
+<script src="minigames.js?v=1322"></script>
+<script src="game.js?v=1322"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -226,6 +226,8 @@ function startTV(){
       if(window.QRCode)new QRCode($('#qr'),{text:url,width:180,height:180});
       tvStatus('Esperant jugadors…');
       /* mode prova: un mòbil virtual a la cantonada que entra sol; així es juga des del mateix ordinador */
+      if(PROVA&&!$('#back')){const a=document.createElement('a');a.id='back';a.href='?proves';a.textContent='⬅ Tots els jocs';
+        a.style.cssText='position:fixed;right:14px;top:14px;z-index:61;background:#fffdf6;color:#1f2d3d;text-decoration:none;font:400 20px "Lilita One",sans-serif;padding:8px 16px;border:4px solid #1f2d3d;border-radius:14px;box-shadow:0 4px 0 #1f2d3d';document.body.appendChild(a)}
       if(PROVA&&!$('#ctl')){const f=document.createElement('iframe');f.id='ctl';f.src=location.pathname+'?sala='+c+'&auto='+encodeURIComponent(JO);
         f.style.cssText='position:fixed;right:12px;bottom:12px;width:340px;height:min(640px,calc(100vh - 24px));border:5px solid #1f2d3d;border-radius:26px;z-index:60;background:#fff;box-shadow:0 8px 0 rgba(0,0,0,.25)';document.body.appendChild(f)}
     },
@@ -401,7 +403,21 @@ try{if(sessionStorage.getItem('sp-tvroom')||new URLSearchParams(location.search)
 $('#bPh').addEventListener('click',()=>startPhone(''));
 const sala=new URLSearchParams(location.search).get('sala');
 /* a l'ordinador (sense pantalla tàctil) s'obre directament la tele; als mòbils, el menú */
-if(sala)startPhone(sala);else if(!matchMedia('(pointer:coarse)').matches)startTV();else show('home');
+/* pantalla de proves (?proves): una targeta per minijoc; clicar-ne una obre la prova amb bots */
+function showProves(){
+  show('');const d=document.createElement('section');d.id='proves';
+  d.style.cssText='position:fixed;inset:0;overflow:auto;background:linear-gradient(160deg,#3a86ff,#7b61ff);padding:28px;z-index:5';
+  d.innerHTML=`<h1 style="text-align:center;color:#fff;font:400 46px 'Lilita One',sans-serif;margin:0 0 6px;text-shadow:0 4px 0 #1f2d3d">Proves de minijocs</h1>
+    <p style="text-align:center;color:#fff;font:800 17px Nunito,sans-serif;margin:0 0 22px">Clica un joc per jugar-hi amb 3 bots · ${Minigames.GAMES.length} jocs</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:18px;max-width:1300px;margin:0 auto">${Minigames.GAMES.map((g,i)=>
+    `<a href="?prova=${encodeURIComponent(g.id)}" style="text-decoration:none;color:#1f2d3d;background:#fffdf6;border:4px solid #1f2d3d;border-radius:20px;overflow:hidden;box-shadow:0 6px 0 #1f2d3d;display:block">
+      <div style="height:120px;display:grid;place-items:center;background:${g.color};font-size:68px;border-bottom:4px solid #1f2d3d">${g.icon||'🎮'}</div>
+      <div style="padding:10px 8px;text-align:center;font:400 22px 'Lilita One',sans-serif">${i+1}. ${esc(g.name)}</div>
+      <div style="padding:0 10px 12px;text-align:center;font:600 13px Nunito,sans-serif;color:#55657a">${esc(g.desc||'')}</div></a>`).join('')}</div>`;
+  document.body.appendChild(d);
+}
+if(new URLSearchParams(location.search).has('proves'))showProves();
+else if(sala)startPhone(sala);else if(!matchMedia('(pointer:coarse)').matches)startTV();else show('home');
 }
 </script>
 </body>
