@@ -154,8 +154,8 @@ function css(){
   if($('#gameCss'))return;
   const st=document.createElement('style');st.id='gameCss';
   st.textContent=`
-#game{position:fixed;inset:0;display:grid;grid-template-columns:minmax(0,1fr);gap:0;padding:10px;background:#0e7f9e;z-index:5;font-family:Nunito,system-ui,sans-serif}
-#board{position:relative;border-radius:26px;overflow:hidden;background:#7fd6f5;box-shadow:0 8px 0 rgba(0,0,0,.25)}
+#game{position:fixed;inset:0;display:grid;grid-template-columns:minmax(0,1fr);gap:0;padding:0;background:#0e7f9e;z-index:5;font-family:Nunito,system-ui,sans-serif}
+#board{position:relative;border-radius:0;overflow:hidden;background:#7fd6f5;box-shadow:0 8px 0 rgba(0,0,0,.25)}
 #world{position:absolute;left:0;top:0;width:${WW}px;height:${WH}px;transform-origin:0 0;transition:transform 1s cubic-bezier(.45,.05,.25,1)}
 #world>svg{position:absolute;inset:0}
 .tok{position:absolute;left:0;top:0;width:96px;height:300px;transition:transform .3s cubic-bezier(.3,.7,.4,1);will-change:transform}
@@ -891,6 +891,17 @@ window.Game={
     loop();
   },
   onAct,
+  /* sala de proves: un sol minijoc, sense illa; en acabar, podi i es torna al quadre de jocs */
+  async playTest(players,id){
+    css();G=G||{players,round:1,winner:null};G.players=players;
+    let el=$('#game');if(!el){el=document.createElement('section');el.id='game';document.body.appendChild(el)}
+    el.style.display='';el.innerHTML='<div id="board" style="height:100vh"><div class="hud" id="hCenter"></div><div class="hud" id="hMsg" style="visibility:hidden"></div></div>';
+    Sfx.start();Sfx.music(false);
+    const ranked=await Minigames.play(players,{ui,sfx:n=>Sfx.play(n),practice:true},id);
+    if(!ranked.every(p=>p.mgLabel==='—'))await podium(ranked); /* si s'ha sortit del joc, res de podi */
+    players.forEach(p=>ui(p,'watch',{msg:'Tria un altre joc a la tele 🎮'}));
+    el.style.display='none';el.innerHTML='';
+  },
   /* l'amfitrió fa des del mòbil el que caldria clicar a la tele */
   hostCmd(cmd){
     const vis=q=>{const e=document.querySelector(q);return e&&!e.disabled&&e.offsetParent!==null?e:null};
