@@ -327,7 +327,32 @@ function village(root){
   for(let k=0,m=0;k<60&&m<12;k++){const an=rnd()*6.28,r=5+rnd()*18,x=best.x+Math.cos(an)*r,z=best.z+Math.sin(an)*r;if(!ok(x,z,6)||Math.hypot(x-best.x,z-best.z)<4)continue;g.add(villager(x,z,rnd,m%2===0));m++}
   /* arbres i flors al voltant */
   for(let k=0,m=0;k<40&&m<8;k++){const an=rnd()*6.28,r=34+rnd()*10,x=best.x+Math.cos(an)*r,z=best.z+Math.sin(an)*r;if(!ok(x,z,9))continue;g.add(rnd()<.5?roundTree(x,z,rnd):bush(x,z,rnd));m++}
-  root.add(g)}function deadTree(x,z,rnd){const THREE=T(),g=new THREE.Group(),m=LP(0x2a201e);const tr=new THREE.Mesh(new THREE.CylinderGeometry(.3,.7,7,5),m);tr.position.y=3.5;g.add(tr);
+  root.add(g)}/* --- vida a l'illa: ocells, peixos, velers i papallones (tot lent, perquè no distregui) --- */
+function life(root){
+  const THREE=T();let s=313;const rnd=()=>{s=(s*16807)%2147483647;return s/2147483647};
+  /* gavines fent cercles alts */
+  const wingG=new THREE.BoxGeometry(2.4,.12,.9);wingG.translate(1.2,0,0);const wm=M(0xffffff,{roughness:.6});
+  for(let k=0;k<9;k++){const b=new THREE.Group(),body=new THREE.Mesh(new THREE.CapsuleGeometry(.35,1.2,3,6),wm);body.rotation.x=Math.PI/2;b.add(body);
+    const wl=new THREE.Mesh(wingG,wm),wr=new THREE.Mesh(wingG,wm);wr.rotation.y=Math.PI;b.add(wl);b.add(wr);
+    const flock=k%3,cx=[-120,60,200][flock],cz=[60,-150,120][flock];
+    b.userData.bird={cx:cx+(rnd()-.5)*30,cz:cz+(rnd()-.5)*30,r:50+rnd()*40,h:70+rnd()*30,sp:(.12+rnd()*.06)*(flock%2?1:-1),ph:rnd()*6,wl,wr};root.add(b)}
+  /* peixos que salten vora la costa */
+  const fg=new THREE.SphereGeometry(.7,10,6);fg.scale(2,.7,.6);
+  for(let k=0;k<8;k++){const a=rnd()*6.28,r=coastR(a)+18+rnd()*40,f=new THREE.Mesh(fg,M([0xff8a3d,0x3fa9f5,0xffd166][k%3],{roughness:.3}));
+    f.userData.fish={x:Math.cos(a)*r,z:Math.sin(a)*r,d:rnd()*6.28,ph:rnd()*20};f.visible=false;root.add(f)}
+  /* velers navegant a poc a poc */
+  for(let k=0;k<3;k++){const v=new THREE.Group(),hull=new THREE.Mesh(new THREE.BoxGeometry(3,1.4,9),M(0xffffff));hull.position.y=.5;v.add(hull);
+    const mast=new THREE.Mesh(new THREE.CylinderGeometry(.15,.15,10,5),M(0x8a5a32));mast.position.y=5.5;v.add(mast);
+    const sh=new THREE.Shape();sh.moveTo(0,0);sh.lineTo(0,8);sh.lineTo(5,0);sh.closePath();
+    const sail=new THREE.Mesh(new THREE.ShapeGeometry(sh),M([0xff5a5f,0xffb400,0x3a86ff][k],{side:THREE.DoubleSide}));sail.position.set(0,1.6,0);sail.rotation.y=Math.PI/2;v.add(sail);
+    v.userData.sail={r:1.35+k*.18,sp:(.012+k*.004)*(k%2?-1:1),ph:k*2.1};v.scale.setScalar(1.3);root.add(v)}
+  /* papallones a la selva */
+  const pg=new THREE.PlaneGeometry(.9,.7);pg.translate(.45,0,0);
+  for(let k=0,n=0;k<200&&n<16;k++){const x=(rnd()-.5)*700,z=(rnd()-.5)*500;if(zoneAt(x,z)!==1||Math.hypot(x,z)/coastR(Math.atan2(z,x))>.9||roadD(x,z)<4)continue;
+    const b=new THREE.Group(),col=[0xff8fab,0xffd166,0x7b61ff,0x3fe0ff][n%4],m=new THREE.MeshBasicMaterial({color:col,side:THREE.DoubleSide});
+    const l=new THREE.Mesh(pg,m),r=new THREE.Mesh(pg,m);r.rotation.y=Math.PI;b.add(l);b.add(r);
+    b.userData.fly={x,z,y:H(x,z)+2.5,ph:rnd()*6,l,r};root.add(b);n++}
+}function deadTree(x,z,rnd){const THREE=T(),g=new THREE.Group(),m=LP(0x2a201e);const tr=new THREE.Mesh(new THREE.CylinderGeometry(.3,.7,7,5),m);tr.position.y=3.5;g.add(tr);
   for(let i=0;i<3;i++){const b=new THREE.Mesh(new THREE.CylinderGeometry(.15,.3,3.5,4),m);b.position.set(0,4.5+i*1.1,0);b.rotation.z=(i%2?1:-1)*(.7+rnd()*.4);b.rotation.y=rnd()*6;b.translateY(1.4);g.add(b)}
   g.position.set(x,H(x,z),z);g.rotation.y=rnd()*6;return g}
 function vent(x,z,rnd){const THREE=T(),g=new THREE.Group();const c=new THREE.Mesh(new THREE.ConeGeometry(3,2.4,7,1,true),LP(0x1e1416));c.position.y=1;g.add(c);
@@ -768,7 +793,7 @@ window.Board3D={
     scatterZ(0,7,10,umbrella,17,{coast:true});scatterZ(0,2,12,tiki,19,{coast:true});scatterZ(0,4,9,sandcastle,23,{coast:true});
     scatterZ(1,14,8,bush,37);scatterZ(1,5,8,pine,43);
     scatterZ(2,6,9,vent,67,{slope:1.6,rmin:16});scatterZ(2,6,9,obsidian,69,{slope:1.6,rmin:16});scatterZ(2,4,9,crystal,71,{slope:1.6,rmin:16});
-    village(root);
+    village(root);life(root);
     for(let k=0;k<6;k++)clouds.push(cloud(Math.cos(k)*520,190+k*10,Math.sin(k*1.7)*420,1.5+k%3*.35));clouds.forEach(c=>root.add(c));
     const sm=M(0xd9d4cf,{transparent:true,opacity:.7});
     for(let k=0;k<10;k++){const s=new THREE.Mesh(new THREE.IcosahedronGeometry(3,0),sm.clone());s.userData.t=k/10;smokes.push(s);root.add(s)}
@@ -805,6 +830,10 @@ window.Board3D={
       if(u.foam)o.material.opacity=.35+Math.sin(t*2)*.15;
       if(u.glow!==undefined)o.traverse(m=>{if(m.material&&m.material.emissive)m.material.emissiveIntensity=1+Math.sin(t*2+u.glow)*.4});
       if(u.bob)o.position.y+=Math.sin(t*2)*.01;
+      if(u.bird){const b=u.bird,a=t*b.sp+b.ph;o.position.set(b.cx+Math.cos(a)*b.r,b.h+Math.sin(t*.7+b.ph)*3,b.cz+Math.sin(a)*b.r);o.rotation.y=-a+(b.sp>0?0:Math.PI);const fl=Math.sin(t*6+b.ph)*.5;b.wl.rotation.z=fl;b.wr.rotation.z=-fl}
+      if(u.fish){const f=u.fish,k=(t+f.ph)%9;if(k<1.2){const q=k/1.2;o.visible=true;o.position.set(f.x+Math.cos(f.d)*(q-.5)*8,-.4+Math.sin(q*Math.PI)*4,f.z+Math.sin(f.d)*(q-.5)*8);o.rotation.set(0,-f.d,Math.cos(q*Math.PI)*.9)}else o.visible=false}
+      if(u.sail){const v=u.sail,a=t*v.sp+v.ph;o.position.set(Math.cos(a)*385*v.r,Math.sin(t*1.2+v.ph)*.4,Math.sin(a)*272*v.r);o.rotation.y=-a+(v.sp>0?Math.PI:0);o.rotation.z=Math.sin(t*.9+v.ph)*.05}
+      if(u.fly){const f=u.fly;o.position.set(f.x+Math.sin(t*.5+f.ph)*4,f.y+Math.sin(t*1.7+f.ph)*.8,f.z+Math.cos(t*.4+f.ph)*4);o.rotation.y=t*.5+f.ph;const fl=Math.sin(t*14+f.ph)*1.1;f.l.rotation.y=fl;f.r.rotation.y=Math.PI-fl}
       if(u.villager){const v=u.villager;if(v.len){const k=Math.sin(t*.25+v.ph)*v.len,x=v.x+Math.cos(v.a)*k,z=v.z+Math.sin(v.a)*k;o.position.set(x,H(x,z),z);o.rotation.y=Math.atan2(Math.cos(v.a),Math.sin(v.a))+(Math.cos(t*.25+v.ph)<0?Math.PI:0);v.inner.position.y=Math.abs(Math.sin(t*5+v.ph))*.25}else v.inner.rotation.z=Math.sin(t*1.5+v.ph)*.06}
       if(u.ember!==undefined){o.position.y+=dt*(6+u.ember*8);if(o.position.y>110)o.position.y=0}
       if(u.rope)o.rotation.z=Math.sin(t*1.5)*.15;
