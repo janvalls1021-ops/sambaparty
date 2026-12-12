@@ -70,7 +70,7 @@ function make(ch){
   /* el "sprite" que fa servir board3d.js */
   let pose='';
   const spr={scale:new THREE.Vector3(W0,H0,1),position:new THREE.Vector3(),center:{set(){}},
-    material:{rotation:0,needsUpdate:false,get map(){return pose},set map(v){pose=v||'';setFace(pose==='win'?'happy':pose==='sad'?'sad':'normal')}}};
+    material:{rotation:0,needsUpdate:false,get map(){return pose},set map(v){pose=v||'';setFace(pose==='win'?'happy':pose==='sad'||pose==='tied'?'sad':'normal')}}};
   const _q=new THREE.Quaternion(),_r=new THREE.Quaternion(),_z=new THREE.Vector3(0,0,1),_w=new THREE.Vector3();
   function update(cam,t){
     /* de cara a la càmera (només gira en horitzontal) */
@@ -81,9 +81,9 @@ function make(ch){
     const ax=spr.scale.x/W0,ay=spr.scale.y/H0;sq.scale.set(ax,ay*(1+Math.sin(t*2.4+_w.x)*.012),ax);
     piv.rotation.z=spr.material.rotation;
     /* posa: braços i cap */
-    const up=pose==='win',sad=pose==='sad',sit=pose==='sit';
-    arms.forEach((a,i)=>{const s=i?1:-1;a.rotation.set(0,0,s*(up?2.6+Math.sin(t*12)*.25:sad?.05:sit?.9:.18+Math.sin(t*1.7)*.03))});
-    headPivot.rotation.set(sad?.35:0,0,sad?.08:sit?Math.sin(t*5)*.12:0);
+    const up=pose==='win',sad=pose==='sad',sit=pose==='sit',tied=pose==='tied'; /* tied: lligat a la creu, braços en creu i forcejant */
+    arms.forEach((a,i)=>{const s=i?1:-1;a.rotation.set(0,0,s*(tied?1.55+Math.sin(t*7+i*2)*.12:up?2.6+Math.sin(t*12)*.25:sad?.05:sit?.9:.18+Math.sin(t*1.7)*.03))});
+    headPivot.rotation.set(sad?.35:tied?.15:0,0,sad?.08:tied?Math.sin(t*3)*.15:sit?Math.sin(t*5)*.12:0);
     /* l'adhesiu sempre de cara a la càmera, però gira amb les voltetes del cos */
     face.parent.getWorldQuaternion(_q).invert();face.quaternion.copy(_q).multiply(cam.quaternion).multiply(_r.setFromAxisAngle(_z,spr.material.rotation+headPivot.rotation.z));
     face.scale.set(WW*sx,HH*sy,1)}

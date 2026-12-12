@@ -127,7 +127,7 @@ function tileTex(label,fill){
     g.fillStyle=fill;g.fillRect(0,0,w,h);
     g.beginPath();g.arc(128,128,104,0,Math.PI*2);g.lineWidth=7;g.strokeStyle='rgba(255,255,255,.75)';g.stroke();
     g.textAlign='center';g.textBaseline='middle';
-    const ICON={PRECIPICI:'⚠️',MUR:'🧱',LIMO:'🚘',TOBOGAN:'🌊',OVNI:'🛸',VS:'⚔️',LIANA:'🌿',BARCA:'🛶','VAGÓ':'⛏️','VOLCÀ':'🌋',DINO:'🦖',SURF:'🏄','GÈISER':'♨️'};
+    const ICON={PRECIPICI:'⚠️',MUR:'🧱',LIMO:'🚘',TOBOGAN:'🌊',BRUIXA:'🧙',OVNI:'🛸',VS:'⚔️',LIANA:'🌿',BARCA:'🛶','VAGÓ':'⛏️','VOLCÀ':'🌋',DINO:'🦖',SURF:'🏄','GÈISER':'♨️'};
     if(ICON[label]){g.font='118px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';g.fillText(ICON[label],128,112);
       /* el nom ha de cabre dins el cercle: l'encongim si cal */
       let fs=30;g.font=`bold ${fs}px "Lilita One", Arial Black, sans-serif`;const tw=g.measureText(label).width;if(tw>140){fs=Math.floor(fs*140/tw);g.font=`bold ${fs}px "Lilita One", Arial Black, sans-serif`}
@@ -296,37 +296,67 @@ function villager(x,z,rnd,walk){const THREE=T(),g=new THREE.Group(),inner=new TH
   const body=new THREE.Mesh(new THREE.CapsuleGeometry(.62,1.1,4,10),M(shirt,{roughness:.7}));body.position.y=2.6;body.castShadow=true;inner.add(body);
   const head=new THREE.Mesh(new THREE.SphereGeometry(.62,14,10),M(skin,{roughness:.6}));head.position.y=3.95;inner.add(head);
   const hair=new THREE.Mesh(new THREE.SphereGeometry(.66,14,8,0,Math.PI*2,0,1.3),M([0x2a1d14,0x5a3a22,0xd9b45a,0x1a1416][Math.floor(rnd()*4)]));hair.position.y=4.05;hair.rotation.x=-.25;inner.add(hair);
-  g.scale.setScalar(.95+rnd()*.25);g.position.set(x,H(x,z),z);g.rotation.y=rnd()*6;
-  g.userData.villager={x,z,ph:rnd()*6,a:rnd()*6,len:walk?4+rnd()*6:0,inner};return g}
+  g.scale.setScalar((.95+rnd()*.25)*VS);g.position.set(x,H(x,z),z);g.rotation.y=rnd()*6;
+  g.userData.villager={x,z,ph:rnd()*6,a:rnd()*6,len:walk?(4+rnd()*6)*VS:0,inner};return g}
+/* foguera de la bruixa: pila de troncs, creu de fusta i foc (amagat fins que l'encenen) */
+function stakeMesh(x,z,i,rot){const THREE=T(),g=new THREE.Group(),wood=M(0x8a5a32),dark=M(0x5e3d27);
+  for(let k=0;k<9;k++){const lg=new THREE.Mesh(new THREE.CylinderGeometry(.6,.6,9,7),k%2?wood:dark);lg.rotation.z=Math.PI/2;lg.rotation.y=k/9*Math.PI;lg.position.y=.6+(k%3)*.9;lg.castShadow=true;g.add(lg)}
+  const post=new THREE.Mesh(new THREE.CylinderGeometry(.6,.7,16,8),wood);post.position.y=8;post.castShadow=true;g.add(post);
+  const bar=new THREE.Mesh(new THREE.BoxGeometry(10,1,1),wood);bar.position.set(0,9.6,-.6);bar.castShadow=true;g.add(bar);
+  const fire=new THREE.Group();fire.visible=false;fire.userData.fire=1;
+  for(let k=0;k<9;k++){const c=[0xff4500,0xff8c1a,0xffd166][k%3],fl=new THREE.Mesh(new THREE.ConeGeometry(1.4-(k%3)*.3,5-(k%3),7),new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:1.8,transparent:true,opacity:.9}));
+    const a=k/9*Math.PI*2,r=k%3?2.6:1.2;fl.position.set(Math.cos(a)*r,3+(k%3)*.4,Math.sin(a)*r);fl.geometry.translate(0,2,0);fire.add(fl)}
+  const light=new THREE.PointLight(0xff7a2a,0,40);light.position.y=5;fire.add(light);fire.light=light;g.add(fire);
+  g.position.set(x,H(x,z),z);g.rotation.y=rot;g.fire=fire;g.tile=i;
+  /* on queda el jugador lligat: davant la creu, amb els peus sobre els troncs */
+  g.spot={x:x+Math.sin(rot)*1.2,y:H(x,z)+3.2,z:z+Math.cos(rot)*1.2};return g}
+/* vilatà enfadat per a la cinemàtica: amb forca o torxa */
+function mob(x,z,rnd,k){const v=villager(x,z,rnd,false),inner=v.userData.villager.inner,THREE=T();delete v.userData.villager;
+  const st=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,4.4,5),M(0x6b4226));st.position.set(.9,3,0);inner.add(st);
+  if(k%2){const fl=new THREE.Mesh(new THREE.ConeGeometry(.45,1.2,7),new THREE.MeshStandardMaterial({color:0xff8c1a,emissive:0xff6a00,emissiveIntensity:2}));fl.position.set(.9,5.6,0);inner.add(fl);v.flame=fl}
+  else{const hd=new THREE.Mesh(new THREE.BoxGeometry(1.2,.12,.12),M(0x9ca2b2));hd.position.set(.9,5.2,0);inner.add(hd);for(const o of[-.55,0,.55]){const pr=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,1,4),M(0x9ca2b2));pr.position.set(.9+o,5.7,0);inner.add(pr)}}
+  v.inner=inner;return v}
+/* escala del poble: a mida dels jugadors (els Miis fan ~17 d'alt) */
+const VS=3;let VILL=null,STAKE=null;
 function village(root){
   const THREE=T();if(ZS.length<2)return;
-  /* centre: el lloc més pla vora el camí, al principi de la selva */
-  let best=null,bs=-1;const a0=ZS[1],a1=Math.min(PATH.length-2,ZS[2]?ZS[2]-1:a0+12);
+  /* centre: el lloc més pla vora la casella de la bruixa (o, si no n'hi ha, al principi de la selva) */
+  const yi=(window.__LAYOUT||'').indexOf('Y');
+  let best=null,bs=-1;const a0=yi>0?Math.max(0,yi-1):ZS[1],a1=yi>0?Math.min(PATH.length-2,yi+1):Math.min(PATH.length-2,ZS[2]?ZS[2]-1:a0+12);
   for(let i=a0;i<=a1;i++){const p=PATH[i],q=PATH[i+1],dx=q.x-p.x,dz=q.z-p.z,L=Math.hypot(dx,dz)||1;
-    for(const s of[-1,1])for(const off of[24,32]){const cx=p.x-dz/L*off*s,cz=p.z+dx/L*off*s;let sc=0;
-      for(let k=0;k<24;k++){const r=6+(k%3)*7,an=k*2.4,x=cx+Math.cos(an)*r,z=cz+Math.sin(an)*r;if(roadD(x,z)>8&&riverD(x,z)>9&&slope(x,z)<.45&&Math.hypot(x,z)/coastR(Math.atan2(z,x))<.9)sc++}
+    for(const s of[-1,1])for(const off of[50,62]){const cx=p.x-dz/L*off*s,cz=p.z+dx/L*off*s;let sc=0;
+      for(let k=0;k<30;k++){const r=8+(k%3)*13,an=k*2.4,x=cx+Math.cos(an)*r,z=cz+Math.sin(an)*r;if(roadD(x,z)>14&&riverD(x,z)>12&&slope(x,z)<.45&&Math.hypot(x,z)/coastR(Math.atan2(z,x))<.88)sc++}
       if(sc>bs){bs=sc;best={x:cx,z:cz}}}}
-  if(!best)return;const g=new THREE.Group();let s=77;const rnd=()=>{s=(s*16807)%2147483647;return s/2147483647};
-  const ok=(x,z,m)=>roadD(x,z)>m&&riverD(x,z)>8&&slope(x,z)<.55&&Math.hypot(x,z)/coastR(Math.atan2(z,x))<.9;
+  if(!best)return;VILL=best;const g=new THREE.Group();let s=77;const rnd=()=>{s=(s*16807)%2147483647;return s/2147483647};
+  /* foguera de la bruixa: al costat de la casella, cap al poble */
+  let sp=null;if(yi>0){const P=PATH[yi],dx=best.x-P.x,dz=best.z-P.z,L=Math.hypot(dx,dz);sp={x:P.x+dx/L*15,z:P.z+dz/L*15};STAKE=stakeMesh(sp.x,sp.z,yi,Math.atan2(P.x-sp.x,P.z-sp.z));root.add(STAKE)}
+  const ok=(x,z,m)=>roadD(x,z)>m&&riverD(x,z)>10&&slope(x,z)<.55&&Math.hypot(x,z)/coastR(Math.atan2(z,x))<.9&&(!sp||Math.hypot(x-sp.x,z-sp.z)>18);
   /* plaça: terra clar i una font al mig */
-  const pz=new THREE.Mesh(new THREE.CircleGeometry(9,32),M(0xe8d9b5,{roughness:.95,polygonOffset:true,polygonOffsetFactor:-2}));pz.rotation.x=-Math.PI/2;pz.position.set(best.x,H(best.x,best.z)+.08,best.z);pz.receiveShadow=true;g.add(pz);
-  const fb=new THREE.Mesh(new THREE.CylinderGeometry(3,3.3,1.2,24),M(0xcfc6b8));fb.position.set(best.x,H(best.x,best.z)+.6,best.z);fb.castShadow=true;g.add(fb);
-  const fw=new THREE.Mesh(new THREE.CylinderGeometry(2.6,2.6,.2,24),M(0x5fd0e6,{roughness:.1}));fw.position.set(best.x,H(best.x,best.z)+1.1,best.z);g.add(fw);
-  const fc=new THREE.Mesh(new THREE.CylinderGeometry(.4,.5,2.6,10),M(0xcfc6b8));fc.position.set(best.x,H(best.x,best.z)+2,best.z);g.add(fc);
+  const c0=H(best.x,best.z);
+  const pz=new THREE.Mesh(new THREE.CircleGeometry(18,40),M(0xe8d9b5,{roughness:.95,polygonOffset:true,polygonOffsetFactor:-2}));pz.rotation.x=-Math.PI/2;pz.position.set(best.x,c0+.08,best.z);pz.receiveShadow=true;g.add(pz);
+  const fb=new THREE.Mesh(new THREE.CylinderGeometry(5.4,6,2.2,28),M(0xcfc6b8));fb.position.set(best.x,c0+1.1,best.z);fb.castShadow=true;g.add(fb);
+  const fw=new THREE.Mesh(new THREE.CylinderGeometry(4.7,4.7,.3,28),M(0x5fd0e6,{roughness:.1}));fw.position.set(best.x,c0+2,best.z);g.add(fw);
+  const fc=new THREE.Mesh(new THREE.CylinderGeometry(.8,1,5,12),M(0xcfc6b8));fc.position.set(best.x,c0+3.6,best.z);g.add(fc);
+  /* cartell del poble: SAMBA, vora el camí */
+  {let ni=0,nd=1e9;PATH.forEach((p,i)=>{const d=Math.hypot(p.x-best.x,p.z-best.z);if(d<nd&&i!==yi){nd=d;ni=i}});const P=PATH[ni],dx=best.x-P.x,dz=best.z-P.z,L=Math.hypot(dx,dz),x=P.x+dx/L*11+dz/L*7,z=P.z+dz/L*11-dx/L*7;
+    const sg=new THREE.Group();for(const o of[-3.6,3.6]){const po=new THREE.Mesh(new THREE.CylinderGeometry(.35,.4,9,6),M(0x8a5a32));po.position.set(o,4.5,0);sg.add(po)}
+    const tx=canvasTex(512,192,(c,w,h)=>{c.fillStyle='#b97a4b';c.fillRect(0,0,w,h);c.strokeStyle='#7a4b2a';c.lineWidth=14;c.strokeRect(7,7,w-14,h-14);c.font='bold 110px "Lilita One", Arial Black, sans-serif';c.textAlign='center';c.textBaseline='middle';c.lineWidth=10;c.strokeStyle='#3a2414';c.strokeText('SAMBA',w/2,h/2+6);c.fillStyle='#fff3d1';c.fillText('SAMBA',w/2,h/2+6)});
+    const bd=new THREE.Mesh(new THREE.BoxGeometry(9,3.4,.5),[M(0x8a5a32),M(0x8a5a32),M(0x8a5a32),M(0x8a5a32),new THREE.MeshStandardMaterial({map:tx,roughness:.8}),new THREE.MeshStandardMaterial({map:tx,roughness:.8})]);bd.position.y=7.4;bd.castShadow=true;sg.add(bd);
+    sg.position.set(x,H(x,z),z);sg.rotation.y=Math.atan2(P.x-x,P.z-z);root.add(sg)}
   /* cases en cercle mirant a la plaça */
-  let n=0;for(let k=0;k<40&&n<9;k++){const an=k*2.399,r=16+(k%4)*5+rnd()*3,x=best.x+Math.cos(an)*r,z=best.z+Math.sin(an)*r;if(!ok(x,z,13))continue;
-    if(g.children.some(o=>o.userData.house&&Math.hypot(o.position.x-x,o.position.z-z)<10))continue;
-    const h=house(x,z,rnd,Math.atan2(best.x-x,best.z-z));h.userData.house=1;g.add(h);n++}
+  let n=0;for(let k=0;k<60&&n<9;k++){const an=k*2.399,r=30+(k%4)*9+rnd()*4,x=best.x+Math.cos(an)*r,z=best.z+Math.sin(an)*r;if(!ok(x,z,22))continue;
+    if(g.children.some(o=>o.userData.house&&Math.hypot(o.position.x-x,o.position.z-z)<20))continue;
+    const h=house(x,z,rnd,Math.atan2(best.x-x,best.z-z));h.scale.setScalar(2);h.userData.house=1;g.add(h);n++}
   /* parada de mercat */
-  {const mx=best.x+7,mz=best.z-6;if(ok(mx,mz,6)){const st=new THREE.Group();const tb=new THREE.Mesh(new THREE.BoxGeometry(4,1.2,2),M(0xa0612c));tb.position.y=.6;st.add(tb);
+  {const mx=best.x+13,mz=best.z-11;if(ok(mx,mz,12)){const st=new THREE.Group();const tb=new THREE.Mesh(new THREE.BoxGeometry(4,1.2,2),M(0xa0612c));tb.position.y=.6;st.add(tb);
     for(const s2 of[-1,1]){const p=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,3.4,5),M(0x6b4226));p.position.set(s2*1.9,1.7,-.9);st.add(p)}
     const aw=new THREE.Mesh(new THREE.BoxGeometry(4.6,.2,2.8),M(0xff5a5f));aw.position.set(0,3.4,-.2);aw.rotation.x=.2;st.add(aw);
     for(let k=0;k<5;k++){const fr=new THREE.Mesh(new THREE.SphereGeometry(.3,8,6),M([0xffb400,0xff5a5f,0x7cc95a][k%3]));fr.position.set(-1.5+k*.75,1.4,.2);st.add(fr)}
-    st.position.set(mx,H(mx,mz),mz);st.rotation.y=Math.atan2(best.x-mx,best.z-mz);g.add(st)}}
+    st.position.set(mx,H(mx,mz),mz);st.rotation.y=Math.atan2(best.x-mx,best.z-mz);st.scale.setScalar(2);g.add(st)}}
   /* vilatans: uns quiets a la plaça i altres passejant */
-  for(let k=0,m=0;k<60&&m<12;k++){const an=rnd()*6.28,r=5+rnd()*18,x=best.x+Math.cos(an)*r,z=best.z+Math.sin(an)*r;if(!ok(x,z,6)||Math.hypot(x-best.x,z-best.z)<4)continue;g.add(villager(x,z,rnd,m%2===0));m++}
+  for(let k=0,m=0;k<80&&m<12;k++){const an=rnd()*6.28,r=9+rnd()*24,x=best.x+Math.cos(an)*r,z=best.z+Math.sin(an)*r;if(!ok(x,z,12))continue;g.add(villager(x,z,rnd,m%2===0));m++}
   /* arbres i flors al voltant */
-  for(let k=0,m=0;k<40&&m<8;k++){const an=rnd()*6.28,r=34+rnd()*10,x=best.x+Math.cos(an)*r,z=best.z+Math.sin(an)*r;if(!ok(x,z,9))continue;g.add(rnd()<.5?roundTree(x,z,rnd):bush(x,z,rnd));m++}
+  for(let k=0,m=0;k<40&&m<8;k++){const an=rnd()*6.28,r=62+rnd()*14,x=best.x+Math.cos(an)*r,z=best.z+Math.sin(an)*r;if(!ok(x,z,12))continue;g.add(rnd()<.5?roundTree(x,z,rnd):bush(x,z,rnd));m++}
   /* tot el poble va als decorats perquè s'ajunti; els vilatans es mouen i queden a part */
   for(const ch of g.children.slice())(DECOR||root).add(ch)}/* --- vida a l'illa: ocells, peixos, velers i papallones (tot lent, perquè no distregui) --- */
 function life(root){
@@ -834,7 +864,7 @@ window.Board3D={
       const sh=new THREE.Mesh(new THREE.PlaneGeometry(7,7),new THREE.MeshBasicMaterial({map:blob,transparent:true,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.y=.15;
       const ring=new THREE.Mesh(new THREE.RingGeometry(3.4,4.2,32),new THREE.MeshBasicMaterial({color:0xffd166,transparent:true,opacity:0}));ring.rotation.x=-Math.PI/2;ring.position.y=.3;
       const g=new THREE.Group();g.add(mii.root);g.add(sh);g.add(ring);p.g=g;p.spr=spr;p.ring=ring;p.sh=sh;root.add(g);
-      p.tex={'':'',win:'win',sad:'sad',sit:'sit'};p._c=c;
+      p.tex={'':'',win:'win',sad:'sad',sit:'sit',tied:'tied'};p._c=c;
     }
     this.place();
     clock=new THREE.Clock();
@@ -858,6 +888,7 @@ window.Board3D={
       if(u.foam)o.material.opacity=.35+Math.sin(t*2)*.15;
       if(u.glow!==undefined)o.traverse(m=>{if(m.material&&m.material.emissive)m.material.emissiveIntensity=1+Math.sin(t*2+u.glow)*.4});
       if(u.bob)o.position.y+=Math.sin(t*2)*.01;
+      if(u.fire&&o.visible){o.children.forEach((f,i)=>{if(f.isMesh)f.scale.set(1,1+Math.sin(t*11+i*1.7)*.3+Math.sin(t*23+i)*.1,1)});if(o.light)o.light.intensity=3+Math.sin(t*17)*.8}
       if(u.bird){const b=u.bird,a=t*b.sp+b.ph;o.position.set(b.cx+Math.cos(a)*b.r,b.h+Math.sin(t*.7+b.ph)*3,b.cz+Math.sin(a)*b.r);o.rotation.y=-a+(b.sp>0?0:Math.PI);const fl=Math.sin(t*6+b.ph)*.5;b.wl.rotation.z=fl;b.wr.rotation.z=-fl}
       if(u.fish){const f=u.fish,k=(t+f.ph)%9;if(k<1.2){const q=k/1.2;o.visible=true;o.position.set(f.x+Math.cos(f.d)*(q-.5)*8,-.4+Math.sin(q*Math.PI)*4,f.z+Math.sin(f.d)*(q-.5)*8);o.rotation.set(0,-f.d,Math.cos(q*Math.PI)*.9)}else o.visible=false}
       if(u.sail){const v=u.sail,a=t*v.sp+v.ph;o.position.set(Math.cos(a)*385*v.r,Math.sin(t*1.2+v.ph)*.4,Math.sin(a)*272*v.r);o.rotation.y=-a+(v.sp>0?Math.PI:0);o.rotation.z=Math.sin(t*.9+v.ph)*.05}
@@ -891,7 +922,8 @@ window.Board3D={
     if((animating&&(lvl<3||this._fr%3===0))||this._fr<5||this._fr%30===0)R.shadowMap.needsUpdate=true;R.render(S,C);
   },
   slot(p){
-    const here=players.filter(q=>q.pos===p.pos),k=here.indexOf(p),n=here.length,P=PATH[p.pos];
+    if(p.stake&&STAKE&&p.pos===STAKE.tile)return {x:STAKE.spot.x,y:STAKE.spot.y,z:STAKE.spot.z};
+    const here=players.filter(q=>q.pos===p.pos&&!(q.stake&&q.pos===(STAKE&&STAKE.tile))),k=here.indexOf(p),n=here.length,P=PATH[p.pos];
     if(n<2)return {x:P.x,y:P.y+.5,z:P.z};
     const a=k/n*Math.PI*2,rr=3.4+Math.max(0,n-4)*.6;return {x:P.x+Math.cos(a)*rr,y:P.y+.5,z:P.z+Math.sin(a)*rr};
   },
@@ -992,6 +1024,41 @@ window.Board3D={
     s.center.set(.5,.02);s.position.y=0;s.scale.set(W,17,1);p.spr.material.rotation=0;mat.position.y=2.4;this.place();this.focus(p);
     this.burst(b.x,b.y+1,b.z,{n:16,cols:[0x2ec4b6,0xffd166],speed:12,g:8,size:.7,life:.8});
     await anim(300,k=>g.scale.setScalar(1-k));root.remove(g);
+  },
+  /* BRUIXA: els vilatans de Samba vénen amb forques i torxes i lliguen el jugador a la foguera */
+  async witchHunt(p){
+    const THREE=T();if(!STAKE||!VILL)return;const S0=STAKE.spot,P=PATH[p.pos];
+    let s=991;const rnd=()=>{s=(s*16807)%2147483647;return s/2147483647};
+    const mobs=[];for(let k=0;k<8;k++){const a=k/8*Math.PI*2,sx=VILL.x+Math.cos(a)*10,sz=VILL.z+Math.sin(a)*10,m=mob(sx,sz,rnd,k);
+      const ta=Math.atan2(VILL.z-S0.z,VILL.x-S0.x)+(k-3.5)*.36,tr=15+(k%2)*5; /* en semicercle darrere la foguera, del costat del poble */m.from={x:sx,z:sz};m.to={x:S0.x+Math.cos(ta)*tr,z:S0.z+Math.sin(ta)*tr};root.add(m);mobs.push(m)}
+    await this.cine(1);
+    const mx=(VILL.x+S0.x)/2,mz=(VILL.z+S0.z)/2,dx=S0.x-VILL.x,dz=S0.z-VILL.z,L=Math.hypot(dx,dz)||1,sx2=-dz/L,sz2=dx/L;
+    cam.mode='follow';cam.tpos.set(mx+sx2*95,H(mx,mz)+48,mz+sz2*95);cam.tlook.set(mx,H(mx,mz)+8,mz);cam.pos.copy(cam.tpos);cam.look.copy(cam.tlook);
+    /* arriben corrents amb les forques i les torxes enlaire */
+    await anim(2600,k=>{const e=ease(k);mobs.forEach((m,i)=>{const x=m.from.x+(m.to.x-m.from.x)*e,z=m.from.z+(m.to.z-m.from.z)*e;m.position.set(x,H(x,z),z);m.rotation.y=Math.atan2(m.to.x-m.from.x,m.to.z-m.from.z)-Math.PI/2;
+      m.inner.position.y=Math.abs(Math.sin(k*30+i))*.35;m.inner.rotation.z=Math.sin(k*40+i)*.12});
+      cam.tlook.set(mx+(S0.x-mx)*k,H(mx,mz)+8,mz+(S0.z-mz)*k)});
+    mobs.forEach(m=>m.lookAt(S0.x,m.position.y,S0.z));
+    /* l'agafen i el pugen a la creu */
+    {const tx=P.x-S0.x,tz=P.z-S0.z,tl=Math.hypot(tx,tz)||1;cam.tpos.set(S0.x+tx/tl*34+sx2*30,S0.y+36,S0.z+tz/tl*34+sz2*30);cam.tlook.set(S0.x,S0.y+5,S0.z)}
+    const a=p.g.position.clone();p.stake=1;const b=this.slot(p);
+    await anim(1000,k=>{const e=ease(k);p.g.position.set(a.x+(b.x-a.x)*e,a.y+(b.y-a.y)*e+Math.sin(k*Math.PI)*10,a.z+(b.z-a.z)*e);p.spr.material.rotation=Math.sin(k*Math.PI*3)*.3});
+    p.spr.material.rotation=0;this.pose(p,'tied');cam.shake=.5;
+    /* encenen la foguera */
+    await anim(900,k=>{mobs.forEach((m,i)=>{m.inner.position.y=Math.abs(Math.sin(k*18+i))*.9;if(m.flame)m.flame.scale.setScalar(1+Math.sin(k*20)*.3)})});
+    STAKE.fire.visible=true;STAKE.fire.scale.setScalar(.01);this.burst(S0.x,S0.y,S0.z,{n:26,cols:[0xff4500,0xffd166,0xff8c1a],speed:12,g:-2,size:1,life:.9});
+    await anim(800,k=>STAKE.fire.scale.setScalar(.01+ease(k)*.99));
+    await anim(1500,k=>{mobs.forEach((m,i)=>{m.inner.position.y=Math.abs(Math.sin(k*14+i*.7))*.8})});
+    /* tornen al poble */
+    await anim(1800,k=>{mobs.forEach((m,i)=>{const x=m.to.x+(m.from.x-m.to.x)*k,z=m.to.z+(m.from.z-m.to.z)*k;m.position.set(x,H(x,z),z);m.inner.position.y=Math.abs(Math.sin(k*24+i))*.3})});
+    mobs.forEach(m=>root.remove(m));this.place();await this.cine(0);
+  },
+  /* s'apaga el foc i el jugador baixa de la creu (quiet: només apagar, si ja l'han mogut d'allà) */
+  async witchFree(p,quiet){
+    if(!STAKE)return;STAKE.fire.visible=false;if(STAKE.fire.light)STAKE.fire.light.intensity=0;const S0=STAKE.spot;
+    this.burst(S0.x,S0.y+2,S0.z,{n:18,col:0x9a9a9a,speed:6,g:-3,size:1.6,life:1.2,grow:1});
+    const a=p.g.position.clone();p.stake=null;this.pose(p,'');if(quiet){this.place();return}
+    const b=this.slot(p);await anim(800,k=>{const e=ease(k);p.g.position.set(a.x+(b.x-a.x)*e,a.y+(b.y-a.y)*e+Math.sin(k*Math.PI)*8,a.z+(b.z-a.z)*e)});this.place();
   },
   async gorilla(p,to){
     const THREE=T(),a=p.g.position.clone(),P=PATH[p.pos],nx=PATH[Math.min(PATH.length-1,p.pos+1)];
@@ -1146,7 +1213,7 @@ window.Board3D={
     await this.cine(0);
   },
   /* expressions: 'win' (braços amunt), 'sad' (trist, núvol), 'sit' (de cul); ms=0 la deixa posada */
-  pose(p,kind,ms){if(!p||!p.tex)return;const t=p.tex[kind||'']||p.tex[''];p.spr.material.map=t;p.spr.material.needsUpdate=true;clearTimeout(p._pt);
+  pose(p,kind,ms){if(!p||!p.tex)return;if(p.stake&&STAKE&&p.pos===STAKE.tile){kind='tied';ms=0}const t=p.tex[kind||'']||p.tex[''];p.spr.material.map=t;p.spr.material.needsUpdate=true;clearTimeout(p._pt);
     /* reacció amb el cos: només mou el sprite (no el grup), així no xoca amb els desplaçaments del tauler */
     const s=p.spr,W=17*368/1160,id=(p._rx=(p._rx||0)+1);const sq=(x,y)=>s.scale.set(W*x,17*y,1);
     if(kind&&ms)p._pt=setTimeout(()=>{p.spr.material.map=p.tex[''];p.spr.material.needsUpdate=true;if(p._rx===id){s.position.y=0;sq(1,1)}},ms);
