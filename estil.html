@@ -123,20 +123,49 @@ function makeMii(ch,color){
   const arms=[-1,1].map(sx=>{const a=new THREE.Group();a.position.set(sx*.33,sh,0);rig.add(a);
     part(new THREE.CapsuleGeometry(.075,.36*k,6,12),shirt,0,-.2*k,0,a);part(new THREE.SphereGeometry(.1,14,10),skin,0,-.44*k,0,a);a.rotation.z=sx*.18;return a});
   part(new THREE.CylinderGeometry(.09,.1,.12,14),skin,0,sh+.08,0);
-  /* cap: la foto retallada, gran (cabezón), amb el mentó a sobre del coll */
+  /* cap 3D: la cara (el dibuix retallat) sobre una superfície corbada + un clatell del color dels cabells,
+     així quan gira es veu un cap de veritat. Gran (cabezón), amb el mentó just a sobre del coll */
   const H=1.05,W=H*(ch.ha||.8),chin=sh+.12;
-  const head=new THREE.Mesh(new THREE.PlaneGeometry(W,H),new THREE.MeshBasicMaterial({transparent:true,alphaTest:.4,side:THREE.DoubleSide}));
-  if(ch.img)loader.load(ch.img,t=>{t.colorSpace=THREE.SRGBColorSpace;head.material.map=t;head.material.needsUpdate=true});
   const headPivot=new THREE.Group();headPivot.position.y=chin;rig.add(headPivot);
-  head.position.y=H*(ch.hc||.95)-H/2;headPivot.add(head);
+  const hg=new THREE.Group();hg.position.y=H*(ch.hc||.95)-H/2;headPivot.add(hg);
+  const fg=new THREE.PlaneGeometry(W,H,28,28),pa=fg.attributes.position;
+  for(let i=0;i<pa.count;i++){const nx=pa.getX(i)/(W/2),ny=pa.getY(i)/(H/2);pa.setZ(i,.32*Math.sqrt(Math.max(0,1-nx*nx*.85-ny*ny*.85)))}
+  fg.computeVertexNormals();
+  const face=new THREE.Mesh(fg,new THREE.MeshStandardMaterial({transparent:true,alphaTest:.4,roughness:.8}));hg.add(face);
+  const back=new THREE.Mesh(new THREE.SphereGeometry(1,32,24),mat('#5a3a24',{roughness:.9}));back.scale.set(W*.46,H*.44,.42);back.position.set(0,H*.04,-.26);back.castShadow=true;hg.add(back);
+  const faces={};
+  if(ch.img){const im=new Image();im.onload=()=>{Object.assign(faces,faceSet(im));face.material.map=faces.normal;face.material.needsUpdate=true;back.material.color.set(faces.hair)};im.src=ch.img}
   /* ombra rodona i anell del torn */
   const sh2=new THREE.Mesh(new THREE.PlaneGeometry(1.3,1.3),new THREE.MeshBasicMaterial({map:shadowTex,transparent:true,depthWrite:false}));sh2.rotation.x=-Math.PI/2;sh2.position.y=.02;root.add(sh2);
   const ring=new THREE.Mesh(new THREE.RingGeometry(.62,.76,40),new THREE.MeshBasicMaterial({color:C(color),transparent:true,opacity:.95,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.position.y=.03;ring.visible=false;root.add(ring);
-  /* núvol de pluja per a "trist" */
-  const cloud=new THREE.Group();[[-.2,0],[.15,.05],[0,.12]].forEach(([x,y])=>{const b=new THREE.Mesh(new THREE.SphereGeometry(.22,14,10),mat('#9aa7b4'));b.position.set(x,y,0);cloud.add(b)});
-  const drops=[0,1,2].map(i=>{const d=new THREE.Mesh(new THREE.SphereGeometry(.04,8,6),new THREE.MeshBasicMaterial({color:0x4cc3ff}));d.position.x=-.15+i*.15;cloud.add(d);return d});
-  cloud.position.y=chin+H*.95+.25;cloud.visible=false;rig.add(cloud);
-  return{root,rig,arms,head,headPivot,ring,cloud,drops,shadow:sh2,ch,color,mid:hip+torso*.5,act:null,t0:0,tile:0,from:null,to:null}}
+  return{root,rig,arms,face,faces,headPivot,ring,shadow:sh2,ch,color,mid:hip+torso*.5,act:null,t0:0,tile:0,from:null,to:null,yaw:0}}
+
+/* De la cara en fem 3 versions: normal, contenta i trista. Es busca la boca (la fila més vermellosa del mig),
+   es tapa amb el color de la pell i s'hi dibuixa un somriure obert o una boca trista amb una llàgrima */
+function faceSet(im){
+  const w=im.naturalWidth,h=im.naturalHeight,b=document.createElement('canvas').getContext('2d',{willReadFrequently:true});
+  b.canvas.width=w;b.canvas.height=h;b.drawImage(im,0,0);const D=b.getImageData(0,0,w,h).data;
+  const px=(x,y)=>{const i=(Math.round(y)*w+Math.round(x))*4;return[D[i],D[i+1],D[i+2],D[i+3]]};
+  const avg=(x0,x1,y0,y1)=>{let r=0,g=0,bb=0,n=0;for(let y=y0;y<y1;y+=2)for(let x=x0;x<x1;x+=2){const p=px(x,y);if(p[3]>200){r+=p[0];g+=p[1];bb+=p[2];n++}}return n?[r/n,g/n,bb/n]:[220,160,120]};
+  let my=h*.78,best=-1e9;
+  for(let y=Math.floor(h*.6);y<h*.92;y++){let s=0,n=0;for(let x=Math.floor(w*.42);x<w*.58;x++){const p=px(x,y);if(p[3]>200){s+=p[0]-(p[1]+p[2])/2;n++}}if(n>5&&s/n>best){best=s/n;my=y}}
+  const skin=avg(w*.42,w*.58,my+h*.045,my+h*.075),hair=avg(w*.35,w*.65,h*.02,h*.1);
+  const rgb=(c,a)=>`rgba(${c.map(Math.round).join(',')},${a})`;
+  const mk=draw=>{const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.drawImage(im,0,0);
+    if(draw){const rg=g.createRadialGradient(w/2,my,0,w/2,my,w*.16);rg.addColorStop(0,rgb(skin,1));rg.addColorStop(.72,rgb(skin,1));rg.addColorStop(1,rgb(skin,0));
+      g.save();g.translate(0,my);g.scale(1,.42);g.translate(0,-my);g.fillStyle=rg;g.beginPath();g.arc(w/2,my,w*.16,0,7);g.fill();g.restore();
+      draw(g,w,h,my)}
+    const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t};
+  return{hair:rgb(hair,1),normal:mk(null),
+    happy:mk((g,w,h,my)=>{ /* somriure obert amb dents i galtes vermelles */
+      g.fillStyle='#7a2430';g.beginPath();g.moveTo(w*.39,my-h*.015);g.quadraticCurveTo(w/2,my-h*.03,w*.61,my-h*.015);g.quadraticCurveTo(w/2,my+h*.085,w*.39,my-h*.015);g.fill();
+      g.fillStyle='#fff';g.beginPath();g.moveTo(w*.405,my-h*.013);g.quadraticCurveTo(w/2,my-h*.027,w*.595,my-h*.013);g.lineTo(w*.58,my+h*.004);g.quadraticCurveTo(w/2,my-h*.006,w*.42,my+h*.004);g.fill();
+      g.fillStyle='#ff8a9a';g.beginPath();g.ellipse(w/2,my+h*.042,w*.06,h*.016,0,0,7);g.fill();
+      g.fillStyle='rgba(255,110,120,.28)';[.3,.7].forEach(x=>{g.beginPath();g.ellipse(w*x,my-h*.075,w*.075,h*.032,0,0,7);g.fill()})}),
+    sad:mk((g,w,h,my)=>{ /* boca cap avall i una llàgrima */
+      g.strokeStyle='#6b3036';g.lineWidth=w*.024;g.lineCap='round';g.beginPath();g.moveTo(w*.425,my+h*.025);g.quadraticCurveTo(w/2,my-h*.028,w*.575,my+h*.025);g.stroke();
+      g.fillStyle='rgba(80,185,255,.95)';const tx=w*.35,ty=my-h*.13;g.beginPath();g.moveTo(tx,ty);g.quadraticCurveTo(tx+w*.035,ty+h*.045,tx,ty+h*.06);g.quadraticCurveTo(tx-w*.035,ty+h*.045,tx,ty);g.fill()})}}
+const setFace=(m,k)=>{const t=m.faces[k];if(t&&m.face.material.map!==t){m.face.material.map=t;m.face.material.needsUpdate=true}};
 
 const mA=makeMii(CHARS.find(c=>c.id==='jan')||CHARS[0],PAL.j[5]),mB=makeMii(CHARS.find(c=>c.id==='paula')||CHARS[1],PAL.j[2]);
 const miis=[mA,mB];
@@ -156,15 +185,14 @@ function animate(m,now){
   /* estat de repòs: respira i balanceja els braços */
   rig.position.set(0,0,0);rig.rotation.set(0,0,0);rig.scale.set(1,1+Math.sin(now/420+m.mid)*.012,1);
   m.arms.forEach((a,i)=>{a.rotation.set(0,0,(i?1:-1)*(.18+Math.sin(now/600)*.03))});
-  m.headPivot.rotation.set(0,0,0);m.cloud.visible=false;m.shadow.scale.setScalar(1);
-  if(!m.act)return;const d=DUR[m.act],k=Math.min(1,t/d);
+  m.headPivot.rotation.set(0,0,0);m.shadow.scale.setScalar(1);
+  if(!m.act){setFace(m,'normal');return}const d=DUR[m.act],k=Math.min(1,t/d);
   if(m.act==='hop'){const e=ease(k);m.root.position.lerpVectors(m.from,m.to,e);const y=Math.sin(Math.PI*k)*1.1;rig.position.y=y;
     const sq=k<.12?1-k/.12*.15:k>.88?.85+(1-k)/.12*-.0:1;rig.scale.set(2-sq,sq*(1+Math.sin(Math.PI*k)*.08),2-sq);m.shadow.scale.setScalar(1-y*.35);
     m.arms.forEach((a,i)=>a.rotation.z=(i?1:-1)*(.18+Math.sin(Math.PI*k)*.9));}
-  else if(m.act==='celebra'){const j=Math.abs(Math.sin(k*Math.PI*3))*(1-k*.3);rig.position.y=j*.7;rig.rotation.y=k*Math.PI*2;
+  else if(m.act==='celebra'){setFace(m,'happy');const j=Math.abs(Math.sin(k*Math.PI*3))*(1-k*.3);rig.position.y=j*.7;rig.rotation.y=k*Math.PI*2;
     m.arms.forEach((a,i)=>a.rotation.z=(i?1:-1)*(2.6+Math.sin(now/80)*.25));m.shadow.scale.setScalar(1-j*.3)}
-  else if(m.act==='trist'){const e=Math.min(1,k*4);m.arms.forEach((a,i)=>a.rotation.z=(i?1:-1)*.05);m.headPivot.rotation.z=.18*e;m.headPivot.position.y;rig.scale.y=1-.06*e;
-    m.cloud.visible=true;m.drops.forEach((dd,i)=>{dd.position.y=-.2-((now/600+i*.33)%1)*.6})}
+  else if(m.act==='trist'){const e=Math.min(1,k*4);m.arms.forEach((a,i)=>a.rotation.z=(i?1:-1)*.05);setFace(m,'sad');m.headPivot.rotation.x=.38*e;m.headPivot.rotation.z=.08*e*Math.sin(now/700);rig.scale.y=1-.04*e}
   else if(m.act==='mortal'){const up=Math.sin(Math.PI*k);rig.position.y=up*2.4;
     /* mortal endavant: gira sobre el centre del cos */
     const c=m.mid,th=ease(k)*Math.PI*2;rig.rotation.x=th;rig.position.y+=c-Math.cos(th)*c;rig.position.z=-Math.sin(th)*c;
@@ -192,8 +220,7 @@ document.getElementById('ctl').addEventListener('click',()=>{demoT=performance.n
 /* ===== BUCLE ===== */
 camTarget(0);camPos.copy(tp);camLook.copy(tl);
 function frame(now){
-  /* el cap mira a càmera, però gira amb el cos (mortal, inclinar-se de tristesa) */
-  miis.forEach(m=>{animate(m,now);m.head.quaternion.copy(cam.quaternion);
+  miis.forEach(m=>{animate(m,now);
     m.ring.material.opacity=.6+Math.sin(now/250)*.3});
   palms.forEach(p=>{p.rotation.z=Math.sin(now/1400+p.userData.sway)*.025});
   puffs.forEach(p=>{const k=(p.userData.k+now/9000)%1;p.position.set(Math.sin(k*5)*.4,7.3+k*5,0);p.scale.setScalar(.6+k*1.6);p.material.opacity=.75*(1-k)});
