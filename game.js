@@ -495,7 +495,7 @@ async function wallEvent(p,gt,left){
   await stepTo(p,gt.g);drawRank(p);Sfx.play('rumble');
   await banner('L\'ogre del congost!','Treu un '+gt.need+' o més per passar. Si falles... l\'ogre et perseguirà!','#3f5a24',2000);
   const v=await rollDice(p,[6],p.name+': treu un '+gt.need+' o més!','Si no, l\'ogre et persegueix muntanya avall');
-  if(v>=gt.need){Sfx.play('fanfare');quip('good');say(p.name+' passa l\'ogre!',left>1?'I avança les '+(left-1)+' que li quedaven':'El camí queda obert');await Board3D.wallBreak();gt.open=true;pose(p,'win'); /* l'ogre s'adorm: el pas queda obert per a tothom */await banner('L\'ogre s\'adorm!','Ara el pas queda obert per a tothom','#6f9a44',1800);return Math.max(0,left-1)}
+  if(v>=gt.need){Sfx.play('fanfare');quip('good');say(p.name+' s\'encara a l\'ogre!','Puntada, puntada i... cop de puny!');await Board3D.wallBreak(p);gt.open=true;pose(p,'win'); /* l'ogre, derrotat, se'n va al seu tron: el pas queda obert per a tothom */await banner('L\'ogre, derrotat!','Se\'n va trist al seu tron: el pas queda obert per a tothom','#6f9a44',1800);return Math.max(0,left-1)}
   const victims=G.players.filter(q=>!q.inV&&q.pos>=WALL_FROM&&q.pos<=gt.g);
   say('L\'ogre s\'enfada!',victims.length>1?'Persegueix tothom qui és al camí!':'Corre muntanya avall!');Sfx.play('crash');quip('bad');
   await Board3D.wallBoulder(victims,WALL_FROM);victims.forEach(q=>pose(q,'sit',3200));
