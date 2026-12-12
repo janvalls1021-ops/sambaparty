@@ -754,6 +754,12 @@ async function loop(){
     G.hist.push(G.players.map(p=>p.pos));
   }
   const w=G.winner;
+  /* al cim hi ha el castell: qui guanya tria a qui rescata */
+  say(w.name+' arriba al castell!','Tria al mòbil: rescates la princesa o el príncep?');
+  ui(w,'pick',{title:'A qui rescates?',opts:[{id:'princesa',name:'👸 La princesa'},{id:'princep',name:'🤴 El príncep'}]});
+  const rk=await waitAct(w,'pick',()=>Math.random()<.5?'princesa':'princep',25000);ui(w,'watch',{msg:'Mira la tele!'});
+  say(w.name+' rescata '+(rk==='princep'?'el príncep':'la princesa')+'!','Una puntada a la porta i...');
+  await Board3D.rescue(w,rk);
   Sfx.play('win');pose(w,'win',0);G.players.filter(q=>q!==w).forEach(q=>pose(q,'sad',0));Board3D.victory(w);setTimeout(()=>Sfx.play('fanfare'),1200);
   say(w.name+' guanya SambaParty!','Enhorabona!');
   await sleep(4500);
