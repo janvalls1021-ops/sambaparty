@@ -288,21 +288,47 @@ function vent(x,z,rnd){const THREE=T(),g=new THREE.Group();const c=new THREE.Mes
 function road(){
   const THREE=T(),g=new THREE.Group(),pts=[];
   for(let i=0;i<=2000;i++){const t=i/2000,[x,z]=SPIRAL(t);pts.push({x,z,y:t>.995?Math.max(hpAt(t),SUM-1.2):hpAt(t)})}
-  const W=4.4,pos=[],col=[],idx=[],c=new THREE.Color(),c2=new THREE.Color();
-  const planks=[],stones=[];let vi=0;
+  /* passeig continu i una mica aixecat: fusta a la platja, llambordes a la selva, roca fosca al volcà */
+  const W=4.4,pos=[],col=[],idx=[],aL=[],aK=[],aS=[],c=new THREE.Color(),c2=new THREE.Color();
+  const planks=[],stones=[],posts=[];let vi=0,along=0;
+  /* material per zona (0 platja, 1 selva, 2 volcà), suavitzat perquè el canvi no sigui sobtat */
+  let kind=pts.map(p=>Math.min(2,zoneAt(p.x,p.z)));for(let pass=0;pass<3;pass++){const o=kind.slice();for(let i=0;i<kind.length;i++){let s=0,n=0;for(let k=-6;k<=6;k++){const j=i+k;if(j>=0&&j<o.length){s+=o[j];n++}}kind[i]=s/n}}
   for(let i=0;i<pts.length;i++){
     const p=pts[i],q=pts[Math.min(pts.length-1,i+1)],o=pts[Math.max(0,i-1)];let tx=q.x-o.x,tz=q.z-o.z;const L=Math.hypot(tx,tz)||1;tx/=L;tz/=L;const nx=-tz,nz=tx;
+    if(i)along+=Math.hypot(p.x-pts[i-1].x,p.z-pts[i-1].z);
     const ground=H(p.x,p.z),pit=PIT&&Math.hypot(p.x-PIT.x,p.z-PIT.z)<9,bridge=!pit&&ground<p.y-1.4;
     p.nx=nx;p.nz=nz;p.br=bridge;p.pit=pit;
     const Wp=TRAP&&Math.hypot(p.x-TRAP.c.x,p.z-TRAP.c.z)<26?2:W; /* camí estret */
-    for(const s of[-1,1]){pos.push(p.x+nx*Wp*s,p.y+.12,p.z+nz*Wp*s);zoneMix(p.x,p.z,c,c2,3);const v=.9+fbm(p.x*.3+s,p.z*.3,2)*.12;c.multiplyScalar(v);col.push(c.r,c.g,c.b)}
-    if(i>0){const a=vi-2,b=vi-1,d=vi,e=vi+1;if(!pts[i-1].br&&!p.br&&!pts[i-1].pit&&!pit)idx.push(a,d,b,b,d,e)}
-    vi+=2;
+    /* secció: vora baixa, cantell, superfície, cantell, vora baixa */
+    for(const [s,dy,e] of[[-1.12,-.35,0],[-1,.3,1],[1,.3,1],[1.12,-.35,0]]){pos.push(p.x+nx*Wp*s,p.y+dy,p.z+nz*Wp*s);aL.push(along);aK.push(kind[i]);aS.push(e?s:s*2);col.push(1,1,1)}
+    if(i>0&&!pts[i-1].br&&!p.br&&!pts[i-1].pit&&!pit){const a=vi-4;for(let k=0;k<3;k++)idx.push(a+k,vi+k,a+k+1,a+k+1,vi+k,vi+k+1)}
+    vi+=4;
     if(bridge&&!pit&&i%2===0)planks.push(p);
-    if(!bridge&&!pit&&i%3===0)for(const s of[-1,1])stones.push([p.x+nx*(W+.5)*s,p.y,p.z+nz*(W+.5)*s,i*7+s]);
+    if(!bridge&&!pit&&i%3===0&&kind[i]>.5)for(const s of[-1,1])stones.push([p.x+nx*(Wp*1.12+.4)*s,p.y-.2,p.z+nz*(Wp*1.12+.4)*s,i*7+s]);
+    if(!bridge&&!pit&&i%10===0&&kind[i]<=.5)for(const s of[-1,1])posts.push([p.x+nx*(Wp*1.12+.3)*s,p.y,p.z+nz*(Wp*1.12+.3)*s]);
   }
-  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));geo.setIndex(idx);geo.computeVertexNormals();
-  const rm=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95,polygonOffset:true,polygonOffsetFactor:-2}));rm.receiveShadow=true;g.add(rm);
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+  geo.setAttribute('aL',new THREE.Float32BufferAttribute(aL,1));geo.setAttribute('aK',new THREE.Float32BufferAttribute(aK,1));geo.setAttribute('aS',new THREE.Float32BufferAttribute(aS,1));geo.setIndex(idx);geo.computeVertexNormals();
+  const rmat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.85,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2});
+  rmat.onBeforeCompile=sh=>{
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float aL;attribute float aK;attribute float aS;varying float vL;varying float vK;varying float vS;').replace('#include <begin_vertex>','#include <begin_vertex>\nvL=aL;vK=aK;vS=aS;');
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vL;varying float vK;varying float vS;float hh(float x){return fract(sin(x*12.9898)*43758.5453);}').replace('#include <color_fragment>',`#include <color_fragment>
+      /* fusta: taulons travessers amb junta fosca */
+      float pl=vL/1.5,pf=fract(pl),pid=floor(pl);
+      vec3 wood=vec3(.42,.2,.08)*(.82+.22*hh(pid))*mix(.45,1.,smoothstep(0.,.07,pf)*smoothstep(1.,.93,pf));
+      /* llambordes: files desplaçades amb morter clar */
+      float row=floor((vS+1.)*1.6),cl=vL/2.+row*.5,cf=fract(cl),rf=fract((vS+1.)*1.6);
+      float mort=smoothstep(0.,.08,cf)*smoothstep(1.,.92,cf)*smoothstep(0.,.1,rf)*smoothstep(1.,.9,rf);
+      vec3 cob=mix(vec3(.5,.46,.38),vec3(.36,.35,.33)*(.85+.25*hh(floor(cl)+row*31.)),mort);
+      /* volcà: roca fosca amb grans */
+      vec3 rock=vec3(.11,.075,.065)*(.85+.25*hh(floor(vL*1.3)+floor(vS*3.)*17.));
+      vec3 top=vK<1.?mix(wood,cob,vK):mix(cob,rock,vK-1.);
+      float edge=smoothstep(1.,1.3,abs(vS));
+      diffuseColor.rgb=mix(top,top*.7,edge);`)};
+  const rm=new THREE.Mesh(geo,rmat);rm.receiveShadow=true;rm.castShadow=true;g.add(rm);
+  /* pals de fusta a la platja */
+  {const pg2=new THREE.CylinderGeometry(.28,.32,1.6,6),pmi=new THREE.InstancedMesh(pg2,M(0x8a5a32),posts.length),d2=new THREE.Object3D();
+    posts.forEach(([x,y,z],k)=>{d2.position.set(x,y+.4,z);d2.rotation.set(0,k,0);d2.updateMatrix();pmi.setMatrixAt(k,d2.matrix)});pmi.castShadow=true;g.add(pmi)}
   /* pedres de la vora */
   const sg=new THREE.DodecahedronGeometry(.75,0),sm=new THREE.InstancedMesh(sg,new THREE.MeshStandardMaterial({flatShading:true,roughness:.8}),stones.length),d=new THREE.Object3D();
   stones.forEach(([x,y,z,sd],k)=>{const r=hash2(sd,3);d.position.set(x,y+.1,z);d.rotation.set(r*6,r*13,0);d.scale.set(1+r*.6,.6+r*.4,1);d.updateMatrix();sm.setMatrixAt(k,d.matrix);
