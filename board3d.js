@@ -690,12 +690,12 @@ window.Board3D={
     const blob=blobTex();players=list;
     for(const p of list){
       const c=(window.CHARS||[]).find(c=>c.id===p.char)||{name:p.name,color:p.color,h:172,skin:'#f0b083'};
-      const spr=new THREE.Sprite(new THREE.SpriteMaterial({map:await figureTex(c),transparent:true,depthTest:false}));spr.renderOrder=999;
-      spr.center.set(.5,.02);spr.scale.set(17*368/1160,17,1);
+      /* Mii 3D (mii3d.js): cos 3D + cara adhesiu; el seu `spr` s'usa igual que l'antic Sprite */
+      const mii=Mii3D.make(c),spr=mii.spr;p.mii=mii;
       const sh=new THREE.Mesh(new THREE.PlaneGeometry(7,7),new THREE.MeshBasicMaterial({map:blob,transparent:true,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.y=.15;
       const ring=new THREE.Mesh(new THREE.RingGeometry(3.4,4.2,32),new THREE.MeshBasicMaterial({color:0xffd166,transparent:true,opacity:0}));ring.rotation.x=-Math.PI/2;ring.position.y=.3;
-      const g=new THREE.Group();g.add(spr);g.add(sh);g.add(ring);p.g=g;p.spr=spr;p.ring=ring;p.sh=sh;root.add(g);
-      p.tex={'':spr.material.map};p._c=c;['win','sad','sit'].forEach(k=>figureTex(c,k).then(t=>p.tex[k]=t).catch(()=>{}));
+      const g=new THREE.Group();g.add(mii.root);g.add(sh);g.add(ring);p.g=g;p.spr=spr;p.ring=ring;p.sh=sh;root.add(g);
+      p.tex={'':'',win:'win',sad:'sad',sit:'sit'};p._c=c;
     }
     this.place();
     clock=new THREE.Clock();
@@ -728,7 +728,7 @@ window.Board3D={
     smokes.forEach(s=>{s.userData.t=(s.userData.t+dt*.12)%1;const k=s.userData.t;s.position.set(VC.x+Math.sin(k*5+s.id)*4+k*10,H(VC.x,VC.z)+6+k*45,VC.z+Math.cos(k*4+s.id)*4);s.scale.setScalar(.6+k*2.4);s.material.opacity=.7*(1-k)});
     clouds.forEach((c,i)=>{c.position.x+=dt*(2+i*.3);if(c.position.x>650)c.position.x=-650});
     if(LIANA&&!LIANA.busy){LIANA.ang=Math.sin(t*1.4)*.45;LIANA.pivot.quaternion.setFromAxisAngle(LIANA.rot,LIANA.ang)}
-    players.forEach(q=>{if(q.ring)q.ring.material.opacity=q===active?.7+Math.sin(t*6)*.3:0});
+    players.forEach(q=>{if(q.ring)q.ring.material.opacity=q===active?.7+Math.sin(t*6)*.3:0;if(q.mii)q.mii.update(C,t)});
     if(cam.mode==='orbitAt'){cam.oa+=dt*cam.os;cam.tpos.set(cam.oc.x+Math.cos(cam.oa)*cam.od,cam.oc.y+cam.oh,cam.oc.z+Math.sin(cam.oa)*cam.od);cam.tlook.set(cam.oc.x,cam.oc.y+6,cam.oc.z)}
     for(let i=parts.length-1;i>=0;i--){const q=parts[i];q.life-=dt;q.m.position.addScaledVector(q.v,dt);q.v.y-=q.g*dt;q.m.material.opacity=Math.max(0,q.life/q.l0);if(q.grow)q.m.scale.multiplyScalar(1+dt*q.grow);if(q.life<=0){root.remove(q.m);parts.splice(i,1)}}
     if(cam.mode==='over'){cam.orbit+=dt*.05;cam.tpos.set(Math.cos(cam.orbit)*560,340,Math.sin(cam.orbit)*470);cam.tlook.set(0,10,0)}
