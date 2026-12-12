@@ -135,43 +135,25 @@ function makeHead(ch,lk){
   const onFace=(o,x,y,out)=>{const s=surf(x,y,out);o.position.copy(s.p);o.quaternion.setFromUnitVectors(Z,s.n);if(!o.parent)hg.add(o);return o};
   add(SPH,skinM,null,[RX,RY,RZ]);
   [-1,1].forEach(s=>add(SPH,skinM,V(s*RX*.96,-.03,-.02),[.065,.1,.07]));
-  onFace(add(SPH,skinM,null,[.05,.042,.05]),0,-.075,0);
-  /* ulls: blanc + iris + brillantor; pestanyes a la cantonada de fora */
-  const eyes=[-1,1].map(s=>{const g=onFace(new THREE.Group(),s*.145,.0,0);
-    add(SPH,mat('#ffffff',{roughness:.3}),null,[.08,.1,.03],g);
-    add(SPH,mat(lk.eye||'#2b1d16',{roughness:.3}),V(s*.008,-.01,.018),[.056,.07,.022],g);
-    add(SPH,new THREE.MeshBasicMaterial({color:0xffffff}),V(s*.006+.018,.02,.04),[.016,.016,.01],g);
-    if(lk.lash)[0,1,2].forEach(i=>{const l=add(new THREE.CapsuleGeometry(.008,.04,4,6),ink,V(s*(.05+i*.014),.08-i*.02,.012),null,g);l.rotation.z=-s*(.5+i*.4)});
-    return g});
-  const browM=mat(shade(lk.hair,.6),{roughness:.6});
-  const brows=[-1,1].map(s=>{const g=onFace(new THREE.Group(),s*.15,.135,.025);const b=add(new THREE.CapsuleGeometry(.026,.11,4,8),browM,null,null,g);b.rotation.z=Math.PI/2;b.userData.s=s;b.userData.y=0;return b});
-  /* boques: normal, trista (tubs corbats damunt la pell) i contenta (oberta, amb dents i llengua) */
-  const lipM=mat('#8a3b3b',{roughness:.5});
-  const tube=(pts,r,m)=>add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(([x,y])=>surf(x,y,.012).p)),24,r,8),m);
-  const mN=tube([[-.085,-.222],[0,-.238],[.085,-.222]],.013,lipM);
-  const mS=tube([[-.08,-.255],[0,-.226],[.08,-.255]],.014,lipM);
-  const mH=onFace(new THREE.Group(),0,-.205,.01);
-  const shp=(f,col,z)=>{const s=new THREE.Shape();f(s);const o=add(new THREE.ShapeGeometry(s,24),new THREE.MeshStandardMaterial({color:C(col),roughness:.5}),V(0,0,z),null,mH);o.castShadow=false;return o};
-  shp(s=>{s.moveTo(-.115,0);s.lineTo(.115,0);s.bezierCurveTo(.115,-.17,-.115,-.17,-.115,0)},'#6b1f2a',0);
-  shp(s=>{s.moveTo(-.095,-.006);s.lineTo(.095,-.006);s.lineTo(.085,-.04);s.lineTo(-.085,-.04)},'#ffffff',.002);
-  shp(s=>{s.absellipse(0,-.1,.06,.03,0,Math.PI*2)},'#ff7f8f',.001);
-  const blush=[-1,1].map(s=>{const b=onFace(new THREE.Mesh(new THREE.CircleGeometry(.06,20),new THREE.MeshBasicMaterial({color:0xff7a8a,transparent:true,opacity:.45,depthWrite:false})),s*.27,-.1,.006);return b});
-  const tear=add(SPH,new THREE.MeshStandardMaterial({color:0x5ec8ff,roughness:.1,transparent:true,opacity:.9}),null,[.026,.036,.02]);
+  /* la CARA: els trets del dibuix de cada amic (ulls, celles, nas, boca) projectats sobre la part del davant del cap 3D,
+     amb les vores esvaïdes perquè es fonguin amb la pell. Els cabells, les orelles i la forma del cap són 3D */
+  const F=FACE[ch.id]||[.5,.52,.9,.36];
+  const dg=new THREE.SphereGeometry(1,64,48,0,Math.PI),dp=dg.attributes.position,duv=dg.attributes.uv;
+  for(let i=0;i<dp.count;i++)duv.setXY(i,F[0]+dp.getX(i)*F[3],1-(F[1]-dp.getY(i)*(F[2]-F[1])));
+  const decal=add(dg,new THREE.MeshStandardMaterial({transparent:true,depthWrite:false,roughness:.55,polygonOffset:true,polygonOffsetFactor:-2}),null,[RX*1.002,RY*1.002,RZ*1.002]);decal.castShadow=false;
+  const faces={};
+  if(ch.img){const im=new Image();im.onload=()=>{Object.assign(faces,faceSet(im,F));skinM.color.setStyle(faces.skin);decal.material.map=faces.normal;decal.material.needsUpdate=true};im.src=ch.img}
   /* arracades */
   if(lk.ear)[-1,1].forEach(s=>{const p=V(s*RX*.97,-.15,0);
     if(lk.ear==='aro'){const o=add(new THREE.TorusGeometry(.045,.011,8,24),mat(lk.earC||'#e0a526',{metalness:.6,roughness:.3}),p.setY(-.17));o.rotation.y=Math.PI/2}
     else add(SPH,mat(lk.ear==='perla'?'#fbf7ef':'#d9dde2',{metalness:lk.ear==='perla'?0:.6,roughness:.25}),p,lk.ear==='perla'?[.03,.03,.03]:[.022,.022,.022])});
-  /* ulleres */
+  /* ulleres: la muntura ja surt al dibuix; aquí només les potes que van a les orelles (es veuen de costat) */
   if(lk.glasses){const gm=mat(lk.glasses,{metalness:.5,roughness:.25});
-    [-1,1].forEach(s=>{const r=onFace(add(new THREE.TorusGeometry(.105,.018,8,32),gm),s*.155,.02,.06);r.scale.y=.8;
-      const a=V(s*.255,.03,.27),b=V(s*RX*.98,.03,-.02),d=b.clone().sub(a),arm=add(new THREE.CylinderGeometry(.011,.011,d.length(),8),gm,a.clone().add(b).multiplyScalar(.5));arm.quaternion.setFromUnitVectors(Y,d.normalize())});
-    const br=add(new THREE.CylinderGeometry(.012,.012,.1,8),gm,surf(0,.04,.07).p);br.rotation.z=Math.PI/2}
-  /* barba */
-  if(lk.beard){add(new THREE.SphereGeometry(1,32,16,0,Math.PI,1.95,1.2),new THREE.MeshStandardMaterial({color:C(lk.hair),transparent:true,opacity:.22,depthWrite:false,roughness:1}),null,[RX*1.012,RY*1.012,RZ*1.012]).castShadow=false;
-    if(lk.beard==='perilla'){onFace(add(SPH,hairM,null,[.075,.085,.05]),0,-.4,-.01);tube([[-.095,-.19],[0,-.172],[.095,-.19]],.02,hairM)}}
+    [-1,1].forEach(s=>{const a=V(s*RX*.86,.02,.22),b=V(s*RX*.99,.02,-.03),d=b.clone().sub(a),arm=add(new THREE.CylinderGeometry(.013,.013,d.length(),8),gm,a.clone().add(b).multiplyScalar(.5));arm.quaternion.setFromUnitVectors(Y,d.normalize())})}
   /* cabells */
   const tilt=new THREE.Quaternion();
-  const cap=(tl,t,sc)=>{const m=add(new THREE.SphereGeometry(1,48,24,0,Math.PI*2,0,tl),hairM,null,[RX*sc,RY*sc,RZ*sc]);m.rotation.x=-t-.1;tilt.setFromEuler(m.rotation);return m};
+  /* el casquet es gira abans d'escalar-lo, així segueix la forma del cap i la pell no hi treu el cap */
+  const cap=(tl,t,sc)=>{const g=new THREE.SphereGeometry(1,48,24,0,Math.PI*2,0,tl);g.rotateX(-t-.1);tilt.setFromAxisAngle(new THREE.Vector3(1,0,0),-t-.1);return add(g,hairM,null,[RX*sc,RY*sc,RZ*sc])};
   /* rínxols / floquets: boletes repartides per damunt del casquet */
   const blobs=(n,tl,sc,r0,r1,stretch)=>{const im=new THREE.InstancedMesh(SPH,mat(lk.hair,{roughness:.75}),n),o=new THREE.Object3D(),col=C(lk.hair);let i=0,guard=0;
     while(i<n&&guard++<n*20){const th=Math.acos(1-Math.random()*(1-Math.cos(tl))),ph=Math.random()*Math.PI*2;
@@ -189,20 +171,50 @@ function makeHead(ch,lk){
   else if(st==='afro'){cap(1.55,.25,1.08);blobs(110,1.6,1.18,.085,.115)}
   else if(st==='curtet'){cap(1.42,.08,1.05);blobs(90,1.4,1.07,.04,.055)}
   else if(st==='punxes'){cap(1.38,.25,1.05);blobs(26,1.0,1.08,.07,.09,2.2);blobs(40,1.4,1.07,.05,.07)}
-  else if(st==='monyo'){cap(1.58,.35,1.05);add(SPH,hairM,V(0,.44,-.2),[.19,.17,.19]);[-1,1].forEach(s=>{add(new THREE.CapsuleGeometry(.025,.3,4,8),hairM,V(s*.43,-.15,.12))})}
-  else if(st==='recollit'){cap(1.85,.28,1.05);add(SPH,hairM,V(0,-.1,-.42),[.17,.15,.14]);[-1,1].forEach(s=>add(SPH,hairM,V(s*.38,.05,-.05),[.12,.25,.2]))}
+  else if(st==='monyo'){cap(1.58,.45,1.05);add(SPH,hairM,V(0,.44,-.2),[.19,.17,.19]);[-1,1].forEach(s=>{add(new THREE.CapsuleGeometry(.025,.3,4,8),hairM,V(s*.43,-.15,.12))})}
+  else if(st==='recollit'){cap(1.85,.5,1.05);add(SPH,hairM,V(0,-.1,-.42),[.17,.15,.14]);[-1,1].forEach(s=>add(SPH,hairM,V(s*.38,.05,-.05),[.12,.25,.2]))}
   else if(st==='llarg'||st==='ondulat'){cap(1.62,.3,1.05);curtain(.95,st==='ondulat')}
   else cap(1.45,.3,1.05);
-  /* expressions */
+  /* expressions: es canvia la textura de la cara (normal, contenta, trista) */
   let ex='normal';
-  const setExpr=e=>{if(e===ex)return;ex=e;mN.visible=e==='normal';mH.visible=e==='happy';mS.visible=e==='sad';tear.visible=e==='sad';
-    blush.forEach(b=>b.visible=e==='happy'||!!lk.blush);
-    brows.forEach(b=>{const s=b.userData.s;b.rotation.z=Math.PI/2+(e==='sad'?-s*.4:e==='happy'?s*.12:0);b.position.y=e==='happy'?.025:e==='sad'?-.005:0})};
-  ex='';setExpr('normal');
-  const blinkOff=Math.random()*4000;
-  const tick=now=>{const b=((now+blinkOff)%3800)<120?.12:1,base=ex==='happy'?.8:ex==='sad'?.72:1;eyes.forEach(g=>g.scale.y=base*b);
-    if(ex==='sad'){const k=(now/1300)%1,s=surf(-.2,-.06-k*.3,.02).p;tear.position.copy(s);tear.material.opacity=.9*(1-k)}};
+  const setExpr=e=>{if(e===ex)return;ex=e;if(faces[e]){decal.material.map=faces[e];decal.material.needsUpdate=true}else ex=''};
+  const tick=()=>{};
   return{hg,setExpr,tick}}
+
+/* Posició de la cara a cada dibuix (fraccions de la imatge): [centre x, línia dels ulls, barbeta, mitja amplada de la cara] */
+const FACE={
+  torres:[.5,.55,.92,.36],sole:[.5,.47,.84,.33],paula:[.5,.485,.84,.29],carol:[.49,.54,.93,.37],jan:[.5,.55,.88,.36],
+  oualid:[.49,.545,.96,.41],mariona:[.5,.5,.88,.35],pau:[.51,.56,.93,.34],deiv:[.5,.55,.96,.36],fer:[.5,.55,.93,.39],lis:[.53,.455,.8,.28]};
+/* De cada dibuix en fem 3 textures (normal, contenta, trista). Es retalla la cara amb les vores esvaïdes;
+   per a contenta/trista es busca la boca (la fila més vermellosa), es tapa amb la pell i s'hi dibuixa la boca nova */
+function faceSet(im,F){
+  const w=im.naturalWidth,h=im.naturalHeight,b=document.createElement('canvas').getContext('2d',{willReadFrequently:true});
+  b.canvas.width=w;b.canvas.height=h;b.drawImage(im,0,0);const D=b.getImageData(0,0,w,h).data;
+  const px=(x,y)=>{const i=(Math.round(y)*w+Math.round(x))*4;return[D[i],D[i+1],D[i+2],D[i+3]]};
+  const avg=(x0,x1,y0,y1)=>{let r=0,g=0,bb=0,n=0;for(let y=y0;y<y1;y+=2)for(let x=x0;x<x1;x+=2){const p=px(x,y);if(p[3]>200){r+=p[0];g+=p[1];bb+=p[2];n++}}return n?[r/n,g/n,bb/n]:[220,160,120]};
+  const cx=F[0]*w,ey=F[1]*h,cy=F[2]*h,fw=F[3]*w,L=cy-ey;
+  let my=ey+L*.7,best=-1e9;
+  for(let y=Math.floor(ey+L*.45);y<ey+L*.88;y++){let s=0,n=0;for(let x=Math.floor(cx-fw*.25);x<cx+fw*.25;x++){const p=px(x,y);if(p[3]>200){s+=p[0]-(p[1]+p[2])/2;n++}}if(n>5&&s/n>best){best=s/n;my=y}}
+  const skin=avg(cx-fw*.75,cx-fw*.45,ey+L*.3,ey+L*.5),rgb=(c,a)=>`rgba(${c.map(Math.round).join(',')},${a})`;
+  const lip=avg(cx-fw*.12,cx+fw*.12,my+L*.1,my+L*.16);
+  const mk=draw=>{const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.drawImage(im,0,0);
+    if(draw){const rg=g.createRadialGradient(cx,my,0,cx,my,fw*.42);rg.addColorStop(0,rgb(lip,1));rg.addColorStop(.75,rgb(lip,1));rg.addColorStop(1,rgb(lip,0));
+      g.save();g.translate(cx,my);g.scale(1,.42);g.fillStyle=rg;g.beginPath();g.arc(0,0,fw*.42,0,7);g.fill();g.restore();draw(g)}
+    /* màscara: el·lipse des de sobre les celles fins a la barbeta, amb la vora esvaïda */
+    const top=ey-L*.34,mcy=(top+cy)/2,mry=(cy-top)/2+L*.04;
+    g.globalCompositeOperation='destination-in';g.save();g.translate(cx,mcy);g.scale(1,mry/fw);
+    const mg=g.createRadialGradient(0,0,0,0,0,fw*1.0);mg.addColorStop(0,'#000');mg.addColorStop(.8,'#000');mg.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=mg;g.fillRect(-1e4,-1e4,2e4,2e4);g.restore();
+    const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t};
+  const W=fw*2,LL=L;
+  return{skin:`rgb(${skin.map(Math.round).join(',')})`,normal:mk(null),
+    happy:mk(g=>{ /* somriure obert amb dents i galtes vermelles */
+      const x0=cx-W*.2,x1=cx+W*.2;g.fillStyle='#7a2430';g.beginPath();g.moveTo(x0,my-LL*.03);g.quadraticCurveTo(cx,my-LL*.07,x1,my-LL*.03);g.quadraticCurveTo(cx,my+LL*.3,x0,my-LL*.03);g.fill();
+      g.fillStyle='#fff';g.beginPath();g.moveTo(x0+W*.015,my-LL*.025);g.quadraticCurveTo(cx,my-LL*.065,x1-W*.015,my-LL*.025);g.lineTo(x1-W*.03,my+LL*.03);g.quadraticCurveTo(cx,my,x0+W*.03,my+LL*.03);g.fill();
+      g.fillStyle='#ff8a9a';g.beginPath();g.ellipse(cx,my+LL*.15,W*.08,LL*.05,0,0,7);g.fill();
+      g.fillStyle='rgba(255,110,120,.3)';[-1,1].forEach(s=>{g.beginPath();g.ellipse(cx+s*W*.3,my-LL*.28,W*.1,LL*.09,0,0,7);g.fill()})}),
+    sad:mk(g=>{ /* boca cap avall i una llàgrima */
+      g.strokeStyle='#6b3036';g.lineWidth=W*.03;g.lineCap='round';g.beginPath();g.moveTo(cx-W*.14,my+LL*.07);g.quadraticCurveTo(cx,my-LL*.1,cx+W*.14,my+LL*.07);g.stroke();
+      g.fillStyle='rgba(80,185,255,.95)';const tx=cx-W*.22,ty=ey+LL*.12;g.beginPath();g.moveTo(tx,ty);g.quadraticCurveTo(tx+W*.045,ty+LL*.16,tx,ty+LL*.2);g.quadraticCurveTo(tx-W*.045,ty+LL*.16,tx,ty);g.fill()})}}
 
 function makeMii(ch,color){
   const k=(ch.h||172)/172; /* els alts són més alts */
