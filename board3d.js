@@ -239,7 +239,7 @@ function scatterZ(zone,count,minPath,fn,seed,opt){
     if(zoneAt(x,z)!==zone||roadD(x,z)<minPath||riverD(x,z)<(opt.river||7))continue;
     if(opt.coast?(u<.86||u>1.02):(u>.92))continue;if(slope(x,z)>(opt.slope||.75))continue;if(Math.hypot(x,z)<(opt.rmin||0))continue;
     if(PIT&&Math.hypot(x-PIT.x,z-PIT.z)<12)continue;
-    root.add(fn(x,z,rnd));n++}
+    (DECOR||root).add(fn(x,z,rnd));n++}
 }
 const LP=(c,o)=>M(c,o); /* estil net i arrodonit, com un joc de Wii */
 function rock(x,z,rnd,col){const THREE=T(),g=new THREE.Group(),c=col||0x8d8f86;for(let i=0;i<1+Math.floor(rnd()*3);i++){const m=new THREE.Mesh(new THREE.IcosahedronGeometry(1.4+rnd()*2.2,2),LP(c));m.position.set((rnd()-.5)*4,.6,(rnd()-.5)*4);m.scale.set(1,.55+rnd()*.5,1+rnd()*.4);m.rotation.set(rnd(),rnd()*6,rnd()*.3);m.castShadow=true;g.add(m)}g.position.set(x,H(x,z),z);return g}
@@ -327,7 +327,8 @@ function village(root){
   for(let k=0,m=0;k<60&&m<12;k++){const an=rnd()*6.28,r=5+rnd()*18,x=best.x+Math.cos(an)*r,z=best.z+Math.sin(an)*r;if(!ok(x,z,6)||Math.hypot(x-best.x,z-best.z)<4)continue;g.add(villager(x,z,rnd,m%2===0));m++}
   /* arbres i flors al voltant */
   for(let k=0,m=0;k<40&&m<8;k++){const an=rnd()*6.28,r=34+rnd()*10,x=best.x+Math.cos(an)*r,z=best.z+Math.sin(an)*r;if(!ok(x,z,9))continue;g.add(rnd()<.5?roundTree(x,z,rnd):bush(x,z,rnd));m++}
-  root.add(g)}/* --- vida a l'illa: ocells, peixos, velers i papallones (tot lent, perquè no distregui) --- */
+  /* tot el poble va als decorats perquè s'ajunti; els vilatans es mouen i queden a part */
+  for(const ch of g.children.slice())(DECOR||root).add(ch)}/* --- vida a l'illa: ocells, peixos, velers i papallones (tot lent, perquè no distregui) --- */
 function life(root){
   const THREE=T();let s=313;const rnd=()=>{s=(s*16807)%2147483647;return s/2147483647};
   /* gavines fent cercles alts */
@@ -352,7 +353,33 @@ function life(root){
     const b=new THREE.Group(),col=[0xff8fab,0xffd166,0x7b61ff,0x3fe0ff][n%4],m=new THREE.MeshBasicMaterial({color:col,side:THREE.DoubleSide});
     const l=new THREE.Mesh(pg,m),r=new THREE.Mesh(pg,m);r.rotation.y=Math.PI;b.add(l);b.add(r);
     b.userData.fly={x,z,y:H(x,z)+2.5,ph:rnd()*6,l,r};root.add(b);n++}
-}function deadTree(x,z,rnd){const THREE=T(),g=new THREE.Group(),m=LP(0x2a201e);const tr=new THREE.Mesh(new THREE.CylinderGeometry(.3,.7,7,5),m);tr.position.y=3.5;g.add(tr);
+}/* rendiment: els decorats que no es mouen s'ajunten en poques peces (una per material), i els que es mouen
+   (palmeres, cristalls...) s'ajunten dins el seu propi grup. Passa de ~1500 peces a poques desenes. */
+let DECOR=null;
+function matKey(m){return[m.color.getHex(),m.roughness,m.metalness,m.side,m.flatShading,m.emissive.getHex(),m.emissiveIntensity].join('|')}
+function mergeMeshes(list,inv){const THREE=T(),by=new Map();
+  for(const o of list){const m=o.material;const k=matKey(m);if(!by.has(k))by.set(k,{m,p:[],n:[]});const e=by.get(k);
+    let g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();g.deleteAttribute('uv');if(!g.attributes.normal)g.computeVertexNormals();
+    const mx=o.matrixWorld.clone();if(inv)mx.premultiply(inv);g.applyMatrix4(mx);e.p.push(g.attributes.position.array);e.n.push(g.attributes.normal.array);g.dispose()}
+  const out=[];for(const e of by.values()){const L=e.p.reduce((s,a)=>s+a.length,0),P=new Float32Array(L),N=new Float32Array(L);let off=0;e.p.forEach((a,i)=>{P.set(a,off);N.set(e.n[i],off);off+=a.length});
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));g.computeBoundingSphere();
+    const mesh=new THREE.Mesh(g,e.m);mesh.castShadow=true;mesh.receiveShadow=true;out.push(mesh)}
+  return out}
+function flattenDecor(){const THREE=T();if(!DECOR)return;DECOR.updateMatrixWorld(true);
+  const ok=o=>o.isMesh&&!o.isInstancedMesh&&!o.material.map&&!o.material.transparent&&!Array.isArray(o.material);
+  const hasUD=o=>{let r=false;o.traverse(q=>{for(const k in q.userData){r=true;break}});return r};
+  const stat=[],keep=[];
+  for(const ch of DECOR.children.slice()){
+    if(!hasUD(ch)){ch.traverse(o=>{if(ok(o))stat.push(o);else if(o.isMesh||o.isInstancedMesh)keep.push(o)});DECOR.remove(ch);continue}
+    if(ch.userData.villager||ch.userData.house)continue;
+    /* grup animat: ajuntem els fills directes dins el seu espai */
+    const inv=ch.matrixWorld.clone().invert(),kids=[];ch.traverse(o=>{if(o!==ch&&ok(o)&&!hasUD(o))kids.push(o)});if(kids.length<2)continue;
+    kids.forEach(o=>o.parent.remove(o));mergeMeshes(kids,inv).forEach(m=>ch.add(m))}
+  /* les cases del poble també són estàtiques */
+  DECOR.traverse(o=>{if(o.userData.house){o.traverse(q=>{if(ok(q))stat.push(q)})}});
+  DECOR.children.filter(ch=>ch.userData.house).forEach(ch=>DECOR.remove(ch));
+  mergeMeshes(stat,DECOR.matrixWorld.clone().invert()).forEach(m=>DECOR.add(m));
+  keep.forEach(o=>{const mx=o.matrixWorld.clone();o.parent&&o.parent.remove(o);mx.premultiply(DECOR.matrixWorld.clone().invert());mx.decompose(o.position,o.quaternion,o.scale);DECOR.add(o)})}function deadTree(x,z,rnd){const THREE=T(),g=new THREE.Group(),m=LP(0x2a201e);const tr=new THREE.Mesh(new THREE.CylinderGeometry(.3,.7,7,5),m);tr.position.y=3.5;g.add(tr);
   for(let i=0;i<3;i++){const b=new THREE.Mesh(new THREE.CylinderGeometry(.15,.3,3.5,4),m);b.position.set(0,4.5+i*1.1,0);b.rotation.z=(i%2?1:-1)*(.7+rnd()*.4);b.rotation.y=rnd()*6;b.translateY(1.4);g.add(b)}
   g.position.set(x,H(x,z),z);g.rotation.y=rnd()*6;return g}
 function vent(x,z,rnd){const THREE=T(),g=new THREE.Group();const c=new THREE.Mesh(new THREE.ConeGeometry(3,2.4,7,1,true),LP(0x1e1416));c.position.y=1;g.add(c);
@@ -786,6 +813,7 @@ window.Board3D={
     root.add(volcanoTop());
     /* decorats per zona */
     /* pocs decorats i grans: l'illa ha de semblar sòlida i neta */
+    DECOR=new THREE.Group();root.add(DECOR);
     scatterZ(0,16,10,palm,11,{coast:true});scatterZ(0,5,10,(x,z,r)=>rock(x,z,r,0xd8c7a2),13,{coast:true});scatterZ(0,4,10,palm,12);
     scatterZ(1,22,10,jungleTree,31);scatterZ(1,6,10,roundTree,41);
     scatterZ(2,8,9,(x,z,r)=>rock(x,z,r,0x8a6a54),61,{slope:1.6,rmin:16});scatterZ(2,5,9,deadTree,63,{slope:1.6,rmin:16});
@@ -793,7 +821,7 @@ window.Board3D={
     scatterZ(0,7,10,umbrella,17,{coast:true});scatterZ(0,2,12,tiki,19,{coast:true});scatterZ(0,4,9,sandcastle,23,{coast:true});
     scatterZ(1,14,8,bush,37);scatterZ(1,5,8,pine,43);
     scatterZ(2,6,9,vent,67,{slope:1.6,rmin:16});scatterZ(2,6,9,obsidian,69,{slope:1.6,rmin:16});scatterZ(2,4,9,crystal,71,{slope:1.6,rmin:16});
-    village(root);life(root);
+    village(root);flattenDecor();life(root);
     for(let k=0;k<6;k++)clouds.push(cloud(Math.cos(k)*520,190+k*10,Math.sin(k*1.7)*420,1.5+k%3*.35));clouds.forEach(c=>root.add(c));
     const sm=M(0xd9d4cf,{transparent:true,opacity:.7});
     for(let k=0;k<10;k++){const s=new THREE.Mesh(new THREE.IcosahedronGeometry(3,0),sm.clone());s.userData.t=k/10;smokes.push(s);root.add(s)}
@@ -817,9 +845,9 @@ window.Board3D={
     this.ready=true;
   },
   _frame(){
-    const dt=Math.min(.05,clock.getDelta()),t=clock.elapsedTime;
+    const dt=Math.min(.05,clock.getDelta()),t=clock.elapsedTime,fs=performance.now();
     const p=ocean.geometry.attributes.position;
-    for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i);p.setY(i,Math.sin(x*.05+t*1.2)*.6+Math.cos(z*.06+t)*.5+Math.sin((x+z)*.11+t*2.1)*.18)}
+    if(!this._q||this._q.lvl<2||this._fr%2===0)for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i);p.setY(i,Math.sin(x*.05+t*1.2)*.6+Math.cos(z*.06+t)*.5+Math.sin((x+z)*.11+t*2.1)*.18)}
     p.needsUpdate=true;this._fr=(this._fr||0)+1;if(this._fr%3===0)ocean.geometry.computeVertexNormals();
     fallTexs.forEach(f=>f.offset.y+=dt*1.8);
     /* llista d'objectes animats: es refà cada segon en lloc de recórrer tota l'escena cada fotograma */
@@ -853,7 +881,14 @@ window.Board3D={
     {let lift=0;if(cam.pos.x<1500&&HG){for(let s2=.25;s2<=1.001;s2+=.125){const x=cam.look.x+(cam.pos.x-cam.look.x)*s2,z=cam.look.z+(cam.pos.z-cam.look.z)*s2,y=cam.look.y+(cam.pos.y-cam.look.y)*s2,need=H(x,z)+6-y;if(need>0)lift=Math.max(lift,need/s2)}}
      cam.lift=(cam.lift||0)+(lift-(cam.lift||0))*Math.min(1,dt*5)}
     C.position.copy(cam.pos);C.position.y+=cam.lift;if(cam.shake>0){cam.shake=Math.max(0,cam.shake-dt*2.2);C.position.x+=Math.sin(t*41)*cam.shake*1.5;C.position.y+=Math.sin(t*53+1)*cam.shake*1.5}C.lookAt(cam.look);
-    if(animating||this._fr<5||this._fr%30===0)R.shadowMap.needsUpdate=true;R.render(S,C);
+    /* qualitat automàtica: si va lent baixa la resolució (i a la fi, ombres i mar menys sovint); si torna a anar bé, la puja */
+    {const q=this._q||(this._q={n:0,t0:performance.now(),lvl:0,last:0,cpu:0}),now=performance.now();q.n++;q.cpu+=now-fs;
+      if(document.hidden||now-q.prev>500){q.n=0;q.cpu=0;q.t0=now}q.prev=now;
+      if(now-q.t0>2500){const fps=q.n*1000/(now-q.t0),cpu=q.cpu/q.n;q.n=0;q.cpu=0;q.t0=now;
+        const up=fps>57&&q.lvl>0&&now-q.last>15000,down=fps<38&&(cpu>12||fps<24)&&q.lvl<3&&now-q.last>4000; /* una pantalla a 30 Hz amb marge no baixa la qualitat */
+        if(up||down){q.lvl+=down?1:-1;q.last=now;R.setPixelRatio(Math.min(devicePixelRatio,[1.25,1,.8,.65][q.lvl]))}}}
+    const lvl=this._q.lvl;
+    if((animating&&(lvl<3||this._fr%3===0))||this._fr<5||this._fr%30===0)R.shadowMap.needsUpdate=true;R.render(S,C);
   },
   slot(p){
     const here=players.filter(q=>q.pos===p.pos),k=here.indexOf(p),n=here.length,P=PATH[p.pos];
