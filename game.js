@@ -12,9 +12,9 @@ const figOf=(p,pose)=>{const c=charOf(p);return charSVG(c||{name:p.name,color:p.
 const pose=(p,k,ms=2800)=>{if(window.Board3D&&Board3D.pose)Board3D.pose(p,k,ms)};
 
 /* ================= REGLES ================= */
-/* S sortida · N normal · A +3 · R −3 · I intercanvi · D duel · C cofre · F cim */
+/* Y bruixa (et lliguen a la foguera: no tires la ronda següent) · S sortida · N normal · A +3 · R −3 · I intercanvi · D duel · C cofre · F cim */
 /* 3 zones de 20 caselles: platja, jungla i volcà. X = camí estret vora el precipici */
-const LAYOUT='SNNANZNRNCNNINDNJNCN'+'NNNLNMNCNHNWNDNINCNA'+'NCNNXNTNJNENCNQNMNHF';
+const LAYOUT='SNNANZNRNCNNINDNJNCN'+'NYNLNMNCNHNWNDNINCNA'+'NCNNXNTNJNENCNQNMNHF';
 const N=LAYOUT.length, LAST=N-1, NEED=6;
 const TYPE={
   S:{fill:'#ffffff',side:'#c9d6dc',txt:''},N:{fill:'#fff3d1',side:'#d9b46a',txt:''},
@@ -25,7 +25,7 @@ const TYPE={
   C:{fill:'#ffb400',side:'#b07c00',txt:'?'},F:{fill:'#ffffff',side:'#c9d6dc',txt:''},
   L:{fill:'#3f9f50',side:'#25672f',txt:'LIANA'},O:{fill:'#19b5c9',side:'#0e7f9e',txt:'SURF'},B:{fill:'#a0612c',side:'#5e3d27',txt:'BARCA'},
   V:{fill:'#6b7a85',side:'#3d4254',txt:'VAGÓ'},G:{fill:'#e8452c',side:'#8f2a1a',txt:'GÈISER'},
-  K:{fill:'#2e2424',side:'#120d0b',txt:'VOLCÀ'},X:{fill:'#6a3a28',side:'#3a1d12',txt:'PRECIPICI'},Q:{fill:'#ff7a1a',side:'#8a3a10',txt:'MUR'},T:{fill:'#c9a46a',side:'#7a5a3a',txt:'DINO'}
+  K:{fill:'#2e2424',side:'#120d0b',txt:'VOLCÀ'},X:{fill:'#6a3a28',side:'#3a1d12',txt:'PRECIPICI'},Q:{fill:'#ff7a1a',side:'#8a3a10',txt:'MUR'},T:{fill:'#c9a46a',side:'#7a5a3a',txt:'DINO'},Y:{fill:'#5b2a86',side:'#36184f',txt:'BRUIXA'}
 };
 function diceFor(rank){return rank===0?[6,6]:rank===1?[6,3]:rank===2?[6,2]:[6]}
 const diceTxt=d=>d.map(x=>'d'+x).join(' + ');
@@ -619,6 +619,12 @@ async function resolve(p,rank){
     if(kind==='ptero'){Sfx.play('whoosh');quip('good');say('Un pterodàctil s\'emporta '+p.name+'!','7 caselles endavant');await Board3D.ptero(p,capFwd(p.pos,7));pose(p,'win');drawRank(p);await zoneCheck(p)}
     else{Sfx.play('rumble');quip('bad');say('GRRRR! El T-Rex!',p.name+' fuig 7 caselles enrere');await Board3D.trex(p,Math.max(0,p.pos-7));pose(p,'sad');drawRank(p)}
   }
+  else if(t==='Y'){
+    if(LAYOUT[p.pos]!=='Y'||G.players.some(x=>x!==p&&x.burn)){say('Bruixa!','La foguera ja està ocupada: avui t\'escapes');await sleep(1800);return}
+    say('Bruixa!','Els vilatans de Samba vénen a buscar '+p.name+'...');Sfx.play('rumble');quip('bad');await sleep(900);
+    await Board3D.witchHunt(p);p.burn=G.round+1;Sfx.play('bad');
+    await banner(p.name+' a la foguera!','Jugarà el minijoc, però no podrà tirar a la propera ronda','#5b2a86',2600);
+  }
   else if(t==='C'){
     say('Cofre sorpresa!',p.name+' l\'obre...');
     center(chestSVG());await sleep(1100);
@@ -663,6 +669,11 @@ async function intro(){
 async function turn(p,rank){
   drawRank(p);setMe(p);camOn(p);
   await sleep(700);
+  /* bruixa: si encara és a la foguera, aquesta ronda no tira; després l'alliberen */
+  if(p.burn){const still=LAYOUT[p.pos]==='Y';const due=p.burn<=G.round;
+    if(!still){p.burn=null;await Board3D.witchFree(p,true)}
+    else if(due){p.burn=null;say(p.name+' és lligat a la foguera','Aquesta ronda no pot tirar');Sfx.play('bad');await sleep(2200);
+      say('Els vilatans l\'alliberen','A la propera ronda ja podrà tirar');await Board3D.witchFree(p);await sleep(800);return}}
   const dice=diceFor(rank);
   if(p.inV){
     Board3D.focusVolcano();
