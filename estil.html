@@ -106,137 +106,58 @@ TILES.forEach((d,i)=>{const p=tilePos[i],g=new THREE.Group();g.position.set(p.x,
 for(let k=0;k<=60;k++){const u=k/60,seg=u*(TILES.length-1);if(Math.abs(seg-Math.round(seg))<.22)continue;const p=path.getPoint(u);
   const s=new THREE.Mesh(new THREE.CylinderGeometry(.16,.18,.06,16),mat(PAL.crema));s.position.set(p.x,1.08,p.z);s.receiveShadow=true;S.add(s)}
 
-/* ===== MIIS 3D: cos de joguina + cap modelat en 3D (sense foto; la foto només surt a les fitxes) ===== */
+/* ===== PERSONATGES: el dibuix de sempre (charSVG) com un retall de cartró dins el món 3D =====
+   Sempre mira a la tele, amb vora blanca d'adhesiu. Animacions: botar, saltar, girar i fer la volteta. */
 const shadowTex=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');const r=g.createRadialGradient(64,64,4,64,64,62);r.addColorStop(0,'rgba(31,45,61,.45)');r.addColorStop(1,'rgba(31,45,61,0)');g.fillStyle=r;g.fillRect(0,0,128,128);return new THREE.CanvasTexture(c)})();
-/* aspecte de cada amic, tret de les seves fotos. style: curt, arrissat, afro, curtet, punxes, llarg, ondulat, monyo, recollit
-   lash = pestanyes · ear = arracades (aro, perla, boto) · beard = barba (barba = de pocs dies, perilla) · glasses = ulleres */
-const LOOK={
-  torres:{hair:'#7a4024',style:'monyo',lash:1,ear:'aro',earC:'#c9ccd1'},
-  sole:{hair:'#5a3622',style:'llarg',lash:1},
-  paula:{hair:'#4a2a1a',style:'ondulat',lash:1,ear:'perla'},
-  carol:{hair:'#3b281c',style:'recollit'},
-  jan:{hair:'#5a2e18',style:'arrissat'},
-  oualid:{hair:'#1c1410',style:'afro',glasses:'#d5dbe0',beard:'barba'},
-  mariona:{hair:'#a86a35',style:'llarg',lash:1,ear:'aro',earC:'#e0a526',blush:1},
-  pau:{hair:'#3a2216',style:'arrissat'},
-  deiv:{hair:'#4a2816',style:'punxes',eye:'#5f6a2a',beard:'perilla',ear:'boto'},
-  fer:{hair:'#1c1512',style:'curtet',beard:'barba',ear:'aro',earC:'#c9ccd1'},
-  lis:{hair:'#9b6634',style:'ondulat',lash:1,ear:'aro',earC:'#c9ccd1'}
-};
-const SPH=new THREE.SphereGeometry(1,32,24),Y=new THREE.Vector3(0,1,0),Z=new THREE.Vector3(0,0,1);
-const shade=(c,k)=>'#'+C(c).multiplyScalar(k).getHexString();
-function makeHead(ch,lk){
-  const hg=new THREE.Group(),RX=.46,RY=.5,RZ=.44;
-  const skinM=mat(ch.skin||'#f2b083',{roughness:.55}),hairM=mat(lk.hair,{roughness:.7,side:THREE.DoubleSide}),ink=mat('#2a1d18',{roughness:.5});
-  const add=(geo,m,p,sc,par)=>{const o=new THREE.Mesh(geo,m);if(p)o.position.copy(p);if(sc)o.scale.set(sc[0],sc[1],sc[2]);o.castShadow=true;(par||hg).add(o);return o};
-  const V=(x,y,z)=>new THREE.Vector3(x,y,z);
-  /* punt de la superfície del cap (el·lipsoide) i la seva normal, per enganxar-hi ulls, boca... */
-  const surf=(x,y,out)=>{const z=RZ*Math.sqrt(Math.max(0,1-(x/RX)**2-(y/RY)**2)),n=V(x/RX/RX,y/RY/RY,z/RZ/RZ).normalize();return{p:V(x,y,z).addScaledVector(n,out||0),n}};
-  const onFace=(o,x,y,out)=>{const s=surf(x,y,out);o.position.copy(s.p);o.quaternion.setFromUnitVectors(Z,s.n);if(!o.parent)hg.add(o);return o};
-  add(SPH,skinM,null,[RX,RY,RZ]);
-  [-1,1].forEach(s=>add(SPH,skinM,V(s*RX*.96,-.03,-.02),[.065,.1,.07]));
-  /* la CARA: els trets del dibuix de cada amic (ulls, celles, nas, boca) projectats sobre la part del davant del cap 3D,
-     amb les vores esvaïdes perquè es fonguin amb la pell. Els cabells, les orelles i la forma del cap són 3D */
-  const F=FACE[ch.id]||[.5,.52,.9,.36];
-  const dg=new THREE.SphereGeometry(1,64,48,0,Math.PI),dp=dg.attributes.position,duv=dg.attributes.uv;
-  for(let i=0;i<dp.count;i++)duv.setXY(i,F[0]+dp.getX(i)*F[3],1-(F[1]-dp.getY(i)*(F[2]-F[1])));
-  const decal=add(dg,new THREE.MeshStandardMaterial({transparent:true,depthWrite:false,roughness:.55,polygonOffset:true,polygonOffsetFactor:-2}),null,[RX*1.002,RY*1.002,RZ*1.002]);decal.castShadow=false;
-  const faces={};
-  if(ch.img){const im=new Image();im.onload=()=>{Object.assign(faces,faceSet(im,F));skinM.color.setStyle(faces.skin);decal.material.map=faces.normal;decal.material.needsUpdate=true};im.src=ch.img}
-  /* arracades */
-  if(lk.ear)[-1,1].forEach(s=>{const p=V(s*RX*.97,-.15,0);
-    if(lk.ear==='aro'){const o=add(new THREE.TorusGeometry(.045,.011,8,24),mat(lk.earC||'#e0a526',{metalness:.6,roughness:.3}),p.setY(-.17));o.rotation.y=Math.PI/2}
-    else add(SPH,mat(lk.ear==='perla'?'#fbf7ef':'#d9dde2',{metalness:lk.ear==='perla'?0:.6,roughness:.25}),p,lk.ear==='perla'?[.03,.03,.03]:[.022,.022,.022])});
-  /* ulleres: la muntura ja surt al dibuix; aquí només les potes que van a les orelles (es veuen de costat) */
-  if(lk.glasses){const gm=mat(lk.glasses,{metalness:.5,roughness:.25});
-    [-1,1].forEach(s=>{const a=V(s*RX*.86,.02,.22),b=V(s*RX*.99,.02,-.03),d=b.clone().sub(a),arm=add(new THREE.CylinderGeometry(.013,.013,d.length(),8),gm,a.clone().add(b).multiplyScalar(.5));arm.quaternion.setFromUnitVectors(Y,d.normalize())})}
-  /* cabells */
-  const tilt=new THREE.Quaternion();
-  /* el casquet es gira abans d'escalar-lo, així segueix la forma del cap i la pell no hi treu el cap */
-  const cap=(tl,t,sc)=>{const g=new THREE.SphereGeometry(1,48,24,0,Math.PI*2,0,tl);g.rotateX(-t-.1);tilt.setFromAxisAngle(new THREE.Vector3(1,0,0),-t-.1);return add(g,hairM,null,[RX*sc,RY*sc,RZ*sc])};
-  /* rínxols / floquets: boletes repartides per damunt del casquet */
-  const blobs=(n,tl,sc,r0,r1,stretch)=>{const im=new THREE.InstancedMesh(SPH,mat(lk.hair,{roughness:.75}),n),o=new THREE.Object3D(),col=C(lk.hair);let i=0,guard=0;
-    while(i<n&&guard++<n*20){const th=Math.acos(1-Math.random()*(1-Math.cos(tl))),ph=Math.random()*Math.PI*2;
-      const u=V(Math.sin(th)*Math.cos(ph),Math.cos(th),Math.sin(th)*Math.sin(ph)).applyQuaternion(tilt);
-      if(u.z>.45&&u.y<.62)continue; /* deixa el front lliure */
-      o.position.set(u.x*RX*sc,u.y*RY*sc,u.z*RZ*sc);const r=r0+Math.random()*(r1-r0);
-      o.quaternion.setFromUnitVectors(Y,u.clone().add(V(0,0,stretch?.6:0)).normalize());o.scale.set(r,r*(stretch||1),r);o.updateMatrix();im.setMatrixAt(i,o.matrix);
-      im.setColorAt(i,col.clone().multiplyScalar(.85+Math.random()*.3));i++}
-    im.count=i;im.castShadow=true;hg.add(im);return im};
-  const curtain=(len,wavy)=>{const g=new THREE.CylinderGeometry(.5,.6,len,48,16,true,Math.PI*.3,Math.PI*1.4),p=g.attributes.position;
-    for(let i=0;i<p.count;i++){const y=p.getY(i),k=1+(wavy?.05*Math.sin(y*16+Math.atan2(p.getX(i),p.getZ(i))*3):0);p.setX(i,p.getX(i)*k);p.setZ(i,p.getZ(i)*k)}
-    g.computeVertexNormals();const m=add(g,hairM,V(0,.08-len/2,-.02));m.scale.z=.95;return m};
-  const st=lk.style;
-  if(st==='arrissat'){cap(1.5,.3,1.05);blobs(80,1.55,1.1,.07,.1)}
-  else if(st==='afro'){cap(1.55,.25,1.08);blobs(110,1.6,1.18,.085,.115)}
-  else if(st==='curtet'){cap(1.42,.08,1.05);blobs(90,1.4,1.07,.04,.055)}
-  else if(st==='punxes'){cap(1.38,.25,1.05);blobs(26,1.0,1.08,.07,.09,2.2);blobs(40,1.4,1.07,.05,.07)}
-  else if(st==='monyo'){cap(1.58,.45,1.05);add(SPH,hairM,V(0,.44,-.2),[.19,.17,.19]);[-1,1].forEach(s=>{add(new THREE.CapsuleGeometry(.025,.3,4,8),hairM,V(s*.43,-.15,.12))})}
-  else if(st==='recollit'){cap(1.85,.5,1.05);add(SPH,hairM,V(0,-.1,-.42),[.17,.15,.14]);[-1,1].forEach(s=>add(SPH,hairM,V(s*.38,.05,-.05),[.12,.25,.2]))}
-  else if(st==='llarg'||st==='ondulat'){cap(1.62,.3,1.05);curtain(.95,st==='ondulat')}
-  else cap(1.45,.3,1.05);
-  /* expressions: es canvia la textura de la cara (normal, contenta, trista) */
-  let ex='normal';
-  const setExpr=e=>{if(e===ex)return;ex=e;if(faces[e]){decal.material.map=faces[e];decal.material.needsUpdate=true}else ex=''};
-  const tick=()=>{};
-  return{hg,setExpr,tick}}
-
-/* Posició de la cara a cada dibuix (fraccions de la imatge): [centre x, línia dels ulls, barbeta, mitja amplada de la cara] */
-const FACE={
-  torres:[.5,.55,.92,.36],sole:[.5,.47,.84,.33],paula:[.5,.485,.84,.29],carol:[.49,.54,.93,.37],jan:[.5,.55,.88,.36],
-  oualid:[.49,.545,.96,.41],mariona:[.5,.5,.88,.35],pau:[.51,.56,.93,.34],deiv:[.5,.55,.96,.36],fer:[.5,.55,.93,.39],lis:[.53,.455,.8,.28]};
-/* De cada dibuix en fem 3 textures (normal, contenta, trista). Es retalla la cara amb les vores esvaïdes;
-   per a contenta/trista es busca la boca (la fila més vermellosa), es tapa amb la pell i s'hi dibuixa la boca nova */
-function faceSet(im,F){
+const U=.02,SC=6; /* mida d'una unitat del dibuix al món · resolució de la textura */
+const loadImg=src=>new Promise((ok,ko)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ko;i.src=src});
+/* caps: normal, content (somriure obert) i trist (boca avall + llàgrima), fets a partir del dibuix de la cara */
+function headSet(im){
   const w=im.naturalWidth,h=im.naturalHeight,b=document.createElement('canvas').getContext('2d',{willReadFrequently:true});
   b.canvas.width=w;b.canvas.height=h;b.drawImage(im,0,0);const D=b.getImageData(0,0,w,h).data;
   const px=(x,y)=>{const i=(Math.round(y)*w+Math.round(x))*4;return[D[i],D[i+1],D[i+2],D[i+3]]};
   const avg=(x0,x1,y0,y1)=>{let r=0,g=0,bb=0,n=0;for(let y=y0;y<y1;y+=2)for(let x=x0;x<x1;x+=2){const p=px(x,y);if(p[3]>200){r+=p[0];g+=p[1];bb+=p[2];n++}}return n?[r/n,g/n,bb/n]:[220,160,120]};
-  const cx=F[0]*w,ey=F[1]*h,cy=F[2]*h,fw=F[3]*w,L=cy-ey;
-  let my=ey+L*.7,best=-1e9;
-  for(let y=Math.floor(ey+L*.45);y<ey+L*.88;y++){let s=0,n=0;for(let x=Math.floor(cx-fw*.25);x<cx+fw*.25;x++){const p=px(x,y);if(p[3]>200){s+=p[0]-(p[1]+p[2])/2;n++}}if(n>5&&s/n>best){best=s/n;my=y}}
-  const skin=avg(cx-fw*.75,cx-fw*.45,ey+L*.3,ey+L*.5),rgb=(c,a)=>`rgba(${c.map(Math.round).join(',')},${a})`;
-  const lip=avg(cx-fw*.12,cx+fw*.12,my+L*.1,my+L*.16);
+  let my=h*.78,best=-1e9;
+  for(let y=Math.floor(h*.62);y<h*.92;y++){let s=0,n=0;for(let x=Math.floor(w*.42);x<w*.58;x++){const p=px(x,y);if(p[3]>200){s+=p[0]-(p[1]+p[2])/2;n++}}if(n>5&&s/n>best){best=s/n;my=y}}
+  const skin=avg(w*.42,w*.58,my+h*.045,my+h*.075),rgb=(c,a)=>`rgba(${c.map(Math.round).join(',')},${a})`;
   const mk=draw=>{const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.drawImage(im,0,0);
-    if(draw){const rg=g.createRadialGradient(cx,my,0,cx,my,fw*.42);rg.addColorStop(0,rgb(lip,1));rg.addColorStop(.75,rgb(lip,1));rg.addColorStop(1,rgb(lip,0));
-      g.save();g.translate(cx,my);g.scale(1,.42);g.fillStyle=rg;g.beginPath();g.arc(0,0,fw*.42,0,7);g.fill();g.restore();draw(g)}
-    /* màscara: el·lipse des de sobre les celles fins a la barbeta, amb la vora esvaïda */
-    const top=ey-L*.34,mcy=(top+cy)/2,mry=(cy-top)/2+L*.04;
-    g.globalCompositeOperation='destination-in';g.save();g.translate(cx,mcy);g.scale(1,mry/fw);
-    const mg=g.createRadialGradient(0,0,0,0,0,fw*1.0);mg.addColorStop(0,'#000');mg.addColorStop(.8,'#000');mg.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=mg;g.fillRect(-1e4,-1e4,2e4,2e4);g.restore();
-    const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t};
-  const W=fw*2,LL=L;
-  return{skin:`rgb(${skin.map(Math.round).join(',')})`,normal:mk(null),
-    happy:mk(g=>{ /* somriure obert amb dents i galtes vermelles */
-      const x0=cx-W*.2,x1=cx+W*.2;g.fillStyle='#7a2430';g.beginPath();g.moveTo(x0,my-LL*.03);g.quadraticCurveTo(cx,my-LL*.07,x1,my-LL*.03);g.quadraticCurveTo(cx,my+LL*.3,x0,my-LL*.03);g.fill();
-      g.fillStyle='#fff';g.beginPath();g.moveTo(x0+W*.015,my-LL*.025);g.quadraticCurveTo(cx,my-LL*.065,x1-W*.015,my-LL*.025);g.lineTo(x1-W*.03,my+LL*.03);g.quadraticCurveTo(cx,my,x0+W*.03,my+LL*.03);g.fill();
-      g.fillStyle='#ff8a9a';g.beginPath();g.ellipse(cx,my+LL*.15,W*.08,LL*.05,0,0,7);g.fill();
-      g.fillStyle='rgba(255,110,120,.3)';[-1,1].forEach(s=>{g.beginPath();g.ellipse(cx+s*W*.3,my-LL*.28,W*.1,LL*.09,0,0,7);g.fill()})}),
-    sad:mk(g=>{ /* boca cap avall i una llàgrima */
-      g.strokeStyle='#6b3036';g.lineWidth=W*.03;g.lineCap='round';g.beginPath();g.moveTo(cx-W*.14,my+LL*.07);g.quadraticCurveTo(cx,my-LL*.1,cx+W*.14,my+LL*.07);g.stroke();
-      g.fillStyle='rgba(80,185,255,.95)';const tx=cx-W*.22,ty=ey+LL*.12;g.beginPath();g.moveTo(tx,ty);g.quadraticCurveTo(tx+W*.045,ty+LL*.16,tx,ty+LL*.2);g.quadraticCurveTo(tx-W*.045,ty+LL*.16,tx,ty);g.fill()})}}
+    if(draw){const rg=g.createRadialGradient(w/2,my,0,w/2,my,w*.16);rg.addColorStop(0,rgb(skin,1));rg.addColorStop(.72,rgb(skin,1));rg.addColorStop(1,rgb(skin,0));
+      g.save();g.translate(0,my);g.scale(1,.42);g.translate(0,-my);g.fillStyle=rg;g.beginPath();g.arc(w/2,my,w*.16,0,7);g.fill();g.restore();draw(g)}
+    return c.toDataURL()};
+  return{normal:mk(null),
+    happy:mk(g=>{g.fillStyle='#7a2430';g.beginPath();g.moveTo(w*.39,my-h*.015);g.quadraticCurveTo(w/2,my-h*.03,w*.61,my-h*.015);g.quadraticCurveTo(w/2,my+h*.085,w*.39,my-h*.015);g.fill();
+      g.fillStyle='#fff';g.beginPath();g.moveTo(w*.405,my-h*.013);g.quadraticCurveTo(w/2,my-h*.027,w*.595,my-h*.013);g.lineTo(w*.58,my+h*.004);g.quadraticCurveTo(w/2,my-h*.006,w*.42,my+h*.004);g.fill();
+      g.fillStyle='#ff8a9a';g.beginPath();g.ellipse(w/2,my+h*.042,w*.06,h*.016,0,0,7);g.fill();
+      g.fillStyle='rgba(255,110,120,.28)';[.3,.7].forEach(x=>{g.beginPath();g.ellipse(w*x,my-h*.075,w*.075,h*.032,0,0,7);g.fill()})}),
+    sad:mk(g=>{g.strokeStyle='#6b3036';g.lineWidth=w*.024;g.lineCap='round';g.beginPath();g.moveTo(w*.425,my+h*.025);g.quadraticCurveTo(w/2,my-h*.028,w*.575,my+h*.025);g.stroke();
+      g.fillStyle='rgba(80,185,255,.95)';const tx=w*.35,ty=my-h*.13;g.beginPath();g.moveTo(tx,ty);g.quadraticCurveTo(tx+w*.035,ty+h*.045,tx,ty+h*.06);g.quadraticCurveTo(tx-w*.035,ty+h*.045,tx,ty);g.fill()})}}
+/* el dibuix sencer (cos + cap) passat a textura, amb vora blanca d'adhesiu i una ombra suau */
+async function cardTex(ch,pose,head){
+  let svg=charSVG(ch,{pose,img:head}).replace(/<ellipse cx="40"[^>]*rgba\(11,60,93[^>]*\/>/,''); /* l'ombra ja la fa el 3D */
+  svg=svg.replace(/<g opacity="\.95">.*?<\/g>/,''); /* sense núvol de pluja */
+  svg=svg.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="'+92*SC+'" height="'+290*SC+'" ');
+  const im=await loadImg(URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}))),P=5*SC,W=92*SC,H=290*SC;
+  const c=document.createElement('canvas');c.width=W+2*P;c.height=H+2*P;const g=c.getContext('2d');
+  const wh=document.createElement('canvas');wh.width=W;wh.height=H;const wg=wh.getContext('2d');wg.drawImage(im,0,0);wg.globalCompositeOperation='source-in';wg.fillStyle='#fff';wg.fillRect(0,0,W,H);
+  g.filter='brightness(0) opacity(.18)';for(let a=0;a<20;a++)g.drawImage(wh,P+Math.cos(a/20*6.283)*P*.8+P*.25,P+Math.sin(a/20*6.283)*P*.8+P*.35);g.filter='none';
+  for(let a=0;a<20;a++)g.drawImage(wh,P+Math.cos(a/20*6.283)*P*.7,P+Math.sin(a/20*6.283)*P*.7);g.drawImage(im,0,0,W,H,P,P,W,H);
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t}
 
 function makeMii(ch,color){
-  const k=(ch.h||172)/172; /* els alts són més alts */
-  const root=new THREE.Group(),rig=new THREE.Group();root.add(rig);root.scale.setScalar(1.3); /* grans: es reconeixen des del sofà */
-  const skin=mat(ch.skin||'#f2b083',{roughness:.7}),shirt=mat(color,{roughness:.7}),pants=mat('#2b3a55',{roughness:.8}),shoe=mat('#ffffff',{roughness:.6});
-  const part=(geo,m,x,y,z,par)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;(par||rig).add(o);return o};
-  const legL=.42*k;
-  [-.13,.13].forEach(x=>{part(new THREE.CapsuleGeometry(.11,legL,6,14),pants,x,.12+legL/2+.05,0);const s=part(new THREE.SphereGeometry(.15,16,12),shoe,x,.1,.05);s.scale.set(1,.6,1.35)});
-  const hip=.2+legL,torso=.46*k;
-  const body=part(new THREE.CapsuleGeometry(.27,torso,8,18),shirt,0,hip+torso/2+.1,0);body.scale.set(1,1,.82);
-  const belt=part(new THREE.CylinderGeometry(.272,.272,.07,24),pants,0,hip+.05,0);belt.scale.z=.82;
-  const sh=hip+torso+.12;
-  const arms=[-1,1].map(sx=>{const a=new THREE.Group();a.position.set(sx*.33,sh,0);rig.add(a);
-    part(new THREE.CapsuleGeometry(.075,.36*k,6,12),shirt,0,-.2*k,0,a);part(new THREE.SphereGeometry(.1,14,10),skin,0,-.44*k,0,a);a.rotation.z=sx*.18;return a});
-  part(new THREE.CylinderGeometry(.09,.1,.14,14),skin,0,sh+.08,0);
-  /* cap gros (cabezón), amb el mentó just a sobre del coll */
-  const headPivot=new THREE.Group();headPivot.position.y=sh+.1;rig.add(headPivot);
-  const head=makeHead(ch,LOOK[ch.id]||{hair:'#4a2c1c',style:'curt'});head.hg.position.y=.46;headPivot.add(head.hg);
-  /* ombra rodona i anell del torn */
-  const sh2=new THREE.Mesh(new THREE.PlaneGeometry(1.3,1.3),new THREE.MeshBasicMaterial({map:shadowTex,transparent:true,depthWrite:false}));sh2.rotation.x=-Math.PI/2;sh2.position.y=.02;root.add(sh2);
-  const ring=new THREE.Mesh(new THREE.RingGeometry(.62,.76,40),new THREE.MeshBasicMaterial({color:C(color),transparent:true,opacity:.95,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.position.y=.03;ring.visible=false;root.add(ring);
-  return{root,rig,arms,head,headPivot,ring,shadow:sh2,ch,color,mid:hip+torso*.5,act:null,t0:0,tile:0,from:null,to:null}}
+  const root=new THREE.Group(),yaw=new THREE.Group(),rig=new THREE.Group();root.add(yaw);yaw.add(rig);
+  /* la carta: el peu del dibuix (y=254) toca a terra */
+  const PU=5,w=(92+2*PU)*U,h=(290+2*PU)*U;
+  const card=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({transparent:true,alphaTest:.5,side:THREE.DoubleSide}));
+  card.position.y=(290+2*PU)/2*U-(260+PU-254)*U;card.castShadow=true;card.visible=false;rig.add(card);
+  const tex={};
+  (async()=>{const ch2=Object.assign({},ch,{color});let heads={normal:ch.img,happy:ch.img,sad:ch.img};
+    try{if(ch.img)heads=headSet(await loadImg(ch.img))}catch(e){}
+    tex.normal=await cardTex(ch2,'',heads.normal);card.material.map=tex.normal;card.material.needsUpdate=true;card.visible=true;
+    tex.happy=await cardTex(ch2,'win',heads.happy);tex.sad=await cardTex(ch2,'sad',heads.sad)})();
+  const setExpr=e=>{const t=tex[e];if(t&&card.material.map!==t){card.material.map=t;card.material.needsUpdate=true}};
+  const sh2=new THREE.Mesh(new THREE.PlaneGeometry(1.4,1.4),new THREE.MeshBasicMaterial({map:shadowTex,transparent:true,depthWrite:false}));sh2.rotation.x=-Math.PI/2;sh2.position.y=.02;root.add(sh2);
+  const ring=new THREE.Mesh(new THREE.RingGeometry(.66,.8,40),new THREE.MeshBasicMaterial({color:C(color),transparent:true,opacity:.95,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.position.y=.03;ring.visible=false;root.add(ring);
+  return{root,yaw,rig,card,setExpr,ring,shadow:sh2,ch,color,mid:h*.42,act:null,t0:0,tile:0,from:null,to:null}}
 
 const mA=makeMii(CHARS.find(c=>c.id==='jan')||CHARS[0],PAL.j[5]),mB=makeMii(CHARS.find(c=>c.id==='paula')||CHARS[1],PAL.j[2]);
 const miis=[mA,mB];
@@ -244,7 +165,7 @@ const place=(m,i)=>{const p=tilePos[i];m.root.position.set(p.x,1.37,p.z);m.tile=
 place(mA,0);place(mB,2);
 miis.forEach(m=>S.add(m.root));
 /* tots els amics en fila, per comparar-los (botó "Tots els amics") */
-const all=CHARS.map((c,i)=>{const m=makeMii(c,c.color);m.root.position.set(-7.5+i*1.5,1.05,7.2);m.root.visible=false;S.add(m.root);return m});
+const all=CHARS.map((c,i)=>{const m=makeMii(c,c.color);m.root.position.set(-8+i*1.6,1.05,7.2);m.root.visible=false;S.add(m.root);return m});
 let grup=false,active=mA;
 const setActive=m=>{active=m;miis.forEach(x=>x.ring.visible=x===m);renderHud()};
 
@@ -254,23 +175,23 @@ const DUR={hop:520,celebra:1400,trist:1900,mortal:1100};
 function play(m,act){m.act=act;m.t0=performance.now();
   if(act==='hop'){m.from=m.root.position.clone();const n=(m.tile+1)%tilePos.length;m.tile=n;const p=tilePos[n];m.to=new THREE.Vector3(p.x,1.37,p.z)}}
 function animate(m,now){
-  const t=(now-m.t0),rig=m.rig;m.head.tick(now);
-  /* estat de repòs: respira i balanceja els braços */
-  rig.position.set(0,0,0);rig.rotation.set(0,0,0);rig.scale.set(1,1+Math.sin(now/420+m.mid)*.012,1);
-  m.arms.forEach((a,i)=>{a.rotation.set(0,0,(i?1:-1)*(.18+Math.sin(now/600)*.03))});
-  m.headPivot.rotation.set(0,0,0);m.shadow.scale.setScalar(1);
-  if(!m.act){m.head.setExpr('normal');return}const d=DUR[m.act],k=Math.min(1,t/d);
+  const t=(now-m.t0),rig=m.rig;
+  /* la carta sempre de cara a la tele (només gira en vertical) */
+  m.yaw.rotation.y=Math.atan2(cam.position.x-m.root.position.x,cam.position.z-m.root.position.z);
+  /* repòs: respira (s'estira una mica) */
+  rig.position.set(0,0,0);rig.rotation.set(0,0,0);rig.scale.set(1,1+Math.sin(now/420+m.root.position.x)*.015,1);m.shadow.scale.setScalar(1);
+  if(!m.act){m.setExpr('normal');return}const d=DUR[m.act],k=Math.min(1,t/d);
   if(m.act==='hop'){const e=ease(k);m.root.position.lerpVectors(m.from,m.to,e);const y=Math.sin(Math.PI*k)*1.1;rig.position.y=y;
-    const sq=k<.12?1-k/.12*.15:1;rig.scale.set(2-sq,sq*(1+Math.sin(Math.PI*k)*.08),2-sq);m.shadow.scale.setScalar(1-y*.35);
-    m.arms.forEach((a,i)=>a.rotation.z=(i?1:-1)*(.18+Math.sin(Math.PI*k)*.9));}
-  else if(m.act==='celebra'){m.head.setExpr('happy');const j=Math.abs(Math.sin(k*Math.PI*3))*(1-k*.3);rig.position.y=j*.7;rig.rotation.y=k*Math.PI*2;
-    m.arms.forEach((a,i)=>a.rotation.z=(i?1:-1)*(2.6+Math.sin(now/80)*.25));m.shadow.scale.setScalar(1-j*.3)}
-  else if(m.act==='trist'){const e=Math.min(1,k*4);m.head.setExpr('sad');m.arms.forEach((a,i)=>a.rotation.z=(i?1:-1)*.05);m.headPivot.rotation.x=.35*e;m.headPivot.rotation.z=.08*e;rig.scale.y=1-.04*e}
-  else if(m.act==='mortal'){const up=Math.sin(Math.PI*k);rig.position.y=up*2.4;m.head.setExpr('happy');
-    /* mortal endavant: gira sobre el centre del cos */
-    const c=m.mid,th=ease(k)*Math.PI*2;rig.rotation.x=th;rig.position.y+=c-Math.cos(th)*c;rig.position.z=-Math.sin(th)*c;
-    m.arms.forEach((a,i)=>a.rotation.z=(i?1:-1)*(1.2+up));m.shadow.scale.setScalar(1-up*.4)}
+    const sq=k<.15?1-Math.sin(k/.15*Math.PI)*.18:k>.85?1-Math.sin((1-k)/.15*Math.PI)*.12:1+Math.sin(Math.PI*k)*.06;rig.scale.set(2-sq,sq,1);m.shadow.scale.setScalar(1-y*.35)}
+  else if(m.act==='celebra'){m.setExpr('happy');const j=Math.abs(Math.sin(k*Math.PI*3))*(1-k*.3);rig.position.y=j*.8;
+    rig.scale.x=Math.max(.06,Math.abs(Math.cos(k*Math.PI*2)))*(Math.cos(k*Math.PI*2)<0?-1:1); /* gira com una moneda */
+    m.shadow.scale.setScalar(1-j*.3)}
+  else if(m.act==='trist'){const e=Math.min(1,k*4);m.setExpr('sad');rig.scale.y=1-.06*e;rig.rotation.z=.06*e*Math.sin(now/600)}
+  else if(m.act==='mortal'){m.setExpr('happy');const up=Math.sin(Math.PI*k);rig.position.y=up*2.4;
+    /* volteta: la carta gira sobre el seu centre */
+    const c=m.mid,th=ease(k)*Math.PI*2;rig.rotation.z=-th;rig.position.y+=c-Math.cos(th)*c;rig.position.x=Math.sin(th)*c;m.shadow.scale.setScalar(1-up*.4)}
   if(k>=1){if(m.act==='hop')m.root.position.copy(m.to);m.act=null}}
+
 
 /* ===== CÀMERA DE "DIRECTE DE TELE" ===== */
 let camMode='general';const camPos=new THREE.Vector3(0,15,22),camLook=new THREE.Vector3(0,1.5,0),tp=new THREE.Vector3(),tl=new THREE.Vector3();
