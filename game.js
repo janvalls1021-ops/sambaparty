@@ -13,7 +13,7 @@ const pose=(p,k,ms=2800)=>{if(window.Board3D&&Board3D.pose)Board3D.pose(p,k,ms)}
 
 /* ================= REGLES ================= */
 /* Y bruixa (et lliguen a la foguera: no tires la ronda següent) · S sortida · N normal · A +3 · R −3 · I intercanvi · D duel · C cofre · F cim */
-/* 3 zones de 20 caselles: platja, jungla i volcà. X = camí estret vora el precipici */
+/* 3 zones de 20 caselles: platja, jungla i muntanya. X = camí estret vora el precipici */
 const LAYOUT='SNNANZNRNCNNINDNJNCN'+'NYNLNMNCNHNWNDNINCNA'+'NCNNXNTNJNENCNQNMNHF';
 const N=LAYOUT.length, LAST=N-1, NEED=6;
 const TYPE={
@@ -25,12 +25,12 @@ const TYPE={
   C:{fill:'#ffb400',side:'#b07c00',txt:'?'},F:{fill:'#ffffff',side:'#c9d6dc',txt:''},
   L:{fill:'#3f9f50',side:'#25672f',txt:'LIANA'},O:{fill:'#19b5c9',side:'#0e7f9e',txt:'SURF'},B:{fill:'#a0612c',side:'#5e3d27',txt:'BARCA'},
   V:{fill:'#6b7a85',side:'#3d4254',txt:'VAGÓ'},G:{fill:'#e8452c',side:'#8f2a1a',txt:'GÈISER'},
-  K:{fill:'#2e2424',side:'#120d0b',txt:'VOLCÀ'},X:{fill:'#6a3a28',side:'#3a1d12',txt:'PRECIPICI'},Q:{fill:'#ff7a1a',side:'#8a3a10',txt:'MUR'},T:{fill:'#c9a46a',side:'#7a5a3a',txt:'DINO'},Y:{fill:'#5b2a86',side:'#36184f',txt:'BRUIXA'}
+  K:{fill:'#2e2424',side:'#120d0b',txt:'VOLCÀ'},X:{fill:'#6a3a28',side:'#3a1d12',txt:'PRECIPICI'},Q:{fill:'#6f9a44',side:'#3f5a24',txt:'OGRE'},T:{fill:'#c9a46a',side:'#7a5a3a',txt:'DINO'},Y:{fill:'#5b2a86',side:'#36184f',txt:'BRUIXA'}
 };
 function diceFor(rank){return rank===0?[6,6]:rank===1?[6,3]:rank===2?[6,2]:[6]}
 const diceTxt=d=>d.map(x=>'d'+x).join(' + ');
 const ZONES=[
-  {name:'La Platja',color:'#ffb400',icon:'🏖️'},{name:'La Jungla',color:'#2e9e4f',icon:'🌴'},{name:'El Volcà',color:'#e8452c',icon:'🌋'}
+  {name:'La Platja',color:'#ffb400',icon:'🏖️'},{name:'La Jungla',color:'#2e9e4f',icon:'🌴'},{name:'La Muntanya',color:'#8a8f98',icon:'⛰️'}
 ];
 
 /* ================= MÓN ================= */
@@ -489,18 +489,18 @@ async function gateEvent(p,gt,left){
   await banner('Dins el volcà!','Als propers torns, avança per les 9 caselles de dins per sortir','#2e2424',2000);
   return -1;
 }
-/* barrera del Volcà: cal treure el número del tòtem; si falles, la bola de pinxos s'emporta tothom del tram fins a baix i el número baixa */
+/* l'ogre del congost: cal treure el número del cartell; si falles, l'ogre persegueix tothom del tram fins a baix i el número baixa */
 const WALL_FROM=LAYOUT.indexOf('X')+1;
 async function wallEvent(p,gt,left){
   await stepTo(p,gt.g);drawRank(p);Sfx.play('rumble');
-  await banner('El mur del Volcà!','Treu un '+gt.need+' o més per passar. Si falles... compte amb la bola!','#5a3a2c',2000);
-  const v=await rollDice(p,[6],p.name+': treu un '+gt.need+' o més!','Si no, la bola de pinxos baixa rodolant');
-  if(v>=gt.need){Sfx.play('fanfare');quip('good');say(p.name+' rebenta el mur!',left>1?'I avança les '+(left-1)+' que li quedaven':'El camí queda obert');await Board3D.wallBreak();gt.open=true;pose(p,'win'); /* el mur queda rebentat per a tothom */await banner('Mur rebentat!','Ara el camí queda obert per a tothom','#ff7a1a',1800);return Math.max(0,left-1)}
+  await banner('L\'ogre del congost!','Treu un '+gt.need+' o més per passar. Si falles... l\'ogre et perseguirà!','#3f5a24',2000);
+  const v=await rollDice(p,[6],p.name+': treu un '+gt.need+' o més!','Si no, l\'ogre et persegueix muntanya avall');
+  if(v>=gt.need){Sfx.play('fanfare');quip('good');say(p.name+' passa l\'ogre!',left>1?'I avança les '+(left-1)+' que li quedaven':'El camí queda obert');await Board3D.wallBreak();gt.open=true;pose(p,'win'); /* l'ogre s'adorm: el pas queda obert per a tothom */await banner('L\'ogre s\'adorm!','Ara el pas queda obert per a tothom','#6f9a44',1800);return Math.max(0,left-1)}
   const victims=G.players.filter(q=>!q.inV&&q.pos>=WALL_FROM&&q.pos<=gt.g);
-  say('Cuidado amb la bola!',victims.length>1?'S\'emporta tothom qui és al camí!':'Torna avall!');Sfx.play('crash');quip('bad');
+  say('L\'ogre s\'enfada!',victims.length>1?'Persegueix tothom qui és al camí!':'Corre muntanya avall!');Sfx.play('crash');quip('bad');
   await Board3D.wallBoulder(victims,WALL_FROM);victims.forEach(q=>pose(q,'sit',3200));
   gt.need=Math.max(2,gt.need-1);Board3D.wallNum(gt.need);drawRank(p);
-  await banner('Ara només cal un '+gt.need+'!','El tòtem baixa el número cada cop que algú falla','#ff7a1a',1900);
+  await banner('Ara només cal un '+gt.need+'!','L\'ogre es cansa una mica cada cop que algú falla','#6f9a44',1900);
   return -1;
 }
 async function liana(p,left){
