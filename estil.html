@@ -128,11 +128,13 @@ function makeMii(ch,color){
   const H=1.05,W=H*(ch.ha||.8),chin=sh+.12;
   const headPivot=new THREE.Group();headPivot.position.y=chin;rig.add(headPivot);
   const hg=new THREE.Group();hg.position.y=H*(ch.hc||.95)-H/2;headPivot.add(hg);
-  const fg=new THREE.PlaneGeometry(W,H,28,28),pa=fg.attributes.position;
-  for(let i=0;i<pa.count;i++){const nx=pa.getX(i)/(W/2),ny=pa.getY(i)/(H/2);pa.setZ(i,.32*Math.sqrt(Math.max(0,1-nx*nx*.85-ny*ny*.85)))}
-  fg.computeVertexNormals();
-  const face=new THREE.Mesh(fg,new THREE.MeshStandardMaterial({transparent:true,alphaTest:.4,roughness:.8}));hg.add(face);
-  const back=new THREE.Mesh(new THREE.SphereGeometry(1,32,24),mat('#5a3a24',{roughness:.9}));back.scale.set(W*.46,H*.44,.42);back.position.set(0,H*.04,-.26);back.castShadow=true;hg.add(back);
+  /* una sola esfera: la meitat del davant porta la foto projectada (la cara queda corbada com un cap de veritat),
+     la resta és del color dels cabells i es veu pels forats transparents de la foto (vores, orelles) */
+  const D=W*.42; /* fondària del cap */
+  const fg=new THREE.SphereGeometry(1,64,48,0,Math.PI),pa=fg.attributes.position,uv=fg.attributes.uv;
+  for(let i=0;i<pa.count;i++)uv.setXY(i,pa.getX(i)*.5+.5,pa.getY(i)*.5+.5);
+  const face=new THREE.Mesh(fg,new THREE.MeshStandardMaterial({transparent:true,alphaTest:.4,roughness:.75}));face.scale.set(W/2*1.004,H/2*1.004,D*1.004);face.castShadow=true;hg.add(face);
+  const back=new THREE.Mesh(new THREE.SphereGeometry(1,48,32),mat('#5a3a24',{roughness:.9}));back.scale.set(W/2*.97,H/2*.95,D);back.position.y=H*.02;back.castShadow=true;hg.add(back);
   const faces={};
   if(ch.img){const im=new Image();im.onload=()=>{Object.assign(faces,faceSet(im));face.material.map=faces.normal;face.material.needsUpdate=true;back.material.color.set(faces.hair)};im.src=ch.img}
   /* ombra rodona i anell del torn */
