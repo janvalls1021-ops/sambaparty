@@ -50,9 +50,9 @@ function baseH(x,z){
   h+=fbm(wx*.016,wz*.016,4)*(1+9*sstep(.05,.3,land));
   /* serralada rocosa al nord-est (zona de les coves) */
   const dc=Math.hypot(x-170,z+150);h+=Math.pow(Math.max(0,fbm(wx*.035+3,wz*.035,3)),1.5)*26*(1-sstep(40,120,dc));
-  /* pisos de roca irregulars amb penya-segats (com l'illa de referència) */
-  const st=17,hw=h+fbm(wx*.015+5,wz*.015,3)*8,k=Math.floor(hw/st),f=hw/st-k,hT=(k+sstep(.8,.97,f))*st;
-  return h+(hT-h)*sstep(3,8,h);
+  /* relleu natural: només un toc de cingles (abans eren pisos marcats i feien dents de serra) */
+  const st=17,hw=h+fbm(wx*.015+5,wz*.015,3)*8,k=Math.floor(hw/st),f=hw/st-k,hT=(k+sstep(.55,.98,f))*st;
+  return h+(hT-h)*sstep(3,8,h)*.35;
 }
 /* graelles precalculades */
 const GN=421,GC=2,G0=-420;let HG=null,PG=null,DG=null,WG=null,LG=null;
@@ -362,8 +362,11 @@ function horizon(){
   geo.setAttribute('color',new THREE.BufferAttribute(col,3));geo.computeVertexNormals();
   g.add(new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1})));
   [[520,-330,26],[-560,-300,20],[640,240,18],[-470,330,24],[120,430,16],[-700,40,22]].forEach(([x,z,sz],i)=>{
-    const rk=new THREE.Mesh(new THREE.CylinderGeometry(sz*.8,sz,sz*1.3,9,2),M(0xd8c7a2));rk.position.set(x,sz*.45,z);rk.rotation.y=i;g.add(rk);
-    if(i%2===0){const top=new THREE.Mesh(new THREE.CylinderGeometry(sz*.82,sz*.82,1.5,9),M(0x6fd34e));top.position.set(x,sz*1.12,z);g.add(top)}});
+    /* illots de roca naturals: pedra irregular amb un cim verd i una platgeta */
+    const geo=new THREE.IcosahedronGeometry(sz,3),pp=geo.attributes.position;for(let j=0;j<pp.count;j++){const vx=pp.getX(j),vy=pp.getY(j),vz=pp.getZ(j),n=.75+.5*fbm(vx*.12+i*7,vz*.12+vy*.1,3);pp.setXYZ(j,vx*n,Math.max(-sz*.2,vy*n*.7),vz*n)}geo.computeVertexNormals();
+    const rk=new THREE.Mesh(geo,M(0xa89a86,{roughness:.95}));rk.position.set(x,0,z);rk.rotation.y=i;rk.castShadow=true;g.add(rk);
+    const bs=new THREE.Mesh(new THREE.CylinderGeometry(sz*1.25,sz*1.4,1.2,24),M(0xf1d9a0));bs.position.set(x,-.2,z);g.add(bs);
+    if(i%2===0){const top=new THREE.Mesh(new THREE.SphereGeometry(sz*.7,16,10,0,Math.PI*2,0,1.1),M(0x5cb848,{roughness:.9}));top.position.set(x,sz*.35,z);top.scale.y=.55;g.add(top)}});
   return g;
 }
 /* barrera del Volcà: un mur de roca amb un tòtem que diu quin número cal treure, i una bola de pinxos al damunt */
@@ -422,7 +425,7 @@ function waterSlide(i,to){
 function coastFoam(){
   const THREE=T(),pos=[],idx=[];const N=160;
   for(let i=0;i<=N;i++){const a=i/N*Math.PI*2;let r=coastR(a);for(let s=0;s<40;s++){if(baseH(Math.cos(a)*r,Math.sin(a)*r)<-.3)break;r+=.5}
-    for(const o of[-1.5,3.5])pos.push(Math.cos(a)*(r+o),.15,Math.sin(a)*(r+o));if(i){const b=i*2-2;idx.push(b,b+1,b+2,b+1,b+3,b+2)}}
+    for(const o of[-1.5,5.5])pos.push(Math.cos(a)*(r+o),.15,Math.sin(a)*(r+o));if(i){const b=i*2-2;idx.push(b,b+1,b+2,b+1,b+3,b+2)}}
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setIndex(idx);
   const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.5,side:THREE.DoubleSide,depthWrite:false}));m.userData.foam=true;return m;
 }
@@ -670,8 +673,8 @@ window.Board3D={
     root=new THREE.Group();S.add(root);
     root.add(terrain());root.add(grass());
     const og=new THREE.PlaneGeometry(2600,2600,110,110);og.rotateX(-Math.PI/2);
-    {const op=og.attributes.position,oc=new Float32Array(op.count*3),c1=new THREE.Color(0x7ff2ff),c2=new THREE.Color(0x22a2e6),cx=new THREE.Color();for(let i=0;i<op.count;i++){const x=op.getX(i),z=op.getZ(i),r=Math.hypot(x,z)/coastR(Math.atan2(z,x));cx.copy(c1).lerp(c2,sstep(1,2.2,r));oc[i*3]=cx.r;oc[i*3+1]=cx.g;oc[i*3+2]=cx.b}og.setAttribute('color',new THREE.BufferAttribute(oc,3));og.userData.base=Float32Array.from(op.array)}
-    ocean=new THREE.Mesh(og,new THREE.MeshStandardMaterial({vertexColors:true,transparent:true,opacity:.9,roughness:.08,metalness:.15,envMapIntensity:1.2}));ocean.position.y=-.4;root.add(ocean);
+    {const op=og.attributes.position,oc=new Float32Array(op.count*3),c1=new THREE.Color(0x63e6dc),c2=new THREE.Color(0x1d8fd8),cx=new THREE.Color();for(let i=0;i<op.count;i++){const x=op.getX(i),z=op.getZ(i),r=Math.hypot(x,z)/coastR(Math.atan2(z,x));cx.copy(c1).lerp(c2,sstep(1,1.9,r));oc[i*3]=cx.r;oc[i*3+1]=cx.g;oc[i*3+2]=cx.b}og.setAttribute('color',new THREE.BufferAttribute(oc,3));og.userData.base=Float32Array.from(op.array)}
+    ocean=new THREE.Mesh(og,new THREE.MeshStandardMaterial({vertexColors:true,transparent:true,opacity:.92,roughness:.12,metalness:0,envMapIntensity:1.1}));ocean.position.y=-.4;root.add(ocean);
     root.add(coastFoam());root.add(horizon());
     root.add(boat());
     root.add(road());if(this._wallI)root.add(wallMesh(this._wallI));{const tm=trapMesh();if(tm)root.add(tm)}{const rv=riverMesh();if(rv)root.add(rv)}{const pm=pitMesh();if(pm)root.add(pm)}
