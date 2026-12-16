@@ -156,8 +156,8 @@ input{font:800 18px Nunito,system-ui,sans-serif;width:100%;min-height:52px;paddi
       <div id="s0"><div class="opts" id="oFace"></div>
         <div id="phBox" hidden><canvas id="phCv" width="520" height="520"></canvas><input id="phZoom" type="range" min=".5" max="4" step=".01" value="1" aria-label="Mida de la foto">
           <button type="button" id="phMk" hidden style="min-height:44px;padding:0 16px;font-size:15px">👆 Torna a marcar ulls i boca</button>
-          <b id="phT">Fes-te una foto o tria'n una</b>
-          <div class="phb"><button type="button" id="phCam">📸 Càmera</button><label>🖼️ Galeria<input id="phFile" type="file" accept="image/*" style="position:absolute;opacity:0;width:1px;height:1px;pointer-events:none"></label></div>
+          <b id="phT" role="status" style="font-size:18px">Amb la càmera: mira recte i gira el cap cap a cada costat</b>
+          <div class="phb"><button type="button" id="phCam">📸 Escaneja</button><label>🖼️ Galeria<input id="phFile" type="file" accept="image/*" style="position:absolute;opacity:0;width:1px;height:1px;pointer-events:none"></label></div>
           <video id="phVid" playsinline muted style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none"></video></div></div>
       <div class="opts" id="oLook" hidden></div>
       <div id="s2" hidden><div class="cols" id="cols"></div><p style="text-align:center;margin:8px 0 0;font-weight:700">Serà el teu color a la roba, als daus i a tot el joc.</p></div>
@@ -176,18 +176,19 @@ input{font:800 18px Nunito,system-ui,sans-serif;width:100%;min-height:52px;paddi
 </section>
 
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
-<script src="net.js?v=1384"></script>
+<script src="net.js?v=1388"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="chars.js?v=1384"></script>
+<script src="chars.js?v=1388"></script>
 <script src="lib/three.min.js"></script>
-<script src="audio.js?v=1384"></script>
-<script src="figures.js?v=1384"></script>
-<script src="persona.js?v=1384"></script>
-<script src="mii3d.js?v=1384"></script>
-<script src="board3d.js?v=1384"></script>
-<script src="ai.js?v=1384"></script>
-<script src="minigames.js?v=1384"></script>
-<script src="game.js?v=1384"></script>
+<script src="audio.js?v=1388"></script>
+<script src="figures.js?v=1388"></script>
+<script src="persona.js?v=1388"></script>
+<script src="scan.js?v=1388"></script>
+<script src="mii3d.js?v=1388"></script>
+<script src="board3d.js?v=1388"></script>
+<script src="ai.js?v=1388"></script>
+<script src="minigames.js?v=1388"></script>
+<script src="game.js?v=1388"></script>
 <script>
 /* GitHub Pages deixa la pàgina guardada uns minuts: si n'hi ha una de més nova, la baixem i recarreguem (un sol cop) */
 (function(){const cur=(document.querySelector('script[src*="game.js"]').src.match(/v=(\d+)/)||[])[1];
@@ -361,33 +362,53 @@ const Creator=(()=>{
   $('#cols').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;me.color=b.dataset.c;cols();build(1);save()});
   /* ---- foto: es toquen els dos ulls i la boca, i es col·loca sola; després es pot afinar amb el dit i la barra ----
      el punt (ax,ay) de la imatge va a (px,py) del quadre, girat r, a escala s i estirat q en vertical */
-  const ed={im:null};let cam=null,upT=0,marks=null;
+  const ed={im:null};let cam=null,upT=0,marks=null,man=false;
   const ASK=['Toca un ull a la foto','Ara toca l\'altre ull','Ara toca el mig de la boca'],say=t=>$('#phT').textContent=t;
-  const cam0=()=>{if(cam)cam.getTracks().forEach(t=>t.stop());cam=null;$('#phCam').textContent='📸 Càmera'};
-  function camStop(){if(cam){cam0();ed.im=null;draw()}}
+  const scanned=()=>!!photoIm&&photoIm.src.includes('#r=');
+  const cam0=()=>{if(cam)cam.getTracks().forEach(t=>t.stop());cam=null;$('#phCam').textContent='📸 Escaneja'};
+  function camStop(){if(cam){cam0();guide=null;ed.im=null;draw()}}
   function place(im,o){Object.assign(ed,{im,x:0,y:0,z:1,r:0,q:1,flip:1,px:.5,py:.5},o);$('#phZoom').value=1}
   const whole=(im,w,h)=>place(im,{ax:w/2,ay:h/2,s:1/Math.sqrt(w*h)});
   function tf(g,S){g.translate(S*(ed.px+ed.x),S*(ed.py+ed.y));g.rotate(ed.r);g.scale(S*ed.s*ed.z*ed.flip,S*ed.s*ed.z*ed.q);g.translate(-ed.ax,-ed.ay)}
   function paint(g,S){g.save();tf(g,S);g.drawImage(ed.im,0,0);g.restore()}
   function draw(){const c=$('#phCv'),g=c.getContext('2d'),S=c.width;g.fillStyle='#2c4258';g.fillRect(0,0,S,S);if(ed.im)paint(g,S);else if(photoIm)g.drawImage(photoIm,0,0,S,S);
-    $('#phMk').hidden=!ed.im||!!cam||!!marks;
+    /* amb la cara escanejada no hi ha res per quadrar: ja es veu a dalt en 3D */
+    const done=scanned()&&!cam&&!marks&&!man;c.hidden=done;$('#phZoom').hidden=done||!!cam||!ed.im;$('#phMk').hidden=!ed.im||!!cam||!!marks;
     if(marks){g.save();tf(g,S);const m=g.getTransform();g.restore();for(const k of marks){const q=m.transformPoint(new DOMPoint(k[0],k[1]));g.fillStyle='#ff5a5f';g.strokeStyle='#fff';g.lineWidth=5;g.beginPath();g.arc(q.x,q.y,12,0,7);g.fill();g.stroke()}return}
     g.fillStyle='rgba(15,30,45,.55)';g.beginPath();g.rect(0,0,S,S);g.moveTo(S*.88,S/2);g.ellipse(S/2,S/2,S*.38,S*.48,0,0,Math.PI*2);g.fill('evenodd');g.strokeStyle='#fff';g.lineWidth=5;g.setLineDash([16,12]);g.beginPath();g.ellipse(S/2,S/2,S*.38,S*.48,0,0,7);g.stroke();g.setLineDash([])}
-  function ask(){marks=[];say(ASK[0]);draw()}
+  function ask(){man=true;marks=[];say(ASK[0]);draw()}
   function mark(x,y){const g=$('#phCv').getContext('2d'),S=$('#phCv').width;g.save();tf(g,S);const q=g.getTransform().inverse().transformPoint(new DOMPoint(x*S,y*S));g.restore();marks.push([q.x,q.y]);
     if(marks.length<3){say(ASK[marks.length]);return draw()}
     const [a,b]=marks.slice(0,2).sort((u,v)=>u[0]-v[0]),m=marks[2],dx=b[0]-a[0],dy=b[1]-a[1],d=Math.hypot(dx,dy),ax=(a[0]+b[0])/2,ay=(a[1]+b[1])/2,low=((m[1]-ay)*dx-(m[0]-ax)*dy)/d;
     if(!(d>4&&low>d*.4)){whole(ed.im,ed.im.width,ed.im.height);ask();return say('No ha quadrat. Torna-hi: toca un ull')}
     /* els ulls i la boca van on el cap 3D té el relleu */
     const s=.29/d;marks=null;place(ed.im,{ax,ay,px:.5,py:.44,s,r:-Math.atan2(dy,dx),q:Math.max(.78,Math.min(1.25,.295/(low*s)))});draw();bake();$('#pMsg3').textContent='';say('Perfecte! Si cal, afina-la amb el dit i la barra')}
-  function bake(){clearTimeout(upT);upT=setTimeout(async()=>{if(!ed.im||cam||marks)return;const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.drawImage(ed.im,0,0,256,256);paint(g,256);me.photo=c.toDataURL('image/jpeg',.85);photoIm=await loadPhoto(me.photo);build();save();const b=$('#oFace [data-v=foto]');if(b&&!$('#s0').hidden)b.firstElementChild.outerHTML=`<img src="${Mii3D.shot({face:'foto',color:me.color,photoIm},'','head')}" alt="">`},180)}
-  /* la foto passa a un llenç (dreta, del dret i de mida raonable) */
-  function use(im,w,h,flip){const k=Math.min(1,1400/Math.max(w,h)),c=document.createElement('canvas');c.width=w*k;c.height=h*k;const g=c.getContext('2d');if(flip){g.translate(c.width,0);g.scale(-1,1)}g.drawImage(im,0,0,c.width,c.height);whole(c,c.width,c.height);ask()}
+  function bake(){clearTimeout(upT);upT=setTimeout(async()=>{if(!ed.im||cam||marks||!man)return;const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.drawImage(ed.im,0,0,256,256);paint(g,256);setPhoto(c.toDataURL('image/jpeg',.85))},180)}
+  async function setPhoto(u,joy){me.photo=u;photoIm=await loadPhoto(u);build(joy);save();draw();const b=$('#oFace [data-v=foto]');if(b&&!$('#s0').hidden)b.firstElementChild.outerHTML=`<img src="${Mii3D.shot({face:'foto',color:me.color,photoIm},'','head')}" alt="">`}
+  /* la foto passa a un llenç (dreta, del dret i de mida raonable); si s'hi troba la cara es munta sola, i si no, es marquen els punts */
+  async function use(im,w,h,flip){const k=Math.min(1,1400/Math.max(w,h)),c=document.createElement('canvas');c.width=w*k;c.height=h*k;const g=c.getContext('2d');if(flip){g.translate(c.width,0);g.scale(-1,1)}g.drawImage(im,0,0,c.width,c.height);whole(c,c.width,c.height);marks=null;man=false;say('Buscant la cara…');draw();
+    try{await Scan.load();const k=Scan.grab(c,c.width,c.height),d=Scan.detect(k);if(d){await setPhoto(Scan.bake([{c:k,d}]),1);return say('Fet! Amb la càmera, girant el cap, encara surt millor')}}catch(e){console.warn(e)}
+    ask()}
   async function camera(){const v=$('#phVid');
+    if(cam&&guide){cam0();guide=null;ed.im=null;say('Escaneig aturat');return draw()}
     if(cam){if(!v.videoWidth)return;const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);cam0();return use(c,c.width,c.height,true)}
-    try{cam=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:960},height:{ideal:960}},audio:false});v.srcObject=cam;await v.play();marks=null;place(v,{flip:-1});$('#phCam').textContent='Fes la foto!';say('Posa la cara dins l\'oval');
-      const live=()=>{if(!cam)return;const w=v.videoWidth,h=v.videoHeight;if(w){Object.assign(ed,{ax:w/2,ay:h/2,s:1/Math.min(w,h)});draw()}requestAnimationFrame(live)};live()}
+    try{cam=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:960},height:{ideal:960}},audio:false});v.srcObject=cam;await v.play();marks=null;guide=null;place(v,{flip:-1});$('#phCam').textContent='Fes la foto!';say('Preparant l\'escaneig…');scan(v,cam);
+      const live=()=>{if(!cam)return;const w=v.videoWidth,h=v.videoHeight;if(w){Object.assign(ed,{ax:w/2,ay:h/2,s:1/Math.min(w,h)});draw();if(guide)guideDraw()}requestAnimationFrame(live)};live()}
     catch(e){cam0();const why=!window.isSecureContext?'la pàgina no és segura (https)':!navigator.mediaDevices?'aquest navegador no deixa fer servir la càmera':e&&e.name==='NotAllowedError'?'no hi has donat permís':e&&e.name==='NotFoundError'?'no s\'ha trobat cap càmera':e&&e.name==='NotReadableError'?'una altra app la fa servir':'error desconegut';$('#phT').textContent='No s\'obre la càmera ('+why+'). Prova amb la galeria.'}}
+  /* escaneig: de front, un costat i l'altre; sona i vibra a cada pas, perquè amb el cap girat no es veu la pantalla */
+  let guide=null,gs={};const beep=n=>{try{navigator.vibrate&&navigator.vibrate(n>2?[80,60,160]:80);Sfx.play(n>2?'win':'tick')}catch(e){}};
+  async function scan(v,mine){try{await Scan.load()}catch(e){console.warn(e);if(cam===mine)say('Posa la cara dins l\'oval i prem «Fes la foto!»');return}
+    if(cam!==mine)return;guide=Scan.guide();gs={};$('#phCam').textContent='Aturar';let t0=performance.now();
+    const step=async()=>{if(cam!==mine||!guide)return;if(v.videoWidth){let r;try{r=guide.step(Scan.grab(v,v.videoWidth,v.videoHeight))}catch(e){console.warn(e);r={say:'No et veig la cara'}}
+        gs=r;say(r.say);const n=guide.views.length;if(r.got){beep(n);t0=performance.now()}
+        /* si els costats no surten, tirem amb el que hi ha */
+        if(n===3||(n&&performance.now()-t0>20000)){const w=guide.views;cam0();guide=null;ed.im=null;say('Muntant la teva cara…');draw();$('#cView').scrollIntoView({block:'center',behavior:'smooth'});await new Promise(r=>setTimeout(r,40));
+          try{await setPhoto(Scan.bake(w),1);say(n===3?'Fet! Mira\'t a dalt, pots girar-te amb el dit':'Fet, però sense els dos costats. Pots repetir-ho')}catch(e){console.warn(e);say('No ha sortit bé. Torna-hi')}return}
+        if(r.got)await new Promise(r=>setTimeout(r,700))}
+      setTimeout(step,60)};step()}
+  function guideDraw(){const c=$('#phCv'),g=c.getContext('2d'),S=c.width,n=guide.views.length;g.lineCap='round';g.lineWidth=16;
+    /* arc d'adalt: tres trams, un per vista */for(let i=0;i<3;i++){g.strokeStyle=i<n?'#3fd08a':i===n?'#ffd23a':'rgba(255,255,255,.4)';g.beginPath();g.arc(S/2,S/2,S*.47,-Math.PI*(.8-i*.21),-Math.PI*(.8-i*.21-.17));g.stroke()}
+    if(n){/* fletxes que es mouen cap on cal girar (a la pantalla es veu com un mirall) */const a=Math.sin(performance.now()/180)*8,dirs=n===1?[-1,1]:[guide.side()];g.fillStyle='#ffd23a';g.strokeStyle='#17324a';g.lineWidth=6;for(const s of dirs){const x=S/2+s*(S*.38+a);g.beginPath();g.moveTo(x+s*40,S/2);g.lineTo(x,S/2-38);g.lineTo(x,S/2+38);g.closePath();g.stroke();g.fill()}}}
   $('#phCam').onclick=camera;$('#phMk').onclick=()=>{whole(ed.im,ed.im.width,ed.im.height);ask()};
   $('#phFile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;cam0();$('#phT').textContent='Carregant la foto…';const u=URL.createObjectURL(f);loadPhoto(u).then(im=>use(im,im.naturalWidth,im.naturalHeight,false)).catch(()=>{$('#phT').textContent='No s\'ha pogut llegir la foto. Prova amb una altra.'})});
   $('#phZoom').addEventListener('input',e=>{ed.z=+e.target.value;draw();bake()});
