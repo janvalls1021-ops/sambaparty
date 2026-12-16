@@ -237,13 +237,12 @@ function css(){
 .pd2 .base{width:100%;border:4px solid #1f2d3d;border-bottom:0;border-radius:12px 12px 0 0;display:grid;place-content:center;justify-items:center;box-shadow:inset 0 -8px 0 rgba(0,0,0,.08)}
 .pd2 .base b{font:400 34px "Lilita One",sans-serif;color:#fff;paint-order:stroke fill;-webkit-text-stroke:6px #1f2d3d}
 .pd2 .base small{font:800 13px Nunito,sans-serif;color:#1f2d3d}
-#pIntro{inset:0;z-index:7}
-#pIntro .pb{position:absolute;left:50%;bottom:5%;transform:translateX(-50%);width:min(900px,80%);box-sizing:border-box;display:grid;place-items:center;text-align:center;padding:14px 26px;font:400 clamp(24px,2.6vw,38px)/1.2 "Lilita One",sans-serif}#pIntro .pb span{transition:opacity .25s}
-#pIntro .cf{position:absolute;top:-20px;width:12px;height:7px;border-radius:2px;animation:cfall 1.4s ease-in forwards;pointer-events:none}@keyframes cfall{to{transform:translateY(105vh) rotate(720deg)}}
-#pIntro .pb.pop b{animation:pfade .3s}@keyframes pfade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-#skipIntro{position:absolute;right:20px;bottom:20px;font:400 22px "Lilita One";background:#ff5a5f;color:#fff;border:4px solid #1f2d3d;border-radius:16px;padding:8px 18px;box-shadow:0 5px 0 #1f2d3d;cursor:pointer}
+#pIntro{inset:0;z-index:7}#pIntro .fos{position:absolute;inset:0;background:#000}
+#pIntro .sub{position:absolute;left:0;right:0;bottom:13.5%;text-align:center;font:800 clamp(22px,2.5vw,46px)/1.25 Nunito,sans-serif;color:#fff;text-shadow:0 2px 3px rgba(0,0,0,.85),0 0 26px rgba(0,0,0,.8);padding:0 10%;opacity:0;transform:translateY(8px);transition:opacity .3s}#pIntro .sub.on{opacity:1;transform:none;transition:opacity .45s,transform .45s}#pIntro .sub span{animation:subin .35s}@keyframes subin{from{opacity:0}}
+#pIntro .so{position:absolute;left:50%;top:13%;transform:translateX(-50%);font:800 20px Nunito,sans-serif;color:#fff;background:rgba(0,0,0,.55);border-radius:99px;padding:8px 20px}
+#skipIntro{position:absolute;right:24px;bottom:2.6%;font:800 18px Nunito,sans-serif;background:rgba(255,255,255,.12);color:#fff;border:1.5px solid rgba(255,255,255,.55);border-radius:99px;padding:7px 22px;box-shadow:none;cursor:pointer}
 #quip{right:16px;bottom:110px;display:flex;align-items:flex-end;gap:6px;transform:translateX(130%);transition:transform .35s cubic-bezier(.2,1.4,.4,1);z-index:6}
-#quip.on{transform:none}#quip .qfig svg{height:210px;width:auto}#quip .qb{padding:10px 16px;font:400 24px "Lilita One";max-width:260px;margin-bottom:120px}
+#quip.on{transform:none}#quip .qfig img{height:250px;width:auto;display:block}#quip .qb{padding:10px 16px;font:400 24px "Lilita One";max-width:260px;margin-bottom:120px}
 .conf{position:absolute;inset:-60px 0 0;pointer-events:none;overflow:hidden}.conf i{position:absolute;top:-20px;width:9px;height:14px;animation:cf 2.6s linear infinite}
 @keyframes cf{to{transform:translateY(110vh) rotate(720deg)}}
 .pd{display:grid;justify-items:center;width:130px}
@@ -781,7 +780,7 @@ async function loop(){
 }
 
 /* ================= PRESENTADOR (ulleres de sol, barret de copa i esmòquing) ================= */
-function presenterSVG(){return charSVG({name:'Presentador',face:'huma',look:'presentador',color:'#d62839'})}
+const presenterSVG=()=>`<img src="avatars/presentador.webp" alt="">`;new Image().src='avatars/presentador.webp';
 const QUIPS={bad:['Avui no és el teu dia, xato!','Llàstima!…','Això és penós!','De les pitjors tirades que han vist els meus ulls!'],good:['Quina llet, nena!','Fot-li canya!','Això és una passada!']};
 let quipT=0;const QAUD={};['bad1','bad2','bad3','bad4','good1','good2','good3'].forEach(k=>{const a=new Audio('audio/'+k+'.mp3?v=2');a.preload='auto';QAUD[k]=a});
 function quip(kind){
@@ -795,37 +794,46 @@ function quip(kind){
 /* intro del presentador amb la seva veu i un vol per l'illa; es pot saltar */
 async function presenterIntro(){
   {const th=document.getElementById('tapHint');if(th)th.remove()} /* l'avís de la sala, a la partida ja sobra */
-  /* temps tret de les pauses de la veu (audio/intro.mp3) */
-  /* cada frase partida en trossos que coincideixen amb les pauses reals de la veu (silencis mesurats a audio/intro.mp3) */
-  const LINES=[[[['Bona nit, bona nit! Benvinguts a… SAMBAPARTY!',0]],null],
-    [[['Cada ronda, un minijoc:',25.1],[' com millor quedeu, millors daus.',27.15]],null],
-    [[['Arriba al cim i treu un 6 o més per guanyar! 🏰',29.4],[' Us estimo! ❤️',29.4]],LAST]];
+  /* frases i pauses reals de la veu (silencis mesurats a audio/intro.mp3); NOM = quan diu «SambaParty» */
+  const LINES=[[['Bona nit, bona nit! Benvinguts a…',0],[' SAMBAPARTY!',1.9]],
+    [['Cada ronda, un minijoc:',25.1],[' com millor quedeu, millors daus.',27.15]],
+    [['Arriba al cim i treu un 6 o més per guanyar!',29.4],[' Us estimo!',30.3]]],NOM=1.9,VOL=3300,GRAN=1500,PAUSA=4400;
   const ov=document.createElement('div');ov.id='pIntro';ov.className='hud';ov.style.pointerEvents='auto';
-  Board3D.showOn();
-  ov.innerHTML=`<div class="pb toy"><b></b></div><button id="skipIntro">Saltar ⏭</button>`;board().appendChild(ov);
-  $('#hMsg').style.visibility='hidden';const hud=['#hRank','#hRoundW','#hZoneW'].map(q=>$(q)).filter(Boolean);hud.forEach(e=>e.style.opacity=0);
+  ov.innerHTML=`<i class="fos"></i><div class="sub"></div><button id="skipIntro">Saltar</button>`;board().appendChild(ov);
+  const fos=ov.querySelector('.fos'),sub=ov.querySelector('.sub'),negre=async(on,ms)=>{fos.style.transition=`opacity ${ms}ms`;fos.style.opacity=on?1:0;await sleep(ms)};
+  $('#hMsg').style.visibility='hidden';const hud=['#hRank','#hRoundW','#hZoneW'].map(q=>$(q)).filter(Boolean);
   let done=false,res;const fin=new Promise(r=>res=r);
   const au=new Audio('audio/intro.mp3');au.preload='auto';const RATE=1.18;au.playbackRate=RATE;au.preservesPitch=true; /* més ritme, mateixa veu */
   const end=()=>{if(done)return;done=true;try{au.pause()}catch(e){}ov.remove();Board3D.showOff();$('#hMsg').style.visibility='';hud.forEach(e=>e.style.opacity=1);overview();res()};
   $('#skipIntro').onclick=end;window.__skipIntro=end;
-  /* el text segueix el rellotge de l'àudio: esperem que soni de veritat (a GitHub Pages triga a carregar) */
-  let t0=null,live=false,li=-1;
+  await sleep(60);await document.fonts.load('60px "Lilita One"').catch(()=>{});if(done)return;
+  Board3D.showOn();
+  /* 1 · vol per l'illa */
+  Sfx.play('gala');negre(0,900);Board3D.showFly(VOL+500);await sleep(VOL-450);if(done)return;
+  await negre(1,450);if(done)return;
+  /* 2 · teatre a les fosques i, de cop, el focus */
+  Board3D.showStage();negre(0,500);await sleep(650);if(done)return;
+  Board3D.showSpot();Sfx.play('focus');await sleep(750);if(done)return;
+  /* 3 · la veu: el text segueix el rellotge de l'àudio; esperem que soni de veritat (a GitHub Pages triga a carregar) */
+  let t0=null,live=false,li=-1,nom=0,bye=0,hold=0;
   au.addEventListener('playing',()=>{live=true;if(!t0)t0=performance.now()},{once:true});
-  au.play().catch(()=>{t0=performance.now(); /* sense so (autoplay bloquejat): anem pel rellotge i, si algú clica, la veu s'hi enganxa */
-    const hint=document.createElement('div');hint.className='toy';hint.style.cssText='position:absolute;left:50%;top:16px;transform:translateX(-50%);font:400 22px "Lilita One";padding:8px 18px';hint.textContent='🔊 Clica per sentir la intro';ov.appendChild(hint);
-    ov.addEventListener('pointerdown',e=>{if(e.target.id==='skipIntro')return;hint.remove();au.currentTime=(performance.now()-t0)/1000*RATE;au.play().then(()=>{live=true}).catch(()=>{});Sfx.start()},{once:true})});
+  au.play().catch(()=>{if(hold||done)return;t0=performance.now(); /* sense so (autoplay bloquejat): anem pel rellotge i, si algú clica, la veu s'hi enganxa */
+    const hint=document.createElement('div');hint.className='so';hint.textContent='🔊 Clica per sentir la intro';ov.appendChild(hint);
+    ov.addEventListener('pointerdown',e=>{if(e.target.id==='skipIntro')return;hint.remove();Sfx.start();if(!hold){au.currentTime=(performance.now()-t0)/1000*RATE;au.play().then(()=>{live=true}).catch(()=>{})}},{once:true})});
   setTimeout(()=>{if(!t0)t0=performance.now()},4000);
-  const tick=()=>{if(done)return;if(!t0){requestAnimationFrame(tick);return}const t=live?au.currentTime:(performance.now()-t0)/1000*RATE;
-    /* intro curta: després de la benvinguda saltem directament al minijoc i al final */
-    if(t>=3.4&&t<25){if(live)au.currentTime=25.1;else t0-=(25.1-t)/RATE*1000;requestAnimationFrame(tick);return}
-    let k=0;LINES.forEach((L,i)=>{if(t>=L[0][0][1])k=i});
-    const b=ov.querySelector('.pb b');
-    if(k!==li){li=k;b.innerHTML=LINES[k][0].map(([w])=>`<span>${esc(w)}</span>`).join('');ov.querySelector('.pb').classList.remove('pop');void ov.offsetWidth;ov.querySelector('.pb').classList.add('pop');
-      Board3D.showLine(k);Sfx.play('go');
-      for(let i=0;i<18;i++){const c=document.createElement('i');c.className='cf';c.style.cssText=`left:${10+Math.random()*80}%;background:${['#ff5a5f','#ffd166','#2ec4b6','#7b61ff','#3a86ff'][i%5]};animation-delay:${Math.random()*.25}s`;ov.appendChild(c);setTimeout(()=>c.remove(),1600)}}
-    /* tipus karaoke: cada tros s'encén quan el dius */
-    LINES[k][0].forEach(([w,ts],i)=>{const sp=b.children[i];if(sp)sp.style.opacity=t>=ts-.05?1:.3});
-    if(t>32||(au.ended))end();else requestAnimationFrame(tick)};
+  const tick=()=>{if(done)return;if(!t0){requestAnimationFrame(tick);return}const now=performance.now(),t=live?au.currentTime:(now-t0)/1000*RATE;
+    if(!nom&&t>=NOM){nom=1;Board3D.showOpen();Sfx.play('teló')}
+    /* després de la benvinguda la veu calla una estona: presentem la colla i saltem al minijoc */
+    if(t>=3&&t<25){if(!hold){hold=now;if(live)au.pause();setTimeout(()=>{if(done)return;Board3D.showFaces();sub.classList.remove('on')},GRAN)}
+      if(now-hold<PAUSA){requestAnimationFrame(tick);return}
+      if(live){au.currentTime=25.1;au.play().catch(()=>{live=false;t0=performance.now()-25.1/RATE*1000})}else t0=now-25.1/RATE*1000;requestAnimationFrame(tick);return}
+    let k=0;LINES.forEach((L,i)=>{if(t>=L[0][1])k=i});
+    if(k!==li){li=k;sub.innerHTML=LINES[k].map(([w])=>`<span>${esc(w)}</span>`).join('');sub.classList.remove('on');void sub.offsetWidth;sub.classList.add('on');Board3D.showLine(k);if(k===1)Sfx.play('roll');if(k===2)Sfx.play('whoosh')}
+    if(!bye&&t>=30.3){bye=1;Board3D.showBye()}
+    /* cada tros s'encén quan el diu */
+    LINES[k].forEach(([,ts],i)=>{const sp=sub.children[i];if(sp)sp.style.display=t>=ts-.05?'':'none'});
+    if((t>31.2||au.ended)&&!ov.fi){ov.fi=1;sub.classList.remove('on');setTimeout(async()=>{await negre(1,450);end()},1000)}
+    requestAnimationFrame(tick)};
   requestAnimationFrame(tick);
   await fin;
 }

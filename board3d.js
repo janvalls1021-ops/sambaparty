@@ -742,6 +742,7 @@ function elfMesh(){const V='#2f9e44',O='#e2702a',HY=3.98,{loft,tube,ball,block,r
     for(let k=0;k<11;k++){const a=(k/10-.5)*2.7,x=Math.sin(a),z=Math.cos(a),L=.5+.35*Math.cos(a);B.add(tube([[x*.86,HY-.2-.35*Math.cos(a),z*.86,.1],[x*.84,HY-.55-.25*Math.cos(a),z*.95,.2],[x*.6,HY-.75-L,z*.85,.03]],{seg:8}),k%2?O:'#f08a3c')}
     B.add(loft([[HY+.5,1.32,1.28],[HY+.53,1.38,1.34],[HY+.6,1.3,1.26],[HY+.62,.92,.88],[HY+1.15,.82,.79],[HY+1.6,.88,.85],[HY+1.66,.85,.82],[HY+1.67,.3,.3]],{seg:34}),V);B.add(loft([[HY+.63,.93,.89],[HY+.65,.97,.93],[HY+.9,.92,.88],[HY+.92,.86,.82]],{seg:34,sub:2}),'#1b1a1f');B.add(block(.42,.34,.08,.04),'#ffd23a',[0,HY+.78,.93]);B.add(block(.22,.16,.1,.02),'#1b1a1f',[0,HY+.78,.94])}});
   m.g.scale.setScalar(2.5);return m}
+const ARCO=.62;
 function rainbow(i,to){
   const THREE=T(),g=new THREE.Group(),P=PATH[i],E=PATH[to],{loft,ball,Part}=Fig.kit;
   /* cap enfora de la muntanya, perpendicular al camí */
@@ -757,15 +758,17 @@ function rainbow(i,to){
   const N=96,w=3.3,h=2,pos=[],uv=[],ix=[];for(const[[ax,ay],[bx,by]]of[[[-w,h],[w,h]],[[w,h],[w,-h]],[[-w,-h],[-w,h]],[[w,-h],[-w,-h]]]){const o=pos.length/3;for(let k=0;k<=N;k++){const c=curve.getPointAt(k/N),tg=curve.getTangentAt(k/N),up=new THREE.Vector3().crossVectors(tg,sd).normalize();if(up.y<0)up.negate();for(const[x,y,u]of[[ax,ay,ay<by?1:0],[bx,by,ay<by?0:1]]){pos.push(c.x+sd.x*x+up.x*y,c.y+up.y*y,c.z+sd.z*x+up.z*y);uv.push(u,k/N)}if(k){const a=o+(k-1)*2;ix.push(a,a+1,a+2,a+1,a+3,a+2)}}}
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setIndex(ix);geo.computeVertexNormals();
   const tex=canvasTex(224,8,c=>['#ff4d4d','#ff9a2e','#ffe03a','#4ecb5c','#35b8f0','#3f6fe8','#9a55e0'].forEach((q,k)=>{c.fillStyle=q;c.fillRect(k*32,0,32,8)}));
-  const band=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({map:tex,emissive:0xffffff,emissiveMap:tex,emissiveIntensity:.3,roughness:.4,side:THREE.DoubleSide}));band.castShadow=true;g.add(band);
+  const band=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({map:tex,emissive:0xffffff,emissiveMap:tex,emissiveIntensity:.45,roughness:.4,side:THREE.DoubleSide,transparent:true,opacity:ARCO}));
+  /* l'arc no hi és mai: només surt, creixent de punta a punta i mig transparent, quan algú cau a la casella */
+  const arc=new THREE.Group(),grow={value:0};arc.visible=false;g.add(arc);g.userData.noRay=1;band.material.onBeforeCompile=s=>{s.uniforms.uG=grow;s.fragmentShader='uniform float uG;\n'+s.fragmentShader.replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nif(vMapUv.y>uG)discard;')};arc.add(band);
   /* núvols als dos peus */
-  const N2=Part();[A,B].forEach((c,j)=>[[0,1.4,0,3.4],[3.2,.9,1,2.5],[-3.1,.8,.6,2.6],[1,.7,-2.8,2.4],[-1.2,.6,2.9,2.3]].forEach(([x,y,z,r])=>N2.add(ball(18,14),'#ffffff',[c.x+x*(j?.75:1),c.y+y,c.z+z*(j?.75:1)],{s:r*(j?.75:1)})));const cl=N2.mesh();cl.castShadow=false;g.add(cl);
+  const N2=Part();[A,B].forEach((c,j)=>[[0,1.4,0,3.4],[3.2,.9,1,2.5],[-3.1,.8,.6,2.6],[1,.7,-2.8,2.4],[-1.2,.6,2.9,2.3]].forEach(([x,y,z,r])=>N2.add(ball(18,14),'#ffffff',[c.x+x*(j?.75:1),c.y+y,c.z+z*(j?.75:1)],{s:r*(j?.75:1)})));const cl=N2.mesh();cl.castShadow=false;cl.material=cl.material.clone();Object.assign(cl.material,{transparent:true,opacity:0});arc.add(cl);
   /* el calder d'or */
   const K=new THREE.Vector3(P.x+e.x*9.5,0,P.z+e.z*9.5);K.y=H(K.x,K.z);const pot=new THREE.Group();pot.position.copy(K);const Q=Part();Q.add(loft([[.1,1.1,1.1],[.5,1.9,1.9],[1.7,2.4,2.4],[2.7,2.0,2.0],[2.9,2.3,2.3],[3.15,2.3,2.3],[3.2,1.95,1.95],[2.6,1.85,1.85]],{seg:28}),'#2b2d38');for(const s of[-1,1])Q.add(Fig.kit.ring(.5,.14,16),'#3a3d4a',[s*2.35,2.2,0]);for(const a of[0,2.1,4.2])Q.add(ball(10,8),'#2b2d38',[Math.cos(a)*1.3,.2,Math.sin(a)*1.3],{s:.45});
   for(let k=0;k<34;k++){const a=k*2.4,r=Math.sqrt(k/34)*1.75;Q.add(new THREE.CylinderGeometry(.42,.42,.13,14),k%3?'#ffcf33':'#ffe27a',[Math.cos(a)*r,2.95+(1.75-r)*.45,Math.sin(a)*r],{r:[Math.sin(k*3)*.7,0,Math.cos(k*5)*.7]})}
   pot.add(Q.mesh());g.add(pot);
   const elf=elfMesh();elf.g.visible=false;g.add(elf.g);
-  SLIDES[i]={curve,K,e,elf,pot};return g;
+  SLIDES[i]={curve,K,e,elf,pot,arc,show(k){grow.value=k;cl.material.opacity=Math.min(.8,k*3)},fade(k){band.material.opacity=ARCO*k;cl.material.opacity=.8*k}};return g;
 }
 function coastFoam(){
   const THREE=T(),pos=[],idx=[];const N=160;
@@ -1026,20 +1029,8 @@ function volcanoTop(){
 /* el príncep o la princesa (davant = +z) */
 function royalMesh(kind){const R=Fig.royal(kind);R.g.scale.setScalar(3.5);return R}
 
-/* escenari de la presentació, a la platja: tarima amb bombetes, arc amb el rètol i el presentador en 3D */
+/* gala de presentació (show.js): mentre és `on`, es dibuixa el teatre en lloc de l'illa */
 let SHOW=null;
-function showMesh(){const THREE=T(),g=new THREE.Group(),{Part,loft,tube,ball,ring}=Fig.kit,P=Part(),S0=PATH[0],TAU=Math.PI*2;
-  let best=null,bs=1e9;for(let r=24;r<=60;r+=6)for(let a=0;a<TAU;a+=.26){const x=S0.x+Math.cos(a)*r,z=S0.z+Math.sin(a)*r,h=H(x,z);let s=0;for(let k=0;k<8;k++){const u=x+Math.cos(k*.785)*17,v=z+Math.sin(k*.785)*17;s+=Math.abs(H(u,v)-h)+(roadD(u,v)<7?6:0)+(H(u,v)<.8?5:0)}if(h>1.5&&s<bs){bs=s;best=[x,z,h]}}
-  if(!best)best=[S0.x,S0.z,S0.y];const [x,z,h]=best,o=new THREE.Vector3(x,0,z).normalize();
-  const strip=(a,b)=>(u,y,v)=>Math.floor((Math.atan2(v,u)/TAU+1)*20)%2?a:b;
-  P.add(loft([[-4,21,21],[1.6,21,21],[2,20.5,20.5],[2.1,10,10]],{seg:80,sub:1}),strip('#ff5a5f','#fff3d8'));P.add(loft([[2,16.5,16.5],[4,16.5,16.5],[4.4,16,16],[4.5,8,8]],{seg:64,sub:1}),(u,y)=>y>4.1?'#ffd98a':'#2ec4b6');
-  const arc=r=>Array.from({length:17},(_,i)=>{const a=Math.PI*i/16;return[Math.cos(a)*r,4+Math.sin(a)*r*1.12,-11,1.15]});P.add(tube(arc(15.5),{seg:12}),'#7b3fe4');P.add(tube(arc(18),{seg:12}),'#ff5a8a');
-  for(const s of[-1,1])P.add(loft([[0,2.6,2.6],[1,2.6,2.6],[1.2,1.7,1.7],[5,1.6,1.6]],{seg:20,sub:2}),'#fff3d8',[s*16.7,3.6,-11]);g.add(P.mesh());
-  const bm=[new THREE.MeshBasicMaterial({color:0xfff2a8}),new THREE.MeshBasicMaterial({color:0xffb347})],bg=new THREE.SphereGeometry(.55,10,8),bulbs=[];
-  for(let i=0;i<19;i++){const a=Math.PI*i/18,b=new THREE.Mesh(bg,bm[i%2]);b.position.set(Math.cos(a)*16.8,4+Math.sin(a)*16.8*1.12,-9.6);g.add(b);bulbs.push(b)}for(let i=0;i<26;i++){const a=i/26*TAU,b=new THREE.Mesh(bg,bm[i%2]);b.position.set(Math.cos(a)*21,.2,Math.sin(a)*21);g.add(b);bulbs.push(b)}
-  const tx=canvasTex(1024,256,(c,w,h)=>{c.font='bold 150px "Lilita One", Arial Black, sans-serif';c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';const L=[...'SAMBAPARTY'],W=L.map(q=>c.measureText(q).width),sum=W.reduce((a,b)=>a+b,0);let px=(w-sum)/2;L.forEach((q,i)=>{const u=px+W[i]/2,y=h/2+Math.sin(i/9*Math.PI)*-26+14;px+=W[i];c.lineWidth=34;c.strokeStyle='#1f2d3d';c.strokeText(q,u,y)});px=(w-sum)/2;L.forEach((q,i)=>{const u=px+W[i]/2,y=h/2+Math.sin(i/9*Math.PI)*-26+14;px+=W[i];c.fillStyle=['#ff5a5f','#ffc93c','#2ec4b6','#ff8fd0','#6fd34e'][i%5];c.fillText(q,u,y);c.lineWidth=4;c.strokeStyle='rgba(255,255,255,.85)';c.strokeText(q,u,y)})});
-  const sg=new THREE.Mesh(new THREE.PlaneGeometry(38,9.5),new THREE.MeshBasicMaterial({map:tx,transparent:true,side:THREE.DoubleSide}));sg.position.set(0,24.6,-8.6);g.add(sg);
-  g.position.set(x,h,z);g.rotation.y=Math.atan2(o.x,o.z);return{g,bulbs,bm,sg,o,c:new THREE.Vector3(x,h,z),sd:new THREE.Vector3(o.z,0,-o.x)}}
 
 /* ---------- API ---------- */
 window.Board3D={
@@ -1108,6 +1099,7 @@ window.Board3D={
   },
   _frame(){if(this.paused)return;
     const dt=Math.min(.05,clock.getDelta()),t=clock.elapsedTime,fs=performance.now();
+    if(SHOW&&SHOW.on){SHOW.frame(dt,C.aspect);return}
     const p=ocean.geometry.attributes.position;
     if(!this._q||this._q.lvl<2||this._fr%2===0)for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i);p.setY(i,Math.sin(x*.05+t*1.2)*.6+Math.cos(z*.06+t)*.5+Math.sin((x+z)*.11+t*2.1)*.18)}
     p.needsUpdate=true;this._fr=(this._fr||0)+1;if(this._fr%3===0)ocean.geometry.computeVertexNormals();
@@ -1139,7 +1131,7 @@ window.Board3D={
     smokes.forEach(s=>{s.userData.t=(s.userData.t+dt*.12)%1;const k=s.userData.t;s.position.set(VC.x+Math.sin(k*5+s.id)*4+k*10,H(VC.x,VC.z)+6+k*45,VC.z+Math.cos(k*4+s.id)*4);s.scale.setScalar(.6+k*2.4);s.material.opacity=.7*(1-k)});
     clouds.forEach((c,i)=>{c.position.x+=dt*(2+i*.3);if(c.position.x>650)c.position.x=-650});
     if(LIANA&&!LIANA.busy){LIANA.ang=Math.sin(t*1.4)*.45;LIANA.pivot.quaternion.setFromAxisAngle(LIANA.rot,LIANA.ang)}
-    players.forEach(q=>{if(q.ring)q.ring.material.opacity=q===active?.7+Math.sin(t*6)*.3:0;if(q.mii)q.mii.update(C,t)});if(SHOW&&SHOW.mii)SHOW.mii.update(C,t);
+    players.forEach(q=>{if(q.ring)q.ring.material.opacity=q===active?.7+Math.sin(t*6)*.3:0;if(q.mii)q.mii.update(C,t)});
     if(cam.mode==='orbitAt'){cam.oa+=dt*cam.os;cam.tpos.set(cam.oc.x+Math.cos(cam.oa)*cam.od,cam.oc.y+cam.oh,cam.oc.z+Math.sin(cam.oa)*cam.od);cam.tlook.set(cam.oc.x,cam.oc.y+6,cam.oc.z)}
     for(let i=parts.length-1;i>=0;i--){const q=parts[i];q.life-=dt;q.m.position.addScaledVector(q.v,dt);q.v.y-=q.g*dt;q.m.material.opacity=Math.max(0,q.life/q.l0);if(q.grow)q.m.scale.multiplyScalar(1+dt*q.grow);if(q.life<=0){root.remove(q.m);parts.splice(i,1)}}
     if(cam.mode==='over'){cam.orbit+=dt*.05;cam.tpos.set(Math.cos(cam.orbit)*560,340,Math.sin(cam.orbit)*470);cam.tlook.set(0,10,0)}
@@ -1642,13 +1634,14 @@ window.Board3D={
   /* arc de Sant Martí: el follet surt del calder, li clava una puntada al cul i el jugador rellisca arc avall fins 10 caselles enrere */
   async slide(p,to){
     const THREE=T(),S=SLIDES[p.pos];if(!S){p.pos=to;this.place();return}
-    const{curve,K,e,elf,pot}=S,P0=p.g.position.clone(),V=(q,o,y)=>new THREE.Vector3(q.x+e.x*o,y===undefined?H(q.x+e.x*o,q.z+e.z*o):y,q.z+e.z*o),yawE=Math.atan2(e.x,e.z),sd=new THREE.Vector3(-e.z,0,e.x);
+    const{curve,K,e,elf,pot,arc}=S,P0=p.g.position.clone(),V=(q,o,y)=>new THREE.Vector3(q.x+e.x*o,y===undefined?H(q.x+e.x*o,q.z+e.z*o):y,q.z+e.z*o),yawE=Math.atan2(e.x,e.z),sd=new THREE.Vector3(-e.z,0,e.x);
     /* càmera de costat, per la banda on el terreny no tapa */
     const c0=V(P0,2,P0.y+7),sc=g=>{let w=0;for(let k=4;k<=34;k+=5)w=Math.max(w,H(c0.x+sd.x*g*k,c0.z+sd.z*g*k)-c0.y);return w};if(sc(-1)<sc(1))sd.negate();
     await this.cine(1);cam.mode='follow';cam.tpos.copy(c0).addScaledVector(sd,34).addScaledVector(e,4);cam.tpos.y=Math.max(c0.y+5,H(cam.tpos.x,cam.tpos.z)+6);cam.tlook.copy(c0);cam.pos.copy(cam.tpos);cam.look.copy(cam.tlook);
     /* el calder tremola i en surt el follet, que salta per sobre fins al darrere del jugador */
     p.spr.face=yawE+.5*Math.sign(Math.sin(Math.atan2(sd.x,sd.z)-yawE));
-    await anim(700,k=>{pot.rotation.z=Math.sin(k*60)*.08*k;if(Math.random()<.3)this.burst(K.x,K.y+3.5,K.z,{n:2,cols:[0xffd23a,0xfff0a0],speed:9,g:14,size:.45,life:.7})});pot.rotation.z=0;
+    S.fade(1);S.show(0);arc.visible=true;anim(1500,k=>S.show(ease(k)));if(window.Sfx)Sfx.play('chest');
+    await anim(900,k=>{pot.rotation.z=Math.sin(k*60)*.08*k;if(Math.random()<.3)this.burst(K.x,K.y+3.5,K.z,{n:2,cols:[0xffd23a,0xfff0a0],speed:9,g:14,size:.45,life:.7})});pot.rotation.z=0;
     this.burst(K.x,K.y+4,K.z,{n:30,cols:[0xffd23a,0xfff0a0,0x4ecb5c],speed:17,g:18,size:.6,life:1});cam.shake=.4;
     const G=elf.g,a=new THREE.Vector3(K.x,K.y+1,K.z),b=V(P0,-7.5);b.y=Math.max(b.y,P0.y-2);G.visible=true;G.rotation.set(0,yawE+Math.PI,0);G.position.copy(a);
     await anim(380,k=>{G.scale.setScalar(2.5*Math.max(.05,ease(k)));G.position.y=a.y+3*ease(k);elf.arms.forEach((m,i)=>m.rotation.z=(i?1:-1)*2.6*k)});await sleep(350);
@@ -1673,7 +1666,7 @@ window.Board3D={
     /* núvol i rebot fins a la casella */
     this.burst(Z.x,Z.y+2,Z.z,{n:26,col:0xffffff,speed:14,g:3,size:1.6,life:1,grow:.9});cam.shake=.6;
     p.pos=to;const c=this.slot(p),d=p.g.position.clone();p.spr.act=null;
-    await anim(650,k=>{p.g.position.lerpVectors(d,c,ease(k));p.g.position.y+=Math.sin(k*Math.PI)*7;p.spr.material.rotation=-k*Math.PI*2});p.spr.material.rotation=0;delete p.spr.face;
+    await anim(650,k=>{p.g.position.lerpVectors(d,c,ease(k));p.g.position.y+=Math.sin(k*Math.PI)*7;p.spr.material.rotation=-k*Math.PI*2});p.spr.material.rotation=0;delete p.spr.face;anim(900,k=>S.fade(1-k)).then(()=>arc.visible=false);
     this.place();this.focus(p,.85);await this.cine(0);
   },
   async bridgeBreak(victims,to){
@@ -1801,22 +1794,20 @@ window.Board3D={
   async geyser(p){await this.cine(1);await this._geyser(p);await this.cine(0)},
   async _geyser(p){const THREE=T(),P=PATH[p.pos],col=new THREE.Mesh(new THREE.CylinderGeometry(2,3,1,10),new THREE.MeshStandardMaterial({color:0xff7a1a,emissive:0xff4500,emissiveIntensity:1.5,transparent:true}));col.position.set(P.x,P.y,P.z);root.add(col);
     await anim(700,k=>{col.scale.y=1+k*40;col.position.y=P.y+k*20;col.material.opacity=1-k*.3});setTimeout(()=>root.remove(col),900)},
-  /* presentació: el presentador i tots els jugadors dalt de l'escenari */
-  showOn(){const THREE=T(),s=SHOW=showMesh();root.add(s.g);const m=s.mii=Mii3D.make({face:'huma',look:'presentador',color:'#d62839'}),pg=s.pg=new THREE.Group();pg.add(m.root);root.add(pg);m.spr.talk=1;
-    const at=(x,z)=>new THREE.Vector3(s.c.x+s.sd.x*x+s.o.x*z,s.c.y+4.5,s.c.z+s.sd.z*x+s.o.z*z);pg.position.copy(at(0,3));s.y0=pg.position.y;
-    players.forEach((p,i)=>{const k=(i>>1)+1,u=i%2?1:-1;p.g.position.copy(at(u*(4.2+k*4.6),-1.5-k*1.5));p.sh.visible=false;this.pose(p,'win',0)});
-    cam.mode='follow';const a=at(0,0);s.a=a;cam.pos.set(a.x+s.o.x*190+s.sd.x*70,a.y+85,a.z+s.o.z*190+s.sd.z*70);cam.look.copy(a);this.showLine(0);
-    s.iv=setInterval(()=>{const c=s.bm[0].color.getHex();s.bm[0].color.setHex(s.bm[1].color.getHex());s.bm[1].color.setHex(c)},260);
-    anim(60000,k=>{if(SHOW!==s)return;const t=k*60;pg.position.y=s.y0+Math.abs(Math.sin(t*4.4))*.55;players.forEach((p,i)=>{p.g.position.y=s.y0+Math.abs(Math.sin(t*5+i*1.1))*2.2})})},
-  showLine(k){const s=SHOW;if(!s)return;const a=s.a,P=(x,y,z)=>cam.tpos.set(a.x+s.sd.x*x+s.o.x*z,a.y+y,a.z+s.sd.z*x+s.o.z*z),cols=[0xff5a5f,0xffd166,0x2ec4b6,0x7b61ff,0xffffff];
-    for(const u of[-15,15])this.burst(a.x+s.sd.x*u,a.y+4,a.z+s.sd.z*u,{n:26,cols,speed:30,up:1,g:20,size:.7,life:1.8});
-    if(k===0){P(0,24,52);cam.tlook.set(a.x,a.y+11,a.z)}
-    else if(k===1){P(9,7,29);cam.tlook.set(a.x,a.y+8.5,a.z);this._showDice(a,s)}
-    else{const L=PATH[PATH.length-1],f=CASTLE.f;cam.tpos.set(L.x+f.x*62+f.z*22,L.y+26,L.z+f.z*62-f.x*22);cam.tlook.set(L.x,L.y+12,L.z);cam.pos.lerp(cam.tpos,.75);cam.look.copy(cam.tlook);setTimeout(()=>{if(SHOW!==s)return;P(-6,7,25);cam.tlook.set(a.x,a.y+8,a.z);cam.pos.copy(cam.tpos);cam.look.copy(cam.tlook);s.mii.spr.talk=0;s.mii.spr.material.map='win';for(let i=0;i<5;i++)setTimeout(()=>{if(SHOW===s)this.heart(a.x+s.o.x*4+(Math.random()-.5)*9,a.y+13+Math.random()*3,a.z+s.o.z*4)},i*160)},1250)}},
-  /* els quatre daus de la partida cauen a banda i banda */
-  _showDice(a,s){const THREE=T();[['w',6],[6,5],[3,3],[2,2]].forEach(([k,v],i)=>{const m=new THREE.Mesh(this._dieGeo(),[1,2,v,v,v,1].map(q=>this._dieMat(q,k))),x=[-13,-8.5,8.5,13][i],z=i%3?6:3;m.scale.setScalar(.62);root.add(m);s.extra=(s.extra||[]).concat(m);const y=a.y+1.5;
-    setTimeout(()=>anim(900,q=>{const b=q<.55?1-(q/.55)**2:Math.sin((q-.55)/.45*Math.PI)*.16;m.position.set(a.x+s.sd.x*x+s.o.x*z,y+b*22,a.z+s.sd.z*x+s.o.z*z);m.rotation.set((1-q)*9,Math.atan2(s.o.x,s.o.z)+(1-q)*6,0)}),i*170);m.position.y=-99})},
-  showOff(){const s=SHOW;if(!s)return;SHOW=null;clearInterval(s.iv);root.remove(s.g);root.remove(s.pg);(s.extra||[]).forEach(m=>root.remove(m));players.forEach(p=>{p.sh.visible=true;this.pose(p,'')});this.place()},
+  /* gala: el teatre es munta d'entrada, amb la pantalla en negre; després, vol per l'illa i cap a dins */
+  showOn(){SHOW=Show.make(R,players,()=>this._dieGeo(),(v,k)=>this._dieMat(v,k));SHOW.on=true;SHOW.frame(.001,C.aspect);SHOW.on=false;this.cine(1)},
+  /* vol arran d'aigua que s'enfila fins al castell */
+  showFly(ms){const THREE=T(),s=SHOW,L=PATH[PATH.length-1],f=CASTLE?CASTLE.f:{x:1,z:0},c=new THREE.Vector3(L.x,0,L.z),A=(d,h,r)=>new THREE.Vector3(c.x+(f.x*Math.cos(r)-f.z*Math.sin(r))*d,h,c.z+(f.z*Math.cos(r)+f.x*Math.sin(r))*d),cv=new THREE.CatmullRomCurve3([A(620,9,.85),A(430,15,.62),A(235,62,.34),A(105,L.y+30,.1)]),l=new THREE.Vector3();cam.mode='follow';
+    return anim(ms,k=>{if(SHOW!==s||s.on)return;cv.getPoint(k*.55+.45*k*k,cam.tpos);l.set(L.x,12+(L.y+4)*k,L.z);cam.pos.copy(cam.tpos);cam.tlook.copy(l);cam.look.copy(l)})},
+  showStage(){if(SHOW){SHOW.on=true;SHOW.shot('fosc')}},
+  /* frase 0: presentador a les fosques i, en dir el nom, s'obre el teló · 1: daus · 2: el castell i comiat */
+  showLine(k){const s=SHOW;if(!s)return;if(k===0){s.host.talk=1}else if(k===1){s.shot('daus');s.dice();s.host.talk=1}
+    else{const L=PATH[PATH.length-1],f=CASTLE.f;s.on=false;cam.mode='follow';cam.pos.set(L.x+f.x*84+f.z*34,L.y+15,L.z+f.z*84-f.x*34);cam.look.set(L.x,L.y+12,L.z);cam.tpos.set(L.x+f.x*56+f.z*12,L.y+21,L.z+f.z*56-f.x*12);cam.tlook.copy(cam.look)}},
+  showBye(){if(SHOW){SHOW.on=true;SHOW.shot('adeu');SHOW.bye()}},
+  showOpen(){if(SHOW){SHOW.open();SHOW.shot('gran')}},
+  showFaces(){if(SHOW){SHOW.host.talk=0;SHOW.shot('colla')}},
+  showSpot(){if(SHOW)SHOW.spot()},
+  showOff(){const s=SHOW;if(!s)return;SHOW=null;s.end();players.forEach(p=>this.pose(p,''));this.place();this.cine(0)},
   async celebrate(p){const s=p.g.position.clone(),cols=[0xff5a5f,0xffd166,0x2ec4b6,0x7b61ff,0xffffff];for(let i=0;i<5;i++){if(i%2===0)this.burst(s.x,s.y+12,s.z,{n:14,cols,speed:13,g:12,size:.6,life:1.1});await anim(400,k=>{p.g.position.y=s.y+Math.sin(k*Math.PI)*(i%2?4:7);p.spr.material.rotation=Math.sin(k*Math.PI)*.2*(i%2?1:-1)})}p.spr.material.rotation=0;p.g.position.copy(s)}
 };
 })();
