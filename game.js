@@ -14,7 +14,7 @@ const pose=(p,k,ms=2800)=>{if(window.Board3D&&Board3D.pose)Board3D.pose(p,k,ms)}
 /* ================= REGLES ================= */
 /* Y bruixa (et lliguen a la foguera: no tires la ronda següent) · S sortida · N normal · A +3 · R −3 · I intercanvi · D duel · C cofre · F cim */
 /* 3 zones de 20 caselles: platja, jungla i muntanya. X = camí estret vora el precipici */
-const LAYOUT='SNNANZNRNCNNINDNJNCN'+'NYNLNMNCNHNWNDNINCNA'+'NCNNXNTNJNENCNQNMNHF';
+const LAYOUT='SNNANZNRNCNNINDNNJNC'+'NNYLNMNCNHNWNDNINCNN'+'ANCNXNTNENRCNNQNDNMF';
 const N=LAYOUT.length, LAST=N-1, NEED=6;
 const TYPE={
   S:{fill:'#ffffff',side:'#c9d6dc',txt:''},N:{fill:'#fff3d1',side:'#d9b46a',txt:''},
@@ -27,6 +27,8 @@ const TYPE={
   V:{fill:'#6b7a85',side:'#3d4254',txt:'VAGÓ'},G:{fill:'#e8452c',side:'#8f2a1a',txt:'GÈISER'},
   K:{fill:'#2e2424',side:'#120d0b',txt:'VOLCÀ'},X:{fill:'#6a3a28',side:'#3a1d12',txt:'PRECIPICI'},Q:{fill:'#6f9a44',side:'#3f5a24',txt:'OGRE'},T:{fill:'#c9a46a',side:'#7a5a3a',txt:'DINO'},Y:{fill:'#5b2a86',side:'#36184f',txt:'BRUIXA'}
 };
+/* cada salt del tauler ha de caber sencer i acabar en una casella blanca, sense topar amb la liana, l'ogre ni el cim */
+[...LAYOUT].forEach((c,i)=>{const J={A:[3],E:[4],H:[5],R:[-3],J:[-4],M:[-5],Z:[10],W:[-10],T:[7,-7]}[c]||[];J.forEach(d=>console.assert(LAYOUT[i+d]==='N'&&!/[LXQ]/.test(d>0?LAYOUT.slice(i+1,i+d+1):''),'casella incoherent',i,c,d))});
 function diceFor(rank){return rank===0?[6,6]:rank===1?[6,3]:rank===2?[6,2]:[6]}
 const diceTxt=d=>d.map(x=>'d'+x).join(' + ');
 const ZONES=[
@@ -195,10 +197,11 @@ function css(){
 #hRank .rk{display:flex;align-items:center;gap:9px;padding:5px 10px 5px 5px;border-radius:16px;transition:transform .25s}
 #hRank .rk.now{border-color:#ff5a5f;transform:translateX(8px) scale(1.04)}
 #hRank .ps{font:400 22px "Lilita One";width:32px;height:32px;border-radius:9px;border:3px solid var(--navy);display:grid;place-items:center;flex:none}
-#hRank .hc{width:42px;height:42px;border-radius:50%;border:3px solid var(--navy);overflow:hidden;display:grid;place-items:end center;flex:none}#hRank .hc img{width:100%;margin-bottom:-6%}
+#hRank .hc{width:42px;height:42px;border-radius:50%;border:3px solid var(--navy);overflow:hidden;flex:none}
+#bdg{display:grid;gap:10px;width:min(38vw,470px)}.bdg{display:flex;align-items:center;gap:10px;padding:8px 14px 8px 8px;animation:bdgIn .5s cubic-bezier(.2,1.6,.4,1)}.bdg .med{width:58px;height:58px;border-radius:50%;border:4px solid #fff;box-shadow:0 0 0 3px #1f2d3d,inset 0 -6px 0 rgba(0,0,0,.18);display:grid;place-items:center;font-size:32px;flex:none}.bdg .hc{width:44px;height:44px;border-radius:50%;overflow:hidden;box-shadow:0 0 0 3px #1f2d3d;flex:none;margin-left:-20px}.bdg b{display:block;font:400 22px/1.05 "Lilita One"}.bdg small{font:800 13px Nunito;opacity:.75}#bdg.many{gap:6px}#bdg.many .bdg{padding:4px 12px 4px 6px}#bdg.many .med{width:44px;height:44px;font-size:24px}@keyframes bdgIn{from{transform:scale(.2) rotate(-12deg);opacity:0}}
 #hRank .nm{font-weight:800;font-size:16px;line-height:1.1}#hRank .nm small{display:block;font-size:12px;opacity:.65}
 #hMsg{background:var(--cream)!important;border:4px solid var(--navy);border-radius:22px!important;box-shadow:0 6px 0 rgba(31,45,61,.35)!important;padding-left:110px!important;text-align:left!important;min-height:76px}
-#hMsg .hm{position:absolute;left:14px;top:-28px;width:84px;height:84px;border-radius:50%;border:4px solid var(--navy);overflow:hidden;display:grid;place-items:end center}#hMsg .hm img{width:100%;margin-bottom:-6%}
+#hMsg .hm{position:absolute;left:14px;top:-28px;width:84px;height:84px;border-radius:50%;border:4px solid var(--navy);overflow:hidden}.hc img,.hm img{width:100%;height:100%;display:block}
 #hMsg b,#hMsg span{color:var(--navy)!important}
 .ban{border:5px solid var(--navy);paint-order:stroke fill;-webkit-text-stroke:8px var(--navy)}
 .ban small{-webkit-text-stroke:0}
@@ -209,25 +212,14 @@ function css(){
 @keyframes pop{0%{transform:translateX(-50%) scale(.9)}60%{transform:translateX(-50%) scale(1.04)}100%{transform:translateX(-50%) scale(1)}}
 #hCenter{inset:0;display:grid;place-items:center;transition:background .3s}
 #hCenter>*{pointer-events:none}
+.rps{display:flex;gap:14vw;align-items:center}.hnd{display:grid;justify-items:center;gap:10px}.hnd span{width:min(24vw,240px);aspect-ratio:1;border-radius:50%;border:7px solid #1f2d3d;display:grid;place-items:center;font-size:min(13vw,130px);box-shadow:0 10px 0 rgba(31,45,61,.4)}.hnd b{font-size:34px}.hnd.sh span{animation:rpsh .25s ease-in-out infinite alternate}.hnd.won span{animation:pop .35s;transform:scale(1.12)}.hnd.lost{opacity:.55;transform:scale(.85)}@keyframes rpsh{from{transform:translateY(0)}to{transform:translateY(-34px) rotate(-8deg)}}
 .ban{font:400 clamp(44px,7vw,96px) "Lilita One",sans-serif;color:#fff;padding:14px 44px;border-radius:28px;text-shadow:0 5px 0 rgba(0,0,0,.25);box-shadow:0 10px 0 rgba(0,0,0,.25);animation:banIn .5s cubic-bezier(.2,1.4,.4,1)}
 .ban small{display:block;font:800 20px Nunito,sans-serif;text-shadow:none;opacity:.9;text-align:center}
 @keyframes banIn{from{transform:scale(.3) rotate(-8deg);opacity:0}to{transform:none;opacity:1}}
 .ban.out{animation:banOut .35s forwards}@keyframes banOut{to{transform:scale(1.4);opacity:0}}
 /* daus 3D */
-.dset{display:flex;gap:34px;perspective:900px}
-.cube{--s:120px;width:var(--s);height:var(--s);position:relative;transform-style:preserve-3d;transform:rotateX(-20deg) rotateY(30deg)}
-.cube.spin{animation:spin .6s linear infinite}
-@keyframes spin{from{transform:rotateX(0) rotateY(0) rotateZ(0)}to{transform:rotateX(360deg) rotateY(720deg) rotateZ(360deg)}}
-.cube.land{transition:transform 1.5s cubic-bezier(.15,.85,.25,1)}
-.face{position:absolute;inset:0;border-radius:20px;border:4px solid #1f2d3d;background:#fff;display:grid;place-items:center;backface-visibility:hidden;box-shadow:inset 0 -8px 0 rgba(0,0,0,.08)}
-.face.f0{transform:translateZ(calc(var(--s)/2))}.face.f1{transform:rotateY(180deg) translateZ(calc(var(--s)/2))}
-.face.f2{transform:rotateY(90deg) translateZ(calc(var(--s)/2))}.face.f3{transform:rotateY(-90deg) translateZ(calc(var(--s)/2))}
-.face.f4{transform:rotateX(90deg) translateZ(calc(var(--s)/2))}.face.f5{transform:rotateX(-90deg) translateZ(calc(var(--s)/2))}
 .pips{width:76%;height:76%;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr)}
 .pips i{width:22px;height:22px;border-radius:50%;background:#1f2d3d;place-self:center}
-.num{font:400 64px "Lilita One",sans-serif;color:#fff;-webkit-text-stroke:3px #1f2d3d}
-.d3 .face{background:#ff9f1c}.d2 .face{background:#9b7bff}
-.hd .face{background:#fff3d1;overflow:hidden}.hd .face img{width:92%;height:92%;object-fit:contain}
 .dtot{font:400 70px "Lilita One",sans-serif;color:#fff;text-shadow:0 5px 0 rgba(0,0,0,.3);text-align:center;margin-top:20px;animation:banIn .4s}
 /* cofre */
 .chest{width:260px;animation:banIn .5s}
@@ -245,10 +237,8 @@ function css(){
 .pd2 .base{width:100%;border:4px solid #1f2d3d;border-bottom:0;border-radius:12px 12px 0 0;display:grid;place-content:center;justify-items:center;box-shadow:inset 0 -8px 0 rgba(0,0,0,.08)}
 .pd2 .base b{font:400 34px "Lilita One",sans-serif;color:#fff;paint-order:stroke fill;-webkit-text-stroke:6px #1f2d3d}
 .pd2 .base small{font:800 13px Nunito,sans-serif;color:#1f2d3d}
-.pfig{position:absolute;left:3%;bottom:0;height:78%}.pfig svg{height:100%;width:auto;filter:drop-shadow(0 8px 0 rgba(31,45,61,.35))}
-#pIntro{inset:0;z-index:7;background:linear-gradient(90deg,rgba(31,45,61,.55),rgba(31,45,61,0) 55%)}
-#pIntro .pb{position:absolute;left:30%;bottom:10%;width:58%;min-height:3.6em;box-sizing:border-box;display:flex;align-items:center;padding:18px 26px;font:400 clamp(24px,2.6vw,38px)/1.2 "Lilita One",sans-serif}#pIntro .pb span{transition:opacity .25s}
-#pIntro .pfig.hopIn{animation:phop .45s cubic-bezier(.2,1.6,.4,1)}@keyframes phop{0%{transform:translateY(0) scale(1)}40%{transform:translateY(-30px) scale(1.05,.95)}100%{transform:none}}
+#pIntro{inset:0;z-index:7}
+#pIntro .pb{position:absolute;left:50%;bottom:5%;transform:translateX(-50%);width:min(900px,80%);box-sizing:border-box;display:grid;place-items:center;text-align:center;padding:14px 26px;font:400 clamp(24px,2.6vw,38px)/1.2 "Lilita One",sans-serif}#pIntro .pb span{transition:opacity .25s}
 #pIntro .cf{position:absolute;top:-20px;width:12px;height:7px;border-radius:2px;animation:cfall 1.4s ease-in forwards;pointer-events:none}@keyframes cfall{to{transform:translateY(105vh) rotate(720deg)}}
 #pIntro .pb.pop b{animation:pfade .3s}@keyframes pfade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 #skipIntro{position:absolute;right:20px;bottom:20px;font:400 22px "Lilita One";background:#ff5a5f;color:#fff;border:4px solid #1f2d3d;border-radius:16px;padding:8px 18px;box-shadow:0 5px 0 #1f2d3d;cursor:pointer}
@@ -285,7 +275,7 @@ body.ingame{background:radial-gradient(circle,rgba(255,255,255,.18) 3px,transpar
 body.ingame #phone h1{display:none}
 body.ingame .card{background:var(--cream,#fff8e8);border:4px solid #1f2d3d;border-radius:22px;box-shadow:0 6px 0 rgba(31,45,61,.35)}
 #pHdr{display:flex;align-items:center;gap:12px;padding:10px 14px;margin-bottom:16px;text-align:left}
-#pHdr .hc{width:56px;height:56px;border-radius:50%;border:4px solid #1f2d3d;overflow:hidden;display:grid;place-items:end center;flex:none}#pHdr .hc img{width:100%;margin-bottom:-6%}
+#pHdr .hc{width:56px;height:56px;border-radius:50%;border:4px solid #1f2d3d;overflow:hidden;flex:none}
 #pHdr b{font:400 26px "Lilita One",sans-serif;color:#1f2d3d}
 body.ingame button{border:4px solid #1f2d3d;box-shadow:inset 0 -7px 0 rgba(0,0,0,.18),inset 0 4px 0 rgba(255,255,255,.35),0 6px 0 #1f2d3d;font-family:"Lilita One",sans-serif;font-weight:400;transition:transform .06s}
 body.ingame button:active{transform:translateY(4px);box-shadow:inset 0 -5px 0 rgba(0,0,0,.18),0 2px 0 #1f2d3d}
@@ -320,31 +310,14 @@ function placeAll(){if(window.Board3D&&Board3D.ready)Board3D.place()}
 let ME=null;
 function setMe(p){ME=p||null;if(window.Board3D&&Board3D.ready)Board3D.setActive(p)}
 
-function headCirc(p,cls){const c=charOf(p);return `<span class="${cls}" style="background:${p.color}">${c?`<img src="${c.img}" alt="">`:`<b style="font:400 24px 'Lilita One';color:#fff;place-self:center">${esc(p.name[0])}</b>`}</span>`}
+function headCirc(p,cls){const c=charOf(p);return `<span class="${cls}" style="background:${p.color}">${c?`<img src="${c.round}" alt="">`:`<b style="font:400 24px 'Lilita One';color:#fff;place-self:center">${esc(p.name[0])}</b>`}</span>`}
 function drawRank(cur){
   const el=$('#hRank');if(!el)return;
   const list=[...G.players].sort((a,b)=>b.pos-a.pos);const BG=['#ffc93c','#d9dde6','#e7a46a'];
-  el.innerHTML=list.map((p,i)=>`<div class="rk toy ${p===cur?'now':''}"><span class="ps" style="background:${BG[i]||'#fff'}">${i+1}</span>${headCirc(p,'hc')}<span class="nm">${esc(p.name)}<small>${p.inV?'dins el volcà':p.pos===LAST?'al cim!':'casella '+p.pos}</small></span></div>`).join('');
+  el.innerHTML=list.map((p,i)=>`<div class="rk toy ${p===cur?'now':''}"><span class="ps" style="background:${BG[i]||'#fff'}">${i+1}</span>${headCirc(p,'hc')}<span class="nm">${esc(p.name)}<small>${p.inV?'dins el volcà':p.pos===LAST?'al cim!':LAST-p.pos===1?'queda 1 casella':'en queden '+(LAST-p.pos)}</small></span></div>`).join('');
 }
 
 /* ================= DAUS 3D ================= */
-const FACE_ROT=[[0,0],[0,180],[0,-90],[0,90],[-90,0],[90,0]];
-const LABELS={6:[1,6,3,4,2,5],3:[1,1,2,2,3,3],2:[1,2,1,2,1,2]};
-const PIPS={1:[5],2:[1,9],3:[1,5,9],4:[1,3,7,9],5:[1,3,5,7,9],6:[1,3,4,6,7,9]};
-function faceHTML(sides,v){
-  return `<div class="num">${v}</div>`;
-}
-function cubeHTML(sides){
-  return `<div class="cube spin d${sides}">${LABELS[sides].map((v,i)=>`<div class="face f${i}">${faceHTML(sides,v)}</div>`).join('')}</div>`;
-}
-function landCube(el,face){
-  const [rx,ry]=FACE_ROT[face];
-  el.classList.remove('spin');
-  el.style.transform='rotateX(-200deg) rotateY(160deg)';
-  void el.offsetWidth;
-  el.classList.add('land');
-  el.style.transform=`rotateX(${rx+720}deg) rotateY(${ry+1080}deg)`;
-}
 async function rollDice(p,dice,title,sub){
   ui(p,'roll',{dice,label:title});
   setMe(p);if(p.inV)Board3D.focusVolcano();
@@ -356,10 +329,24 @@ async function rollDice(p,dice,title,sub){
   await Board3D.diceHit(B,vals);Sfx.play('land');
   const sum=vals.reduce((a,b)=>a+b,0);
   center(`<div><div class="dtot">${dice.length>1?vals.join(' + ')+' = ':''}${sum}</div></div>`);
-  ui(p,'rolled',{vals});
+  ui(p,'rolled',{vals,dice});
   await sleep(1300);center('');Board3D.diceHide(B);
   if(p.inV)Board3D.focusVolcano();else camOn(p);
-  p.lastVals=vals;return sum;
+  p.lastVals=vals;if(p.st){p.st.luck+=vals.reduce((a,v,i)=>a+v-(dice[i]+1)/2,0)}return sum;
+}
+/* tirada d'un torn, igual al camí, dins el volcà o amb un cofre: amb dobles pots tornar a tirar, però si repeteix el número s'anul·la tot (torna 0). enough: si ja n'hi ha prou, no cal preguntar */
+async function throwDice(p,dice,title,sub,enough=1e9){
+  const s=await rollDice(p,dice,title,sub),[a,b]=p.lastVals;
+  if(dice.length!==2||a!==b||s>=enough)return s;
+  if(p.st)p.st.dob++;
+  Sfx.play('good');say('Dobles de '+a+'!',p.name+', vols tirar un altre dau? Si surt un '+a+', ho perds tot');
+  ui(p,'pick',{title:'Dobles de '+a+'! Tires un altre dau?',opts:[{id:'si',name:'🎲 Sí, m\'hi arrisco'},{id:'no',name:'✋ No, avanço '+s}]});
+  await banner('Dobles!','Tires un altre dau? Si surt un '+a+', s\'anul·la tota la tirada','#7b61ff',1500);
+  const v=await waitAct(p,'pick',()=>p.bot&&Math.random()<.8?'si':'no',15000);ui(p,'watch',{msg:'Mira la tele!'});
+  if(v!=='si')return s;
+  const t=await rollDice(p,[6],p.name+' s\'hi arrisca!','Qualsevol número menys el '+a);
+  if(t!==a){Sfx.play('good');return s+t}
+  Sfx.play('bad');quip('bad');pose(p,'sad',2400);await banner('Un altre '+a+'!','Tirada anul·lada: no avances res','#8a99a8',1800);return 0;
 }
 /* dau de cares per a l'intercanvi */
 async function faceDice(p,cands){
@@ -367,28 +354,22 @@ async function faceDice(p,cands){
   setMe(p);
   say(p.name+': intercanvi!','Tira el dau de cares al mòbil: amb qui et toqui, canvies de posició');
   const faces=[0,1,2,3,4,5].map(i=>cands[i%cands.length]);
-  center(`<div class="dset"><div class="cube spin hd" style="--s:170px">${faces.map((c,i)=>`<div class="face f${i}">${charOf(c)?`<img src="${charOf(c).img}" alt="">`:`<div class="num" style="color:${c.color}">${esc(c.name[0])}</div>`}</div>`).join('')}</div></div>`);
-  await waitAct(p,'roll',true);
-  ui(p,'watch',{msg:'Mira la tele!'});
-  const f=Math.floor(Math.random()*6);
-  Sfx.play('roll');landCube($('#hCenter .cube'),f);setTimeout(()=>Sfx.play('land'),1500);
-  await sleep(1800);
-  const o=faces[f];
-  $('#hCenter>div').insertAdjacentHTML('beforeend',`<div class="dtot">${esc(o.name)}!</div>`);
-  await sleep(1200);center('');
-  return o;
+  return faces[await specialDie(p,faces.map(c=>({color:c.color,img:charOf(c).img})),f=>faces[f].name+'!')];
 }
-
+/* dau 3D amb imatges a les cares; torna quina ha sortit */
+async function specialDie(p,faces,label){
+  const B=await Board3D.diceShow(p,[{mats:await Board3D.faceMats(faces)}]);
+  await waitAct(p,'roll',true);ui(p,'watch',{msg:'Mira la tele!'});
+  const f=Math.floor(Math.random()*6);Sfx.play('roll');await Board3D.diceHit(B,[f]);Sfx.play('land');
+  center(`<div><div class="dtot">${esc(label(f))}</div></div>`,true);await sleep(1500);center('');Board3D.diceHide(B);camOn(p);return f;
+}
 const PTERO=`<svg viewBox="0 0 100 100" width="88%" height="88%"><path d="M50 52L8 30L30 58Z" fill="#b08ac0" stroke="#1f2d3d" stroke-width="3"/><path d="M50 52L92 30L70 58Z" fill="#b08ac0" stroke="#1f2d3d" stroke-width="3"/><ellipse cx="50" cy="55" rx="10" ry="16" fill="#8a6a9a" stroke="#1f2d3d" stroke-width="3"/><path d="M50 40L60 22L50 26L36 18Z" fill="#8a6a9a" stroke="#1f2d3d" stroke-width="3"/><circle cx="52" cy="32" r="2.5" fill="#1f2d3d"/></svg>`;
 const TREX=`<svg viewBox="0 0 100 100" width="88%" height="88%"><path d="M18 70Q30 56 44 56L48 36Q52 20 72 20Q88 20 90 34L86 44L68 45L66 56Q74 70 68 80L71 92H62L58 80H48L46 92H37L39 80Q26 80 18 70Z" fill="#4f8f2f" stroke="#1f2d3d" stroke-width="3"/><circle cx="76" cy="30" r="3" fill="#1f2d3d"/><path d="M70 44L72 48L75 44L78 48L81 44" stroke="#fff" stroke-width="2" fill="none"/></svg>`;
 async function dinoDice(p){
   ui(p,'roll',{dice:[],label:'Tira el dau dels dinosaures!'});setMe(p);camOn(p);
   const faces=['ptero','trex','ptero','trex','ptero','trex'];
-  center(`<div class="dset"><div class="cube spin hd" style="--s:170px">${faces.map((f,i)=>`<div class="face f${i}" style="background:${f==='ptero'?'#e9dcf5':'#dff1d0'}">${f==='ptero'?PTERO:TREX}</div>`).join('')}</div></div>`);
-  await waitAct(p,'roll',true);ui(p,'watch',{msg:'Mira la tele!'});
-  const f=Math.floor(Math.random()*6);Sfx.play('roll');landCube($('#hCenter .cube'),f);await sleep(1600);Sfx.play('land');
-  $('#hCenter>div').insertAdjacentHTML('beforeend',`<div class="dtot">${faces[f]==='ptero'?'Pterodàctil!':'T-Rex!'}</div>`);
-  await sleep(1300);center('');return faces[f];
+  const img=s=>'data:image/svg+xml,'+encodeURIComponent(s.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" ').replace(/width="88%" height="88%"/,'width="256" height="256"'));
+  return faces[await specialDie(p,faces.map(f=>f==='ptero'?{color:'#e9dcf5',img:img(PTERO)}:{color:'#dff1d0',img:img(TREX)}),f=>faces[f]==='ptero'?'Pterodàctil!':'T-Rex!')];
 }
 
 /* ================= COMUNICACIÓ ================= */
@@ -476,16 +457,27 @@ async function advance(p,steps,rank){
   }
   drawRank(p);await zoneCheck(p);
 }
-/* camí estret vora el precipici: t'hi atures i tires; amb 1 o 2 una trampa de pedra t'empeny i caus dins el volcà */
+/* camí estret vora el precipici: un mini ogre amb un canó et repta a pedra, paper o tisores; si perds, et dispara i caus dins el volcà */
+const HANDS=['✊','✋','✌️'],HNAMES=['Pedra','Paper','Tisores'];
 async function gateEvent(p,gt,left){
   if(LAYOUT[gt.g]==='Q')return wallEvent(p,gt,left);
   await stepTo(p,gt.g);drawRank(p);
-  Sfx.play('rumble');
-  await banner('Camí estret!','Vora el precipici... amb 1 o 2, la trampa de pedra t\'empeny!','#6a3a28',1900);
-  const v=await rollDice(p,[6],p.name+': passa pel camí estret!','1 o 2: caus al volcà · 3 o més: passes i avances el que et quedava');
-  if(v>=3){Sfx.play('good');say('Uf, per poc!',left>1?p.name+' passa i avança les '+(left-1)+' que li quedaven':p.name+' passa');await sleep(1200);return Math.max(0,left-1)} /* el dau només diu si passes; després avances el que et quedava */
-  say('Una trampa de pedra!',p.name+' cau pel precipici... directe dins el volcà!');Sfx.play('crash');
-  quip('bad');p.inV={from:gt.g,step:0};await Board3D.ledgeFall(p);pose(p,'sit');Sfx.play('splash');drawRank(p);
+  Sfx.play('rumble');Board3D.cannonCam(p);
+  await banner('L\'ogre del canó!','Guanya\'l a pedra, paper o tisores... o et dispararà al volcà!','#6a3a28',1600);
+  for(let first=true;;first=false){
+    say(first?p.name+', tria al mòbil!':'Empat! Una altra!','Pedra, paper o tisores contra el mini ogre');
+    ui(p,'pick',{title:first?'Guanya el mini ogre!':'Empat! Torna a triar',opts:HANDS.map((h,i)=>({id:String(i),name:h+' '+HNAMES[i]}))});
+    const v=+await waitAct(p,'pick',()=>rnd(3)-1,12000),o=rnd(3)-1,r=(v-o+3)%3; /* 0 empat · 1 guanya · 2 perd */
+    ui(p,'watch',{msg:'Mira la tele!'});
+    const hand=(h,cls,col,nm)=>`<div class="hnd ${cls}"><span style="background:${col}">${h}</span><b class="ttl">${esc(nm)}</b></div>`;
+    center(`<div class="rps">${hand('✊','sh',p.color,p.name)}${hand('✊','sh r','#6f9a44','Mini ogre')}</div>`,true);Sfx.play('tick');await sleep(750);
+    center(`<div class="rps">${hand(HANDS[v],r===1?'won':r===2?'lost':'',p.color,p.name)}${hand(HANDS[o],'r '+(r===2?'won':r===1?'lost':''),'#6f9a44','Mini ogre')}</div>`,true);Sfx.play(r===1?'good':r===2?'bad':'tick');await sleep(r?1300:850);center('');
+    if(!r)continue;
+    if(r===1){quip('good');say('L\'has guanyat!',left>1?p.name+' passa i avança les '+(left-1)+' que li quedaven':p.name+' passa');await Board3D.cannonSulk(p);return Math.max(0,left-1)}
+    break;
+  }
+  say('FOC!',p.name+' surt disparat cap al volcà!');
+  quip('bad');p.inV={from:gt.g,step:0};if(p.st)p.st.vol++;await Board3D.ledgeFall(p);pose(p,'sit');Sfx.play('splash');drawRank(p);
   await banner('Dins el volcà!','Als propers torns, avança per les 9 caselles de dins per sortir','#2e2424',2000);
   return -1;
 }
@@ -529,12 +521,13 @@ function chestSVG(){
 const CHESTS=[
   {t:'Vent de cua! Avances 4',f:async p=>moveBy(p,Math.min(4,LAST-1-p.pos))},
   {t:'Una onada t\'arrossega: retrocedeixes 4',f:async p=>moveBy(p,-Math.min(4,p.pos))},
-  {t:'Tornes a tirar!',f:async(p,rank)=>{const s=await rollDice(p,diceFor(rank),p.name+', torna a tirar!');await advance(p,s,rank)}},
+  {t:'Tornes a tirar!',f:async(p,rank)=>{const s=await throwDice(p,diceFor(rank),p.name+', torna a tirar!');await advance(p,s,rank);await arrived(p)}},
   {t:'El que va primer retrocedeix 3',f:async p=>{const lead=[...G.players].filter(x=>x!==p&&x.pos<LAST).sort((a,b)=>b.pos-a.pos)[0];if(lead){say(lead.name+' retrocedeix 3!');await moveBy(lead,-Math.min(3,lead.pos))}}},
   {t:'Tothom menys tu retrocedeix 2',f:async p=>{for(const x of G.players)if(x!==p&&x.pos<LAST&&x.pos>0)await moveBy(x,-Math.min(2,x.pos))}}
 ];
 let FORCE=new URLSearchParams(location.search).get('force');
-async function resolve(p,rank){
+async function resolve(p,rank){const b=p.pos;await resolveTile(p,rank);if(p.st&&!p.inV){const d=p.pos-b;if(d>0)p.st.fwd+=d;else p.st.back-=d}}
+async function resolveTile(p,rank){
   let t=LAYOUT[p.pos];if(FORCE){t=FORCE;FORCE=null}
   const PLUS={A:3,E:4,H:5},MINUS={R:3,J:4,M:5};
   if(PLUS[t]){const n=PLUS[t];say('Trampolí!',p.name+' rebota '+n+' caselles endavant');Sfx.play('good');await sleep(600);
@@ -567,13 +560,14 @@ async function resolve(p,rank){
     const o=others.find(c=>c.id===v)||others[0];
     center(`<div class="vs" style="animation:banIn .5s">${figOf(p)}<b>VS</b>${figOf(o)}</div>`);await sleep(2000);
     /* tria un minijoc 1 contra 1 entre 3 opcions */
-    let pool=Minigames.GAMES.filter(x=>!['mentider','dibuixa','focs'].includes(x.id));const opts=pool.sort(()=>Math.random()-.5).slice(0,3);
+    let pool=Minigames.GAMES.filter(x=>['atura','cegues','salta','trilero','drac','rails','tren','laberint'].includes(x.id)) /* curts i d'un contra un */;const opts=pool.sort(()=>Math.random()-.5).slice(0,3);
     center(`<div class="toy" style="padding:24px 30px;text-align:center;pointer-events:auto"><div class="ttl" style="font-size:42px">${esc(p.name)} tria el duel!</div><div style="font-weight:800;margin:6px 0 16px">Si ${esc(p.name)} guanya: +5 per a ell i −5 per a ${esc(o.name)}</div>${gameCards(opts)}</div>`);
     ui(p,'pick',{title:'Tria el minijoc del duel',opts:opts.map(x=>({id:x.id,name:(x.icon||'')+' '+x.name}))});
     const mv=await waitAct(p,'pick',()=>opts[0].id,25000);ui(p,'watch',{msg:'Mira la tele!'});center('');
     Sfx.music(false);
     const res=await Minigames.play([p,o],{ui,sfx:n=>Sfx.play(n),duel:true},(opts.find(x=>x.id===mv)||opts[0]).id);
     Sfx.music(true);
+    if(res[0].st)res[0].st.duel++;
     if(res[0]===p){await banner(p.name+' guanya el duel!','+5 per a '+p.name+' · −5 per a '+o.name,'#2ec4b6',1800);quip('good');
       if(p.pos<LAST)await moveBy(p,Math.min(5,LAST-1-p.pos));if(o.pos>0&&o.pos<LAST&&!o.inV)await moveBy(o,-Math.min(5,o.pos))}
     else{quip('bad');await banner(o.name+' aguanta!','El duel no té premi: ningú es mou','#8a99a8',1800)}
@@ -647,8 +641,8 @@ async function intro(){
     <div style="display:flex;justify-content:center;gap:10px;margin:6px 0 10px;flex-wrap:wrap">${G.players.map(p=>`<div style="text-align:center"><div id="rf-${p.id}" style="height:150px;opacity:.45;transition:opacity .3s,transform .3s">${figOf(p).replace('class="fig"','class="fig" style="height:150px;width:auto"')}</div><div id="rs-${p.id}" style="font:400 17px 'Lilita One';color:#8a99a8">esperant...</div></div>`).join('')}</div>
     <div style="display:grid;gap:8px">
       <div>🎮 Cada ronda hi ha una prova al mòbil: com millor quedes, millors daus.</div>
-      <div>🌋 Al volcà hi ha un camí estret vora un precipici: si treus 1 o 2, caus dins el volcà.</div>
-      <div>🌋 Arriba al cim i, al torn següent, treu 6 o més per guanyar.</div>
+      <div>✊ Al camí estret, guanya el mini ogre a pedra, paper o tisores... o et dispararà dins el volcà.</div>
+      <div>🏰 Arriba al cim i tira un dau: amb un 6 guanyes. Si no, cada ronda ho tornes a provar (6 o més).</div>
     </div>
     <div style="text-align:center;margin-top:16px"><div id="rdy" style="font:400 22px 'Lilita One';color:#1f2d3d;margin-bottom:8px">Premeu "Estic llest!" al mòbil</div><button id="goStart" disabled style="min-height:64px;font-size:26px;padding:0 48px;opacity:.5">Començar!</button><div><a id="goAny" href="#" style="font-size:14px;color:#8a99a8">començar sense esperar</a></div></div>
   </div>`);
@@ -659,13 +653,25 @@ async function intro(){
   upd();
   $('#goStart').onclick=()=>{if(!$('#goStart').disabled)go()};
   $('#goAny').onclick=e=>{e.preventDefault();go()};
-  await started;
+  window.hostMode&&hostMode('ready'); /* l'amfitrió comença des del mòbil */
+  await started;window.hostMode&&hostMode('none');
   waiters.forEach((f,k)=>{if(k.endsWith(':ready'))f(true)});
   Sfx.play('fanfare');uiAll('watch',{msg:'Comença SambaParty!'});
   center('');$('#hMsg').style.visibility='';
 }
 
 /* ================= RONDA ================= */
+async function topRoll(p,dice){
+  const s=await throwDice(p,dice,p.name+' al cim: treu '+NEED+' o més!','Prem el botó del mòbil',NEED);
+  if(s>=NEED){G.winner=p;return}
+  say(s?'Uf! Només '+s:'Res de res!',p.name+' es queda al cim i ho tornarà a provar a la propera ronda');await sleep(1800);
+}
+/* arribar al cim: de seguida, una tirada d'un sol dau */
+async function arrived(p){
+  if(p.pos!==LAST||G.winner)return false;
+  Sfx.play('zone');await Board3D.summit(p);await banner('Al cim!',p.name+' tira un dau ara mateix: amb un '+NEED+', guanya!','#ff5a5f',2000);
+  await topRoll(p,[6]);return true;
+}
 async function turn(p,rank){
   drawRank(p);setMe(p);camOn(p);
   await sleep(700);
@@ -677,7 +683,7 @@ async function turn(p,rank){
   const dice=diceFor(rank);
   if(p.inV){
     Board3D.focusVolcano();
-    const s=await rollDice(p,dice,p.name+' és dins el volcà!','Cal arribar a la sortida (9)');
+    const s=await throwDice(p,dice,p.name+' és dins el volcà!','Cal arribar a la sortida (9)');
     Board3D.focusVolcano();
     const total=p.inV.step+s;
     await Board3D.vHop(p,Math.min(8,total));
@@ -685,25 +691,19 @@ async function turn(p,rank){
       const left=total-9;
       await banner('Surts del volcà!',left?'Et queden '+left+' caselles per avançar':'Tornes a la casella on eres','#ff5a1f',1800);
       Sfx.play('whoosh');await Board3D.fromVolcano(p);drawRank(p);
-      if(left>0){await advance(p,left,rank);await resolve(p,rank)}
+      if(left>0&&await advance(p,left,rank)!=='blocked'&&!await arrived(p))await resolve(p,rank)
     }else{say('Encara dins el volcà','Casella '+(total+1)+' de 9');drawRank(p);await sleep(1400)}
     return;
   }
   if(p.pos===LAST){
-    const s=await rollDice(p,dice,p.name+' al cim: treu '+NEED+' o més!','Prem el botó del mòbil');
-    if(s>=NEED){G.winner=p;return}
-    say('Uf! Només '+s,p.name+' ho tornarà a provar a la propera ronda');await sleep(1800);return;
+    await topRoll(p,dice);return;
   }
-  let s=await rollDice(p,dice);
-  /* dobles: tercer dau; si torna a sortir el mateix número, no suma res */
-  if(dice.length===2&&p.lastVals&&p.lastVals[0]===p.lastVals[1]){const dv=p.lastVals[0];
-    Sfx.play('fanfare');await banner('Dobles!','Tens un tercer dau... però si torna a sortir un '+dv+', no suma res!','#7b61ff',2000);
-    const t=await rollDice(p,[6],p.name+': tercer dau!','Si surt un '+dv+', no suma res');
-    if(t===dv){Sfx.play('bad');pose(p,'sad',2200);await banner('Un altre '+dv+'!','El tercer dau no suma res','#8a99a8',1600)}else{s+=t;Sfx.play('good')}}
+  const s=await throwDice(p,dice);
+  if(!s){say(p.name+' no es mou','Tirada anul·lada');await sleep(1200);return}
   if(s===1||(dice.length===1&&s<=1)){quip('bad');pose(p,'sad',2200)}else if(s>=11||(dice.length===1&&s===6)){quip('good');pose(p,'win',2200)}
   say(p.name+' avança '+Math.min(s,LAST-p.pos),'');
   if(await advance(p,s,rank)==='blocked'){await sleep(500);return}
-  if(p.pos===LAST){Sfx.play('fanfare');await Board3D.summit(p);await banner('Al cim!',p.name+': a la propera ronda, treu '+NEED+' o més per guanyar','#ff5a5f',2200);return}
+  if(await arrived(p))return;
   await sleep(300);
   await resolve(p,rank);
   await sleep(500);
@@ -737,7 +737,7 @@ async function loop(){
     Sfx.music(true);
     if(PRACT){$('#hMsg').style.visibility='';ranked.forEach((p,i)=>{p.dice=diceFor(i)});ranked.forEach((p,i)=>ui(p,'watch',{msg:(i+1)+'è lloc · ve la següent prova!'}));await podium(ranked);continue}
     $('#hMsg').style.visibility='';
-    ranked.forEach((p,i)=>p.dice=diceFor(i));
+    ranked.forEach((p,i)=>p.dice=diceFor(i));if(ranked[0].st)ranked[0].st.wins++;if(ranked.length>1&&ranked[ranked.length-1].st)ranked[ranked.length-1].st.last++;
     G.players.filter(p=>!ranked.includes(p)).forEach(p=>p.dice=[6]);
     drawRank(null);
     ranked.forEach((p,i)=>ui(p,'watch',{msg:(i+1)+'è lloc! Mira la tele'}));
@@ -749,7 +749,7 @@ async function loop(){
       $('#hZone').textContent=ZONES[ZONE_OF[ranked[i].pos]].icon+' '+ZONES[ZONE_OF[ranked[i].pos]].name;
       $('#hZone').style.background=ZONES[ZONE_OF[ranked[i].pos]].color;
       uiAll('watch',{msg:'Torn de '+ranked[i].name},ranked[i]);
-      await turn(ranked[i],i);
+      try{await turn(ranked[i],i)}catch(e){/* una animació que falla no pot aturar la festa */console.error(e);center('');try{await Board3D.cine(0)}catch(_){}Board3D.place();overview()}
     }
     G.hist.push(G.players.map(p=>p.pos));
   }
@@ -799,13 +799,14 @@ async function presenterIntro(){
   /* cada frase partida en trossos que coincideixen amb les pauses reals de la veu (silencis mesurats a audio/intro.mp3) */
   const LINES=[[[['Bona nit, bona nit! Benvinguts a… SAMBAPARTY!',0]],null],
     [[['Cada ronda, un minijoc:',25.1],[' com millor quedeu, millors daus.',27.15]],null],
-    [[['Arriba al cim i treu un 6 o més per guanyar! 🌋',29.4],[' Us estimo! ❤️',29.4]],LAST]];
+    [[['Arriba al cim i treu un 6 o més per guanyar! 🏰',29.4],[' Us estimo! ❤️',29.4]],LAST]];
   const ov=document.createElement('div');ov.id='pIntro';ov.className='hud';ov.style.pointerEvents='auto';
-  ov.innerHTML=`<div class="pfig">${presenterSVG()}</div><div class="pb toy"><b></b></div><button id="skipIntro">Saltar ⏭</button>`;board().appendChild(ov);
+  Board3D.showOn();
+  ov.innerHTML=`<div class="pb toy"><b></b></div><button id="skipIntro">Saltar ⏭</button>`;board().appendChild(ov);
   $('#hMsg').style.visibility='hidden';const hud=['#hRank','#hRoundW','#hZoneW'].map(q=>$(q)).filter(Boolean);hud.forEach(e=>e.style.opacity=0);
   let done=false,res;const fin=new Promise(r=>res=r);
   const au=new Audio('audio/intro.mp3');au.preload='auto';const RATE=1.18;au.playbackRate=RATE;au.preservesPitch=true; /* més ritme, mateixa veu */
-  const end=()=>{if(done)return;done=true;try{au.pause()}catch(e){}ov.remove();$('#hMsg').style.visibility='';hud.forEach(e=>e.style.opacity=1);overview();res()};
+  const end=()=>{if(done)return;done=true;try{au.pause()}catch(e){}ov.remove();Board3D.showOff();$('#hMsg').style.visibility='';hud.forEach(e=>e.style.opacity=1);overview();res()};
   $('#skipIntro').onclick=end;window.__skipIntro=end;
   /* el text segueix el rellotge de l'àudio: esperem que soni de veritat (a GitHub Pages triga a carregar) */
   let t0=null,live=false,li=-1;
@@ -820,9 +821,7 @@ async function presenterIntro(){
     let k=0;LINES.forEach((L,i)=>{if(t>=L[0][0][1])k=i});
     const b=ov.querySelector('.pb b');
     if(k!==li){li=k;b.innerHTML=LINES[k][0].map(([w])=>`<span>${esc(w)}</span>`).join('');ov.querySelector('.pb').classList.remove('pop');void ov.offsetWidth;ov.querySelector('.pb').classList.add('pop');
-      const tile=LINES[k][1];if(tile==null)overview();else Board3D.focusTile(Math.min(tile,LAST),.55);
-      /* cop d'energia a cada frase: so, salt del presentador i confeti */
-      Sfx.play(k?'go':'fanfare');const pf=ov.querySelector('.pfig');pf.classList.remove('hopIn');void pf.offsetWidth;pf.classList.add('hopIn');
+      Board3D.showLine(k);Sfx.play('go');
       for(let i=0;i<18;i++){const c=document.createElement('i');c.className='cf';c.style.cssText=`left:${10+Math.random()*80}%;background:${['#ff5a5f','#ffd166','#2ec4b6','#7b61ff','#3a86ff'][i%5]};animation-delay:${Math.random()*.25}s`;ov.appendChild(c);setTimeout(()=>c.remove(),1600)}}
     /* tipus karaoke: cada tros s'encén quan el dius */
     LINES[k][0].forEach(([w,ts],i)=>{const sp=b.children[i];if(sp)sp.style.opacity=t>=ts-.05?1:.3});
@@ -835,13 +834,13 @@ async function progressChart(){
   if(G.hist)G.hist.push(G.players.map(p=>p.pos)); /* posició final, amb el guanyador al cim */
   if(!G.hist||G.hist.length<2)return;
   const W=1000,H=520,P={l:70,r:120,t:70,b:50};
-  center(`<div class="toy" style="padding:16px;pointer-events:auto"><canvas id="pc" width="${W}" height="${H}" style="width:min(86vw,1000px);height:auto;display:block"></canvas></div>`,true);
+  center(`<div style="display:flex;gap:22px;align-items:flex-start;justify-content:center;max-width:96vw"><div class="toy" style="padding:16px;pointer-events:auto"><canvas id="pc" width="${W}" height="${H}" style="width:min(54vw,1000px);height:auto;display:block"></canvas></div><div id="bdg"></div></div>`,true);
   const g=$('#pc').getContext('2d'),R=G.hist.length-1,X=i=>P.l+(W-P.l-P.r)*i/R,Y=v=>H-P.b-(H-P.t-P.b)*v/LAST;
   const zc=['#ffe9b0','#c9efb2','#f6c7b0'];ZSTART.forEach((z,k)=>{const z2=ZSTART[k+1]??LAST;g.fillStyle=zc[k];g.fillRect(P.l,Y(z2),W-P.l-P.r,Y(z)-Y(z2))});
   g.fillStyle='#1f2d3d';g.font="400 34px 'Lilita One',sans-serif";g.textAlign='center';g.fillText('Com hem avançat',W/2,44);
   g.font='800 14px Nunito,sans-serif';for(let i=0;i<=R;i++){g.fillText(i?'R'+i:'Inici',X(i),H-P.b+24)}
   g.textAlign='right';[0,20,40,LAST].forEach(v=>g.fillText(v===LAST?'cim':v,P.l-10,Y(v)+5));
-  const imgs=await Promise.all(G.players.map(p=>new Promise(r=>{const c=charOf(p);if(!c)return r(null);const im=new Image();im.onload=()=>r(im);im.onerror=()=>r(null);im.src=c.img})));
+  const imgs=await Promise.all(G.players.map(p=>new Promise(r=>{const c=charOf(p);if(!c)return r(null);const im=new Image();im.onload=()=>r(im);im.onerror=()=>r(null);im.src=c.round})));
   const T0=performance.now(),DUR=2600;
   await new Promise(res=>{const f=now=>{const k=Math.max(0,Math.min(1,(now-T0)/DUR)),upto=k*R;
     G.players.forEach((p,j)=>{g.strokeStyle=p.color;g.lineWidth=6;g.lineJoin='round';g.beginPath();
@@ -849,6 +848,29 @@ async function progressChart(){
       const i0=Math.floor(upto),fr=upto-i0;if(i0<R){g.lineTo(X(i0)+(X(i0+1)-X(i0))*fr,Y(G.hist[i0][j]+(G.hist[i0+1][j]-G.hist[i0][j])*fr))}g.stroke()});
     if(k<1)requestAnimationFrame(f);else res()};requestAnimationFrame(f)});
   G.players.forEach((p,j)=>{const y=Y(G.hist[R][j]),x=X(R)+28+((j%2)*44);if(imgs[j]){const r=imgs[j].naturalWidth/imgs[j].naturalHeight;g.drawImage(imgs[j],x-20*r,y-20,40*r,40)}g.fillStyle=p.color;g.beginPath();g.arc(X(R),y,7,0,7);g.fill()});
+  /* i ara, les insígnies, una a una */
+  const got=[...badges(G.players)],el=$('#bdg'),many=got.reduce((a,[,b])=>a+b.length,0)>5;el.classList.toggle('many',many);
+  for(const [p,bs] of got)for(const b of bs){await sleep(650);Sfx.play('ready');
+    el.insertAdjacentHTML('beforeend',`<div class="bdg toy"><span class="med" style="background:${b[5]}">${b[0]}</span>${headCirc(p,'hc')}<span><b>${esc(b[1])}</b><small>${esc(p.name)} · ${esc(b[2])}</small></span></div>`)}
+}
+/* insígnies de final de partida: cadascuna va a qui més la mereix i ningú marxa sense */
+const BADGES=[
+  ['🍀','La flor al cul','Els daus l\'estimen',p=>p.st.luck,2,'#2ec46a'],
+  ['🐈‍⬛','Gafe oficial','Ni un dau a favor',p=>-p.st.luck,2,'#6b5a8e'],
+  ['🏆','Crac dels minijocs','Qui més n\'ha guanyat',p=>p.st.wins,1,'#ffb400'],
+  ['🌋','Client VIP del volcà','Hi té habitació pròpia',p=>p.st.vol,1,'#ff5a1f'],
+  ['🦍','Sac de boxa del goril·la','Qui més ha volat enrere',p=>p.st.back,4,'#d62839'],
+  ['🦘','As del trampolí','Qui més ha volat endavant',p=>p.st.fwd,4,'#2ec4b6'],
+  ['⚔️','Duelista temut','Millor no reptar-lo',p=>p.st.duel,1,'#f77f00'],
+  ['🎲','Mà de dobles','Dos iguals? Cada dia',p=>p.st.dob,2,'#7b61ff'],
+  ['🐌','El fanalet vermell','Últim, però amb estil',p=>p.st.last,2,'#8a6a4a']
+];
+function badges(players){
+  const got=new Map(players.map(p=>[p,[]]));
+  for(const b of BADGES){const v=p=>b[3](p),mx=Math.max(...players.map(v));if(mx<b[4])continue;
+    got.get(players.filter(p=>v(p)===mx).sort((a,c)=>got.get(a).length-got.get(c).length)[0]).push(b)}
+  players.forEach(p=>{if(!got.get(p).length)got.get(p).push(['🤗','Ànima de la festa','Sense tu no seria el mateix',null,0,'#ff6fa5'])});
+  return got;
 }
 function gameCards(opts){return `<div style="display:flex;gap:18px;justify-content:center">${opts.map(o=>`<div class="toy" style="width:190px;padding:0;overflow:hidden;text-align:center"><div style="height:130px;display:grid;place-items:center;background:${o.color};font-size:78px;border-bottom:4px solid #1f2d3d">${o.icon||'🎮'}</div><div style="font:400 24px 'Lilita One';padding:8px 6px">${esc(o.name)}</div></div>`).join('')}</div>`}
 function confetti(){
@@ -866,7 +888,7 @@ window.Game={
     css();
     G={players,round:0,winner:null};
     const sp=Math.max(0,Math.min(LAST,parseInt(new URLSearchParams(location.search).get('pos')||'0',10)||0));
-    players.forEach(p=>{p.pos=sp;p.dice=null});G.hist=[players.map(p=>p.pos)];G.played=new Set();
+    players.forEach(p=>{p.pos=sp;p.dice=null;p.st={luck:0,wins:0,last:0,vol:0,back:0,fwd:0,duel:0,dob:0}});G.hist=[players.map(p=>p.pos)];G.played=new Set();
     let el=$('#game');
     if(!el){el=document.createElement('section');el.id='game';document.body.appendChild(el)}
     el.innerHTML=`<div id="board">
@@ -881,7 +903,7 @@ window.Game={
     const TI={};for(const k in TYPE)TI[k]={fill:TYPE[k].fill,side:TYPE[k].side,label:k==='N'?undefined:k==='S'?'GO':TYPE[k].txt};
     await Board3D.init($('#board'),players,LAYOUT,TI,ZSTART,[]);
     const PROVA=new URLSearchParams(location.search).get('prova'); /* enllaç de prova d'un joc: sense intro ni cinemàtiques */
-    if(!PROVA)await presenterIntro();window.hostMode&&hostMode('none');
+    if(!PROVA)await presenterIntro();
     Sfx.start();
     if(!PROVA){await intro();
     await Board3D.startCine();}
@@ -912,7 +934,7 @@ window.Game={
     const box=$('#pGame');if(!box)return;
     $('#pIn').hidden=true;box.hidden=false;
     /* capçalera amb la teva cara i el teu nom */
-    const me=window.ME_INFO;if(me&&!$('#pHdr')){const c=charOf(me);box.insertAdjacentHTML('beforebegin',`<div id="pHdr" class="card"><span class="hc" style="background:${me.color}">${c?`<img src="${c.img}" alt="">`:''}</span><b>${esc(me.name)}</b></div>`)}
+    const me=window.ME_INFO;if(me&&!$('#pHdr')){const c=charOf(me);box.insertAdjacentHTML('beforebegin',`<div id="pHdr" class="card"><span class="hc" style="background:${me.color}">${c?`<img src="${c.round}" alt="">`:''}</span><b>${esc(me.name)}</b></div>`)}
     if(d.mode==='mg'){Minigames.phone(d,sendAct,box);return}
     if(d.mode==='ready'){box.innerHTML=`<h2>Hola, ${esc(d.name||'')}!</h2><p>Quan estiguis a punt, prem el botó</p><button class="big" id="rdyB" style="background:#2ec4b6">Estic llest!</button>`;$('#rdyB').onclick=()=>{sendAct('ready',1);box.innerHTML='<h2>Llest!</h2><p>Esperant els altres...</p>'};return}
     if(d.mode==='watch'){box.innerHTML=`<h2>SambaParty</h2><p>${esc(d.msg||'Mira la tele!')}</p>`}
@@ -933,7 +955,7 @@ window.Game={
       $('#rb').onclick=()=>sendAct('roll',true);
       try{navigator.vibrate&&navigator.vibrate([60,40,60])}catch(e){}
     }
-    else if(d.mode==='rolled'){box.innerHTML=`<h2>Has tret ${d.vals.reduce((a,b)=>a+b,0)}</h2><div class="dice">${d.vals.map(v=>`<div class="die">${v}</div>`).join('')}</div><p>Mira la tele!</p>`}
+    else if(d.mode==='rolled'){box.innerHTML=`<h2>Has tret ${d.vals.reduce((a,b)=>a+b,0)}</h2><div class="dice">${d.vals.map((v,i)=>`<div class="die" style="background:${i?{6:'#f6bf2f',3:'#cdd6e2',2:'#cf8247'}[d.dice[i]]:'#fff'}">${v}</div>`).join('')}</div><p>Mira la tele!</p>`}
     else if(d.mode==='pick'){
       box.innerHTML=`<h2>${esc(d.title)}</h2><div class="opts">${d.opts.map(o=>`<button data-id="${esc(o.id)}">${esc(o.name)}</button>`).join('')}</div>`;
       box.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>sendAct('pick',b.dataset.id));
