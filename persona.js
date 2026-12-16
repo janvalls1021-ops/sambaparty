@@ -117,26 +117,27 @@ pesols(){const g=G(),V='#4f9e2e',P=Part(),LG='#9bd34a',E=G();
 
 /* la foto de la persona, projectada sobre un cap amb relleu de veritat (nas, celles, galtes, barbeta), amb orelles i cabell del seu color */
 foto(ch){const THREE=T(),g=G(),im=ch.photoIm,X=.9,Y=1.04,Z=.88;if(!im)return FACE.huma(ch);
-  const N=256,b=document.createElement('canvas');b.width=b.height=N;const q=b.getContext('2d',{willReadFrequently:true});q.drawImage(im,0,0,N,N);
+  /* la llum de l'escena enfosqueix i satura: la foto es compensa abans */
+  const N=512,b=document.createElement('canvas');b.width=b.height=N;const q=b.getContext('2d',{willReadFrequently:true});q.drawImage(im,0,0,N,N);
+  {const D=q.getImageData(0,0,N,N),d=D.data;for(let i=0;i<d.length;i+=4){const r=255*(d[i]/255)**.78,u=255*(d[i+1]/255)**.78,v=255*(d[i+2]/255)**.78,l=r*.3+u*.59+v*.11;d[i]=l+(r-l)*.84;d[i+1]=l+(u-l)*.84;d[i+2]=l+(v-l)*.84}q.putImageData(D,0,0)}
   const avg=(x,y,w,h,lo=.3,hi=.75)=>{const d=q.getImageData(x*N|0,y*N|0,Math.max(2,w*N|0),Math.max(2,h*N|0)).data,L=[];for(let i=0;i<d.length;i+=4)L.push([d[i],d[i+1],d[i+2]]);L.sort((a,b)=>a[0]+a[1]+a[2]-b[0]-b[1]-b[2]);const m=L.slice(L.length*lo|0,Math.max(1,L.length*hi|0));return m.reduce((a,c)=>a.map((v,i)=>v+c[i]/m.length),[0,0,0])};
   const css=c=>'rgb('+c.map(v=>Math.round(v)).join()+')',hex=c=>'#'+c.map(v=>('0'+Math.round(Math.max(0,Math.min(255,v))).toString(16)).slice(-2)).join('');
   const a1=avg(.28,.52,.1,.1),a2=avg(.62,.52,.1,.1),sk=a1.map((v,i)=>(v+a2[i])/2),hr=avg(.36,.07,.28,.11,.12,.5),diff=Math.hypot(...hr.map((v,i)=>v-sk[i])),bald=diff<52;
-  /* textura: pell de fons, cabell a dalt i la foto amb la vora difuminada */
-  const S=512,c=document.createElement('canvas');c.width=c.height=S;const t=c.getContext('2d');t.fillStyle=css(sk);t.fillRect(0,0,S,S);
-  const o=document.createElement('canvas');o.width=o.height=S;const w=o.getContext('2d');w.drawImage(im,0,0,S,S);w.globalCompositeOperation='destination-in';w.save();w.translate(S/2,S*.5);w.scale(.385,.485);const rg=w.createRadialGradient(0,0,0,0,0,S);rg.addColorStop(0,'#000');rg.addColorStop(.74,'#000');rg.addColorStop(.97,'rgba(0,0,0,0)');w.fillStyle=rg;w.fillRect(-S*2,-S*2,S*4,S*4);w.restore();
-  /* el fons de la foto (el color de cada costat) es torna transparent perquè no embruti les galtes */
-  {const D=w.getImageData(0,0,S,S),d=D.data,bg=[avg(.01,.35,.05,.3),avg(.94,.35,.05,.3)];for(let y=0;y<S;y++)for(let x=0;x<S;x++){if(x>S*.3&&x<S*.7)continue;const i=(y*S+x)*4,b=bg[x<S/2?0:1],q=Math.hypot(d[i]-b[0],d[i+1]-b[1],d[i+2]-b[2]),k=Math.hypot(d[i]-sk[0],d[i+1]-sk[1],d[i+2]-sk[2]);if(q<k)d[i+3]*=Math.max(0,Math.min(1,(q-30)/35))}w.putImageData(D,0,0)}
-  t.drawImage(o,0,0);
+  /* textura: pell de fons (de galta a galta) i, al mig, només la cara de la foto, amb la vora difuminada */
+  const S=512,c=document.createElement('canvas');c.width=c.height=S;const t=c.getContext('2d'),lg=t.createLinearGradient(0,0,S,0),md=k=>css(k.map((v,i)=>(v+sk[i])/2));lg.addColorStop(0,css(sk));lg.addColorStop(.28,md(a1));lg.addColorStop(.72,md(a2));lg.addColorStop(1,css(sk));t.fillStyle=lg;t.fillRect(0,0,S,S);
+  {const D=q.getImageData(0,0,S,S),d=D.data;for(let y=0;y<S;y++)for(let x=0;x<S;x++){const X1=(x/S-.5)/.292,Y1=(y/S-.5)/(y<S/2?.42:.455),r=Math.pow(Math.abs(X1)**2.3+Math.abs(Y1)**2.3,1/2.3),e=Math.max(0,Math.min(1,(1-r)/.24));d[(y*S+x)*4+3]=255*e*e*(3-2*e)}q.putImageData(D,0,0)}
+  t.drawImage(b,0,0);
   const tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;tx.anisotropy=8;
-  const h=new THREE.SphereGeometry(1,64,48),p=h.attributes.position,uv=h.attributes.uv,bump=(x,y,cx,cy,rx,ry)=>Math.exp(-(((x-cx)/rx)**2+((y-cy)/ry)**2));
+  const h=new THREE.SphereGeometry(1,64,48),p=h.attributes.position,uv=h.attributes.uv,bump=(x,y,cx,cy,rx,ry)=>Math.exp(-(((x/1.1-cx)/rx)**2+((y/1.04-cy)/ry)**2));
   for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=y<0?1-.2*y*y:1;let zz=z*Z*(y<0?1-.06*y*y:1);const u=x*k,f=Math.max(0,z);
     zz+=f*(.2*bump(u,y,0,-.16,.15,.17)+.09*bump(u,y,0,.1,.1,.26)+.05*(bump(u,y,-.34,.3,.28,.09)+bump(u,y,.34,.3,.28,.09))-.06*(bump(u,y,-.34,.12,.2,.11)+bump(u,y,.34,.12,.2,.11))+.04*(bump(u,y,-.44,-.2,.24,.2)+bump(u,y,.44,-.2,.24,.2))+.07*bump(u,y,0,-.5,.24,.1)-.035*bump(u,y,0,-.68,.26,.06)+.07*bump(u,y,0,-.84,.28,.14));
-    p.setXYZ(i,x*X*k,y*Y,zz);if(z<-.02)uv.setXY(i,x<0?.01:.99,.5);else uv.setXY(i,.5+x*k*.41,.5+y*.49)}
+    p.setXYZ(i,x*X*k,y*Y,zz);if(z<-.02)uv.setXY(i,x<0?.01:.99,.5);else uv.setXY(i,.5+x*k*.373,.5+y*.47)}
   h.computeVertexNormals();const m=new THREE.Mesh(h,new THREE.MeshStandardMaterial({map:tx,roughness:.78}));m.castShadow=true;g.add(m);
-  const P=Part(),SK=hex(sk),HR=hex(hr);for(const s of[-1,1]){P.add(ball(14,12),SK,[s*.9,-.04,-.06],{s:[.12,.22,.16]});P.add(ball(10,8),tone(SK,-.16),[s*.97,-.04,.0],{s:[.05,.13,.09]})}
+  const P=Part(),F=Part(),SK=hex(sk),HR=hex(hr);for(const s of[-1,1]){P.add(ball(14,12),SK,[s*.9,-.04,-.06],{s:[.12,.22,.16]});P.add(ball(10,8),tone(SK,-.16),[s*.97,-.04,.0],{s:[.05,.13,.09]})}
   if(!bald){P.add(cap(.62,1.38,1.95,7,1.1),(x,y)=>y>4.6?tone(HR,.08):y<3.8?tone(HR,-.14):HR,[0,-3.98*1.235,-.03],{s:[1.14,1.235,1.2]});
-    [[0,0,0],[.12,-.16,1]].forEach(([y,z,i])=>P.add(tube([[-.66,.66+y,.46+z,.05],[-.34,.9+y,.6+z,.17],[.1,.97+y,.62+z,.2],[.5,.82+y,.54+z,.15],[.76,.56+y,.4+z,.02]],{seg:10,flat:.75}),i?tone(HR,.07):HR))}
-  g.add(P.mesh());return{g,skin:SK,tx,eyesAt:[.12,.34],hat:{y:.05,s:1.17}}},
+    /* serrell de flocs; va a part perquè els barrets que tapen el cap l'amaguen */
+    for(let r=0;r<2;r++)for(let i=0;i<9-r;i++){const a=(i-(8-r)/2)*.2,w=((i*7+r*3)%5-2)*.03,x=Math.sin(a*1.15),z=Math.cos(a*1.15);F.add(tube([[x*.45,1.1+r*.02,.05+z*.1,.05],[x*.7,1.02+r*.05,.16+z*.4,.14],[x*.9+w,.8+r*.1,.08+z*.73,.125],[x*.97+w*2,.55+r*.14+Math.abs(w),.04+z*.84,.025]],{seg:10}),(i+r)%2?tone(HR,.025):HR)}}
+  g.add(P.mesh());let fringe=null;if(!bald)g.add(fringe=F.mesh());return{g,skin:SK,tx,fringe,eyesAt:[.14,.39],hat:{y:.05,s:1.17}}},
 
 /* cara humana de dibuix: el presentador (i si falla la foto) */
 huma(ch){const g=G(),P=Part(),o={skin:'#f0b98e',hair:'#3a241a',eye:'#4a3222'},k=1.2;head(P,o);hair(P,'tupe',o.hair);const m=P.mesh();m.scale.setScalar(k);m.position.y=-3.98*k;g.add(m);return{g,skin:o.skin,hat:{y:.07,s:1.2},mustUse:1}}
@@ -163,7 +164,7 @@ esquiador(c,f){const N='#26344f',W='#f7f9fc',r=build({skin:f.skin,bottom:N,top:(
     legExtra:(P,s)=>{const sk=[];for(let i=0;i<=8;i++){const t=i/8;sk.push([0,-1.6+(t>.8?(t-.8)**2*9:0),-1.55+3.6*t,.17*(t>.9?.6:1)])}P.add(tube(sk,{seg:12,flat:.22}),(x,y,z)=>Math.abs(z-.2)<.5?'#22262e':z>1?W:c)}});
   /* bastons */
   r.arms.forEach((a,i)=>{const s=i?1:-1;a.children[0].add(Part().add(tube([[0,.15,0,.03],[0,-1.5,0,.022]],{seg:7,sub:2}),'#c9d0da').add(ball(8,8),'#22262e',[0,.1,0],{s:[.06,.14,.06]}).add(ring(.12,.025,16),'#22262e',[0,-1.3,0],{r:[Math.PI/2,0,0]}).mesh());const m=a.children[0].children[0];m.position.set(s*.02,-1.2,.1);m.rotation.x=.25});
-  r.walk='ski';r.hat=P=>{P.add(cap(1.12,1.3,1.62,0,1),c,[0,-3.98*1.34,0],{s:[1.36,1.34,1.36]});P.add(tube(Array.from({length:25},(_,k)=>{const a=k/24*TAU,s=Math.sin(a);return[Math.cos(a)*1.02,.42-.26*(1-s)*.5,s*1.0,.1]}),{seg:8}),tone(c,-.15));P.add(new (T().IcosahedronGeometry)(1,1),W,[0,1.44,0],{s:.25});
+  r.walk='ski';r.covers=1;r.hat=P=>{P.add(cap(1.12,1.3,1.62,0,1),c,[0,-3.98*1.34,0],{s:[1.36,1.34,1.36]});P.add(tube(Array.from({length:25},(_,k)=>{const a=k/24*TAU,s=Math.sin(a);return[Math.cos(a)*1.02,.42-.26*(1-s)*.5,s*1.0,.1]}),{seg:8}),tone(c,-.15));P.add(new (T().IcosahedronGeometry)(1,1),W,[0,1.44,0],{s:.25});
     /* ulleres de neu, pujades al front */
     P.add(tube([[-.5,.72,.84,.19],[-.25,.74,.97,.23],[0,.72,1.0,.21],[.25,.74,.97,.23],[.5,.72,.84,.19]],{seg:14,flat:.6}),'#22262e');P.add(tube([[-.44,.73,.92,.13],[-.22,.75,1.06,.17],[0,.73,1.08,.15],[.22,.75,1.06,.17],[.44,.73,.92,.13]],{seg:14,flat:.55}),(x)=>mix('#ff8a3a','#ffd84a',.5+x),[0,0,0],{flat:1});P.add(ring(1.0,.055,40),'#22262e',[0,.62,-.03],{r:[Math.PI/2+.1,0,0]})};return r},
 
@@ -172,7 +173,7 @@ granger(c,f){const DN='#3f6fae',chk=(x,y,z)=>{const a=Math.floor(Math.atan2(x,z)
     body:B=>{B.add(loft([[HIP-.06,.215,.18],[HIP-.02,.268,.218],[HIP+.13,.28,.228],[HIP+.16,.272,.22]],{seg:28,sub:3}),DN);B.add(tube([[0,HIP+.08,.2,.17],[0,HIP+.24,.205,.165],[0,HIP+.36,.195,.15]],{seg:16,flat:.2}),DN);B.add(block(.16,.11,.02,.01),tone(DN,-.15),[0,HIP+.25,.245]);
       for(const s of[-1,1]){B.add(tube([[s*.12,HIP+.34,.225,.026],[s*.15,SH-.02,.14,.028],[s*.14,SH+.005,.0,.028],[s*.1,HIP+.3,-.21,.028],[s*.07,HIP+.12,-.215,.026]],{seg:7,flat:.5}),DN);B.add(ball(8,6),'#ffd23a',[s*.12,HIP+.33,.245],{s:.022})}
       B.add(ring(.115,.04,22),c,[0,SH+.02,.01],{r:[Math.PI/2+.2,0,0]});B.add(tube([[0,SH+.01,.12,.05],[0,SH-.08,.195,.06],[0,SH-.15,.2,.005]],{seg:8,flat:.4}),c)}});
-  r.hat=P=>{P.add(loft([[.44,1.55,1.5],[.47,1.62,1.57],[.54,1.3,1.26],[.56,1.0,.97],[.95,.92,.89],[1.2,.72,.7],[1.26,.25,.25]],{seg:40,mod:(a,k)=>k<.4?1+.03*Math.sin(a*3):1}),(x,y)=>Math.floor(y*24)%2?'#f0cd7a':'#e2b95f');P.add(loft([[.56,1.0,.97],[.58,1.04,1.0],[.74,1.0,.97],[.76,.95,.92]],{seg:40,sub:2}),c)};
+  r.covers=1;r.hat=P=>{P.add(loft([[.44,1.55,1.5],[.47,1.62,1.57],[.54,1.3,1.26],[.56,1.0,.97],[.95,.92,.89],[1.2,.72,.7],[1.26,.25,.25]],{seg:40,mod:(a,k)=>k<.4?1+.03*Math.sin(a*3):1}),(x,y)=>Math.floor(y*24)%2?'#f0cd7a':'#e2b95f');P.add(loft([[.56,1.0,.97],[.58,1.04,1.0],[.74,1.0,.97],[.76,.95,.92]],{seg:40,sub:2}),c)};
   r.pets=['porc','vaca','gos'];return r},
 
 seductor(c,f){return robe(c,f,'#8e1f35','#1d1a22','home')},
@@ -201,7 +202,7 @@ cavaller(c,f){const M='#b9c2cf',DM='#8892a2',GO='#e8b53c',g0=Part(),r=build({ski
   r.arms.forEach((a,i)=>{const s=i?1:-1,m=Part().add(loft([[-1.12,.2,.2],[-1.08,.235,.235],[-.72,.2,.2],[-.68,.17,.17]],{seg:16}),M,[s*.02,0,.06]).mesh();m.material=gmat();a.children[0].add(m);
     if(i){ /* espasa */const w=Part().add(tube([[0,-.3,0,.07],[0,.12,0,.065]],{seg:8,sub:2}),'#5a3522').add(ball(10,8),GO,[0,-.36,0],{s:.1}).add(block(.62,.1,.12,.03),GO,[0,.17,0]).add(tube([[0,.2,0,.12],[0,1.5,0,.11],[0,1.95,0,.01]],{seg:6,sub:3,flat:.35}),'#e4eaf2').mesh();w.material=gmat();w.position.set(s*.02,-1.26,.12);w.rotation.x=1.15;a.children[0].add(w)}
     else{ /* escut */const P=Part(),q=ball(24,18),p=q.attributes.position;for(let k=0;k<p.count;k++){const y=p.getY(k);p.setXYZ(k,p.getX(k)*(y<0?Math.sqrt(1-y*y*.75):1),y*(y>0?.85:1.15),p.getZ(k))}q.computeVertexNormals();P.add(q,GO,[0,0,0],{s:[.5,.56,.1]});P.add(q,(x,y)=>(x>0)===(y>0)?c:'#fff6e4',[0,0,.04],{s:[.43,.49,.1]});P.add(ball(12,8),GO,[0,0,.14],{s:[.1,.1,.05]});const e=P.mesh();e.position.set(-.06,-1.05,.28);e.rotation.y=-.3;a.children[0].add(e)}});
-  r.hatMetal=P=>{P.add(cap(.98,1.5,2.1,0,1),M,[0,-3.98*1.38,0],{s:[1.4,1.38,1.4]});P.add(tube([[0,.62,1.0,.06],[0,1.12,.62,.07],[0,1.24,0,.07],[0,1.0,-.72,.06],[0,.3,-1.12,.05]],{seg:8}),GO);
+  r.covers=1;r.hatMetal=P=>{P.add(cap(.98,1.5,2.1,0,1),M,[0,-3.98*1.38,0],{s:[1.4,1.38,1.4]});P.add(tube([[0,.62,1.0,.06],[0,1.12,.62,.07],[0,1.24,0,.07],[0,1.0,-.72,.06],[0,.3,-1.12,.05]],{seg:8}),GO);
     P.add(tube(Array.from({length:19},(_,k)=>{const a=-.35+k/18*(Math.PI+.7),s=Math.sin(a);return[Math.cos(a)*1.14,.5*Math.max(0,s)**1.5-.12,s*1.08,.07]}),{seg:8}),DM);
     /* visera pujada */P.add(tube([[-.8,.72,.72,.1],[-.45,.95,.96,.2],[0,1.02,1.06,.24],[.45,.95,.96,.2],[.8,.72,.72,.1]],{seg:12,flat:.4}),M);for(let k=-2;k<=2;k++)P.add(block(.05,.2,.04,.01),'#3a404c',[k*.17,1.04,1.16-Math.abs(k)*.04],{r:[-.4,0,0]});for(const s of[-1,1])P.add(ball(10,8),GO,[s*1.12,.28,.1],{s:.1})};
   r.hat=P=>{for(let k=0;k<9;k++){const t=k/8;P.add(tube([[0,1.24,-.05-t*.1,.1],[Math.sin(k*2)*.1,1.6+.3*(1-t),-.1-t*.5,.15],[Math.sin(k*3)*.16,1.55+.1*(1-t)-t*.55,-.5-t*.75,.12],[Math.sin(k*3)*.2,1.2-t*.8,-.85-t*.7,.01]],{seg:8}),k%2?c:tone(c,.18))}};
@@ -241,6 +242,7 @@ function pet(k){const THREE=T(),g=G(),P=Part(),legs=[],L=(x,z,h,r,c,hf)=>{const 
 /* ================= MUNTATGE =================
    head(ch) torna el cap amb el mentó a l'origen; build(ch) tot el personatge */
 function makeHead(ch,dress){const f=(FACE[ch.face]||FACE.huma)(ch),wear=f.wear=dress?dress(f):null,g=G(),s=f.s||.5,b=f.bottom||.96;f.g.scale.setScalar(s);f.g.position.y=b*s;g.add(f.g);
+  if(f.fringe&&wear&&wear.covers)f.fringe.visible=false;
   if(wear)for(const [fn,mt] of[[wear.hat],[wear.hatMetal,1]])if(fn){const P=Part();fn(P);const m=P.mesh();if(mt)m.material=gmat();m.scale.setScalar(f.hat.s);m.position.y=f.hat.y;f.g.add(m)}
   /* llàgrimes */
   const t=Part(),[ey,ex]=f.eyesAt||[.0,.4];for(const q of[-1,1])t.add(tube([[0,.16,0,.005],[0,.04,0,.05],[0,-.04,0,.065],[0,-.1,0,.02]],{seg:8}),'#6fc8ff',[q*(ex+.12),ey-.22,1.0],{flat:1});const tm=t.mesh();tm.visible=false;tm.castShadow=false;f.g.add(tm);f.tears=tm;f.root=g;f.top=(b+(f.bottom?2:1.1))*s;return f}
