@@ -1033,13 +1033,20 @@ function royalMesh(kind){const R=Fig.royal(kind);R.g.scale.setScalar(3.5);return
 let SHOW=null;
 
 /* ---------- API ---------- */
+/* paracaigudes del color del jugador, amb grills blancs i cordes fins a les espatlles */
+function chute(col){const THREE=T(),g=new THREE.Group(),N=12,geo=new THREE.SphereGeometry(10,N*3,12,0,Math.PI*2,0,1.25).toNonIndexed(),p=geo.attributes.position,c=new Float32Array(p.count*3),A=new THREE.Color(col),B=new THREE.Color(0xfff6e2);
+  for(let i=0;i<p.count;i+=3){const x=(p.getX(i)+p.getX(i+1)+p.getX(i+2))/3,z=(p.getZ(i)+p.getZ(i+1)+p.getZ(i+2))/3,k=Math.floor((Math.atan2(z,x)+Math.PI)/(Math.PI*2)*N);for(let j=0;j<3;j++)(k%2?A:B).toArray(c,(i+j)*3)}geo.setAttribute('color',new THREE.BufferAttribute(c,3));
+  const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.8}));m.position.y=20;m.castShadow=true;g.add(m);
+  const L=[];for(let i=0;i<N;i++){const a=i/N*Math.PI*2;L.push(Math.cos(a)*9.49,23.15,Math.sin(a)*9.49,i%2?.9:-.9,8.2,0)}const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(L,3));const l=new THREE.LineSegments(lg,new THREE.LineBasicMaterial({color:0x27384f}));g.add(l);return g}
 window.Board3D={
   ready:false,
+  /* resolució: la de la pantalla (fins a 2×); si l'ordinador no pot, baixa a poc a poc però mai fins a veure's borrós */
+  pr(){const b=Math.min(2,devicePixelRatio||1);return Math.max(Math.min(b,.85),b*[1,.84,.7,.58][this._q?this._q.lvl:0])},
   async init(container,list,layout,typeInfo,zoneStarts,gateIdx){
     const THREE=T();
     window.__LAYOUT=layout;this._wallI=layout.indexOf('Q')>0?layout.indexOf('Q'):0;PATH=buildPath(layout.length,zoneStarts,gateIdx);this._c=container;
-    R=new THREE.WebGLRenderer({antialias:true});
-    R.setPixelRatio(Math.min(1.25,devicePixelRatio));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.shadowMap.autoUpdate=false;
+    R=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+    R.setPixelRatio(this.pr());R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.shadowMap.autoUpdate=false;
     R.toneMapping=THREE.NeutralToneMapping;R.toneMappingExposure=1; /* manté els colors vius (ACES els rentava) */
     container.prepend(R.domElement);R.domElement.style.cssText='position:absolute;inset:0;width:100%;height:100%';
     S=new THREE.Scene();S.fog=new THREE.Fog(0x99d4ee,700,2500);sky=skyDome();S.add(sky);
@@ -1145,7 +1152,7 @@ window.Board3D={
       if(document.hidden||now-q.prev>500){q.n=0;q.cpu=0;q.t0=now}q.prev=now;
       if(now-q.t0>2500){const fps=q.n*1000/(now-q.t0),cpu=q.cpu/q.n;q.n=0;q.cpu=0;q.t0=now;
         const up=fps>57&&q.lvl>0&&now-q.last>15000,down=fps<38&&(cpu>12||fps<24)&&q.lvl<3&&now-q.last>4000; /* una pantalla a 30 Hz amb marge no baixa la qualitat */
-        if(up||down){q.lvl+=down?1:-1;q.last=now;R.setPixelRatio(Math.min(devicePixelRatio,[1.25,1,.8,.65][q.lvl]))}}}
+        if(up||down){q.lvl+=down?1:-1;q.last=now;R.setPixelRatio(this.pr())}}}
     const lvl=this._q.lvl;
     if((animating&&(lvl<3||this._fr%3===0))||this._fr<5||this._fr%30===0)R.shadowMap.needsUpdate=true;R.render(S,C);
   },
@@ -1564,15 +1571,22 @@ window.Board3D={
     cam.shake=1;this.burst(s2.x,s2.y+1,s2.z,{n:16,cols:[0xffd166,0xff8a1a],speed:12,g:8,size:.8,life:.8});this.place();await this.cine(0);
   },
   /* inici a la platja: la càmera arriba des del mar i els jugadors salten a la sortida */
+  /* la partida comença saltant de l'avió: surten per la porta, obren el paracaigudes i aterren a la sortida */
   async startCine(){
-    const THREE=T(),S0=PATH[0],o=new THREE.Vector2(S0.x,S0.z).normalize();
-    await this.cine(1);cam.mode='follow';
-    cam.pos.set(S0.x+o.x*320,120,S0.z+o.y*320);cam.look.set(S0.x,S0.y,S0.z);
-    players.forEach(q=>{q.g.visible=false});
-    await anim(2600,k=>{const e=ease(k);cam.tpos.set(S0.x+o.x*(320-270*e),120-92*e,S0.z+o.y*(320-270*e));cam.tlook.set(S0.x,S0.y+6*e,S0.z);cam.pos.copy(cam.tpos);cam.look.copy(cam.tlook)});
-    for(const q of players){const s2=this.slot(q);q.g.visible=true;q.g.position.set(s2.x,s2.y+60,s2.z);
-      await anim(420,k=>{q.g.position.y=s2.y+60*(1-k*k)});this.burst(s2.x,s2.y+.5,s2.z,{n:12,col:0xf2d08c});cam.shake=.3}
-    await sleep(500);this.place();await this.cine(0);
+    const THREE=T(),S0=PATH[0],o=new THREE.Vector2(S0.x,S0.z).normalize(),V=(d,h,w)=>new THREE.Vector3(S0.x+o.x*d-o.y*w,h,S0.z+o.y*d+o.x*w),pl=this._avio(),a=V(230,168,0),b=V(95,160,0),n=players.length,pas=Math.min(.34,1.7/n),D1=700+n*pas*1000+900;
+    await this.cine(1);cam.mode='follow';pl.banner.visible=false;players.forEach(q=>{q.g.visible=q.sh.visible=q.ring.visible=false;this.pose(q,'win')});
+    /* la porta queda al costat de la càmera */
+    const out=new THREE.Vector3(),J=players.map(()=>null);let fet=0;
+    await anim(D1,k=>{const t=k*D1/1000;this._volar(a,b,k,t);pl.g.updateMatrixWorld(true);const g=pl.g.position;out.set(-1,0,0).applyQuaternion(pl.g.quaternion);
+      players.forEach((q,i)=>{const u=t-.55-i*pas;if(u<0)return;if(!J[i]){J[i]=pl.door.clone().applyMatrix4(pl.g.matrixWorld);q.g.visible=true;Sfx&&Sfx.play(i%2?'hop':'whoosh')}const w=J[i];q.g.position.set(w.x+out.x*(4+16*u)-o.x*22*u,w.y-3+10*u-26*u*u,w.z+out.z*(4+16*u)-o.y*22*u);q.spr.material.rotation=u*5.5*(i%2?1:-1)});
+      const e=ease(k);cam.pos.set(g.x+out.x*(74-8*e)-o.x*(22-14*e),g.y+4-10*e,g.z+out.z*(74-8*e)-o.y*(22-14*e));cam.look.set(g.x+out.x*8*e,g.y-4-14*e,g.z+out.z*8*e);cam.tpos.copy(cam.pos);cam.tlook.copy(cam.look)});
+    pl.g.visible=false;
+    /* paracaigudes oberts, gronxant-se fins a la casella */
+    const X=players.map((q,i)=>{const c=chute(q._c.color||q.color),s=this.slot(q),r=i/n*Math.PI*2;q.spr.material.rotation=0;q.g.rotation.set(0,0,0);q.g.add(c);return{q,c,s,dx:Math.cos(r)*(16+n*2),dz:Math.sin(r)*(16+n*2),t0:i*.3,T:3.5,ok:0}}),D2=(3.5+(n-1)*.3+.9)*1000;
+    await anim(D2,k=>{const t=k*D2/1000;X.forEach((x,i)=>{const u=Math.max(0,Math.min(1,(t+.9-x.t0)/(x.T+.9))),h=92*Math.pow(1-u,1.25),w=1-u,sw=Math.sin(t*2.1+i*1.7);x.q.g.position.set(x.s.x+x.dx*w,x.s.y+h,x.s.z+x.dz*w);x.q.g.rotation.z=sw*.16*Math.min(1,w*5);const e=Math.min(1,(t+.1)/.35);x.c.scale.set(e,e,e);
+        if(u>=1){if(!x.ok){x.ok=t;this.burst(x.s.x,x.s.y+.5,x.s.z,{n:12,col:0xf2d08c});cam.shake=.15;x.q.sh.visible=true;Sfx&&Sfx.play('land')}const z=Math.min(1,(t-x.ok)/.5);x.c.scale.set(1+z*.3,Math.max(.02,1-z),1+z*.3);x.c.position.y=-z*1;if(z>=1)x.c.visible=false}});
+      const e=ease(Math.min(1,t/3.6));cam.pos.set(S0.x+o.x*(118-60*e)+o.y*18*(1-e),S0.y+16+10*e,S0.z+o.y*(118-60*e)-o.x*18*(1-e));cam.look.set(S0.x,S0.y+58-50*e,S0.z);cam.tpos.copy(cam.pos);cam.tlook.copy(cam.look)});
+    X.forEach(x=>{x.q.g.remove(x.c);x.c.traverse(m=>{if(m.isMesh){m.geometry.dispose();m.material.dispose()}})});players.forEach(q=>{q.ring.visible=true;this.pose(q,'')});await sleep(300);this.place();await this.cine(0);
   },
   /* liana: es gronxa sobre el forat. ok=true: surt propulsat fins a 'to'; ok=false: cau al forat i surt a 'to' */
   async lianaSwing(p,ok,to){
@@ -1794,20 +1808,19 @@ window.Board3D={
   async geyser(p){await this.cine(1);await this._geyser(p);await this.cine(0)},
   async _geyser(p){const THREE=T(),P=PATH[p.pos],col=new THREE.Mesh(new THREE.CylinderGeometry(2,3,1,10),new THREE.MeshStandardMaterial({color:0xff7a1a,emissive:0xff4500,emissiveIntensity:1.5,transparent:true}));col.position.set(P.x,P.y,P.z);root.add(col);
     await anim(700,k=>{col.scale.y=1+k*40;col.position.y=P.y+k*20;col.material.opacity=1-k*.3});setTimeout(()=>root.remove(col),900)},
-  /* gala: el teatre es munta d'entrada, amb la pantalla en negre; després, vol per l'illa i cap a dins */
-  showOn(){SHOW=Show.make(R,players,()=>this._dieGeo(),(v,k)=>this._dieMat(v,k));SHOW.on=true;SHOW.frame(.001,C.aspect);SHOW.on=false;this.cine(1)},
-  /* vol arran d'aigua que s'enfila fins al castell */
-  showFly(ms){const THREE=T(),s=SHOW,L=PATH[PATH.length-1],f=CASTLE?CASTLE.f:{x:1,z:0},c=new THREE.Vector3(L.x,0,L.z),A=(d,h,r)=>new THREE.Vector3(c.x+(f.x*Math.cos(r)-f.z*Math.sin(r))*d,h,c.z+(f.z*Math.cos(r)+f.x*Math.sin(r))*d),cv=new THREE.CatmullRomCurve3([A(620,9,.85),A(430,15,.62),A(235,62,.34),A(105,L.y+30,.1)]),l=new THREE.Vector3();cam.mode='follow';
-    return anim(ms,k=>{if(SHOW!==s||s.on)return;cv.getPoint(k*.55+.45*k*k,cam.tpos);l.set(L.x,12+(L.y+4)*k,L.z);cam.pos.copy(cam.tpos);cam.tlook.copy(l);cam.look.copy(l)})},
-  showStage(){if(SHOW){SHOW.on=true;SHOW.shot('fosc')}},
-  /* frase 0: presentador a les fosques i, en dir el nom, s'obre el teló · 1: daus · 2: el castell i comiat */
-  showLine(k){const s=SHOW;if(!s)return;if(k===0){s.host.talk=1}else if(k===1){s.shot('daus');s.dice();s.host.talk=1}
-    else{const L=PATH[PATH.length-1],f=CASTLE.f;s.on=false;cam.mode='follow';cam.pos.set(L.x+f.x*84+f.z*34,L.y+15,L.z+f.z*84-f.x*34);cam.look.set(L.x,L.y+12,L.z);cam.tpos.set(L.x+f.x*56+f.z*12,L.y+21,L.z+f.z*56-f.x*12);cam.tlook.copy(cam.look)}},
-  showBye(){if(SHOW){SHOW.on=true;SHOW.shot('adeu');SHOW.bye()}},
-  showOpen(){if(SHOW){SHOW.open();SHOW.shot('gran')}},
-  showFaces(){if(SHOW){SHOW.host.talk=0;SHOW.shot('colla')}},
-  showSpot(){if(SHOW)SHOW.spot()},
-  showOff(){const s=SHOW;if(!s)return;SHOW=null;s.end();players.forEach(p=>this.pose(p,''));this.place();this.cine(0)},
+  /* intro a l'avió: plans de dins (la cabina, show.js) i de fora (volant cap a l'illa) */
+  showOn(vid){SHOW=Show.make(R,players,()=>this._dieGeo(),(v,k)=>this._dieMat(v,k),vid);SHOW.on=true;SHOW.frame(.001,C.aspect);SHOW.on=false;this.cine(1);this._avio()},
+  _avio(){if(!this._pl){const p=this._pl=Show.plane();root.add(p.g);p.g.traverse(o=>o.castShadow=false)}this._pl.g.visible=true;return this._pl},
+  _volar(a,b,k,t){const p=this._pl;p.g.position.lerpVectors(a,b,k);p.g.lookAt(b.x+(b.x-a.x),p.g.position.y,b.z+(b.z-a.z));p.g.rotateZ(Math.sin(t*1.6)*.05);p.g.position.y+=Math.sin(t*2.2)*.8;p.update(t)},
+  showFora(q,ms){const s=SHOW;if(!s)return;s.on=false;cam.mode='follow';const V=(x,y,z)=>new (T().Vector3)(x,y,z),S0=PATH[0],l=Math.hypot(S0.x,S0.z)||1,ox=S0.x/l,oz=S0.z/l,L=PATH[PATH.length-1],f=CASTLE?CASTLE.f:{x:1,z:0},at=(d,h,w)=>V(S0.x+ox*d-oz*(w||0),h,S0.z+oz*d+ox*(w||0));
+    /* [avió: d'on a on] i càmera i mirada respecte de l'avió (o fixes) */
+    const D={nom:{a:at(640,112),b:at(520,108),c:()=>[at(-12,12,-112),at(30,9,-98)],m:()=>[at(34,0),at(40,0)],rel:1},
+      illa:{a:at(400,120),b:at(285,104),c:()=>[at(66,30,-26),at(58,24,-14)],m:()=>[at(-70,-34),at(-80,-34)],rel:1},
+      cim:{a:V(L.x-f.x*50+f.z*95,L.y+50,L.z-f.z*50-f.x*95),b:V(L.x-f.x*50-f.z*70,L.y+56,L.z-f.z*50+f.x*70),c:()=>[V(L.x+f.x*84+f.z*34,L.y+12,L.z+f.z*84-f.x*34),V(L.x+f.x*66+f.z*16,L.y+13,L.z+f.z*66-f.x*16)],m:()=>[V(L.x,L.y+20,L.z),V(L.x,L.y+21,L.z)]}}[q];
+    this._pl.banner.visible=q==='nom';const c=D.c(),m=D.m(),z=at(0,0),id=s.pla=(s.pla||0)+1,t0=performance.now();anim(ms,k=>{if(SHOW!==s||s.on||s.pla!==id)return;this._volar(D.a,D.b,k,(performance.now()-t0)/1000);const e=k*(2-k);cam.pos.lerpVectors(c[0],c[1],e);cam.look.lerpVectors(m[0],m[1],e);if(D.rel){const g=this._pl.g.position;cam.pos.sub(z).add(g);cam.look.sub(z).add(g)}cam.tpos.copy(cam.pos);cam.tlook.copy(cam.look)})},
+  showDins(q){const s=SHOW;if(!s)return;s.on=true;s.shot(q)},
+  showTalk(v){if(SHOW)SHOW.host.talk=v},
+  showOff(){const s=SHOW;if(!s)return;SHOW=null;s.end();this._pl.g.visible=false;players.forEach(p=>this.pose(p,''));this.place();this.cine(0)},
   async celebrate(p){const s=p.g.position.clone(),cols=[0xff5a5f,0xffd166,0x2ec4b6,0x7b61ff,0xffffff];for(let i=0;i<5;i++){if(i%2===0)this.burst(s.x,s.y+12,s.z,{n:14,cols,speed:13,g:12,size:.6,life:1.1});await anim(400,k=>{p.g.position.y=s.y+Math.sin(k*Math.PI)*(i%2?4:7);p.spr.material.rotation=Math.sin(k*Math.PI)*.2*(i%2?1:-1)})}p.spr.material.rotation=0;p.g.position.copy(s)}
 };
 })();

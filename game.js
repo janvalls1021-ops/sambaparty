@@ -237,7 +237,7 @@ function css(){
 .pd2 .base{width:100%;border:4px solid #1f2d3d;border-bottom:0;border-radius:12px 12px 0 0;display:grid;place-content:center;justify-items:center;box-shadow:inset 0 -8px 0 rgba(0,0,0,.08)}
 .pd2 .base b{font:400 34px "Lilita One",sans-serif;color:#fff;paint-order:stroke fill;-webkit-text-stroke:6px #1f2d3d}
 .pd2 .base small{font:800 13px Nunito,sans-serif;color:#1f2d3d}
-#pIntro{inset:0;z-index:7}#pIntro .fos{position:absolute;inset:0;background:#000}
+#pIntro{inset:0;z-index:7}#pIntro video{display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:cover}#pIntro .fos{position:absolute;inset:0;background:#000}
 #pIntro .sub{position:absolute;left:0;right:0;bottom:13.5%;text-align:center;font:800 clamp(22px,2.5vw,46px)/1.25 Nunito,sans-serif;color:#fff;text-shadow:0 2px 3px rgba(0,0,0,.85),0 0 26px rgba(0,0,0,.8);padding:0 10%;opacity:0;transform:translateY(8px);transition:opacity .3s}#pIntro .sub.on{opacity:1;transform:none;transition:opacity .45s,transform .45s}#pIntro .sub span{animation:subin .35s}@keyframes subin{from{opacity:0}}
 #pIntro .so{position:absolute;left:50%;top:13%;transform:translateX(-50%);font:800 20px Nunito,sans-serif;color:#fff;background:rgba(0,0,0,.55);border-radius:99px;padding:8px 20px}
 #skipIntro{position:absolute;right:24px;bottom:2.6%;font:800 18px Nunito,sans-serif;background:rgba(255,255,255,.12);color:#fff;border:1.5px solid rgba(255,255,255,.55);border-radius:99px;padding:7px 22px;box-shadow:none;cursor:pointer}
@@ -279,17 +279,35 @@ body.ingame .card{background:var(--cream,#fff8e8);border:4px solid #1f2d3d;borde
 body.ingame button{border:4px solid #1f2d3d;box-shadow:inset 0 -7px 0 rgba(0,0,0,.18),inset 0 4px 0 rgba(255,255,255,.35),0 6px 0 #1f2d3d;font-family:"Lilita One",sans-serif;font-weight:400;transition:transform .06s}
 body.ingame button:active{transform:translateY(4px);box-shadow:inset 0 -5px 0 rgba(0,0,0,.18),0 2px 0 #1f2d3d}
 .ttl{font-family:"Lilita One",sans-serif;color:#fff;paint-order:stroke fill;-webkit-text-stroke:7px #1f2d3d;text-shadow:0 5px 0 rgba(31,45,61,.35)}
-#pGame .rollb{width:240px;height:240px;border-radius:50%;margin:10px auto;display:grid;place-items:center;font:400 60px "Lilita One",sans-serif;color:#fff;paint-order:stroke fill;-webkit-text-stroke:7px #1f2d3d;background:radial-gradient(circle at 40% 30%,#ffe38a,#ffc93c 60%,#f0a500);border:6px solid #1f2d3d;box-shadow:inset 0 -14px 0 rgba(0,0,0,.15),0 12px 0 #1f2d3d}
+/* mentre es juga, el mòbil és un comandament: la capçalera és una tira fina i els botons omplen la pantalla */
+body.playing{overflow:hidden;padding:0!important}
+body.playing #phone{display:block;min-height:0;padding:0}
+body.playing #phone>div{width:min(620px,100%);height:100vh;height:100dvh;margin:0 auto;display:flex;flex-direction:column;gap:8px;padding:8px}
+body.playing.hb #phone>div{padding-bottom:86px}
+body.playing #pHdr{flex:none;margin:0;padding:4px 10px;border-radius:16px;box-shadow:0 4px 0 rgba(31,45,61,.35)}
+body.playing #pHdr .hc{width:34px;height:34px;border-width:3px}body.playing #pHdr b{font-size:20px}
+#pGame{text-align:center;flex:1;min-height:0;overflow:hidden auto;display:flex;flex-direction:column;justify-content:safe center;gap:10px;padding:12px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#pGame>*{flex:none}
+#pGame h2{font-size:clamp(24px,7vw,34px);margin:0;overflow-wrap:anywhere}
+#pGame p{margin:0;font-size:17px;line-height:1.3}
+#pGame input:not([type=range]){min-height:72px;font-size:28px;text-align:center}
+#pGame .row{display:flex;gap:10px;margin:0}#pGame .row button{flex:1;min-width:0;min-height:72px;font-size:22px;padding:0 4px}
+/* .fill: aquest tros es queda tota l'alçada que sobra */
+#pGame .fill{flex:1 1 0;min-height:130px}
+#pGame .big{width:100%;min-height:120px;font-size:clamp(34px,11vw,60px);border-radius:28px;touch-action:manipulation}
+#pGame .big.wait{background:#ff5a5f}#pGame .big.go{background:#2ec4b6}
+#pGame .opts{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;grid-auto-rows:minmax(64px,1fr);flex:1 1 0;min-height:min-content}
+#pGame .opts button{align-content:center;align-items:center;color:#fff;width:100%;min-height:0;padding:8px 12px;border-radius:24px;font-size:clamp(26px,9vw,46px);line-height:1.08;overflow-wrap:anywhere;touch-action:manipulation}
+#pGame .opts.two{grid-template-columns:repeat(2,minmax(0,1fr))}#pGame .opts.two button{font-size:clamp(22px,7.4vw,38px)}
+#pGame .opts.many{flex:none;grid-auto-rows:minmax(62px,auto)}#pGame .opts.many button{font-size:21px}
+#pGame .opts.sent button{opacity:.3}#pGame .opts.sent button.me{opacity:1;outline:6px solid #fff;outline-offset:-12px}
+#pGame .pad9{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;flex:1 1 0;min-height:260px;touch-action:none}
+#pGame .pad9 button{min-height:0;padding:0;font-size:clamp(34px,12vw,62px);border-radius:24px;touch-action:none}
+#pGame .rollb{width:min(78vw,52vh);height:min(78vw,52vh);border-radius:50%;margin:10px auto;display:grid;place-items:center;font:400 72px "Lilita One",sans-serif;color:#fff;paint-order:stroke fill;-webkit-text-stroke:7px #1f2d3d;background:radial-gradient(circle at 40% 30%,#ffe38a,#ffc93c 60%,#f0a500);border:6px solid #1f2d3d;box-shadow:inset 0 -14px 0 rgba(0,0,0,.15),0 12px 0 #1f2d3d}
 #pGame .rollb:active{transform:translateY(8px);box-shadow:inset 0 -10px 0 rgba(0,0,0,.15),0 4px 0 #1f2d3d}
-#pGame{text-align:center}
-#pGame h2{font-size:28px;margin-bottom:6px}
-#pGame p{margin:4px 0 16px}
-#pGame .big{width:100%;min-height:140px;font-size:30px;border-radius:24px}
-#pGame .big.wait{background:#ff5a5f;box-shadow:0 6px 0 #c23b40}
-#pGame .big.go{background:#2ec4b6;box-shadow:0 6px 0 #1f8f85}
-#pGame .opts{display:grid;gap:10px}#pGame .opts button{width:100%}
-#pGame .dice{display:flex;justify-content:center;gap:10px;margin:10px 0 16px}
-#pGame .die{width:60px;height:60px;border-radius:14px;background:#fff;border:3px solid #1f2d3d;display:grid;place-items:center;font:400 32px "Lilita One",sans-serif}
+#pGame .dice{display:flex;justify-content:center;gap:14px;margin:10px 0 16px}
+#pGame .die{width:84px;height:84px;border-radius:20px;background:#fff;border:4px solid #1f2d3d;display:grid;place-items:center;font:400 46px "Lilita One",sans-serif}
+@media(orientation:landscape) and (max-height:500px){body.playing #pHdr{display:none}body.playing #phone>div{width:100%}#pGame .opts{grid-template-columns:1fr 1fr}#pGame .opts button{font-size:26px}}
 @media (prefers-reduced-motion:reduce){#game *{animation:none!important}}
 `;
   document.head.appendChild(st);
@@ -559,7 +577,7 @@ async function resolveTile(p,rank){
     const o=others.find(c=>c.id===v)||others[0];
     center(`<div class="vs" style="animation:banIn .5s">${figOf(p)}<b>VS</b>${figOf(o)}</div>`);await sleep(2000);
     /* tria un minijoc 1 contra 1 entre 3 opcions */
-    let pool=Minigames.GAMES.filter(x=>['atura','cegues','salta','trilero','drac','rails','tren','laberint'].includes(x.id)) /* curts i d'un contra un */;const opts=pool.sort(()=>Math.random()-.5).slice(0,3);
+    let pool=Minigames.GAMES.filter(x=>['atura','cegues','salta','trilero','drac','rails','punys','tren','laberint'].includes(x.id)) /* curts i d'un contra un */;const opts=pool.sort(()=>Math.random()-.5).slice(0,3);
     center(`<div class="toy" style="padding:24px 30px;text-align:center;pointer-events:auto"><div class="ttl" style="font-size:42px">${esc(p.name)} tria el duel!</div><div style="font-weight:800;margin:6px 0 16px">Si ${esc(p.name)} guanya: +5 per a ell i −5 per a ${esc(o.name)}</div>${gameCards(opts)}</div>`);
     ui(p,'pick',{title:'Tria el minijoc del duel',opts:opts.map(x=>({id:x.id,name:(x.icon||'')+' '+x.name}))});
     const mv=await waitAct(p,'pick',()=>opts[0].id,25000);ui(p,'watch',{msg:'Mira la tele!'});center('');
@@ -646,7 +664,7 @@ async function intro(){
     <div style="text-align:center;margin-top:16px"><div id="rdy" style="font:400 22px 'Lilita One';color:#1f2d3d;margin-bottom:8px">Premeu "Estic llest!" al mòbil</div><button id="goStart" disabled style="min-height:64px;font-size:26px;padding:0 48px;opacity:.5">Començar!</button><div><a id="goAny" href="#" style="font-size:14px;color:#8a99a8">començar sense esperar</a></div></div>
   </div>`);
   let go;const started=new Promise(r=>go=r);
-  const upd=()=>{const n=G.players.length-ready.size;$('#rdy').textContent=n?`Esperant ${n} jugador${n>1?'s':''}...`:'Tothom a punt!';
+  const upd=()=>{if(!$('#rdy'))return;const n=G.players.length-ready.size;$('#rdy').textContent=n?`Esperant ${n} jugador${n>1?'s':''}...`:'Tothom a punt!';
     if(!n){const b=$('#goStart');b.disabled=false;b.style.opacity=1;if(auto==='1')setTimeout(go,800)}};
   G.players.forEach(p=>{ui(p,'ready',{name:p.name});waitAct(p,'ready',true,36e5).then(()=>{if(ready.has(p))return;ready.add(p);Sfx.play('ready');const f=$('#rf-'+p.id),t=$('#rs-'+p.id);if(f){f.style.opacity=1;f.style.transform='translateY(-8px)'}if(t){t.textContent='LLEST ✓';t.style.color='#2ec4b6'}ui(p,'watch',{msg:'Llest! Mira la tele'});upd()})});
   upd();
@@ -794,45 +812,39 @@ function quip(kind){
 /* intro del presentador amb la seva veu i un vol per l'illa; es pot saltar */
 async function presenterIntro(){
   {const th=document.getElementById('tapHint');if(th)th.remove()} /* l'avís de la sala, a la partida ja sobra */
-  /* frases i pauses reals de la veu (silencis mesurats a audio/intro.mp3); NOM = quan diu «SambaParty» */
-  const LINES=[[['Bona nit, bona nit! Benvinguts a…',0],[' SAMBAPARTY!',1.9]],
-    [['Cada ronda, un minijoc:',25.1],[' com millor quedeu, millors daus.',27.15]],
-    [['Arriba al cim i treu un 6 o més per guanyar!',29.4],[' Us estimo!',30.3]]],NOM=1.9,VOL=3300,GRAN=1500,PAUSA=4400;
+  /* guió: [segon de l'àudio, text (amb + s'afegeix a la frase), imatge]. Els temps són els de audio/gala.mp3, mesurats */
+  const B=Board3D,TALL=13.6,GUIO=[
+    [0,'Benvinguts a…',()=>B.showTalk(1)],
+    [.75,'+ SAMBAPARTY!',()=>Sfx.play('teló')],
+    [2.25,'Sóc el vostre amfitrió!',()=>B.showDins('amfi')],
+    [3.5,'Us espera una illa plena de sorpreses.',()=>{B.showFora('illa',2900);Sfx.play('whoosh')}],
+    [6.0,'Cada ronda, un minijoc.',()=>{vid.play().catch(()=>{});B.showDins('pantalla')}],
+    [7.75,'Com millor quedeu,',()=>B.showDins('podi')],
+    [8.65,'+ millors daus.',()=>Sfx.play('roll')],
+    [9.75,'El primer que arribi al cim',()=>{B.showFora('cim',1500);Sfx.play('whoosh')}],
+    [10.75,'+ i tregui un 6,',()=>B.showDins('sis')],
+    [11.8,'+ guanya!',()=>{B.showDins('festa');Sfx.play('teló')}],
+    [12.7,'Us estimo!',()=>B.showDins('adeu')]];
   const ov=document.createElement('div');ov.id='pIntro';ov.className='hud';ov.style.pointerEvents='auto';
-  ov.innerHTML=`<i class="fos"></i><div class="sub"></div><button id="skipIntro">Saltar</button>`;board().appendChild(ov);
-  const fos=ov.querySelector('.fos'),sub=ov.querySelector('.sub'),negre=async(on,ms)=>{fos.style.transition=`opacity ${ms}ms`;fos.style.opacity=on?1:0;await sleep(ms)};
+  ov.innerHTML=`<video src="jocs.mp4" muted playsinline preload="auto"></video><i class="fos"></i><div class="sub"></div><button id="skipIntro">Saltar</button>`;board().appendChild(ov);
+  const fos=ov.querySelector('.fos'),vid=ov.querySelector('video'),sub=ov.querySelector('.sub'),negre=async(on,ms)=>{fos.style.transition=`opacity ${ms}ms`;fos.style.opacity=on?1:0;await sleep(ms)};
   $('#hMsg').style.visibility='hidden';const hud=['#hRank','#hRoundW','#hZoneW'].map(q=>$(q)).filter(Boolean);
   let done=false,res;const fin=new Promise(r=>res=r);
-  const au=new Audio('audio/intro.mp3');au.preload='auto';const RATE=1.18;au.playbackRate=RATE;au.preservesPitch=true; /* més ritme, mateixa veu */
+  const au=new Audio('audio/gala.mp3');au.preload='auto';
   const end=()=>{if(done)return;done=true;try{au.pause()}catch(e){}ov.remove();Board3D.showOff();$('#hMsg').style.visibility='';hud.forEach(e=>e.style.opacity=1);overview();res()};
   $('#skipIntro').onclick=end;window.__skipIntro=end;
   await sleep(60);await document.fonts.load('60px "Lilita One"').catch(()=>{});if(done)return;
-  Board3D.showOn();
-  /* 1 · vol per l'illa */
-  Sfx.play('gala');negre(0,900);Board3D.showFly(VOL+500);await sleep(VOL-450);if(done)return;
-  await negre(1,450);if(done)return;
-  /* 2 · teatre a les fosques i, de cop, el focus */
-  Board3D.showStage();negre(0,500);await sleep(650);if(done)return;
-  Board3D.showSpot();Sfx.play('focus');await sleep(750);if(done)return;
-  /* 3 · la veu: el text segueix el rellotge de l'àudio; esperem que soni de veritat (a GitHub Pages triga a carregar) */
-  let t0=null,live=false,li=-1,nom=0,bye=0,hold=0;
+  B.showOn(vid);B.showFora('nom',3600);Sfx.play('whoosh');await negre(0,600);if(done)return;
+  /* tot segueix el rellotge de l'àudio; esperem que soni de veritat (a GitHub Pages triga a carregar) */
+  let t0=null,live=false,li=0;
   au.addEventListener('playing',()=>{live=true;if(!t0)t0=performance.now()},{once:true});
-  au.play().catch(()=>{if(hold||done)return;t0=performance.now(); /* sense so (autoplay bloquejat): anem pel rellotge i, si algú clica, la veu s'hi enganxa */
+  au.play().catch(()=>{if(done)return;t0=performance.now(); /* sense so (autoplay bloquejat): anem pel rellotge i, si algú clica, la veu s'hi enganxa */
     const hint=document.createElement('div');hint.className='so';hint.textContent='🔊 Clica per sentir la intro';ov.appendChild(hint);
-    ov.addEventListener('pointerdown',e=>{if(e.target.id==='skipIntro')return;hint.remove();Sfx.start();if(!hold){au.currentTime=(performance.now()-t0)/1000*RATE;au.play().then(()=>{live=true}).catch(()=>{})}},{once:true})});
+    ov.addEventListener('pointerdown',e=>{if(e.target.id==='skipIntro')return;hint.remove();Sfx.start();au.currentTime=(performance.now()-t0)/1000;au.play().then(()=>{live=true}).catch(()=>{})},{once:true})});
   setTimeout(()=>{if(!t0)t0=performance.now()},4000);
-  const tick=()=>{if(done)return;if(!t0){requestAnimationFrame(tick);return}const now=performance.now(),t=live?au.currentTime:(now-t0)/1000*RATE;
-    if(!nom&&t>=NOM){nom=1;Board3D.showOpen();Sfx.play('teló')}
-    /* després de la benvinguda la veu calla una estona: presentem la colla i saltem al minijoc */
-    if(t>=3&&t<25){if(!hold){hold=now;if(live)au.pause();setTimeout(()=>{if(done)return;Board3D.showFaces();sub.classList.remove('on')},GRAN)}
-      if(now-hold<PAUSA){requestAnimationFrame(tick);return}
-      if(live){au.currentTime=25.1;au.play().catch(()=>{live=false;t0=performance.now()-25.1/RATE*1000})}else t0=now-25.1/RATE*1000;requestAnimationFrame(tick);return}
-    let k=0;LINES.forEach((L,i)=>{if(t>=L[0][1])k=i});
-    if(k!==li){li=k;sub.innerHTML=LINES[k].map(([w])=>`<span>${esc(w)}</span>`).join('');sub.classList.remove('on');void sub.offsetWidth;sub.classList.add('on');Board3D.showLine(k);if(k===1)Sfx.play('roll');if(k===2)Sfx.play('whoosh')}
-    if(!bye&&t>=30.3){bye=1;Board3D.showBye()}
-    /* cada tros s'encén quan el diu */
-    LINES[k].forEach(([,ts],i)=>{const sp=sub.children[i];if(sp)sp.style.display=t>=ts-.05?'':'none'});
-    if((t>31.2||au.ended)&&!ov.fi){ov.fi=1;sub.classList.remove('on');setTimeout(async()=>{await negre(1,450);end()},1000)}
+  const tick=()=>{if(done)return;if(!t0){requestAnimationFrame(tick);return}const t=live?(au.ended?TALL:au.currentTime):(performance.now()-t0)/1000;
+    while(li<GUIO.length&&t>=GUIO[li][0]){const[,txt,fn]=GUIO[li++],mes=txt[0]==='+';fn();if(!mes){sub.innerHTML='';sub.classList.remove('on');void sub.offsetWidth;sub.classList.add('on')}sub.insertAdjacentHTML('beforeend',`<span>${esc(mes?txt.slice(1):txt)}</span>`)}
+    if(t>=TALL-.1&&!ov.fi){ov.fi=1;B.showTalk(0);sub.classList.remove('on');setTimeout(async()=>{await negre(1,450);end()},900)}
     requestAnimationFrame(tick)};
   requestAnimationFrame(tick);
   await fin;
@@ -911,10 +923,9 @@ window.Game={
     const TI={};for(const k in TYPE)TI[k]={fill:TYPE[k].fill,side:TYPE[k].side,label:k==='N'?undefined:k==='S'?'GO':TYPE[k].txt};
     await Board3D.init($('#board'),players,LAYOUT,TI,ZSTART,[]);
     const PROVA=new URLSearchParams(location.search).get('prova'); /* enllaç de prova d'un joc: sense intro ni cinemàtiques */
-    if(!PROVA)await presenterIntro();
+    if(!PROVA){await intro();await presenterIntro();}
     Sfx.start();
-    if(!PROVA){await intro();
-    await Board3D.startCine();}
+    if(!PROVA)await Board3D.startCine(); /* també si s'ha saltat la intro: el salt amb paracaigudes obre la partida */
     say('SambaParty','Que comenci la festa!');
     loop();
   },
@@ -940,20 +951,20 @@ window.Game={
   phone(d,sendAct){
     css();
     const box=$('#pGame');if(!box)return;
-    $('#pIn').hidden=true;box.hidden=false;
+    $('#pIn').hidden=true;box.hidden=false;document.body.classList.add('playing');scrollTo(0,0);
     /* capçalera amb la teva cara i el teu nom */
     const me=window.ME_INFO;if(me&&!$('#pHdr')){const c=charOf(me);box.insertAdjacentHTML('beforebegin',`<div id="pHdr" class="card"><span class="hc" style="background:${me.color}">${c?`<img src="${c.round}" alt="">`:''}</span><b>${esc(me.name)}</b></div>`)}
     if(d.mode==='mg'){Minigames.phone(d,sendAct,box);return}
-    if(d.mode==='ready'){box.innerHTML=`<h2>Hola, ${esc(d.name||'')}!</h2><p>Quan estiguis a punt, prem el botó</p><button class="big" id="rdyB" style="background:#2ec4b6">Estic llest!</button>`;$('#rdyB').onclick=()=>{sendAct('ready',1);box.innerHTML='<h2>Llest!</h2><p>Esperant els altres...</p>'};return}
+    if(d.mode==='ready'){box.innerHTML=`<h2>Hola, ${esc(d.name||'')}!</h2><p>Quan estiguis a punt, prem el botó</p><button class="big fill" id="rdyB" style="background:#2ec4b6">Estic llest!</button>`;$('#rdyB').onclick=()=>{sendAct('ready',1);box.innerHTML='<h2>Llest!</h2><p>Esperant els altres...</p>'};return}
     if(d.mode==='watch'){box.innerHTML=`<h2>SambaParty</h2><p>${esc(d.msg||'Mira la tele!')}</p>`}
     else if(d.mode==='reflex'){
       if(d.phase==='wait'){
-        box.innerHTML=`<h2>Prova de reflexos</h2><p>Encara no!</p><button class="big wait" id="rb">Espera...</button>`;
+        box.innerHTML=`<h2>Prova de reflexos</h2><p>Encara no!</p><button class="big fill wait" id="rb">Espera...</button>`;
         $('#rb').onclick=()=>{sendAct('press',{early:true});box.innerHTML='<h2>Massa d\'hora!</h2><p>T\'has avançat.</p>'};
       }
       if(d.phase==='go'){
         const t0=performance.now();
-        box.innerHTML=`<h2>ARA!</h2><p>&nbsp;</p><button class="big go" id="rb">PREM!</button>`;
+        box.innerHTML=`<h2>ARA!</h2><button class="big fill go" id="rb">PREM!</button>`;
         $('#rb').addEventListener('pointerdown',()=>{const ms=Math.round(performance.now()-t0);sendAct('press',ms);box.innerHTML=`<h2>${ms} ms</h2><p>Mira la tele!</p>`},{once:true});
         try{navigator.vibrate&&navigator.vibrate(80)}catch(e){}
       }
@@ -965,8 +976,7 @@ window.Game={
     }
     else if(d.mode==='rolled'){box.innerHTML=`<h2>Has tret ${d.vals.reduce((a,b)=>a+b,0)}</h2><div class="dice">${d.vals.map((v,i)=>`<div class="die" style="background:${i?{6:'#f6bf2f',3:'#cdd6e2',2:'#cf8247'}[d.dice[i]]:'#fff'}">${v}</div>`).join('')}</div><p>Mira la tele!</p>`}
     else if(d.mode==='pick'){
-      box.innerHTML=`<h2>${esc(d.title)}</h2><div class="opts">${d.opts.map(o=>`<button data-id="${esc(o.id)}">${esc(o.name)}</button>`).join('')}</div>`;
-      box.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>sendAct('pick',b.dataset.id));
+      Minigames.choices(box,d.title,d.opts,id=>sendAct('pick',id));
     }
     else if(d.mode==='again'){try{localStorage.setItem('sp-room',new URLSearchParams(location.search).get('sala')+'|'+Date.now())}catch(e){}box.innerHTML='<h2>Tornem-hi!</h2>';setTimeout(()=>location.reload(),1500)}
     else if(d.mode==='menu'){try{localStorage.removeItem('sp-room')}catch(e){}box.innerHTML='<h2>Fins aviat!</h2>';setTimeout(()=>location.href=location.pathname,800)}

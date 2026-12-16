@@ -95,7 +95,25 @@ function bake(views){
   return cv.toDataURL('image/jpeg',.84)+'#h='+btoa(b)}
 /* torna a obrir el que ha escrit bake (null si la foto no ve d'un escaneig) */
 function open(src){try{const b=atob(src.split('#h=')[1]||''),c=i=>b.charCodeAt(i);if(b.length!==10+GN*GN*2)return null;const G=new Float32Array(GN*GN);for(let i=0;i<G.length;i++)G[i]=(c(10+i*2)*256+c(11+i*2))/20000;
-  return{skin:[c(0),c(1),c(2)],hair:[c(3),c(4),c(5)],hairy:!!c(6),half:c(7)/100,long:c(8)/80,top:c(9)/100,
+  /* del pols cap enrere no hi ha foto bona: cap rodó, igual a banda i banda i sense bonys */
+  {const at=x=>Math.abs(th(x/(GN-1))),k=x=>ss(1.02,1.4,at(x));let M=new Float32Array(G.length);for(let y=0;y<GN;y++)for(let x=0;x<GN;x++)M[y*GN+x]=(G[y*GN+x]+G[y*GN+GN-1-x])/2;
+    for(let n=0;n<24;n++){const Q=M.slice();for(let y=1;y<GN-1;y++)for(let x=0;x<GN;x++){if(at(x)<.95)continue;const o=y*GN,l=x?x-1:GN-2,r=x<GN-1?x+1:1;Q[o+x]=(2*M[o+x]+M[o+l]+M[o+r]+M[o-GN+x]+M[o+GN+x])/6}M=Q}
+    for(let y=0;y<GN;y++)for(let x=0;x<GN;x++){const i=y*GN+x,w=k(x);G[i]+=(M[i]-G[i])*w}}
+  const hairy=!!c(6),long=c(8)/80,skin=[c(0),c(1),c(2)],hair=[c(3),c(4),c(5)],rad=(u,w)=>{const X=u*(GN-1),Y=w*(GN-1),a=Math.min(GN-2,X|0),b=Math.min(GN-2,Y|0),p=X-a,q=Y-b;return(G[b*GN+a]*(1-p)+G[b*GN+a+1]*p)*(1-q)+(G[b*GN+GN+a]*(1-p)+G[b*GN+GN+a+1]*p)*q};
+  return{/* punt de la superfície a l'angle t i alçada y */
+    surf(t,y){const p=Math.atan2(y-OY,.8),r=rad(uOf(t),.5-p/PI);return[Math.sin(t)*Math.cos(p)*r,y,Math.cos(t)*Math.cos(p)*r]},
+    /* la textura, amb els costats i el clatell repintats (cabell net o pell): així les orelles de la foto no surten al costat de les modelades */
+    clean(im){const n=im.naturalWidth||N,k=document.createElement('canvas');k.width=k.height=n;const g=k.getContext('2d');g.drawImage(im,0,0,n,n);const I=g.getImageData(0,0,n,n),D=I.data,S=D.slice(),L=q=>q[0]*.3+q[1]*.59+q[2]*.11;
+      for(const s of[-1,1]){const xr=Math.round(uOf(s*1.0)*(n-1)),row=[];
+        for(let y=0;y<n;y++){const q=[0,0,0];let m=0;for(let j=-12;j<=12;j+=3)for(let e=-4;e<=4;e+=2){const o=(Math.max(0,Math.min(n-1,y+j))*n+Math.max(0,Math.min(n-1,xr+e)))*4;m++;for(let z=0;z<3;z++)q[z]+=S[o+z]}for(let z=0;z<3;z++)q[z]/=m;row.push(L(q)>L(skin)*.72&&Math.hypot(q[0]-skin[0],q[1]-skin[1],q[2]-skin[2])<95?q.map((v,z)=>v*.6+skin[z]*.4):skin)}
+        for(let z=0;z<20;z++)for(let y=1;y<n-1;y++)row[y]=row[y].map((v,j)=>(row[y-1][j]+2*v+row[y+1][j])/4);
+        for(let x=0;x<n;x++){const u=x/(n-1),t=th(u),a=Math.abs(t);if(t*s<0||a<1.04)continue;const w=ss(1.06,1.24,a),far=ss(1.1,2.2,a);
+          for(let y=0;y<n;y++){const v=y/(n-1),h=Math.sin((.5-v)*PI)*rad(u,v)+OY,nz=Math.sin(u*n*.9+Math.sin(v*11)*2.5)*.5+Math.sin(u*n*.37+v*9)*.5;
+            /* línia del cabell: patilla davant l'orella, la volta per dalt i baixa fins al clatell */
+            const ln=a<1.3?.02+.3*ss(1.12,1.3,a):a<1.75?.32:.32-.8*ss(1.78,2.15,a),H=hairy?long?1:ss(ln-.045,ln+.045,h+nz*.018):0,o=(y*n+x)*4,sh=.86+.2*nz*.6+.14*ss(-.2,.9,h);
+            for(let j=0;j<3;j++){const sk=row[y][j]*(1-far)+skin[j]*far,f=sk*(1-H)+Math.min(255,hair[j]*sh+5)*H;D[o+j]=S[o+j]*(1-w)+f*w}}}}
+      g.putImageData(I,0,0);return k},
+    skin,hair,hairy,half:c(7)/100,long,top:c(9)/100,
     node:(x,y)=>{const t=th(x/(GN-1)),p=(.5-y/(GN-1))*PI,q=Math.cos(p),r=G[y*GN+x];return[Math.sin(t)*q*r,Math.sin(p)*r+OY,Math.cos(t)*q*r]}}}catch(e){return null}}
 /* nitidesa de la cara en aquest fotograma (els moguts en tenen poca) */
 const sharp=(c,d)=>{const S=96,k=document.createElement('canvas');k.width=k.height=S;const g=k.getContext('2d',{willReadFrequently:true}),r=d.half*1.2;g.drawImage(c,d.mid[0]-r,-d.mid[1]-r,2*r,2*r,0,0,S,S);const D=g.getImageData(0,0,S,S).data,L=i=>D[i*4]+2*D[i*4+1]+D[i*4+2];let t=0;for(let y=1;y<S-1;y++)for(let x=1;x<S-1;x++){const i=y*S+x,v=4*L(i)-L(i-1)-L(i+1)-L(i-S)-L(i+S);t+=v*v}return t};

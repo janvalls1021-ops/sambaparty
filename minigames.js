@@ -88,13 +88,7 @@ function css(){
 .tbl{display:grid;gap:8px;width:min(720px,100%)}
 .tbl div{display:grid;grid-template-columns:50px minmax(0,1fr) auto;gap:12px;align-items:center;background:rgba(255,255,255,.12);border-radius:14px;padding:6px 14px;font:400 24px "Lilita One"}
 /* mòbil */
-.mgp h2{font-size:26px;margin:0 0 6px}.mgp p{margin:4px 0 14px}
-.mgp .big{width:100%;min-height:150px;font-size:32px;border-radius:26px}
-.mgp .grid4{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.mgp .grid4 button{min-height:110px;border-radius:22px;font-size:22px}
-.mgp .opts{display:grid;gap:10px}.mgp .opts button{width:100%;min-height:58px;font-size:20px}
-.mgp input{font-size:22px;text-align:center}
-.mgp .row{display:flex;gap:8px;margin-top:10px}.mgp .row button{flex:1}
+.mgp .grid4{display:grid;grid-template-columns:1fr 1fr;gap:12px}.mgp .grid4 button{min-height:0;border-radius:26px}
 `;document.head.appendChild(st)}
 function screen(title,sub,color){
   css();let el=$('#mg');if(!el){el=document.createElement('div');el.id='mg';$('#board').appendChild(el)}
@@ -420,7 +414,7 @@ async function quiz(list){
     info('Pregunta '+n+' de '+qs.length);foot(list,null,p=>pts.get(p)+' pts');
     body(`<div style="display:grid;gap:22px;justify-items:center;width:100%"><div class="big" style="font-size:clamp(28px,3.4vw,48px);max-width:900px">${esc(q)}</div><div class="qopts">${sh.map((x,i)=>`<div id="qo${i}"><b style="background:${LC[i]}">${L[i]}</b>${esc(x)}</div>`).join('')}</div></div>`);
     const ans=new Map(),t0=Date.now();
-    mgAll(list,{g:'quiz',opts:sh.map((x,i)=>({id:String(i),name:x}))});
+    mgAll(list,{g:'quiz',title:q,opts:sh.map((x,i)=>({id:String(i),name:x}))});
     listen((p,d)=>{if(d.a==='choice'&&!ans.has(p)){ans.set(p,{v:+d.v,t:Date.now()});mg(p,{g:'msg',msg:'Resposta enviada!'})}});
     list.filter(p=>p.bot).forEach(p=>setTimeout(()=>{if(!ans.has(p))ans.set(p,{v:Math.random()<.6?sh.indexOf(right):Math.floor(Math.random()*4),t:Date.now()})},1500+Math.random()*7000));
     await timerBar(12000,()=>ans.size>=list.length);stop();
@@ -646,8 +640,8 @@ async function paraules(list){
 const HIMG={};
 function headImg(p){const c=charOf(p);if(!c)return null;if(!HIMG[c.id]){const i=new Image();i.src=c.round;HIMG[c.id]=i}return HIMG[c.id].complete&&HIMG[c.id].naturalWidth?HIMG[c.id]:null}
 function drawHead(g,p,x,y,s){const im=headImg(p);if(im){const r=im.naturalWidth/im.naturalHeight;g.drawImage(im,x-s*r/2,y-s/2,s*r,s)}else{g.fillStyle=p.color||'#888';g.beginPath();g.arc(x,y,s/2,0,7);g.fill();g.fillStyle='#fff';g.font=`${s*.5}px Lilita One`;g.textAlign='center';g.textBaseline='middle';g.fillText((p.name||'?')[0],x,y)}}
-function canvas(){body('<canvas id="cv" style="width:100%;height:100%;display:block"></canvas>');const c=$('#cv'),d=Math.min(2,devicePixelRatio||1);c.width=c.clientWidth*d;c.height=c.clientHeight*d;const g=c.getContext('2d');g.scale(d,d);return {c,g,W:c.clientWidth,H:c.clientHeight}}
-const loop=(ms,fn)=>new Promise((res,rej)=>{const e=EPOCH,t0=performance.now();let last=t0;const f=now=>{if(e!==EPOCH){rej(SKIP);return}const dt=Math.min(.05,(now-last)/1000);last=now;const el=now-t0;if(fn(dt,el)===false||el>=ms){res();return}requestAnimationFrame(f)};requestAnimationFrame(f)});
+function canvas(){body('<canvas id="cv" style="width:100%;height:100%;display:block;object-fit:contain"></canvas>');const c=$('#cv'),d=Math.min(2,devicePixelRatio||1);c.width=c.clientWidth*d;c.height=c.clientHeight*d;const g=c.getContext('2d');g.scale(d,d);return {c,g,W:c.clientWidth,H:c.clientHeight}}
+const loop=(ms,fn)=>new Promise((res,rej)=>{const e=EPOCH,t0=performance.now();let last=t0;const f=now=>{if(e!==EPOCH){rej(SKIP);return}const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;const el=now-t0;if(fn(dt,el)===false||el>=ms){res();return}requestAnimationFrame(f)};requestAnimationFrame(f)});
 
 /* =============== 10. SURF ESQUIVANT (inclinar) =============== */
 async function surf(list){
@@ -1070,8 +1064,11 @@ function tok(g,p,x,y,r,alpha){
 }
 function label(g,t,x,y,size,col){g.save();g.font=`800 ${size||15}px Nunito,sans-serif`;g.textAlign='center';g.textBaseline='top';g.lineWidth=4;g.strokeStyle='rgba(0,0,0,.55)';g.strokeText(t,x,y);g.fillStyle=col||'#fff';g.fillText(t,x,y);g.restore()}
 const wide=h=>{const e=$('#mgBody');return Math.round(h*clamp((e.clientWidth||16)/(e.clientHeight||9),1.45,2.4))}; /* amplada del llenç perquè ompli la pantalla sense deformar */
-function canvasBody(w,h){body(`<canvas id="mgCv" width="${w}" height="${h}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain"></canvas>`);return $('#mgCv').getContext('2d')}
-async function cvCountdown(drawBg){for(const n of['3','2','1','Som-hi!']){X.sfx(n==='Som-hi!'?'go':'tick');const t0=performance.now();while(performance.now()-t0<(n==='Som-hi!'?500:700)){const g=drawBg();g.save();g.fillStyle='rgba(0,0,0,.25)';g.fillRect(0,0,g.canvas.width,g.canvas.height);label(g,n,g.canvas.width/2,g.canvas.height/2-50,90);g.restore();await nextFrame()}}}
+/* es dibuixa en unitats w×h, però amb tants píxels com té la pantalla */
+let CK=1;
+function canvasBody(w,h){CK=clamp(($('#mgBody').clientHeight||h)*Math.min(2,devicePixelRatio||1)/h,1,2.6);body(`<canvas id="mgCv" width="${Math.round(w*CK)}" height="${Math.round(h*CK)}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain"></canvas>`);const g=$('#mgCv').getContext('2d');g.scale(CK,CK);return g}
+function offCv(w,h){const c=document.createElement('canvas');c.width=Math.round(w*CK);c.height=Math.round(h*CK);c.getContext('2d').scale(CK,CK);return c}
+async function cvCountdown(drawBg){for(const n of['3','2','1','Som-hi!']){X.sfx(n==='Som-hi!'?'go':'tick');const t0=performance.now();while(performance.now()-t0<(n==='Som-hi!'?500:700)){const g=drawBg();g.save();g.fillStyle='rgba(0,0,0,.25)';const W=g.canvas.width/CK,H=g.canvas.height/CK;g.fillRect(0,0,W,H);label(g,n,W/2,H/2-50,90);g.restore();await nextFrame()}}}
 
 /* ---------- control de moviment 2D (inclinació o joystick) ---------- */
 function botSteer(me,tx,ty,skill){const dx=tx-me.x,dy=ty-me.y,d=Math.hypot(dx,dy)||1;return[dx/d*skill,dy/d*skill]}
@@ -1260,7 +1257,7 @@ function drawMaze(g,open,c,r,x0,y0,cs,lw,col){g.strokeStyle=col||'#1f2d3d';g.lin
 /* figura de cos sencer (la mateixa del tauler), preparada un cop per jugador */
 const FIGIMG={};
 function figImg(p,pose){const c=charOf(p);if(!c||typeof charSVG!=='function')return null;const k=(c.id||c.name)+'|'+(pose||'');
-  if(!FIGIMG[k]){FIGIMG[k]={im:null};(async()=>{const svg=charSVG(c,{pose}).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="450" height="870" ');const im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);await im.decode();FIGIMG[k].im=im;if(lastFoot&&$('#mgFoot'))foot(...lastFoot)})().catch(()=>{})}
+  if(!FIGIMG[k]){FIGIMG[k]={im:null};(async()=>{const svg=charSVG(c,{pose}).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="600" height="1160" ');const im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);await im.decode();FIGIMG[k].im=im;if(lastFoot&&$('#mgFoot'))foot(...lastFoot)})().catch(()=>{})}
   return FIGIMG[k].im}
 function walker(g,p,x,y,sz,t,moving,face,alpha){
   const fi=figImg(p);
@@ -1322,12 +1319,12 @@ async function laberint(list){
     if(!s2.moving){const opts=[0,1,2,3].filter(d=>{const to=s2.c+DIRS[d];return to>=0&&to<n*n&&mazeMove(open,n,s2.c,to)});let d=opts.find(d=>dist[s2.c+DIRS[d]]<dist[s2.c]);if(Math.random()<.12)d=opts[Math.floor(Math.random()*opts.length)];
       if(d!=null)tryMove(p,(d-s2.rot+4)%4)}setTimeout(step,sp)};setTimeout(step,600)});
   /* textura de gespa precalculada */
-  const floor=document.createElement('canvas');floor.width=cs*n;floor.height=cs*n;{const f=floor.getContext('2d');for(let y=0;y<n;y++)for(let x=0;x<n;x++){f.fillStyle=(x+y)%2?'#cfe7a6':'#c3df98';f.fillRect(x*cs,y*cs,cs,cs)}
+  const floor=offCv(cs*n,cs*n);{const f=floor.getContext('2d');for(let y=0;y<n;y++)for(let x=0;x<n;x++){f.fillStyle=(x+y)%2?'#cfe7a6':'#c3df98';f.fillRect(x*cs,y*cs,cs,cs)}
     for(let i=0;i<500;i++){f.fillStyle=`rgba(80,140,60,${.15+Math.random()*.2})`;const X0=Math.random()*cs*n,Y0=Math.random()*cs*n;f.fillRect(X0,Y0,2,4)}}
   drawFrame=()=>{
     const now=performance.now();
     g.fillStyle='#2b6e3a';g.fillRect(0,0,W,H);
-    g.drawImage(floor,x0,y0);
+    g.drawImage(floor,x0,y0,cs*n,cs*n);
     /* plaça central */
     const cx=x0+(q-1)*cs,cy=y0+(q-1)*cs;g.fillStyle='#ffd166';g.fillRect(cx,cy,cs*2,cs*2);g.strokeStyle='#e0a000';g.lineWidth=3;g.strokeRect(cx+4,cy+4,cs*2-8,cs*2-8);
     g.font=`${cs*1.2}px serif`;g.textAlign='center';g.textBaseline='middle';g.fillText('🏆',cx+cs,cy+cs+Math.sin(now/300)*3);
@@ -1398,7 +1395,7 @@ async function duel(list){
   const st=new Map(list.map((p,i)=>{const a=-Math.PI/2+i/n*Math.PI*2+(n%2?0:Math.PI/n);return[p,{x:cx+Math.cos(a)*RX,y:cy+Math.sin(a)*RY,taps:0,pull:0}]}));
   const D={x:cx,y:cy,vx:0,vy:0};let t0=0,end=false;const dust=[];
   /* parc dibuixat un sol cop: gespa a ratlles, sorral central, arbres, flors i tanca */
-  const park=document.createElement('canvas');park.width=W;park.height=H;{const b=park.getContext('2d');
+  const park=offCv(W,H);{const b=park.getContext('2d');
     for(let i=0;i<12;i++){b.fillStyle=i%2?'#7fd257':'#74c84d';b.fillRect(i*W/12,0,W/12+1,H)}
     const sg=b.createRadialGradient(cx,cy,40,cx,cy,RX*.75);sg.addColorStop(0,'#f2d9a0');sg.addColorStop(1,'#e0bf7a');b.fillStyle=sg;b.beginPath();b.ellipse(cx,cy,RX*.72,RY*.72,0,0,7);b.fill();
     b.strokeStyle='#c9a35f';b.lineWidth=6;b.stroke();for(let k=0;k<40;k++){const a=k/40*Math.PI*2;b.fillStyle=k%2?'#b8b0a2':'#d6cfc2';b.beginPath();b.ellipse(cx+Math.cos(a)*RX*.74,cy+Math.sin(a)*RY*.74,11,7,0,0,7);b.fill()}
@@ -1408,7 +1405,7 @@ async function duel(list){
     for(let k=0;k<60;k++){const x=hash01(k*3)*W,y=hash01(k*7)*H;if(Math.hypot((x-cx)/RX,(y-cy)/RY)<.8)continue;b.fillStyle=['#ff6b8a','#ffd166','#fff','#c77dff'][k%4];b.beginPath();b.arc(x,y,4,0,7);b.fill();b.fillStyle='#ffd166';b.beginPath();b.arc(x,y,1.6,0,7);b.fill()}
     b.fillStyle='#a0703a';for(let x=0;x<W;x+=34){b.fillRect(x,H-22,8,22);b.fillRect(x,0,8,18)}b.fillRect(0,H-16,W,5);b.fillRect(0,8,W,5)}
   const draw=t=>{
-    g.drawImage(park,0,0);
+    g.drawImage(park,0,0,W,H);
     /* pols quan el gos s'arrossega */
     if(Math.hypot(D.vx,D.vy)>60&&Math.random()<.6)dust.push({x:D.x+(Math.random()-.5)*40,y:D.y+30,t});
     for(let i=dust.length-1;i>=0;i--){const q=dust[i],a=(t-q.t)/700;if(a>1){dust.splice(i,1);continue}g.fillStyle=`rgba(200,170,120,${.5*(1-a)})`;g.beginPath();g.arc(q.x,q.y-a*12,8+a*18,0,7);g.fill()}
@@ -1643,7 +1640,7 @@ async function mapa(list){
 const anim2=(ms,fn)=>new Promise(async(res,rej)=>{const t0=performance.now();try{while(true){const k=Math.min(1,(performance.now()-t0)/ms);fn(k);if(k>=1)break;await nextFrame()}res()}catch(e){rej(e)}});
 /* =============== PENALTS =============== */
 let _stadBG=null;
-function stadiumBG(W,H){if(_stadBG)return _stadBG;const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
+function stadiumBG(W,H){if(_stadBG)return _stadBG;const c=offCv(W,H),g=c.getContext('2d');
   const sk=g.createLinearGradient(0,0,0,40);sk.addColorStop(0,'#0c1530');sk.addColorStop(1,'#1c2c58');g.fillStyle=sk;g.fillRect(0,0,W,40);
   /* graderia amb públic */
   const st=g.createLinearGradient(0,30,0,120);st.addColorStop(0,'#2b3557');st.addColorStop(1,'#3d4a75');g.fillStyle=st;g.fillRect(0,30,W,90);
@@ -1666,7 +1663,7 @@ async function penalts(list){
     n++;info('Penal '+n+' de '+plan.length+' · '+sh.name+' xuta, '+kp.name+' para');foot(list,p=>p===sh?'ok':p===kp?'bad':'',p=>'⚽'+goals.get(p)+' 🧤'+saves.get(p));
     const g=canvasBody(W,H);let ball={x:GX,y:H-110,s:1},keeper={x:GX,dive:0,dir:0},shooter={x:GX-90,y:H-40,run:0},net=0,txt='',conf=[];
     const draw=()=>{const t=performance.now();
-      g.drawImage(stadiumBG(W,H),0,0);
+      g.drawImage(stadiumBG(W,H),0,0,W,H);
       /* afició que es mou */
       for(let i=0;i<60;i++){const x=(i*97)%W,y=40+(i*53)%70;g.fillStyle=['#ff5a5f','#ffd166','#fff','#3a86ff'][i%4];g.fillRect(x,y-Math.max(0,Math.sin(t/150+i))*6-(net?Math.abs(Math.sin(t/90+i))*8:0),5,9)}
       g.strokeStyle='#fff';g.lineWidth=4;g.strokeRect(GX-GW*.75,GY+GH,GW*1.5,120);g.beginPath();g.arc(GX,H-110,4,0,7);g.stroke();
@@ -1720,7 +1717,7 @@ async function bolos(list){
       info(p.name+' · tirada '+(th+1)+' de 2 · bitlles dretes: '+standing);foot(list,q=>q===p?'ok':'',q=>score.get(q)+' pts');
       const g=canvasBody(W,H);let ball={x:0,z:0,vx:0,vz:0,rot:0,on:false,gut:0},txt='',aimShow=null,aimBar=0,powBar=null,aimFix=false,powFix=false;
       const draw=()=>{const t=performance.now();
-        if(!alleyBG){alleyBG=document.createElement('canvas');alleyBG.width=W;alleyBG.height=H;const a2=alleyBG.getContext('2d');
+        if(!alleyBG){alleyBG=offCv(W,H);const a2=alleyBG.getContext('2d');
           const bw=a2.createLinearGradient(0,0,0,H);bw.addColorStop(0,'#1b1438');bw.addColorStop(.35,'#2b1f55');bw.addColorStop(1,'#0e0a1e');a2.fillStyle=bw;a2.fillRect(0,0,W,H);
           /* pistes veïnes */
           for(const off of[-3.3,-1.65,1.65,3.3]){const q=(x,z)=>proj(x+off,z),A=q(-HW,0),B=q(HW,0),C=q(HW,LANE+1.5),D=q(-HW,LANE+1.5);const wd=a2.createLinearGradient(0,A.y,0,D.y);wd.addColorStop(0,'#a67a4a');wd.addColorStop(1,'#6e4f30');a2.fillStyle=wd;a2.beginPath();a2.moveTo(A.x,A.y);a2.lineTo(B.x,B.y);a2.lineTo(C.x,C.y);a2.lineTo(D.x,D.y);a2.fill()}
@@ -1729,7 +1726,7 @@ async function bolos(list){
           a2.save();a2.shadowColor='#ff4fd8';a2.shadowBlur=24;a2.strokeStyle='#ff9ff0';a2.lineWidth=4;a2.font="bold 64px 'Lilita One',sans-serif";a2.textAlign='center';a2.textBaseline='middle';a2.strokeText('BOLERA SAMBA',W/2,top*.42);
           a2.shadowColor='#4fd8ff';a2.strokeStyle='#9feaff';a2.lineWidth=3;a2.beginPath();a2.arc(W*.16,top*.45,top*.22,0,7);a2.stroke();a2.beginPath();a2.arc(W*.84,top*.45,top*.22,0,7);a2.stroke();a2.restore();
           for(let i=0;i<9;i++){const lx=W*(i+.5)/9;const lg=a2.createRadialGradient(lx,top,0,lx,top,90);lg.addColorStop(0,'rgba(255,240,200,.35)');lg.addColorStop(1,'rgba(255,240,200,0)');a2.fillStyle=lg;a2.fillRect(lx-90,top-90,180,180)}}
-        g.drawImage(alleyBG,0,0);
+        g.drawImage(alleyBG,0,0,W,H);
         /* carril */
         const a=proj(-HW-.18,0),b=proj(HW+.18,0),c=proj(HW+.18,LANE+1.5),d=proj(-HW-.18,LANE+1.5);
         g.fillStyle='#3a3f4a';g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.lineTo(c.x,c.y);g.lineTo(d.x,d.y);g.fill();
@@ -2071,7 +2068,8 @@ const GAMES=[
   {id:'salta',icon:'🦘',name:'Salta amunt',desc:'Salta de plataforma en plataforma fins al cel',color:'#3a86ff',run:J3.salta},
   {id:'trilero',icon:'🥤',name:'On és la bola?',desc:'Segueix la teva bola sota els gots',color:'#d92f45',run:J3.trilero},
   {id:'drac',icon:'🐉',name:'Foto al drac',desc:'Fes la foto just quan passi el drac',color:'#2fae8f',run:J3.drac},
-  {id:'rails',icon:'🎯',name:'Duel als rails',desc:'Dispara a la diana que porten al darrere',color:'#d9772b',run:J3.rails},
+  {id:'rails',icon:'🎯',name:'Duel als rails',desc:'Dispara per darrere i fes-los sortir volant',color:'#d9772b',run:J3.rails},
+  {id:'punys',icon:'🥊',name:'Cops de puny',desc:'Pica\'ls per darrere i fes-los caure del cel',color:'#e8484f',run:J3.punys},
   {id:'tren',icon:'🚂',name:'El tren ple',desc:'Compta quants passatgers hi van',color:'#e8484f',run:J3.tren},
   {id:'mapa',icon:'🌍',name:'On és?',desc:'Marca la ciutat al mapa del món',color:'#19b5c9',run:mapa}
 ];
@@ -2255,38 +2253,42 @@ window.Minigames={
   },
   onAct(p,d){if(handler){handler(p,d);return true}return false},
   /* ---- mòbil ---- */
+  /* opcions per triar: poques, gegants; moltes, llista que es pot lliscar. Es pot canviar d'idea mentre hi sigui */
+  choices(box,title,opts,pick){
+    const LC=['#ff5a5f','#f29d00','#1fa99b','#3a86ff','#7b61ff','#f77f00'],n=opts.length,long=Math.max(...opts.map(o=>String(o.name).length)),c=n>10?'many':n>6||(n===4&&long<=9)?'two':'';
+    box.innerHTML=`${title?`<h2>${esc(title)}</h2>`:''}<div class="opts ${c}">${opts.map((o,i)=>`<button data-id="${esc(o.id)}" style="background:${LC[i%6]}">${esc(o.name)}</button>`).join('')}</div>`;box.scrollTop=0;
+    const L=box.querySelector('.opts');L.querySelectorAll('button').forEach(b=>b.onclick=()=>{L.classList.add('sent');L.querySelectorAll('.me').forEach(x=>x.classList.remove('me'));b.classList.add('me');try{navigator.vibrate(25)}catch(e){}pick(b.dataset.id)})},
   phone(d,send,box){
     css();box.classList.add('mgp');if(MG3D.phone(d,send,box))return;
-    if(d.g==='mem'){box.innerHTML=`<h2>Tria 2 cartes 🃏</h2><p style="margin:0 0 8px">Mateixa posició que a la tele</p><div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px">${Array.from({length:d.n},(_,i)=>`<button data-i="${i}" ${d.done[i]?'disabled style="opacity:.35;min-height:46px;padding:0;font-size:20px;background:#fff"':'style="background:#e63946;min-height:46px;padding:0"'}>${d.done[i]||''}</button>`).join('')}</div>`;
+    if(d.g==='mem'){box.innerHTML=`<h2>Tria 2 cartes 🃏</h2><p>Mateixa posició que a la tele</p><div class="fill" style="display:grid;grid-template-columns:repeat(5,1fr);grid-auto-rows:1fr;gap:8px">${Array.from({length:d.n},(_,i)=>`<button data-i="${i}" ${d.done[i]?'disabled style="opacity:.35;min-height:0;padding:0;font-size:34px;background:#fff"':'style="background:#e63946;min-height:0;padding:0"'}>${d.done[i]||''}</button>`).join('')}</div>`;
       box.querySelectorAll('button[data-i]').forEach(b=>b.onclick=()=>{send('pick',+b.dataset.i);b.disabled=true;b.style.opacity=.4});return}
-    if(d.g==='msg'){box.innerHTML=`<h2>SambaParty</h2><p>${esc(d.msg)}</p>`;return}
-    if(d.g==='die'){box.innerHTML=`<h2>Empat! 🎲</h2><p>Tira el dau per desempatar</p><button class="big" id="dieB" style="background:#7b61ff;min-height:45vh;font-size:44px">🎲 TIRA!</button>`;$('#dieB').addEventListener('pointerdown',e=>{e.preventDefault();send('roll',1);try{navigator.vibrate(40)}catch(z){}box.innerHTML='<h2>🎲</h2><p>Mira la tele!</p>'});return}
-    if(d.g==='ready'){box.innerHTML=`<h2>${esc(d.name)}</h2><ol style="text-align:left;font-weight:800;line-height:1.35;padding-left:22px">${(d.how||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ol><button class="big" id="rdyB" style="background:#2ec4b6">Llest!</button>`;$('#rdyB').onclick=()=>{MG3D.askMotion();send('ready',1);box.innerHTML='<h2>Llest!</h2><p>Esperant els altres...</p>'};return}
+    if(d.g==='msg'){box.innerHTML=`<h2 style="font-size:34px;line-height:1.15">${esc(d.msg)}</h2>`;return}
+    if(d.g==='die'){box.innerHTML=`<h2>Empat! 🎲</h2><p>Tira el dau per desempatar</p><button class="big fill" id="dieB" style="background:#7b61ff">🎲 TIRA!</button>`;$('#dieB').addEventListener('pointerdown',e=>{e.preventDefault();send('roll',1);try{navigator.vibrate(40)}catch(z){}box.innerHTML='<h2>🎲</h2><p>Mira la tele!</p>'});return}
+    if(d.g==='ready'){box.innerHTML=`<h2>${esc(d.name)}</h2><ol style="text-align:left;font-weight:800;font-size:19px;line-height:1.35;padding-left:24px;margin:0">${(d.how||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ol><button class="big fill" id="rdyB" style="background:#2ec4b6">Llest!</button>`;$('#rdyB').onclick=()=>{MG3D.askMotion();send('ready',1);box.innerHTML='<h2>Llest!</h2><p>Esperant els altres...</p>'};return}
     if(d.g==='reflex'){
-      if(d.phase==='wait'){box.innerHTML=`<h2>Reflexos</h2><p>Encara no!</p><button class="big wait" id="rb" style="background:#ff5a5f">Espera...</button>`;$('#rb').onclick=()=>{send('press',{early:true});box.innerHTML='<h2>Massa d\'hora!</h2>'}}
-      else{const t0=performance.now();box.innerHTML=`<h2>ARA!</h2><button class="big" id="rb" style="background:#2ec4b6">PREM!</button>`;$('#rb').addEventListener('pointerdown',()=>{const ms=Math.round(performance.now()-t0);send('press',ms);box.innerHTML=`<h2>${ms} ms</h2><p>Mira la tele!</p>`},{once:true});try{navigator.vibrate(60)}catch(e){}}
+      if(d.phase==='wait'){box.innerHTML=`<h2>Reflexos</h2><p>Encara no!</p><button class="big fill wait" id="rb" style="background:#ff5a5f">Espera...</button>`;$('#rb').onclick=()=>{send('press',{early:true});box.innerHTML='<h2>Massa d\'hora!</h2>'}}
+      else{const t0=performance.now();box.innerHTML=`<h2>ARA!</h2><button class="big fill" id="rb" style="background:#2ec4b6">PREM!</button>`;$('#rb').addEventListener('pointerdown',()=>{const ms=Math.round(performance.now()-t0);send('press',ms);box.innerHTML=`<h2>${ms} ms</h2><p>Mira la tele!</p>`},{once:true});try{navigator.vibrate(60)}catch(e){}}
       return;
     }
     if(d.g==='tap'){
-      let n=0,total=0;box.innerHTML=`<h2>Toca, toca!</h2><p id="tc">0 / ${d.goal}</p><button class="big" id="rb" style="background:#f77f00;touch-action:manipulation">TOCA!</button>`;
+      let n=0,total=0;box.innerHTML=`<h2>Toca, toca!</h2><p id="tc">0 / ${d.goal}</p><button class="big fill" id="rb" style="background:#f77f00;touch-action:manipulation">TOCA!</button>`;
       $('#rb').addEventListener('pointerdown',e=>{e.preventDefault();n++;total++;const t=$('#tc');if(t)t.textContent=total+' / '+d.goal});
       const iv=setInterval(()=>{if(!document.body.contains($('#rb'))){clearInterval(iv);return}if(n){send('tap',n);n=0}},150);
       return;
     }
     if(d.g==='simon'){
-      const seq=[];box.innerHTML=`<h2>Repeteix la seqüència</h2><p id="sc">0 / ${d.n}</p><div class="grid4">${COLS.map((c,i)=>`<button data-i="${i}" style="background:${c[0]};box-shadow:0 6px 0 rgba(0,0,0,.25)" aria-label="${c[1]}"></button>`).join('')}</div>`;
+      const seq=[];box.innerHTML=`<h2>Repeteix la seqüència</h2><p id="sc">0 / ${d.n}</p><div class="grid4 fill">${COLS.map((c,i)=>`<button data-i="${i}" style="background:${c[0]};box-shadow:0 6px 0 rgba(0,0,0,.25)" aria-label="${c[1]}"></button>`).join('')}</div>`;
       box.querySelectorAll('.grid4 button').forEach(b=>b.onclick=()=>{seq.push(+b.dataset.i);$('#sc').textContent=seq.length+' / '+d.n;try{navigator.vibrate(20)}catch(e){}if(seq.length>=d.n){send('seq',seq);box.innerHTML='<h2>Enviat!</h2><p>Mira la tele</p>'}});
       return;
     }
     if(d.g==='choice'||d.g==='quiz'){
-      const LC=['#ff5a5f','#ffb400','#2ec4b6','#3a86ff','#7b61ff','#f77f00'];
-      box.innerHTML=`<h2>${esc(d.title||'Tria la resposta')}</h2><div class="opts">${d.opts.map((o,i)=>`<button data-id="${esc(o.id)}" style="background:${LC[i%6]}">${esc(o.name)}</button>`).join('')}</div>`;
-      box.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>send('choice',b.dataset.id));
+      this.choices(box,d.title||'Tria la resposta',d.opts,id=>send('choice',id));
       return;
     }
     if(d.g==='number'){
-      box.innerHTML=`<h2>Calcula</h2><p>${esc(d.q)}</p><input id="nv" type="number" inputmode="numeric" placeholder="El teu número"><div class="row"><button id="nb">Enviar</button></div>`;
-      $('#nb').onclick=()=>{const v=$('#nv').value.trim();if(v!=='')send('number',v)};
+      let v='';box.innerHTML=`<h2>${esc(d.q)}</h2><b id="nv" style="font:400 56px 'Lilita One';min-height:64px;border:4px solid #1f2d3d;border-radius:20px;background:#fff">&nbsp;</b><div class="pad9">${['1','2','3','4','5','6','7','8','9','−','0','⌫'].map(k=>`<button data-n="${k}" style="background:${/\d/.test(k)?'#3a86ff':'#8a99a8'}">${k}</button>`).join('')}</div><button id="nb" class="big" style="background:#2ec4b6;min-height:84px">Enviar</button>`;
+      box.querySelectorAll('[data-n]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();const k=b.dataset.n;v=k==='⌫'?v.slice(0,-1):k==='−'?(v[0]==='-'?v.slice(1):'-'+v):(v+k).slice(0,9);$('#nv').textContent=v||'\u00a0';try{navigator.vibrate(10)}catch(x){}}));
+      $('#nb').onclick=()=>{if(/\d/.test(v))send('number',v)};
       return;
     }
     if(d.g==='swing'){
@@ -2306,7 +2308,7 @@ window.Minigames={
     }
     if(d.g==='tilt'){
       let v=0,keys=0;const has='DeviceOrientationEvent' in window;
-      box.innerHTML=`<h2>${esc(d.title)}</h2><p>${esc(d.sub||'')}</p>${d.wheel?'<svg id="twh" viewBox="0 0 100 100" style="display:block;width:130px;margin:0 auto 8px;transition:transform .08s"><circle cx="50" cy="50" r="42" fill="none" stroke="#1f2d3d" stroke-width="10"/><circle cx="50" cy="50" r="9" fill="#1f2d3d"/><path d="M50 50L12 44M50 50L88 44M50 50L50 90" stroke="#1f2d3d" stroke-width="8" stroke-linecap="round"/><circle cx="50" cy="8" r="5" fill="#ff5a5f"/></svg>':''}<button id="tp" hidden>Moviment</button><p style="font-size:14px;opacity:.8">Si no funciona el moviment, mantén premudes les fletxes:</p><div class="row"><button id="tl" style="min-height:90px;font-size:34px">◀</button><button id="tr" style="min-height:90px;font-size:34px">▶</button></div><div id="tbar" style="height:14px;border-radius:9px;background:#e6edf0;margin-top:12px;position:relative"><i id="tdot" style="position:absolute;top:-4px;left:50%;width:22px;height:22px;border-radius:50%;background:#ff5a5f;transform:translateX(-50%)"></i></div>`;
+      box.innerHTML=`<h2>${esc(d.title)}</h2><p>${esc(d.sub||'')}</p>${d.wheel?'<svg id="twh" viewBox="0 0 100 100" style="display:block;width:min(46vw,200px);margin:0 auto;transition:transform .08s"><circle cx="50" cy="50" r="42" fill="none" stroke="#1f2d3d" stroke-width="10"/><circle cx="50" cy="50" r="9" fill="#1f2d3d"/><path d="M50 50L12 44M50 50L88 44M50 50L50 90" stroke="#1f2d3d" stroke-width="8" stroke-linecap="round"/><circle cx="50" cy="8" r="5" fill="#ff5a5f"/></svg>':''}<button id="tp" hidden>Moviment</button><div id="tbar" style="height:14px;border-radius:9px;background:#e6edf0;margin:6px 10px;position:relative"><i id="tdot" style="position:absolute;top:-4px;left:50%;width:22px;height:22px;border-radius:50%;background:#ff5a5f;transform:translateX(-50%)"></i></div><p style="font-size:15px;opacity:.8">O mantén premudes les fletxes:</p><div class="row fill"><button id="tl" style="font-size:64px;touch-action:none">◀</button><button id="tr" style="font-size:64px;touch-action:none">▶</button></div>`;
       /* inclinació amb la gravetat (acceleròmetre): estable encara que aguantis el mòbil dret o pla; es calibra al començar */
       let zero=null,flip=null;
       const onM=e=>{if(keys)return;const a=e.accelerationIncludingGravity;if(!a||a.x==null)return;
@@ -2326,7 +2328,7 @@ window.Minigames={
     }
     if(d.g==='aim'){
       let ax=.5,ay=.5;
-      box.innerHTML=`<h2>Tir de cocos</h2><p>Mou el dit pel quadre per apuntar</p><div id="pad" style="position:relative;width:100%;aspect-ratio:4/3;border-radius:22px;background:linear-gradient(#7fd6f5,#c8f0fc);touch-action:none;border:4px solid #1f2d3d"><i id="cross" style="position:absolute;width:36px;height:36px;border:4px solid #ff5a5f;border-radius:50%;transform:translate(-50%,-50%);left:50%;top:50%"></i></div><button id="fire" class="big" style="background:#f77f00;margin-top:12px;min-height:110px;touch-action:manipulation">DISPARA!</button>`;
+      box.innerHTML=`<h2>Tir de cocos</h2><p>Mou el dit pel quadre per apuntar</p><div id="pad" class="fill" style="position:relative;width:100%;border-radius:22px;background:linear-gradient(#7fd6f5,#c8f0fc);touch-action:none;border:4px solid #1f2d3d"><i id="cross" style="position:absolute;width:36px;height:36px;border:4px solid #ff5a5f;border-radius:50%;transform:translate(-50%,-50%);left:50%;top:50%"></i></div><button id="fire" class="big" style="background:#f77f00;min-height:26vh">DISPARA!</button>`;
       const pad=$('#pad'),cr=$('#cross');
       const mv=e=>{const r=pad.getBoundingClientRect();ax=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width));ay=Math.max(0,Math.min(1,(e.clientY-r.top)/r.height));cr.style.left=ax*100+'%';cr.style.top=ay*100+'%'};
       pad.addEventListener('pointerdown',e=>{pad.setPointerCapture(e.pointerId);mv(e)});pad.addEventListener('pointermove',e=>{if(e.buttons||e.pointerType==='touch')mv(e)});
@@ -2337,7 +2339,7 @@ window.Minigames={
     if(d.g==='drawer'){
       let col='#1f2d3d',buf=[],nw=true;
       const cols=['#1f2d3d','#ff5a5f','#3a86ff','#2ec4b6','#ffb400','#8a5a2b'];
-      box.innerHTML=`<h2>Dibuixa: ${esc(d.word.toUpperCase())}</h2><p style="font-size:14px">No escriguis lletres! Els altres ho han d'endevinar</p><canvas id="pc" width="600" height="400" style="width:100%;aspect-ratio:3/2;background:#fffdf6;border-radius:18px;border:3px solid #1f2d3d;touch-action:none"></canvas><div class="row">${cols.map(c=>`<button data-c="${c}" style="background:${c};min-height:48px;padding:0"></button>`).join('')}<button id="pclr" class="alt" style="min-height:48px">Esborra</button></div>`;
+      box.innerHTML=`<h2>Dibuixa: ${esc(d.word.toUpperCase())}</h2><p style="font-size:14px">No escriguis lletres! Els altres ho han d'endevinar</p><canvas id="pc" width="600" height="400" style="width:100%;aspect-ratio:3/2;background:#fffdf6;border-radius:18px;border:3px solid #1f2d3d;touch-action:none"></canvas><div class="row">${cols.map(c=>`<button data-c="${c}" style="background:${c};min-height:48px;padding:0"></button>`).join('')}<button id="pclr" class="alt" aria-label="Esborra-ho tot" style="flex:1.5;font-size:28px">🗑️</button></div>`;
       const c=$('#pc'),g=c.getContext('2d');g.lineCap='round';g.lineJoin='round';g.lineWidth=8;let last=null;
       const pos=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]};
       c.addEventListener('pointerdown',e=>{c.setPointerCapture(e.pointerId);last=pos(e);nw=true;buf=[last]});
@@ -2350,59 +2352,40 @@ window.Minigames={
     }
     if(d.g==='order'){
       const sel=[];
-      const draw=()=>{box.innerHTML=`<h2>${esc(d.title)}</h2><p>Toca-les en ordre (toca-la un altre cop per treure-la)</p><div class="opts">${d.items.map(it=>{const k=sel.indexOf(it.id);return`<button data-id="${esc(it.id)}" style="background:${k<0?'#3a86ff':'#2ec4b6'};display:flex;align-items:center;gap:10px;justify-content:center"><b style="display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.3)">${k<0?'':k+1}</b>${esc(it.name)}</button>`}).join('')}</div><div class="row"><button id="osend" ${sel.length<d.items.length?'disabled style="opacity:.5"':''}>Enviar</button></div>`;
+      const draw=()=>{box.innerHTML=`<h2>${esc(d.title)}</h2><p>Toca-les en ordre. Un altre toc la treu.</p><div class="opts">${d.items.map(it=>{const k=sel.indexOf(it.id);return`<button data-id="${esc(it.id)}" style="background:${k<0?'#3a86ff':'#2ec4b6'};display:flex;align-items:center;gap:10px;justify-content:center"><b style="display:inline-grid;place-items:center;width:44px;height:44px;flex:none;border-radius:50%;background:rgba(255,255,255,.3)">${k<0?'':k+1}</b>${esc(it.name)}</button>`}).join('')}</div><div class="row"><button id="osend" ${sel.length<d.items.length?'disabled style="opacity:.5"':''}>Enviar</button></div>`;
         box.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>{const id=b.dataset.id,k=sel.indexOf(id);if(k<0)sel.push(id);else sel.splice(k,1);try{navigator.vibrate(15)}catch(e){}draw()});
         $('#osend').onclick=()=>{if(sel.length===d.items.length)send('order',sel)}};
       draw();return;
     }
     if(d.g==='color'){
       let c=[180,60,50];const ct0=Date.now(),secs=d.secs||22;
-      box.innerHTML=`<h2>Pinta el color</h2><p>Mou les barres fins que sigui igual que el de la tele</p><div id="csw" style="height:150px;border-radius:26px;border:4px solid #1f2d3d;margin-bottom:12px"></div>
-        <label style="font-weight:800">To<input id="ch" type="range" class="crng" min="0" max="359" value="180" style="width:100%;height:44px;background:linear-gradient(90deg,hsl(0 80% 50%),hsl(60 80% 50%),hsl(120 80% 50%),hsl(180 80% 50%),hsl(240 80% 50%),hsl(300 80% 50%),hsl(359 80% 50%));border-radius:12px"></label>
-        <label style="font-weight:800">Intensitat<input id="cs" type="range" class="crng" min="0" max="100" value="60" style="width:100%;height:44px"></label>
-        <label style="font-weight:800">Llum<input id="cl" type="range" class="crng" min="0" max="100" value="50" style="width:100%;height:44px"></label>
+      box.innerHTML=`<h2>Pinta el color</h2><p>Iguala el color de la tele</p><div id="csw" class="fill" style="min-height:64px;border-radius:26px;border:4px solid #1f2d3d"></div>
+        <label style="font-weight:800">To<input id="ch" type="range" class="crng" min="0" max="359" value="180" style="width:100%;background:linear-gradient(90deg,hsl(0 80% 50%),hsl(60 80% 50%),hsl(120 80% 50%),hsl(180 80% 50%),hsl(240 80% 50%),hsl(300 80% 50%),hsl(359 80% 50%));border-radius:12px"></label>
+        <label style="font-weight:800">Intensitat<input id="cs" type="range" class="crng" min="0" max="100" value="60" style="width:100%"></label>
+        <label style="font-weight:800">Llum<input id="cl" type="range" class="crng" min="0" max="100" value="50" style="width:100%"></label>
         <div class="row"><button id="csend">Enviar</button></div>`;
       let lp=0;const up=()=>{c=[+$('#ch').value,+$('#cs').value,+$('#cl').value];if(Date.now()-lp>250){lp=Date.now();send('cprev',c)}$('#csw').style.background=`hsl(${c[0]} ${c[1]}% ${c[2]}%)`;$('#cs').style.background=`linear-gradient(90deg,hsl(${c[0]} 0% ${c[2]}%),hsl(${c[0]} 100% ${c[2]}%))`;$('#cl').style.background=`linear-gradient(90deg,#000,hsl(${c[0]} ${c[1]}% 50%),#fff)`};
-      if(!$('#crngCss')){const st=document.createElement('style');st.id='crngCss';st.textContent='.mgp input.crng{-webkit-appearance:none;appearance:none;height:40px;border-radius:14px;border:3px solid #1f2d3d;padding:0;margin:6px 0 12px}.mgp input.crng::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:46px;border-radius:12px;background:#fff;border:4px solid #1f2d3d}.mgp input.crng::-moz-range-thumb{width:30px;height:42px;border-radius:12px;background:#fff;border:4px solid #1f2d3d}';document.head.appendChild(st)}
+      if(!$('#crngCss')){const st=document.createElement('style');st.id='crngCss';st.textContent='.mgp input.crng{-webkit-appearance:none;appearance:none;height:50px;border-radius:16px;border:3px solid #1f2d3d;padding:0;margin:0 0 2px}.mgp input.crng::-webkit-slider-thumb{-webkit-appearance:none;width:44px;height:58px;border-radius:14px;background:#fff;border:4px solid #1f2d3d}.mgp input.crng::-moz-range-thumb{width:42px;height:62px;border-radius:14px;background:#fff;border:4px solid #1f2d3d}';document.head.appendChild(st)}
       ['#ch','#cs','#cl'].forEach(s=>$(s).addEventListener('input',up));up();
       let sentC=false;$('#csend').onclick=()=>{if(sentC)return;sentC=true;send('color',c)};
-      box.insertAdjacentHTML('afterbegin','<div id="ccd" style="float:right;font:400 34px \'Lilita One\'"></div>');
+      box.insertAdjacentHTML('afterbegin','<div id="ccd" style="position:absolute;right:26px;font:400 34px \'Lilita One\'"></div>');
       const civ=setInterval(()=>{const e=$('#ccd');if(!e){clearInterval(civ);return}const l=Math.max(0,Math.ceil(secs-(Date.now()-ct0)/1000));e.textContent=l+' s';e.style.color=l<=5?'#ff5a5f':'';if(l<=5&&l>0){try{navigator.vibrate(60)}catch(x){}}if(l<=2&&!sentC){sentC=true;send('color',c)}if(l<=0)clearInterval(civ)},1000);
       return;
     }
     if(d.g==='tilt2'){
-      /* joystick "flotant": allà on poses el dit és el centre; es mou amb el dit i envia sovint */
-      let x=0,y=0,base=null,touch=null,tiltOn=false,ox=0,oy=0;
-      const R0=Math.min(innerWidth*.22,110);
-      box.innerHTML=`<h2>${esc(d.title)}</h2><p style="font-size:15px">${esc(d.sub||'')}</p>${d.joy?'':'<button id="tp" style="width:100%;min-height:52px;background:#19b5c9">Activa la inclinació</button>'}
-        <div id="pad" style="position:relative;height:min(56vh,460px);margin-top:10px;border-radius:24px;background:repeating-linear-gradient(45deg,#eef3f5 0 16px,#e6edf0 16px 32px);border:3px dashed #b9c6cf;touch-action:none;overflow:hidden">
-          <div id="jb" style="position:absolute;left:50%;top:50%;width:${R0*2}px;height:${R0*2}px;margin:-${R0}px 0 0 -${R0}px;border-radius:50%;background:radial-gradient(#dfe7ec,#c4d0d8);border:4px solid #1f2d3d;opacity:.55"></div>
-          <div id="knob" style="position:absolute;left:50%;top:50%;width:${R0*.9}px;height:${R0*.9}px;margin:-${R0*.45}px 0 0 -${R0*.45}px;border-radius:50%;background:#ff5a5f;border:5px solid #fff;box-shadow:0 4px 0 rgba(0,0,0,.25)"></div>
-          <p style="position:absolute;bottom:6px;left:0;right:0;text-align:center;font-size:13px;opacity:.7">Posa el dit on vulguis d'aquesta zona i arrossega'l</p></div>`;
-      const pad=$('#pad'),kn=$('#knob'),jb=$('#jb');
-      const on=e=>{if(e.gamma==null)return;if(!base)base={b:e.beta||0,g:e.gamma||0};tiltOn=true;if(touch!==null)return;x=clamp(((e.gamma||0)-base.g)/22,-1,1);y=clamp(((e.beta||0)-base.b)/22,-1,1)};
-      if(!d.joy){const tp=$('#tp');const start=async()=>{try{if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){const r=await DeviceOrientationEvent.requestPermission();if(r!=='granted')throw 0}window.addEventListener('deviceorientation',on);base=null;tp.textContent='Inclinació activada (toca per recalibrar)';tp.style.background='#2ec4b6'}catch(e){tp.textContent='Sense inclinació: fes servir el dit'}};tp.onclick=start}
-      let lx=9,ly=9,lt=0;
-      const push=force=>{const rx=Math.round(x*100)/100,ry=Math.round(y*100)/100;const now=performance.now();if(force||((rx!==lx||ry!==ly)&&now-lt>45)||now-lt>300){lx=rx;ly=ry;lt=now;send('mv',[rx,ry])}};
-      const show=()=>{const pr=pad.getBoundingClientRect();if(touch!==null){jb.style.left=(ox-pr.left)+'px';jb.style.top=(oy-pr.top)+'px';kn.style.left=(ox-pr.left+x*R0)+'px';kn.style.top=(oy-pr.top+y*R0)+'px'}else{jb.style.left='50%';jb.style.top='50%';kn.style.left=`calc(50% + ${x*R0}px)`;kn.style.top=`calc(50% + ${y*R0}px)`}};
-      const mv=e=>{let dx=(e.clientX-ox)/R0,dy=(e.clientY-oy)/R0;const m=Math.hypot(dx,dy);if(m>1){dx/=m;dy/=m}if(m<.12){dx=0;dy=0}x=dx;y=dy;show();push()};
-      pad.addEventListener('pointerdown',e=>{e.preventDefault();pad.setPointerCapture(e.pointerId);touch=e.pointerId;ox=e.clientX;oy=e.clientY;x=0;y=0;show();try{navigator.vibrate(10)}catch(z){}});
-      pad.addEventListener('pointermove',e=>{if(e.pointerId===touch)mv(e)});
-      ['pointerup','pointercancel'].forEach(t=>pad.addEventListener(t,e=>{if(e.pointerId!==touch)return;touch=null;if(!tiltOn){x=0;y=0}show();push(true)}));
-      const iv=setInterval(()=>{if(!document.body.contains(pad)){clearInterval(iv);window.removeEventListener('deviceorientation',on);return}if(tiltOn&&touch===null)show();push()},60);
-      return;
+      box.innerHTML=`<h2>${esc(d.title)}</h2><p>${esc(d.sub||'')}</p><div id="pad" class="fill"></div>`;MG3D.joy($('#pad'),(x,y)=>send('mv',[x,y]));return;
     }
     if(d.g==='pen'){
-      if(d.role==='shoot'){box.innerHTML=`<h2>Xutes contra ${esc(d.vs)}</h2><p>Tria on vols xutar (tal com es veu a la tele)</p><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:10px;border:8px solid #fff;border-bottom:none;box-shadow:0 0 0 3px #1f2d3d;background:repeating-linear-gradient(90deg,#3cae55 0 20px,#36a04d 20px 40px);border-radius:10px 10px 0 0">${Array.from({length:9},(_,i)=>`<button data-z="${i}" style="aspect-ratio:1.4;min-height:0;font-size:30px;background:rgba(255,255,255,.25);border:2px dashed #fff">⚽</button>`).join('')}</div>`;
+      if(d.role==='shoot'){box.innerHTML=`<h2>Xutes contra ${esc(d.vs)}</h2><p>Tria on vols xutar (tal com es veu a la tele)</p><div class="fill" style="display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:1fr;gap:8px;padding:10px;border:8px solid #fff;border-bottom:none;box-shadow:0 0 0 3px #1f2d3d;background:repeating-linear-gradient(90deg,#3cae55 0 20px,#36a04d 20px 40px);border-radius:10px 10px 0 0">${Array.from({length:9},(_,i)=>`<button data-z="${i}" style="min-height:0;padding:0;font-size:44px;background:rgba(255,255,255,.25);border:2px dashed #fff">⚽</button>`).join('')}</div>`;
         box.querySelectorAll('button[data-z]').forEach(b=>b.onclick=()=>{send('pen',+b.dataset.z);box.innerHTML='<h2>Xut! ⚽</h2><p>Mira la tele</p>'});return}
-      box.innerHTML=`<h2>Ets el porter contra ${esc(d.vs)}</h2><p>Cap a on et llances? (tal com es veu a la tele)</p><div class="row" style="gap:10px"><button data-c="0" style="min-height:140px;font-size:44px">⬅️</button><button data-c="1" style="min-height:140px;font-size:44px">⬆️</button><button data-c="2" style="min-height:140px;font-size:44px">➡️</button></div>`;
+      box.innerHTML=`<h2>Ets el porter contra ${esc(d.vs)}</h2><p>Cap a on et llances? (tal com es veu a la tele)</p><div class="row fill"><button data-c="0" style="font-size:60px">⬅️</button><button data-c="1" style="font-size:60px">⬆️</button><button data-c="2" style="font-size:60px">➡️</button></div>`;
       box.querySelectorAll('button[data-c]').forEach(b=>b.onclick=()=>{send('pen',+b.dataset.c);box.innerHTML='<h2>🧤 Preparat!</h2><p>Mira la tele</p>'});return;
     }
     if(d.g==='bowl'){
       let ph=0,aim=0,pow=0;const t0=performance.now();
       box.innerHTML=`<h2>Et toca tirar! 🎳</h2><p id="bh">1) Toca quan la fletxa apunti on vols</p><div id="bl" style="position:relative;height:60px;border-radius:12px;background:linear-gradient(90deg,#3a3f4a 0 6%,#e7b87a 6% 94%,#3a3f4a 94%)"><div id="ba" style="position:absolute;top:4px;font-size:40px;transform:translateX(-50%)">⬆️</div></div>
         <div style="position:relative;height:40px;margin-top:16px;border-radius:12px;background:linear-gradient(90deg,#2ec4b6,#ffd166,#ff5a5f)"><i id="bp" style="position:absolute;top:-6px;width:10px;height:52px;border-radius:5px;background:#1f2d3d;left:0"></i></div>
-        <button id="bb" class="big" style="margin-top:16px;background:#3a86ff">FIXA!</button>`;
+        <button id="bb" class="big fill" style="margin-top:8px;background:#3a86ff">FIXA!</button>`;
       let lt=0;const loop=()=>{if(ph>1||!document.body.contains($('#bb')))return;const t=(performance.now()-t0)/1000;
         if(ph===0){aim=Math.asin(Math.sin(t*7))*2/Math.PI*.95; /* velocitat constant i ràpida: costa més clavar el mig */$('#ba').style.left=(50+aim*44)+'%';if(performance.now()-lt>90){lt=performance.now();send('baim',Math.round(aim*100)/100)}}
         else{pow=(Math.sin((t-pt)*8-Math.PI/2)+1)/2;$('#bp').style.left=`calc(${pow*100}% - 5px)`;if(performance.now()-lt>90){lt=performance.now();send('bpow',Math.round(pow*100)/100)}}requestAnimationFrame(loop)};let pt=0;
@@ -2411,7 +2394,7 @@ window.Minigames={
     }
     if(d.g==='stopwatch'){
       const t0=performance.now();let done=false;
-      box.innerHTML=`<h2>Atura a ${String(d.target).replace('.',',')} s</h2><p>Mira la tele i compta. Prem quan creguis que hi ets!</p><button id="swb" class="big" style="background:#ff5a5f;min-height:55vh;font-size:54px;touch-action:manipulation">PARA!</button>`;
+      box.innerHTML=`<h2>Atura a ${String(d.target).replace('.',',')} s</h2><p>Mira la tele i compta. Prem quan creguis que hi ets!</p><button id="swb" class="big fill" style="background:#ff5a5f">PARA!</button>`;
       const fin=()=>{if(done)return;done=true;send('swstop',Math.round(performance.now()-t0));try{navigator.vibrate(40)}catch(x){}box.innerHTML='<h2>Aturat!</h2><p>Mira la tele per saber com t\'ha anat</p>'};
       $('#swb').addEventListener('pointerdown',e=>{e.preventDefault();fin()});
       setTimeout(()=>{if(!done)fin()},(d.target+10)*1000);
@@ -2438,8 +2421,8 @@ window.Minigames={
     }
     if(d.g==='arrows'){
       const rot=d.rot||0;let hold=null,iv=null;
-      box.innerHTML=`<h2>Laberint ${rot?'<span style="color:#3a86ff">🌀 controls girats!</span>':''}</h2><p style="font-size:15px">Arriba al centre. Mantén premuda una fletxa per caminar.</p>
-        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:min(86vw,340px);margin:18px auto;touch-action:none">${['','↑','','←','','→','','↓',''].map((a,i)=>a?`<button data-k="${{'↑':0,'→':1,'↓':2,'←':3}[a]}" style="aspect-ratio:1;font-size:54px;min-height:0;padding:0;background:#3a86ff">${a}</button>`:`<div style="display:grid;place-items:center;font-size:30px">${i===4&&rot?'🌀':''}</div>`).join('')}</div>`;
+      box.innerHTML=`<h2>Laberint ${rot?'<span style="color:#3a86ff">🌀 controls girats!</span>':''}</h2><p>Arriba al centre. Mantén premuda una fletxa.</p>
+        <div class="pad9">${['','↑','','←','','→','','↓',''].map((a,i)=>a?`<button data-k="${{'↑':0,'→':1,'↓':2,'←':3}[a]}" style="background:#3a86ff">${a}</button>`:`<div style="display:grid;place-items:center;font-size:30px">${i===4&&rot?'🌀':''}</div>`).join('')}</div>`;
       box.querySelectorAll('button[data-k]').forEach(b=>{const k=+b.dataset.k;
         b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);send('dir',k);clearInterval(iv);hold=k;b.style.background='#ffd166';iv=setInterval(()=>{if(!document.body.contains(b)){clearInterval(iv);return}send('dir',k)},190)});
         ['pointerup','pointercancel'].forEach(t=>b.addEventListener(t,()=>{if(hold===k){clearInterval(iv);hold=null}b.style.background='#3a86ff'}))});
@@ -2468,7 +2451,7 @@ window.Minigames={
     }
     if(d.g==='moles'){
       const ev=moleEvents(d.seed,d.secs);let score=0,ended=false;const t0=performance.now(),act=new Array(9).fill(null);
-      box.innerHTML=`<h2>Talps! <span id="mls" style="float:right">0</span></h2><p style="font-size:14px">🐹 +1 · ⭐ +3 · 💣 −3</p><div id="mlg" style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;touch-action:manipulation">${Array.from({length:9},(_,i)=>`<button data-h="${i}" style="aspect-ratio:1;border-radius:50%;background:radial-gradient(#5e3d27 55%,#8a5a2b 56%);font-size:52px;padding:0;min-height:0;box-shadow:inset 0 -6px 0 rgba(0,0,0,.3)"></button>`).join('')}</div><div id="mlt" style="text-align:center;font:400 22px 'Lilita One';margin-top:8px">${d.secs} s</div>`;
+      box.innerHTML=`<h2>Talps! <span id="mls" style="float:right">0</span></h2><p style="font-size:14px">🐹 +1 · ⭐ +3 · 💣 −3</p><div id="mlg" class="fill" style="display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:1fr;gap:10px;touch-action:manipulation">${Array.from({length:9},(_,i)=>`<button data-h="${i}" style="border-radius:50%;background:radial-gradient(#5e3d27 55%,#8a5a2b 56%);font-size:52px;padding:0;min-height:0;box-shadow:inset 0 -6px 0 rgba(0,0,0,.3)"></button>`).join('')}</div><div id="mlt" style="text-align:center;font:400 22px 'Lilita One';margin-top:8px">${d.secs} s</div>`;
       const btn=[...box.querySelectorAll('#mlg button')];
       const set=(h,e)=>{act[h]=e;btn[h].textContent=e?(e.type==='bomb'?'💣':e.type==='gold'?'⭐':'🐹'):''};
       btn.forEach(b=>b.addEventListener('pointerdown',ev2=>{ev2.preventDefault();if(ended)return;const h=+b.dataset.h,e=act[h];if(!e)return;
@@ -2483,16 +2466,16 @@ window.Minigames={
       return;
     }
     if(d.g==='duel'){
-      let n=0;box.innerHTML=`<h2>Duel contra ${esc(d.vs)}!</h2><p>Toca tan ràpid com puguis per estirar la corda</p><button class="big" id="db" style="background:#ff5a5f;min-height:52vh;font-size:44px;touch-action:manipulation">TOCA!</button>`;
+      let n=0;box.innerHTML=`<h2>Duel contra ${esc(d.vs)}!</h2><p>Toca tan ràpid com puguis per estirar la corda</p><button class="big fill" id="db" style="background:#ff5a5f">TOCA!</button>`;
       const b=$('#db');b.addEventListener('pointerdown',e=>{e.preventDefault();n++;b.style.transform='scale(.97)';setTimeout(()=>b.style.transform='',60)});
       const iv=setInterval(()=>{if(!document.body.contains(b)){clearInterval(iv);return}if(n){send('tap',n);n=0}},120);
       return;
     }
     if(d.g==='map'){
       let pin=null,sent=false,sc=1,tx=0,ty=0;const ptrs=new Map();let pinch=null,pan=null,down=null;
-      box.innerHTML=`<h2>On és ${esc(d.city)}?</h2><p style="font-size:14px">Fes zoom amb dos dits (o amb + i −), arrossega per moure't i toca per marcar</p>
-        <div id="mpb" style="position:relative;width:100%;height:min(58vh,520px);border-radius:14px;overflow:hidden;border:3px solid #1f2d3d;touch-action:none;background:#7fcbe8"><div id="mpi" style="position:absolute;left:0;top:0;transform-origin:0 0"><img src="${MAPV.img}" alt="" style="width:100%;height:100%;display:block;pointer-events:none"><i id="mpp" style="display:none;position:absolute;width:20px;height:20px;border-radius:50%;background:#ff5a5f;border:3px solid #fff;box-shadow:0 0 0 2px #1f2d3d;transform:translate(-50%,-50%)"></i></div></div>
-        <div class="row"><button id="mzo" style="min-height:52px;font-size:28px;flex:0 0 64px">−</button><button id="mzi" style="min-height:52px;font-size:28px;flex:0 0 64px">+</button><button id="mpok" disabled style="opacity:.5;min-height:52px;font-size:22px">Confirmar</button></div>`;
+      box.innerHTML=`<h2>On és ${esc(d.city)}?</h2><p style="font-size:15px">Zoom amb dos dits, arrossega i toca per marcar</p>
+        <div id="mpb" class="fill" style="position:relative;width:100%;border-radius:14px;overflow:hidden;border:3px solid #1f2d3d;touch-action:none;background:#7fcbe8"><div id="mpi" style="position:absolute;left:0;top:0;transform-origin:0 0"><img src="${MAPV.img}" alt="" style="width:100%;height:100%;display:block;pointer-events:none"><i id="mpp" style="display:none;position:absolute;width:20px;height:20px;border-radius:50%;background:#ff5a5f;border:3px solid #fff;box-shadow:0 0 0 2px #1f2d3d;transform:translate(-50%,-50%)"></i></div></div>
+        <div class="row"><button id="mzo" style="font-size:40px;flex:0 0 76px;padding:0">−</button><button id="mzi" style="font-size:40px;flex:0 0 76px;padding:0">+</button><button id="mpok" disabled style="opacity:.5">Confirmar</button></div>`;
       const mb=$('#mpb'),mi=$('#mpi'),pp=$('#mpp'),ok=$('#mpok');
       const BH=mb.clientHeight,MW=BH*MAPV.W/MAPV.H;mi.style.width=MW+'px';mi.style.height=BH+'px';tx=(mb.clientWidth-MW)/2;
       const apply=()=>{const W=mb.clientWidth,H=mb.clientHeight;sc=clamp(sc,1,12);tx=clamp(tx,W-MW*sc,0);ty=clamp(ty,H-BH*sc,0);mi.style.transform=`translate(${tx}px,${ty}px) scale(${sc})`;pp.style.transform=`translate(-50%,-50%) scale(${1/sc})`};
