@@ -8,7 +8,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const rnd=n=>1+Math.floor(Math.random()*n);
 const pickR=a=>a[Math.floor(Math.random()*a.length)];
 const charOf=p=>window.CHARS&&CHARS.find(c=>c.id===p.char);
-const figOf=(p,pose)=>{const c=charOf(p);return charSVG(c||{name:p.name,color:p.color,h:172,skin:'#f0b083'},{pose})};
+const figOf=(p,pose)=>{const c=charOf(p);return charSVG(c||{name:p.name,color:p.color},{pose})};
 const pose=(p,k,ms=2800)=>{if(window.Board3D&&Board3D.pose)Board3D.pose(p,k,ms)};
 
 /* ================= REGLES ================= */
@@ -320,7 +320,7 @@ function placeAll(){if(window.Board3D&&Board3D.ready)Board3D.place()}
 let ME=null;
 function setMe(p){ME=p||null;if(window.Board3D&&Board3D.ready)Board3D.setActive(p)}
 
-function headCirc(p,cls){const c=charOf(p);return `<span class="${cls}" style="background:${p.color}">${p.avatar?`<img src="${p.avatar}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`:c?`<img src="${c.img}" alt="">`:`<b style="font:400 24px 'Lilita One';color:#fff;place-self:center">${esc(p.name[0])}</b>`}</span>`}
+function headCirc(p,cls){const c=charOf(p);return `<span class="${cls}" style="background:${p.color}">${c?`<img src="${c.img}" alt="">`:`<b style="font:400 24px 'Lilita One';color:#fff;place-self:center">${esc(p.name[0])}</b>`}</span>`}
 function drawRank(cur){
   const el=$('#hRank');if(!el)return;
   const list=[...G.players].sort((a,b)=>b.pos-a.pos);const BG=['#ffc93c','#d9dde6','#e7a46a'];
@@ -780,27 +780,8 @@ async function loop(){
   $('#goAgain').onclick=()=>go(true);$('#goMenu').onclick=()=>go(false);
 }
 
-/* ================= PRESENTADOR (el Mii del Jan amb ulleres de sol, barret de mag i esmòquing) ================= */
-function presenterSVG(){
-  const base=(window.CHARS||[]).find(c=>c.id==='jan')||{id:'jan',name:'Jan',color:'#3a86ff',h:180,skin:'#f2b083',hc:1,ha:.805};
-  const c=Object.assign({},base,{outfit:{shirt:'#1b1b22',pants:'#1b1b22',shoes:'#111'}});
-  let svg=charSVG(c);
-  /* mateixa geometria que charSVG per col·locar ulleres i barret */
-  const G=254,h=c.h||172,body=150+(h-180)*1.5,legs=body*.56,torso=body-legs,hip=G-legs,sh=hip-torso,F=78,chin=sh+4,hc=c.hc||1,ha=c.ha||.85;
-  let IH=F/hc,IW=IH*ha;if(IW>84){IW=84;IH=IW/ha}
-  const top=chin-IH*hc,eye=top+IH*hc*.47,hw=IW*.36;
-  const extra=`<g>
-    <path d="M${40-6} ${sh+2} L40 ${sh+16} L${40+6} ${sh+2} Z" fill="#fff"/>
-    <path d="M${40-7} ${sh+4} l7 4 l-7 4 Z M${40+7} ${sh+4} l-7 4 l7 4 Z" fill="#d62839"/>
-    <rect x="${40-hw}" y="${eye-6}" width="${hw*.9}" height="11" rx="4" fill="#111"/><rect x="${40+hw*.1}" y="${eye-6}" width="${hw*.9}" height="11" rx="4" fill="#111"/>
-    <rect x="${40-hw*.12}" y="${eye-3}" width="${hw*.24}" height="3" fill="#111"/>
-    <ellipse cx="40" cy="${top+6}" rx="${IW*.55}" ry="6" fill="#111"/>
-    <rect x="${40-IW*.32}" y="${top-34}" width="${IW*.64}" height="40" rx="4" fill="#1b1b22"/>
-    <rect x="${40-IW*.32}" y="${top-4}" width="${IW*.64}" height="7" fill="#d62839"/>
-    <path d="M${40+IW*.2} ${top-30} l3 -6 l3 6 l6 1 l-5 4 l2 6 l-6 -3 l-6 3 l2 -6 l-5 -4 Z" fill="#ffc93c"/>
-  </g></svg>`;
-  return svg.replace(/<\/svg>\s*$/,extra);
-}
+/* ================= PRESENTADOR (ulleres de sol, barret de copa i esmòquing) ================= */
+function presenterSVG(){return charSVG({name:'Presentador',face:'huma',look:'presentador',color:'#d62839'})}
 const QUIPS={bad:['Avui no és el teu dia, xato!','Llàstima!…','Això és penós!','De les pitjors tirades que han vist els meus ulls!'],good:['Quina llet, nena!','Fot-li canya!','Això és una passada!']};
 let quipT=0;const QAUD={};['bad1','bad2','bad3','bad4','good1','good2','good3'].forEach(k=>{const a=new Audio('audio/'+k+'.mp3?v=2');a.preload='auto';QAUD[k]=a});
 function quip(kind){

@@ -117,15 +117,23 @@ input{font:800 18px Nunito,system-ui,sans-serif;width:100%;min-height:52px;paddi
 #phone h1{font-size:40px;color:#fff;text-align:center;text-shadow:0 4px 0 var(--coral);margin-bottom:16px}
 #phone label{display:block;font-weight:800;margin:14px 0 6px}
 #phone h2{font-size:26px;text-align:center}
-#pJoin>button,#pGuest>button{width:100%;margin-top:20px}
-.chars{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
-.chars button{display:grid;justify-items:center;gap:6px;min-height:0;padding:10px 4px 12px;background:#fff;color:var(--ink);border-radius:18px;box-shadow:0 5px 0 #c7d3d9;font-size:15px}
-.chars button .figbox{height:110px}
-.chars button:disabled{opacity:.4;background:#eef2f4;box-shadow:none}
-.chars button:disabled span:last-child::after{content:" · agafat"}
-.cols{display:flex;gap:10px;flex-wrap:wrap}
-.cols button{width:52px;padding:0;border-radius:50%;box-shadow:inset 0 -5px 0 rgba(0,0,0,.18)}
-.cols button[aria-pressed=true]{outline:4px solid var(--ink);outline-offset:3px}
+#pJoin>button{width:100%;margin-top:20px}
+#pPick{padding:14px 14px 18px}#pPick h2{margin:0 0 2px}
+#cView{display:block;width:100%;height:min(38vh,360px);border-radius:22px;background:radial-gradient(circle at 50% 38%,#e9fbff,#a6e3f2 62%,#7fd0e4);touch-action:pan-y;cursor:grab}
+#iName{width:100%;text-align:center;font:400 26px 'Lilita One',sans-serif;margin:10px 0 12px;padding:8px 12px}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.tabs button{min-height:46px;padding:0;font-size:17px;background:#e4eef2;color:var(--ink);box-shadow:none;border-radius:14px}.tabs button[aria-selected=true]{background:var(--ink);color:#fff}
+.opts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.opts button{display:grid;justify-items:center;align-content:end;gap:2px;min-height:0;padding:6px 2px 8px;background:#fff;color:var(--ink);border-radius:16px;box-shadow:inset 0 0 0 2px #d5e1e6;font:800 12.5px/1.1 Nunito,sans-serif}
+.opts button img{width:100%;height:78px;object-fit:contain}.opts button .ph{height:78px;display:grid;place-items:center;font-size:40px}
+.opts button[aria-pressed=true]{box-shadow:inset 0 0 0 4px var(--coral);background:#fff1ee}
+#oLook{grid-template-columns:repeat(3,minmax(0,1fr))}#oLook button img,#oLook button .ph{height:132px}
+.cols{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;padding:6px 0}
+.cols button{width:64px;height:64px;min-height:0;padding:0;border-radius:18px;box-shadow:inset 0 -7px 0 rgba(0,0,0,.18);font-size:26px;color:#fff}
+.cols button[aria-pressed=true]{outline:4px solid var(--ink);outline-offset:3px}.cols button:disabled{opacity:.25}
+#phBox{margin-top:12px;display:grid;gap:8px;justify-items:center;text-align:center}#phCv{width:min(260px,74vw);aspect-ratio:1;border-radius:22px;touch-action:none;background:#1f2d3d}
+#phBox input[type=range]{width:min(260px,74vw)}.phb{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}.phb button,.phb label{margin:0!important;min-height:48px;display:grid!important;place-items:center;border-radius:14px;background:var(--coral);color:#fff;font:400 16px 'Lilita One',sans-serif;cursor:pointer;padding:0 8px}
+#bNext{width:100%;margin-top:16px;min-height:60px;font-size:22px;position:sticky;bottom:10px;z-index:3}
 .av{background-size:cover;background-position:center}
 #pIn{text-align:center}
 #pIn .figbox{height:230px;margin:4px auto 10px}
@@ -141,21 +149,19 @@ input{font:800 18px Nunito,system-ui,sans-serif;width:100%;min-height:52px;paddi
       <button type="submit" id="bJoin">Entrar a la sala</button>
       <div class="msg" id="pMsg" role="status"></div>
     </form>
-    <div class="card" id="pPick" hidden>
-      <h2>Tria el teu personatge</h2>
-      <div class="chars" id="chars"></div>
+    <form class="card" id="pPick" hidden>
+      <canvas id="cView" aria-label="El teu personatge. Arrossega per girar-lo."></canvas>
+      <input id="iName" maxlength="14" autocomplete="nickname" placeholder="El teu nom" aria-label="El teu nom">
+      <div class="tabs" role="tablist"><button type="button" role="tab" data-s="0">1 · Cara</button><button type="button" role="tab" data-s="1">2 · Skin</button><button type="button" role="tab" data-s="2">3 · Color</button></div>
+      <div id="s0"><div class="opts" id="oFace"></div>
+        <div id="phBox" hidden><canvas id="phCv" width="520" height="520"></canvas><input id="phZoom" type="range" min="1" max="4" step=".01" value="1" aria-label="Mida de la foto">
+          <b id="phT">Fes-te una foto o tria'n una</b>
+          <div class="phb"><button type="button" id="phCam">📸 Càmera</button><label>🖼️ Galeria<input id="phFile" type="file" accept="image/*" style="position:absolute;opacity:0;width:1px;height:1px;pointer-events:none"></label></div>
+          <video id="phVid" playsinline muted style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none"></video></div></div>
+      <div class="opts" id="oLook" hidden></div>
+      <div id="s2" hidden><div class="cols" id="cols"></div><p style="text-align:center;margin:8px 0 0;font-weight:700">Serà el teu color a la roba, als daus i a tot el joc.</p></div>
+      <button type="submit" id="bNext">Següent</button>
       <div class="msg" id="pMsg3" role="status"></div>
-    </div>
-    <form class="card" id="pGuest" hidden>
-      <h2 id="gTitle">Jugar com a convidat</h2>
-      <div id="gNameRow"><label for="iName">El teu nom</label>
-      <input id="iName" maxlength="14" autocomplete="nickname" placeholder="Com et diuen?"></div>
-      <label id="gPhLbl">La teva cara</label>
-      <div id="gCam" style="display:grid;place-items:center;gap:8px;padding:14px;border:3px dashed #1f2d3d;border-radius:18px;font-weight:800;text-align:center"><video id="gVid" playsinline muted hidden style="width:180px;height:180px;border-radius:50%;object-fit:cover;transform:scaleX(-1);border:4px solid #1f2d3d;background:#000"></video><img id="gPh" alt="" hidden style="width:120px;height:120px"><span id="gPhT">Una foto de la teva cara: serà el cap del teu Mii</span><label class="pbtn" style="position:relative;display:block;width:100%;padding:14px;border-radius:16px;background:#ff5a5f;color:#fff;cursor:pointer">🤳 Tria una foto teva<small style="display:block;font-weight:600;opacity:.9">(si no en tens, fes-te un selfie amb la càmera i tria'l)</small><input id="gFile" type="file" accept="image/*" style="position:absolute;opacity:0;width:1px;height:1px;pointer-events:none"></label><button type="button" id="gOpen" class="alt" style="margin:0;font-size:15px;min-height:44px">📸 o fes-la aquí amb la càmera</button><button type="button" id="gShot" hidden style="margin:0;background:#ff5a5f">Fes la foto!</button></div>
-      <label>Color</label>
-      <div class="cols" id="cols"></div>
-      <button type="submit">Entrar</button>
-      <button type="button" class="alt" id="bBack">Tornar</button>
     </form>
     <div class="card" id="pIn" hidden>
       <div class="figbox" id="pAv"></div>
@@ -169,17 +175,18 @@ input{font:800 18px Nunito,system-ui,sans-serif;width:100%;min-height:52px;paddi
 </section>
 
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
-<script src="net.js?v=1373"></script>
+<script src="net.js?v=1379"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="chars.js?v=1373"></script>
+<script src="chars.js?v=1379"></script>
 <script src="lib/three.min.js"></script>
-<script src="audio.js?v=1373"></script>
-<script src="figures.js?v=1373"></script>
-<script src="mii3d.js?v=1373"></script>
-<script src="board3d.js?v=1373"></script>
-<script src="ai.js?v=1373"></script>
-<script src="minigames.js?v=1373"></script>
-<script src="game.js?v=1373"></script>
+<script src="audio.js?v=1379"></script>
+<script src="figures.js?v=1379"></script>
+<script src="persona.js?v=1379"></script>
+<script src="mii3d.js?v=1379"></script>
+<script src="board3d.js?v=1379"></script>
+<script src="ai.js?v=1379"></script>
+<script src="minigames.js?v=1379"></script>
+<script src="game.js?v=1379"></script>
 <script>
 /* GitHub Pages deixa la pàgina guardada uns minuts: si n'hi ha una de més nova, la baixem i recarreguem (un sol cop) */
 (function(){const cur=(document.querySelector('script[src*="game.js"]').src.match(/v=(\d+)/)||[])[1];
@@ -201,21 +208,15 @@ const COLORS=['#ff5a5f','#ffb400','#2ec4b6','#7b61ff','#ff8fab','#3a86ff'];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 function show(id){for(const s of ['home','tv','phone'])$('#'+s).hidden=s!==id}
-/* retalla una foto en oval amb vora (fons transparent) */
-function ovalHead(src,cb){const im=new Image();im.onload=()=>{const W=140,H=140,cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
-  g.beginPath();g.ellipse(W/2,H/2,W/2-3,H/2-3,0,0,7);g.save();g.clip();g.drawImage(im,0,0,W,H);g.restore();g.lineWidth=4;g.strokeStyle='#1f2d3d';g.stroke();cb(cv.toDataURL('image/png'))};im.src=src}
-function figOf(p){
-  const c=CHARS.find(c=>c.id===p.char);
-  return c?charSVG(c):charSVG({name:p.name,color:p.color,h:172,skin:'#dca083'});
-}
-function avatarHTML(p){return '<div class="figbox">'+figOf(p)+'</div>'}
-function setAvatar(el,p){el.innerHTML=figOf(p)}
+function figOf(p,o){return charSVG(CHARS.find(c=>c.id===p.char)||{name:p.name,color:p.color},o)}
+function avatarHTML(p){return '<div class="figbox">'+figOf(p,{full:1})+'</div>'}
+function setAvatar(el,p){el.innerHTML=figOf(p,{full:1})}
 
 /* ---------- TELE ---------- */
 let players=[],started=false,tvPeer=null;const conns=new Set();
 function newCode(){const L='ABCDEFGHJKLMNPQRSTUVWXYZ';let c='';for(let i=0;i<4;i++)c+=L[Math.floor(Math.random()*L.length)];return c}
 function tvStatus(t){$('#tvSt').textContent=t}
-function taken(){return players.map(p=>p.char).filter(Boolean)}
+function taken(){return players.map(p=>p.color)}
 function sendLobby(){for(const c of conns)if(c.open)try{c.send({t:'lobby',taken:taken(),full:players.length>=MAX,started})}catch(e){}}
 function startTV(){
   if(startTV.on)return;startTV.on=1; /* pot arribar per l'inici automàtic i per «tornar a jugar» alhora */
@@ -231,8 +232,7 @@ function startTV(){
     ld.style.cssText='position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:10px;background:'+(g?g.color:'#3a86ff')+';color:#fff;font:400 44px "Lilita One",sans-serif;text-shadow:0 4px 0 #1f2d3d;z-index:4';
     ld.innerHTML=`<div style="font-size:110px">${g?g.icon:'🎮'}</div><div>${esc(g?g.name:PROVA)}</div><div style="font:800 18px Nunito,sans-serif;text-shadow:none">Carregant amb 3 bots…</div>`;document.body.appendChild(ld);
     $('#bStart').addEventListener('click',()=>ld.remove())}
-  const JO=new URLSearchParams(location.search).get('jo')||'jan'; /* en mode prova, el personatge del mòbil virtual */
-  if(demo&&!players.length){players=CHARS.filter(c=>!PROVA||c.id!==JO).slice(0,Math.min(demo,MAX)).map(c=>({id:'bot-'+c.id,char:c.id,name:c.name,color:c.color,bot:true,online:true}));renderTV()}
+  if(demo&&!players.length){players=BOTS.slice(0,Math.min(demo,MAX)).map((b,i)=>({id:'bot-'+i,char:'bot-'+i,name:b.name,face:b.face,look:b.look,color:COLORS[i],bot:true,online:true}));players.forEach(p=>addChar(p));renderTV()}
   if(typeof SPNet==='undefined'||typeof mqtt==='undefined'){tvStatus('Sense connexió per als mòbils');return}
   let c=null;try{c=sessionStorage.getItem('sp-tvroom');sessionStorage.removeItem('sp-tvroom')}catch(e){}c=c||newCode();window.__room=c; /* «tornar a jugar» manté la mateixa sala */
   tvStatus('Connectant…');
@@ -248,7 +248,7 @@ function startTV(){
       /* mode prova: un mòbil virtual a la cantonada que entra sol; així es juga des del mateix ordinador */
       if(PROVA&&!$('#back')){const a=document.createElement('a');a.id='back';a.href='?proves';a.textContent='⬅ Tots els jocs';
         a.style.cssText='position:fixed;right:14px;top:14px;z-index:61;background:#fffdf6;color:#1f2d3d;text-decoration:none;font:400 20px "Lilita One",sans-serif;padding:8px 16px;border:4px solid #1f2d3d;border-radius:14px;box-shadow:0 4px 0 #1f2d3d';document.body.appendChild(a)}
-      if(PROVA&&!$('#ctl')){const f=document.createElement('iframe');f.id='ctl';f.src=location.pathname+'?sala='+c+'&auto='+encodeURIComponent(JO);
+      if(PROVA&&!$('#ctl')){const f=document.createElement('iframe');f.id='ctl';f.src=location.pathname+'?sala='+c+'&auto=1';
         f.style.cssText='position:fixed;right:12px;bottom:12px;width:340px;height:min(640px,calc(100vh - 24px));border:5px solid #1f2d3d;border-radius:26px;z-index:60;background:#fff;box-shadow:0 8px 0 rgba(0,0,0,.25)';document.body.appendChild(f)}
     },
     onError(){tvStatus('No hi ha connexió a internet')},
@@ -260,28 +260,23 @@ function startTV(){
   });
 }
 function freeColor(){const used=players.map(p=>p.color);return COLORS.find(c=>!used.includes(c))||COLORS[0]}
-function onTV(conn,d){
+/* el que el mòbil ha de saber del seu personatge (amb la foto, només si torna a entrar) */
+const okMsg=(p,ph)=>({t:'ok',name:p.name,char:p.char,color:p.color,face:p.face,look:p.look,photo:ph?p.photo:undefined,started});
+async function onTV(conn,d){
   if(!d||typeof d!=='object')return;
   if(d.t==='hello'){
     const p=players.find(p=>p.id===d.id);
-    if(p){p.conn=conn;p.online=true;conn.send({t:'ok',name:p.name,char:p.char,color:p.color,started});if(p===hostP()){lastHost=p;setTimeout(()=>{try{conn.send({t:'host',mode:HMODE})}catch(e){}},400)}if(p.lastUI)setTimeout(()=>{try{conn.send(p.lastUI)}catch(e){}},300);renderTV();hop(p.id);return}
+    if(p){p.conn=conn;p.online=true;conn.send(okMsg(p,true));if(p===hostP()){lastHost=p;setTimeout(()=>{try{conn.send({t:'host',mode:HMODE})}catch(e){}},400)}if(p.lastUI)setTimeout(()=>{try{conn.send(p.lastUI)}catch(e){}},300);renderTV();hop(p.id);return}
     conn.send({t:'lobby',taken:taken(),full:players.length>=MAX,started});
   }else if(d.t==='join'){
     if(players.find(p=>p.id===d.id))return;
     if(started){conn.send({t:'no',why:'La partida ja ha començat.'});return}
     if(players.length>=MAX){conn.send({t:'no',why:'La sala és plena (màxim 6).'});return}
-    const ch=CHARS.find(c=>c.id===d.char);
-    if(d.char&&(!ch||taken().includes(d.char))){conn.send({t:'no',why:'Aquest personatge ja està agafat.'});sendLobby();return}
-    const p=ch?{id:String(d.id),char:ch.id,name:ch.name,color:ch.color}
-              :{id:String(d.id),char:null,name:String(d.name||'Convidat').slice(0,14),color:freeColor()};
-    /* color triat al mòbil (si ningú més el fa servir) i foto de perfil opcional */
-    if(COLORS.includes(d.color)&&!players.some(q=>q.color===d.color)){p.color=d.color;if(ch)ch.color=d.color}
-    const okImg=s=>typeof s==='string'&&/^data:image\/(png|jpeg);base64,/.test(s)&&s.length<200000;
-    if(ch&&okImg(d.avatar))p.avatar=d.avatar;
-    /* convidat amb foto: es crea un personatge nou amb la seva cara */
-    if(!ch&&okImg(d.photo)){const gid='g-'+p.id;if(!CHARS.find(c=>c.id===gid)){const gc={id:gid,name:p.name,img:d.photo,color:p.color,h:172,skin:'#e8b088',hc:.97,ha:1};CHARS.push(gc);ovalHead(d.photo,u=>{gc.img=u;renderTV()})}p.char=gid}
-    p.conn=conn;p.online=true;players.push(p);
-    conn.send({t:'ok',name:p.name,char:p.char,color:p.color,started});
+    const okImg=s=>typeof s==='string'&&/^data:image\/(png|jpeg);base64,/.test(s)&&s.length<200000,has=(L,x)=>L.some(q=>q.id===x);
+    const p={id:String(d.id),char:'p-'+d.id,name:String(d.name||'Jugador').trim().slice(0,14)||'Jugador',face:has(Persona.FACES,d.face)?d.face:'guineu',look:has(Persona.SKINS,d.look)?d.look:'normal',color:COLORS.includes(d.color)&&!taken().includes(d.color)?d.color:freeColor()};
+    if(p.face==='foto'){if(okImg(d.photo))p.photo=d.photo;else p.face='guineu'}
+    p.conn=conn;p.online=true;players.push(p);await addChar(Object.assign({},p,{id:p.char}));
+    conn.send(okMsg(p));
     renderTV();hop(p.id);sendLobby();refreshHost();
     if(new URLSearchParams(location.search).get('prova'))setTimeout(()=>{if(!started&&!$('#bStart').disabled)$('#bStart').click()},1500); /* prova d'un joc: comença tan bon punt entres */
   }else if(d.t==='act'){
@@ -297,8 +292,7 @@ function onTV(conn,d){
   }
 }
 /* amfitrió: el primer jugador humà que ha entrat */
-/* l'amfitrió és el Jan si juga; si no, el primer que s'ha connectat */
-function hostP(){const hs=players.filter(p=>!p.bot&&p.conn);return hs.find(p=>p.char==='jan')||hs[0]}
+function hostP(){return players.find(p=>!p.bot&&p.conn)}
 let lastHost=null;function refreshHost(){const h=hostP();if(h===lastHost)return;if(lastHost&&lastHost.conn)try{lastHost.conn.send({t:'host',mode:'none'})}catch(e){}lastHost=h;if(h&&h.conn)setTimeout(()=>{try{h.conn.send({t:'host',mode:HMODE})}catch(e){}},400)}
 let HMODE='lobby';window.hostMode=m=>{HMODE=m;const h=hostP();lastHost=h;if(h&&h.conn)try{h.conn.send({t:'host',mode:m})}catch(e){}};
 function renderTV(){
@@ -329,30 +323,85 @@ $('#bStart').addEventListener('click',()=>{
 /* ---------- MÒBIL ---------- */
 let myId=store.get('sp-id');
 if(!myId){myId=Math.random().toString(36).slice(2,10);store.set('sp-id',myId)}
-let myColor=COLORS[0],selChar=null,conn=null,phPeer=null,lobby={taken:[]};
+let conn=null,phPeer=null,lobby={taken:[]};
 const AUTO=new URLSearchParams(location.search).get('auto');let autoSent=false; /* mòbil virtual del mode prova: tria personatge sol */
 if(AUTO){myId='prova-'+AUTO}
-function phView(id){for(const s of ['pJoin','pPick','pGuest','pIn'])$('#'+s).hidden=s!==id}
-function renderChars(){
-  $('#chars').innerHTML=CHARS.map(c=>`<button type="button" data-c="${c.id}"${lobby.taken.includes(c.id)?' disabled':''}><div class="figbox">${charSVG(c)}</div><span>${esc(c.name)}</span></button>`).join('')
-   +`<button type="button" data-c=""><div class="figbox">${charSVG({name:'?',color:'#b9c3c9',h:172,skin:'#dca083'})}</div><span>Convidat</span></button>`;
-}
-function renderCols(){
-  const cl=selChar?[selChar.color,...COLORS.filter(x=>x!==selChar.color)]:COLORS; /* amb un Mii, el seu color surt el primer */
-  $('#cols').innerHTML=cl.map(c=>`<button type="button" style="background:${c}" data-c="${c}" aria-label="Color" aria-pressed="${c===myColor}"></button>`).join('');
-}
+/* el personatge que s'està creant; es guarda al mòbil per a la propera partida */
+const me=Object.assign({name:'',face:'guineu',look:'normal',color:COLORS[0]},(()=>{try{return JSON.parse(store.get('sp-me'))||{}}catch(e){return{}}})());me.photo=store.get('sp-photo')||null;
+function phView(id){for(const s of ['pJoin','pPick','pIn'])$('#'+s).hidden=s!==id;if(id==='pPick')Creator.open();else Creator.close()}
+/* creador de personatge: vista 3D en gran, i tres passos (cara, skin i color) amb el nom a sota */
+const Creator=(()=>{
+  let on=false,step=0,st=null,mii=null,yaw=.35,spin=0,raf=0,joyT=0,photoIm=null,tok=0;
+  const ch=()=>({face:me.face==='foto'&&!photoIm?'huma':me.face,look:me.look,color:me.color,photoIm:me.face==='foto'?photoIm:null});
+  const save=()=>{const {name,face,look,color}=me;store.set('sp-me',JSON.stringify({name,face,look,color}));if(me.photo)store.set('sp-photo',me.photo)};
+  /* ---- vista 3D ---- */
+  function build(joy){if(!st)return;if(mii){st.S.remove(mii.root);mii.root.traverse(o=>{if(o.isMesh)o.geometry.dispose()});if(mii.head.tx)mii.head.tx.dispose()}
+    mii=Mii3D.make(ch());mii.root.scale.setScalar(1);st.S.add(mii.root);if(joy)joyT=performance.now()+1300}
+  function frame(now){if(!on)return;raf=requestAnimationFrame(frame);const cv=$('#cView'),w=cv.clientWidth,h=cv.clientHeight,d=Math.min(2,devicePixelRatio||1);if(!w)return;
+    if(cv._w!==w||cv._h!==h){cv._w=w;cv._h=h;st.R.setPixelRatio(d);st.R.setSize(w,h,false);st.C.aspect=w/h;st.C.updateProjectionMatrix()}
+    const t=now/1000,joy=now<joyT;if((mii.spr.material.map==='win')!==joy)mii.spr.material.map=joy?'win':'';
+    yaw+=spin;spin*=.93;mii.anim(t,step===1&&!joy?.75:0);mii.root.rotation.y=yaw;mii.root.position.y=joy?Math.abs(Math.sin(t*9))*.12:0;
+    const x=mii.wide*Math.cos(yaw)*.9;st.C.position.set(x,1.65,9.2);st.C.lookAt(x,1.2,0);st.R.render(st.S,st.C)}
+  {const cv=$('#cView');let px=null;cv.addEventListener('pointerdown',e=>{px=e.clientX;cv.setPointerCapture(e.pointerId)});cv.addEventListener('pointermove',e=>{if(px===null)return;spin=(e.clientX-px)*.012;yaw+=spin;px=e.clientX});['pointerup','pointercancel'].forEach(k=>cv.addEventListener(k,()=>px=null))}
+  /* ---- opcions: les miniatures es van fent d'una en una per no encallar el mòbil ---- */
+  async function thumbs(box,list,mk){const id=++tok;for(const f of list){await new Promise(r=>setTimeout(r,16));if(id!==tok)return;const b=box.querySelector(`[data-v="${f.id}"] .ph`),u=mk(f);if(b&&u)b.outerHTML=`<img src="${u}" alt="">`}}
+  const btns=(L,v,ic)=>L.map(f=>`<button type="button" data-v="${f.id}" aria-pressed="${f.id===v}"><span class="ph">${ic(f)}</span><span>${esc(f.name)}</span></button>`).join('');
+  function faces(){$('#oFace').innerHTML=btns(Persona.FACES,me.face,f=>f.id==='foto'?'📸':'');$('#phBox').hidden=me.face!=='foto';
+    thumbs($('#oFace'),Persona.FACES,f=>f.id!=='foto'?Mii3D.shot({face:f.id,color:me.color},'','head'):photoIm?Mii3D.shot({face:'foto',color:me.color,photoIm},'','head'):null)}
+  function looks(){$('#oLook').innerHTML=btns(Persona.SKINS,me.look,()=>'');thumbs($('#oLook'),Persona.SKINS,f=>Mii3D.shot(Object.assign(ch(),{look:f.id}),'','full'))}
+  function cols(){const t=lobby.taken||[];if(t.includes(me.color)){const f=COLORS.find(c=>!t.includes(c));if(f){me.color=f;build()}}
+    $('#cols').innerHTML=COLORS.map(c=>`<button type="button" style="background:${c}" data-c="${c}" aria-label="Color${t.includes(c)?' agafat':''}" aria-pressed="${c===me.color}"${t.includes(c)?' disabled':''}>🎲</button>`).join('')}
+  function go(n){step=n;document.querySelectorAll('.tabs button').forEach((b,i)=>b.setAttribute('aria-selected',i===n));$('#s0').hidden=n!==0;$('#oLook').hidden=n!==1;$('#s2').hidden=n!==2;if(n!==0)camStop();
+    $('#bNext').textContent=['Següent: la skin','Següent: el color','Entrar a jugar!'][n];$('#pMsg3').textContent='';[faces,looks,cols][n]()}
+  $('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(+b.dataset.s)});
+  const press=(box,v)=>box.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));
+  $('#oFace').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;me.face=b.dataset.v;press($('#oFace'),me.face);$('#phBox').hidden=me.face!=='foto';if(me.face!=='foto')camStop();else{draw();$('#phBox').scrollIntoView({block:'nearest',behavior:'smooth'})}build(me.face!=='foto'||photoIm);save()});
+  $('#oLook').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;me.look=b.dataset.v;press($('#oLook'),me.look);build();save()});
+  $('#cols').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;me.color=b.dataset.c;cols();build(1);save()});
+  /* ---- foto: es mou amb el dit i s'amplia amb la barra fins que la cara omple l'oval ---- */
+  const ed={im:null,w:0,h:0,x:0,y:0,z:1,flip:false};let cam=null,upT=0;
+  const cam0=()=>{if(cam)cam.getTracks().forEach(t=>t.stop());cam=null;$('#phCam').textContent='📸 Càmera'};
+  function camStop(){if(cam){cam0();ed.im=null;draw()}}
+  function paint(g,S){const k=S/Math.min(ed.w,ed.h)*ed.z;g.save();if(ed.flip){g.translate(S,0);g.scale(-1,1)}g.drawImage(ed.im,S/2+(ed.flip?-1:1)*ed.x*S-ed.w*k/2,S/2+ed.y*S-ed.h*k/2,ed.w*k,ed.h*k);g.restore()}
+  function draw(){const c=$('#phCv'),g=c.getContext('2d'),S=c.width;g.fillStyle='#2c4258';g.fillRect(0,0,S,S);if(ed.im)paint(g,S);else if(photoIm)g.drawImage(photoIm,0,0,S,S);
+    g.fillStyle='rgba(15,30,45,.55)';g.beginPath();g.rect(0,0,S,S);g.moveTo(S*.88,S/2);g.ellipse(S/2,S/2,S*.38,S*.48,0,0,Math.PI*2);g.fill('evenodd');g.strokeStyle='#fff';g.lineWidth=5;g.setLineDash([16,12]);g.beginPath();g.ellipse(S/2,S/2,S*.38,S*.48,0,0,7);g.stroke();
+    /* guia: ulls i boca */g.lineWidth=3;g.globalAlpha=.75;for(const s of[-1,1]){g.beginPath();g.ellipse(S*(.5+s*.145),S*.44,S*.07,S*.035,0,0,7);g.stroke()}g.beginPath();g.ellipse(S*.5,S*.735,S*.1,S*.025,0,0,7);g.stroke();g.globalAlpha=1;g.setLineDash([])}
+  function bake(){clearTimeout(upT);upT=setTimeout(async()=>{if(!ed.im||cam)return;const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle='#888';g.fillRect(0,0,256,256);paint(g,256);me.photo=c.toDataURL('image/jpeg',.82);photoIm=await loadPhoto(me.photo);build();save();const b=$('#oFace [data-v=foto]');if(b&&!$('#s0').hidden)b.firstElementChild.outerHTML=`<img src="${Mii3D.shot({face:'foto',color:me.color,photoIm},'','head')}" alt="">`},180)}
+  function use(im,w,h,flip){Object.assign(ed,{im,w,h,flip,x:0,y:0,z:1.15});$('#phZoom').value=ed.z;draw();bake();$('#phT').textContent='Mou-la amb el dit fins que els ulls i la boca quadrin'}
+  async function camera(){const v=$('#phVid');
+    if(cam){if(!v.videoWidth)return;const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);const z=ed.z;cam0();use(c,c.width,c.height,true);ed.z=z;$('#phZoom').value=z;draw();return}
+    try{cam=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:960},height:{ideal:960}},audio:false});v.srcObject=cam;await v.play();Object.assign(ed,{im:v,w:v.videoWidth,h:v.videoHeight,flip:true,x:0,y:0,z:1.25});$('#phZoom').value=ed.z;$('#phCam').textContent='Fes la foto!';$('#phT').textContent='Posa la cara dins l\'oval';
+      const live=()=>{if(!cam)return;ed.w=v.videoWidth;ed.h=v.videoHeight;if(ed.w)draw();requestAnimationFrame(live)};live()}
+    catch(e){cam0();const why=!window.isSecureContext?'la pàgina no és segura (https)':!navigator.mediaDevices?'aquest navegador no deixa fer servir la càmera':e&&e.name==='NotAllowedError'?'no hi has donat permís':e&&e.name==='NotFoundError'?'no s\'ha trobat cap càmera':e&&e.name==='NotReadableError'?'una altra app la fa servir':'error desconegut';$('#phT').textContent='No s\'obre la càmera ('+why+'). Prova amb la galeria.'}}
+  $('#phCam').onclick=camera;
+  $('#phFile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;cam0();$('#phT').textContent='Carregant la foto…';const u=URL.createObjectURL(f);loadPhoto(u).then(im=>use(im,im.naturalWidth,im.naturalHeight,false)).catch(()=>{$('#phT').textContent='No s\'ha pogut llegir la foto. Prova amb una altra.'})});
+  $('#phZoom').addEventListener('input',e=>{ed.z=+e.target.value;draw();bake()});
+  {const c=$('#phCv');let p=null;c.addEventListener('pointerdown',e=>{p=[e.clientX,e.clientY];c.setPointerCapture(e.pointerId)});c.addEventListener('pointermove',e=>{if(!p||!ed.im)return;const w=c.clientWidth,q=ed.z*.6;ed.x=Math.max(-q,Math.min(q,ed.x+(e.clientX-p[0])/w));ed.y=Math.max(-q,Math.min(q,ed.y+(e.clientY-p[1])/w));p=[e.clientX,e.clientY];draw();bake()});['pointerup','pointercancel'].forEach(k=>c.addEventListener(k,()=>p=null))}
+  /* ---- entrar ---- */
+  const busy=b=>{$('#bNext').disabled=b;if(b)$('#pMsg3').textContent='Entrant…'};
+  $('#iName').addEventListener('input',()=>{me.name=$('#iName').value;save()});
+  $('#pPick').addEventListener('submit',e=>{e.preventDefault();const msg=t=>$('#pMsg3').textContent=t;
+    if(step===0&&me.face==='foto'&&!photoIm)return msg('Primer fes-te una foto, o tria una altra cara.');
+    if(step<2)return go(step+1);
+    if(me.face==='foto'&&!photoIm){go(0);return msg('Primer fes-te una foto, o tria una altra cara.')}
+    me.name=$('#iName').value.trim();if(!me.name){$('#iName').focus();return msg('Escriu el teu nom.')}
+    save();busy(true);setTimeout(()=>busy(false),6000);
+    conn.send({t:'join',id:myId,name:me.name,face:me.face,look:me.look,color:me.color,photo:me.face==='foto'?me.photo:undefined})});
+  return{busy,
+    async open(){if(on)return;on=true;$('#iName').value=me.name||'';if(me.photo&&!photoIm)photoIm=await loadPhoto(me.photo).catch(()=>null);
+      if(!st)st=Mii3D.studio($('#cView'),300,300);busy(false);build();go(0);raf=requestAnimationFrame(frame)},
+    close(){on=false;cancelAnimationFrame(raf);if(cam)camStop()},
+    lobby(){if(step===2)cols()}}
+})();
 function startPhone(code){
   show('phone');phView('pJoin');
   if(code)$('#iCode').value=code.toUpperCase();
-  $('#iName').value=store.get('sp-name')||'';
-  renderCols();
   /* si ja érem dins d'aquesta sala (p. ex. el mòbil s'ha bloquejat i s'ha recarregat), hi tornem a entrar sols */
   const last=store.get('sp-room');
   if(AUTO||(code&&last&&last.split('|')[0]===code.toUpperCase()&&Date.now()-(+last.split('|')[1])<6*36e5))setTimeout(()=>$('#pJoin').requestSubmit(),200);
 }
 /* en tornar a obrir el mòbil, demanem a la tele que ens torni a enviar la pantalla */
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&conn&&conn.open)try{conn.send({t:'hello',id:myId})}catch(e){}});
-$('#cols').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;myColor=b.dataset.c;renderCols()});
 $('#pJoin').addEventListener('submit',e=>{
   e.preventDefault();
   const code=$('#iCode').value.trim().toUpperCase();
@@ -372,41 +421,6 @@ $('#pJoin').addEventListener('submit',e=>{
     $('#pMsg').textContent=err.type==='peer-unavailable'?'No trobo aquesta sala. Revisa el codi i que la tele estigui oberta.':'No hi ha connexió a internet.';
   });
 });
-$('#chars').addEventListener('click',e=>{
-  const b=e.target.closest('button');if(!b||b.disabled)return;
-  /* convidat: nom + cara (obligatòria). Mii: color + foto de perfil (opcional) */
-  selChar=CHARS.find(c=>c.id===b.dataset.c)||null;guestPhoto=guestHead=null;$('#gPh').hidden=true;
-  $('#gTitle').textContent=selChar?'Personalitza '+selChar.name:'Jugar com a convidat';$('#gNameRow').hidden=!!selChar;
-  $('#gPhLbl').textContent=selChar?'Foto de perfil (opcional)':'La teva cara';
-  $('#gPhT').textContent=selChar?'Surt al costat del teu nom durant el joc':'Una foto de la teva cara: serà el cap del teu Mii';
-  if(selChar)myColor=selChar.color;renderCols();phView('pGuest');
-});
-$('#pGuest').addEventListener('submit',e=>{
-  e.preventDefault();
-  if(selChar){camStop();$('#pMsg3').textContent='Entrant…';conn.send({t:'join',id:myId,char:selChar.id,color:myColor,avatar:guestPhoto||undefined});return}
-  const name=$('#iName').value.trim();
-  if(!name){$('#iName').focus();return}
-  if(!guestPhoto){$('#gPhT').textContent='📸 Primer fes-te una foto!';return}
-  store.set('sp-name',name);camStop();
-  conn.send({t:'join',id:myId,name,color:myColor,photo:guestPhoto});
-});
-$('#bBack').addEventListener('click',()=>{camStop();phView('pPick')});
-/* foto del convidat: càmera dins la pàgina (o una foto de la galeria). S'envia petita en JPG i cada pantalla la retalla rodona: és el cap del Mii */
-let guestPhoto=null,guestHead=null,camStream=null;
-const camStop=()=>{if(camStream)camStream.getTracks().forEach(t=>t.stop());camStream=null;$('#gVid').hidden=true;$('#gShot').hidden=true;$('#gOpen').hidden=false};
-const useShot=(src,w,h,mirror)=>{const S=140,cv=document.createElement('canvas');cv.width=cv.height=S;const g=cv.getContext('2d');
-  const s=Math.min(w,h)*.85; /* quadrat del mig, una mica de zoom: la cara */
-  if(mirror){g.translate(S,0);g.scale(-1,1)}g.drawImage(src,(w-s)/2,(h-s)/2-s*.04,s,s,0,0,S,S);
-  guestPhoto=cv.toDataURL('image/jpeg',.75);
-  ovalHead(guestPhoto,u=>{guestHead=u;$('#gPh').src=u;$('#gPh').hidden=false;$('#gPhT').textContent='Foto feta! ✔';$('#gOpen').textContent='📸 o fes-la aquí amb la càmera'})};
-$('#gOpen').onclick=async()=>{
-  try{camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:720},height:{ideal:720}},audio:false});
-    const v=$('#gVid');v.srcObject=camStream;v.hidden=false;$('#gPh').hidden=true;await v.play();$('#gShot').hidden=false;$('#gOpen').hidden=true;$('#gPhT').textContent='Posa la cara dins el cercle'}
-  catch(e){camStop();const why=!window.isSecureContext?'la pàgina no és segura (https)':!navigator.mediaDevices?'aquest navegador no deixa fer servir la càmera':e&&e.name==='NotAllowedError'?'no hi has donat permís':e&&e.name==='NotFoundError'?'no s\'ha trobat cap càmera':e&&e.name==='NotReadableError'?'una altra app està fent servir la càmera':(e&&(e.name+' '+e.message))||'error desconegut';$('#gPhT').textContent='No s\'obre la càmera ('+why+'). Fes servir «Tria una foto teva» 👆'}};
-$('#gShot').onclick=()=>{const v=$('#gVid');if(!v.videoWidth)return;useShot(v,v.videoWidth,v.videoHeight,true);camStop()};
-$('#gFile').addEventListener('change',()=>{const f=$('#gFile').files[0];if(!f)return;camStop();$('#gPhT').textContent='Carregant la foto…';const im=new Image();
-  im.onerror=()=>{$('#gPhT').textContent='No s\'ha pogut llegir la foto. Torna-ho a provar 📸'};
-  im.onload=()=>{useShot(im,im.width,im.height,false);URL.revokeObjectURL(im.src)};im.src=URL.createObjectURL(f)});
 function onPhone(d){
   if(!d||typeof d!=='object')return;
   if(d.t==='host'){const old=$('#hostBar');if(old)old.remove();document.body.style.paddingBottom='';
@@ -419,18 +433,17 @@ function onPhone(d){
   if(d.t==='ui'){if(window.Game)Game.phone(d,(a,v)=>{if(conn&&conn.open)conn.send({t:'act',a,v})});return}
   if(d.t==='lobby'){
     lobby=d;
-    if(AUTO&&!autoSent&&!d.started){autoSent=true;conn.send({t:'join',id:myId,char:AUTO});return}
+    if(AUTO&&!autoSent&&!d.started){autoSent=true;const b=BOTS[5];conn.send({t:'join',id:myId,name:'Jo',face:b.face,look:b.look,color:COLORS[5]});return}
     if(!$('#pIn').hidden)return;
     if(d.started){phView('pJoin');$('#pMsg').textContent='La partida ja ha començat.';$('#bJoin').disabled=false;return}
     if(d.full){phView('pJoin');$('#pMsg').textContent='La sala és plena (màxim 6).';$('#bJoin').disabled=false;return}
-    $('#pMsg3').textContent='';renderChars();if($('#pGuest').hidden)phView('pPick');
+    if($('#pPick').hidden)phView('pPick');Creator.lobby();
   }
-  if(d.t==='no'){$('#pMsg3').textContent=d.why;phView('pPick')}
+  if(d.t==='no'){phView('pPick');Creator.busy(false);$('#pMsg3').textContent=d.why}
   if(d.t==='ok'){
     store.set('sp-room',($('#iCode').value.trim().toUpperCase())+'|'+Date.now());
-    {const mc=CHARS.find(c=>c.id===d.char);if(mc&&d.color)mc.color=d.color}
-    if(guestHead&&String(d.char).startsWith('g-')&&!CHARS.find(c=>c.id===d.char))CHARS.push({id:d.char,name:d.name,img:guestHead,color:d.color,h:172,skin:'#e8b088',hc:.97,ha:1}); /* el mòbil també veu la teva cara */
-    phView('pIn');setAvatar($('#pAv'),d);
+    if(d.face==='foto'&&!d.photo)d.photo=me.photo;
+    addChar(Object.assign({},d,{id:d.char})).then(()=>{phView('pIn');setAvatar($('#pAv'),d)}); /* el mòbil també veu el teu personatge */
     window.ME_INFO=d;document.body.classList.add('ingame');document.body.style.setProperty('--me',d.color||'#ff5a5f');
     $('#pName').textContent=d.name;
     $('#pTxt').textContent=d.started?'La partida ha començat!':'Ets dins! Mira la tele.';

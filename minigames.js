@@ -23,7 +23,7 @@ function fresh(key,arr,n){
 }
 const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9 ]/g,'').trim();
 const charOf=p=>window.CHARS&&CHARS.find(c=>c.id===p.char);
-const headHTML=(p,s)=>p.avatar?`<img src="${p.avatar}" alt="" style="height:${s}px;width:${s}px;border-radius:50%;object-fit:cover;border:2px solid ${p.color||'#fff'}">`:charOf(p)?`<img src="${charOf(p).img}" alt="" style="height:${s}px;width:auto">`:`<b style="display:inline-grid;place-items:center;width:${s}px;height:${s}px;border-radius:50%;background:${p.color};color:#fff;font:400 ${s*.5}px 'Lilita One'">${esc(p.name[0])}</b>`;
+const headHTML=(p,s)=>charOf(p)?`<img src="${charOf(p).img}" alt="" style="height:${s}px;width:auto">`:`<b style="display:inline-grid;place-items:center;width:${s}px;height:${s}px;border-radius:50%;background:${p.color};color:#fff;font:400 ${s*.5}px 'Lilita One'">${esc(p.name[0])}</b>`;
 
 let X=null; /* context de game.js: {ui, players, sfx, listen} */
 let handler=null;
@@ -209,10 +209,10 @@ async function memoria(list){
 
 /* =============== 4. QUI ÉS? =============== */
 async function quies(list){
-  const pts=new Map(list.map(p=>[p,0])),pool=(window.CHARS||[]).filter(c=>c.img),rounds=pickN(pool,Math.min(5,pool.length));
+  const pts=new Map(list.map(p=>[p,0])),pool=charPool(),rounds=pickN(pool,Math.min(5,pool.length));
   let r=0;
   for(const c of rounds){
-    r++;info('Ronda '+r+' de '+rounds.length+' · qui és aquesta persona?');foot(list,null,p=>pts.get(p)+' pts');
+    r++;info('Ronda '+r+' de '+rounds.length+' · qui és aquest personatge?');foot(list,null,p=>pts.get(p)+' pts');
     const opts=shuffle([c,...pickN(pool.filter(x=>x!==c),5)]).map(x=>({id:x.id,name:x.name}));
     const fx=20+Math.random()*60,fy=25+Math.random()*45;
     body(`<div class="zoomBox"><img id="qz" src="${c.img}" alt="" style="transform-origin:${fx}% ${fy}%;transform:scale(7)"></div>`);
@@ -1303,12 +1303,11 @@ function drawMaze(g,open,c,r,x0,y0,cs,lw,col){g.strokeStyle=col||'#1f2d3d';g.lin
 /* figura de cos sencer (la mateixa del tauler), preparada un cop per jugador */
 const FIGIMG={};
 function figImg(p,pose){const c=charOf(p);if(!c||typeof charSVG!=='function')return null;const k=(c.id||c.name)+'|'+(pose||'');
-  if(!FIGIMG[k]){FIGIMG[k]={im:null};(async()=>{let img;if(c.img){const b=await fetch(c.img).then(r=>r.blob());img=await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)})}
-    const svg=charSVG(c,{img,pose}).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="276" height="870" ');const im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);await im.decode();FIGIMG[k].im=im;if(lastFoot&&$('#mgFoot'))foot(...lastFoot)})().catch(()=>{})}
+  if(!FIGIMG[k]){FIGIMG[k]={im:null};(async()=>{const svg=charSVG(c,{pose}).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="450" height="870" ');const im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);await im.decode();FIGIMG[k].im=im;if(lastFoot&&$('#mgFoot'))foot(...lastFoot)})().catch(()=>{})}
   return FIGIMG[k].im}
 function walker(g,p,x,y,sz,t,moving,face,alpha){
   const fi=figImg(p);
-  if(fi){/* alçada de la figura ≈ 1.15·sz, peus a (x,y) */const sw=moving?Math.sin(t/70):0,bob=moving?Math.abs(Math.sin(t/70))*sz*.05:0,h=sz*1.15*290/254,w=h*92/290;
+  if(fi){/* alçada de la figura ≈ 1.15·sz, peus a (x,y) */const sw=moving?Math.sin(t/70):0,bob=moving?Math.abs(Math.sin(t/70))*sz*.05:0,h=sz*1.15*290/254,w=h*150/290;
     g.save();g.globalAlpha=alpha==null?1:alpha;g.fillStyle='rgba(0,0,0,.22)';g.beginPath();g.ellipse(x,y+sz*.02,sz*.26,sz*.07,0,0,7);g.fill();
     g.translate(x,y-bob);g.rotate(sw*.06);if(face<0)g.scale(-1,1);g.drawImage(fi,-w/2,-h*(284/290),w,h);g.restore();return}
   const im=headImg(p),sw=moving?Math.sin(t/70):0,bob=moving?Math.abs(Math.sin(t/70))*sz*.06:0;
