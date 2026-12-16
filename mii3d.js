@@ -40,21 +40,11 @@ function letterHead(ch){const c=document.createElement('canvas');c.width=c.heigh
 
 function make(ch){
   const THREE=T(),k=(ch.h||172)/172;
-  const mat=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:new THREE.Color(c),roughness:.7},o||{}));
   /* root (mira a la càmera) → lift (salts) → sq (aixafar des dels peus) → piv (girs, pel mig del cos) → body */
   const root=new THREE.Group(),lift=new THREE.Group(),sq=new THREE.Group(),piv=new THREE.Group(),body=new THREE.Group();
   root.add(lift);lift.add(sq);sq.add(piv);piv.add(body);
-  const skin=mat(ch.skin||'#f2b083'),shirt=mat(ch.color||'#3a86ff'),pants=mat('#2b3a55',{roughness:.8}),shoe=mat('#ffffff',{roughness:.6});
-  const part=(geo,m,x,y,z,par)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;(par||body).add(o);return o};
-  const legL=.42*k;
-  [-.13,.13].forEach(x=>{part(new THREE.CapsuleGeometry(.11,legL,6,14),pants,x,.12+legL/2+.05,0);const s=part(new THREE.SphereGeometry(.15,16,12),shoe,x,.1,.05);s.scale.set(1,.6,1.35)});
-  const hip=.2+legL,torso=.46*k;
-  part(new THREE.CapsuleGeometry(.27,torso,8,18),shirt,0,hip+torso/2+.1,0).scale.set(1,1,.82);
-  part(new THREE.CylinderGeometry(.272,.272,.07,24),pants,0,hip+.05,0).scale.z=.82;
-  const sh=hip+torso+.12,mid=hip+torso*.5;
-  const arms=[-1,1].map(sx=>{const a=new THREE.Group();a.position.set(sx*.33,sh,0);body.add(a);
-    part(new THREE.CapsuleGeometry(.075,.36*k,6,12),shirt,0,-.2*k,0,a);part(new THREE.SphereGeometry(.1,14,10),skin,0,-.44*k,0,a);return a});
-  part(new THREE.CylinderGeometry(.09,.1,.12,14),skin,0,sh+.08,0);
+  /* cos esculpit (figures.js): dessuadora del color del jugador, texans i vambes */
+  const F=Fig.miiBody(k,ch.color||'#3a86ff',ch.skin||'#f2b083','#2f4468','#e9eef5'),{arms,legs,sh}=F,mid=F.hip+F.tor*.5;body.add(F.g);
   /* cap gros: l'adhesiu, amb el mentó just a sobre del coll */
   const HH=1.05,WW=HH*(ch.ha||.8),chin=sh+.12;
   const headPivot=new THREE.Group();headPivot.position.y=chin;body.add(headPivot);
@@ -71,18 +61,21 @@ function make(ch){
   let pose='';
   const spr={scale:new THREE.Vector3(W0,H0,1),position:new THREE.Vector3(),center:{set(){}},
     material:{rotation:0,needsUpdate:false,get map(){return pose},set map(v){pose=v||'';setFace(pose==='win'?'happy':pose==='sad'||pose==='tied'?'sad':'normal')}}};
-  const _q=new THREE.Quaternion(),_r=new THREE.Quaternion(),_z=new THREE.Vector3(0,0,1),_w=new THREE.Vector3();
+  const _q=new THREE.Quaternion(),_r=new THREE.Quaternion(),_z=new THREE.Vector3(0,0,1),_w=new THREE.Vector3(),_l=new THREE.Vector3();let mv=0,tl=0;
   function update(cam,t){
     /* de cara a la càmera (només gira en horitzontal) */
     root.getWorldPosition(_w);const yaw=Math.atan2(cam.position.x-_w.x,cam.position.z-_w.z);
     const pw=root.parent?root.parent.getWorldQuaternion(_q):_q.identity();
     root.quaternion.setFromAxisAngle(new THREE.Vector3(0,1,0),yaw).premultiply(pw.invert());
     lift.position.y=spr.position.y/S0;
+    /* velocitat: si es desplaça, camina */
+    const dt=Math.max(.001,t-tl),vh=Math.hypot(_w.x-_l.x,_w.z-_l.z)/dt;_l.copy(_w);tl=t;mv+=((vh>3&&vh<400?1:0)-mv)*Math.min(1,dt*10);
     const ax=spr.scale.x/W0,ay=spr.scale.y/H0;sq.scale.set(ax,ay*(1+Math.sin(t*2.4+_w.x)*.012),ax);
     piv.rotation.z=spr.material.rotation;
     /* posa: braços i cap */
     const up=pose==='win',sad=pose==='sad',sit=pose==='sit',tied=pose==='tied'; /* tied: lligat a la creu, braços en creu i forcejant */
-    arms.forEach((a,i)=>{const s=i?1:-1;a.rotation.set(0,0,s*(tied?1.55+Math.sin(t*7+i*2)*.12:up?2.6+Math.sin(t*12)*.25:sad?.05:sit?.9:.18+Math.sin(t*1.7)*.03))});
+    arms.forEach((a,i)=>{const s=i?1:-1;a.rotation.set(0,0,s*(tied?1.55+Math.sin(t*7+i*2)*.12:up?2.6+Math.sin(t*12)*.25:sad?.05:sit?.9:.2+Math.sin(t*1.7+i)*.04));if(!up&&!tied&&!sit)a.rotation.x=-s*Math.sin(t*13)*.8*mv;
+      legs[i].rotation.set(s*Math.sin(t*13)*.65*mv*(sit?0:1),0,up?s*.1:0)});
     headPivot.rotation.set(sad?.35:tied?.15:0,0,sad?.08:tied?Math.sin(t*3)*.15:sit?Math.sin(t*5)*.12:0);
     /* l'adhesiu sempre de cara a la càmera, però gira amb les voltetes del cos */
     face.parent.getWorldQuaternion(_q).invert();face.quaternion.copy(_q).multiply(cam.quaternion).multiply(_r.setFromAxisAngle(_z,spr.material.rotation+headPivot.rotation.z));
