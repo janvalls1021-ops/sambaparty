@@ -176,21 +176,21 @@ input{font:800 18px Nunito,system-ui,sans-serif;width:100%;min-height:52px;paddi
 </section>
 
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
-<script src="net.js?v=1397"></script>
+<script src="net.js?v=1398"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="chars.js?v=1397"></script>
+<script src="chars.js?v=1398"></script>
 <script src="lib/three.min.js"></script>
-<script src="audio.js?v=1397"></script>
-<script src="figures.js?v=1397"></script>
-<script src="persona.js?v=1397"></script>
-<script src="scan.js?v=1397"></script>
-<script src="mii3d.js?v=1397"></script>
-<script src="show.js?v=1397"></script>
-<script src="board3d.js?v=1397"></script>
-<script src="ai.js?v=1397"></script>
-<script src="mg3d.js?v=1397"></script>
-<script src="minigames.js?v=1397"></script>
-<script src="game.js?v=1397"></script>
+<script src="audio.js?v=1398"></script>
+<script src="figures.js?v=1398"></script>
+<script src="persona.js?v=1398"></script>
+<script src="scan.js?v=1398"></script>
+<script src="mii3d.js?v=1398"></script>
+<script src="show.js?v=1398"></script>
+<script src="board3d.js?v=1398"></script>
+<script src="ai.js?v=1398"></script>
+<script src="mg3d.js?v=1398"></script>
+<script src="minigames.js?v=1398"></script>
+<script src="game.js?v=1398"></script>
 <script>
 /* GitHub Pages deixa la pàgina guardada uns minuts: si n'hi ha una de més nova, la baixem i recarreguem (un sol cop) */
 (function(){const cur=(document.querySelector('script[src*="game.js"]').src.match(/v=(\d+)/)||[])[1];
@@ -248,7 +248,7 @@ function startTV(){
       $('#qr').innerHTML='';
       if(window.QRCode)new QRCode($('#qr'),{text:url,width:180,height:180});
       tvStatus('Esperant jugadors…');
-      if(PROVES&&window.QRCode){$('#pvQr').innerHTML='';new QRCode($('#pvQr'),{text:url,width:150,height:150});$('#pvCode').textContent=c}
+      if(PROVES&&window.QRCode){$('#pvQr').innerHTML='';new QRCode($('#pvQr'),{text:url,width:300,height:300});$('#pvCode').textContent=c}
       /* mode prova: un mòbil virtual a la cantonada que entra sol; així es juga des del mateix ordinador */
       if(PROVA&&!$('#back')){const a=document.createElement('a');a.id='back';a.href='?proves';a.textContent='⬅ Tots els jocs';
         a.style.cssText='position:fixed;right:14px;top:14px;z-index:61;background:#fffdf6;color:#1f2d3d;text-decoration:none;font:400 20px "Lilita One",sans-serif;padding:8px 16px;border:4px solid #1f2d3d;border-radius:14px;box-shadow:0 4px 0 #1f2d3d';document.body.appendChild(a)}
@@ -464,13 +464,13 @@ $('#pJoin').addEventListener('submit',e=>{
 });
 function onPhone(d){
   if(!d||typeof d!=='object')return;
-  if(d.t==='host'){const old=$('#hostBar');if(old)old.remove();document.body.style.paddingBottom='';
+  if(d.t==='host'){const old=$('#hostBar');if(old)old.remove();document.body.style.paddingBottom='';document.body.classList.remove('hb');
     /* l'amfitrió només té botons al principi (començar, saltar la intro) i al final (tornar a jugar / menú) */
     const m=d.mode||(d.lobby?'lobby':'none'),B=(c,t,bg)=>`<button data-c="${c}" style="flex:1;min-height:56px;background:${bg};font-size:17px">${t}</button>`;
     const bs=m==='lobby'?B('start','▶ Començar la partida','#2ec4b6'):m==='intro'?B('skip','⏭ Saltar la intro','#ff5a5f'):m==='ready'?B('go','▶ Comença la partida!','#2ec4b6'):m==='end'?B('again','🔄 Tornar a jugar','#2ec4b6')+B('menu','🏠 Menú','#3a86ff'):m==='proves'?B('quit','✖ Sortir del joc','#ff5a5f'):'';
     if(!bs)return;
     document.body.insertAdjacentHTML('beforeend',`<div id="hostBar" style="position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;padding:10px;background:#1f2d3d;z-index:20"><span style="color:#fff;font:800 13px Nunito;align-self:center">👑 Amfitrió</span>${bs}</div>`);
-    document.querySelectorAll('#hostBar button').forEach(b=>b.onclick=()=>{if(conn&&conn.open)conn.send({t:'hostcmd',cmd:b.dataset.c})});document.body.style.paddingBottom='80px';return}
+    document.querySelectorAll('#hostBar button').forEach(b=>b.onclick=()=>{if(conn&&conn.open)conn.send({t:'hostcmd',cmd:b.dataset.c})});document.body.style.paddingBottom='80px';document.body.classList.add('hb');return}
   if(d.t==='ui'){if(window.Game)Game.phone(d,(a,v)=>{if(conn&&conn.open)conn.send({t:'act',a,v})});return}
   if(d.t==='lobby'){
     lobby=d;
