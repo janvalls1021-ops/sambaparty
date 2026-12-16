@@ -24,6 +24,14 @@ function make(ch){
   const spr={scale:new THREE.Vector3(W0,H0,1),position:new THREE.Vector3(),center:{set(){}},
     material:{rotation:0,needsUpdate:false,get map(){return pose},set map(v){pose=v||'';setFace(pose==='win'?'happy':pose==='sad'||pose==='tied'?'sad':'normal')}}};
   const bl=f.blink||(f.eyes?[f.eyes]:[]),b0=Math.random()*4,UP=new THREE.Vector3(0,1,0);
+  /* cops i relliscades: spr.act={kind:'punch'|'kick'|'slide', side, w: agafar embranzida 0..1, h: cop clavat 0..1, tilt}; spr.face = cap on mira, en angle del món */
+  let was=false;
+  function act(){const A=spr.act;if(!A){if(was){was=false;[...arms,...legs].forEach(l=>l.scale.set(1,1,1))}return}was=true;const w=A.w||0,h=A.h||0,q=A.side?1:0,mix=(a,b,c)=>(a+(b-a)*w)*(1-h)+c*h;
+    if(A.kind==='slide'){arms.forEach((a,i)=>{if(!(W.fixArm&&i))a.rotation.set(-.3,0,(i?1:-1)*(2.1+Math.sin(performance.now()/70+i)*.25))});legs.forEach((l,i)=>l.rotation.set(-1.4,0,(i?1:-1)*.16));body.rotation.set(A.tilt||0,0,0);return}
+    /* guàrdia: punys davant */
+    arms.forEach((a,i)=>{const s=i?1:-1;if(W.fixArm&&i)return;a.rotation.set(-1.25,0,-s*.12);a.scale.set(1,.82,1)});legs.forEach((l,i)=>l.rotation.set(i===q?.28:-.28,0,(i?1:-1)*.1));
+    if(A.kind==='punch'){const i=W.fixArm?0:q,s=i?1:-1;arms[i].rotation.set(mix(-1.25,.75,-1.62),0,-s*mix(.12,-.25,.2));arms[i].scale.set(1+.25*h,mix(.82,.8,1.45),1+.25*h);body.rotation.set(mix(.04,-.12,.28),s*mix(0,.6,-.75),0)}
+    else{const s=q?1:-1;legs[q].rotation.set(mix(.28,1.0,-1.72),0,s*.05);legs[q].scale.set(1+.2*h,mix(1,.92,1.4),1+.2*h);legs[1-q].rotation.x=mix(-.28,-.35,.3);arms.forEach((a,i)=>{if(!(W.fixArm&&i))a.rotation.set(mix(-1.25,-.6,.5),0,(i?1:-1)*mix(.1,.7,1.15))});body.rotation.set(mix(.04,.3,-.5),0,0)}}
   /* moviment de les articulacions: t = temps, mv = 0 quiet … 1 caminant */
   function anim(t,mv){
     const up=pose==='win',sad=pose==='sad',sit=pose==='sit',tied=pose==='tied',free=!up&&!tied&&!sit,k=W.walk,w=Math.sin(t*(k==='diva'?9:k==='ferro'?10:13)),ski=k==='ski',diva=k==='diva';
@@ -38,7 +46,8 @@ function make(ch){
     if(spr.air&&!tied){const j=spr.air;legs.forEach((l,i)=>{l.rotation.x=(i?.75:-.55)*j;l.rotation.z=(i?1:-1)*.12*j});if(!W.fixArms)arms.forEach((a,i)=>{if(!(W.fixArm&&i)){a.rotation.x*=1-j;a.rotation.z+=((i?1:-1)*2.1-a.rotation.z)*j}})}
     /* cos: l'esquiador s'ajup, el d'estil balanceja els malucs */
     body.rotation.set(ski&&free?.24*mv:0,diva&&free?Math.sin(t*9)*.22*mv+Math.sin(t*1.6)*.07:0,diva&&free?Math.sin(t*9)*.075*mv+Math.sin(t*2.2)*.03:k==='ferro'?w*.035*mv:0);
-    body.position.x=diva&&free?Math.sin(t*2.2)*.02:0;
+    body.position.x=diva&&free?Math.sin(t*2.2)*.02:0;body.position.z=0;
+    act();
     hp.rotation.set(sad?.3:tied?.15:ski&&free?-.2*mv:up?-.08:0,diva&&free?Math.sin(t*1.6)*.16:Math.sin(t*.9+b0)*.07,sad?.08:tied?Math.sin(t*3)*.15:sit?Math.sin(t*5)*.12:diva&&free?Math.sin(t*2.2+1)*.06:up?Math.sin(t*8)*.06:0);
     {const q=(t+b0)%3.7,o=q<.13?Math.max(.08,Math.abs(q-.065)/.065):1;bl.forEach(e=>e.scale.y=o)}
     if(f.wag)f.wag.rotation.set(Math.sin(t*5)*.12+.25*mv,Math.sin(t*3.1)*.2,0);if(tail)tail.rotation.set(0,Math.sin(t*(up?14:4+6*mv))*.28,0);
@@ -46,10 +55,10 @@ function make(ch){
     pets.forEach((p,i)=>{const r=p.mv===undefined?mv:p.mv;p.legs.forEach((l,j)=>l.rotation.x=Math.sin(t*16+(j===0||j===3?0:Math.PI)+i)*.7*r);if(p.tail)p.tail.rotation.z=Math.sin(t*18)*.6;p.g.children[0].rotation.x=r<.1?Math.sin(t*1.8+i*2)*.02:0})}
   const _q=new THREE.Quaternion(),_w=new THREE.Vector3(),_l=new THREE.Vector3(),_v=new THREE.Vector3();let mv=0,tl=0,turn=0;
   function update(cam,t){
-    root.getWorldPosition(_w);const yaw=Math.atan2(cam.position.x-_w.x,cam.position.z-_w.z),dt=Math.min(.1,Math.max(.001,t-tl));tl=t;
+    root.getWorldPosition(_w);const yaw=spr.face!==undefined?spr.face:Math.atan2(cam.position.x-_w.x,cam.position.z-_w.z),dt=Math.min(.1,Math.max(.001,t-tl));tl=t;
     /* si es desplaça, camina i es gira cap on va (fins a tres quarts: la cara sempre es veu) */
     const dx=_w.x-_l.x,dz=_w.z-_l.z,vh=Math.hypot(dx,dz)/dt,go=vh>3&&vh<400;_l.copy(_w);mv+=((go?1:0)-mv)*Math.min(1,dt*10);
-    const d=go&&Math.abs(spr.material.rotation)<.05?Math.max(-1.15,Math.min(1.15,Math.atan2(Math.sin(Math.atan2(dx,dz)-yaw),Math.cos(Math.atan2(dx,dz)-yaw)))):0;turn+=(d-turn)*Math.min(1,dt*8);
+    const d=go&&spr.face===undefined&&Math.abs(spr.material.rotation)<.05?Math.max(-1.15,Math.min(1.15,Math.atan2(Math.sin(Math.atan2(dx,dz)-yaw),Math.cos(Math.atan2(dx,dz)-yaw)))):0;turn+=(d-turn)*Math.min(1,dt*8);
     const pw=root.parent?root.parent.getWorldQuaternion(_q):_q.identity();root.quaternion.setFromAxisAngle(UP,yaw+turn).premultiply(pw.invert());
     lift.position.y=spr.position.y/S0;const ax=spr.scale.x/W0,ay=spr.scale.y/H0;sq.scale.set(ax,ay*(1+Math.sin(t*2.4+b0)*.012),ax);pv.rotation.z=spr.material.rotation;
     anim(t,mv);

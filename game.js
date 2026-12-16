@@ -20,7 +20,7 @@ const TYPE={
   S:{fill:'#ffffff',side:'#c9d6dc',txt:''},N:{fill:'#fff3d1',side:'#d9b46a',txt:''},
   A:{fill:'#2ec4b6',side:'#1b8a80',txt:'+3'},E:{fill:'#22b07d',side:'#167553',txt:'+4'},H:{fill:'#139a4c',side:'#0b6331',txt:'+5'},
   R:{fill:'#ff8a5f',side:'#b8583a',txt:'−3'},J:{fill:'#ff5a5f',side:'#b8343a',txt:'−4'},M:{fill:'#d62839',side:'#8f1a26',txt:'−5'},
-  Z:{fill:'#1f1f27',side:'#000000',txt:'LIMO'},W:{fill:'#3a86ff',side:'#2257b0',txt:'TOBOGAN'},P:{fill:'#b8864b',side:'#6b4a2e',txt:'PONT'},
+  Z:{fill:'#1f1f27',side:'#000000',txt:'LIMO'},W:{fill:'#8fd3ff',side:'#4a93c9',txt:'ARC'},P:{fill:'#b8864b',side:'#6b4a2e',txt:'PONT'},
   I:{fill:'#7b61ff',side:'#4c38b8',txt:'OVNI'},D:{fill:'#f77f00',side:'#b05a00',txt:'VS'},
   C:{fill:'#ffb400',side:'#b07c00',txt:'?'},F:{fill:'#ffffff',side:'#c9d6dc',txt:''},
   L:{fill:'#3f9f50',side:'#25672f',txt:'LIANA'},O:{fill:'#19b5c9',side:'#0e7f9e',txt:'SURF'},B:{fill:'#a0612c',side:'#5e3d27',txt:'BARCA'},
@@ -487,7 +487,7 @@ async function wallEvent(p,gt,left){
   await stepTo(p,gt.g);drawRank(p);Sfx.play('rumble');
   await banner('L\'ogre del congost!','Treu un '+gt.need+' o més per passar. Si falles... l\'ogre et perseguirà!','#3f5a24',2000);
   const v=await rollDice(p,[6],p.name+': treu un '+gt.need+' o més!','Si no, l\'ogre et persegueix muntanya avall');
-  if(v>=gt.need){Sfx.play('fanfare');quip('good');say(p.name+' s\'encara a l\'ogre!','Puntada, puntada i... cop de puny!');await Board3D.wallBreak(p);gt.open=true;pose(p,'win'); /* l'ogre, derrotat, se'n va al seu tron: el pas queda obert per a tothom */await banner('L\'ogre, derrotat!','Se\'n va trist al seu tron: el pas queda obert per a tothom','#6f9a44',1800);return Math.max(0,left-1)}
+  if(v>=gt.need){Sfx.play('fanfare');quip('good');say(p.name+' s\'encara a l\'ogre!','Cops de puny i... puntada voladora!');await Board3D.wallBreak(p);gt.open=true;pose(p,'win'); /* l'ogre, derrotat, se'n va al seu tron: el pas queda obert per a tothom */await banner('L\'ogre, derrotat!','Se\'n va trist al seu tron: el pas queda obert per a tothom','#6f9a44',1800);return Math.max(0,left-1)}
   const victims=G.players.filter(q=>!q.inV&&q.pos>=WALL_FROM&&q.pos<=gt.g);
   say('L\'ogre s\'enfada!',victims.length>1?'Persegueix tothom qui és al camí!':'Corre muntanya avall!');Sfx.play('crash');quip('bad');
   await Board3D.wallBoulder(victims,WALL_FROM);victims.forEach(q=>pose(q,'sit',3200));
@@ -536,8 +536,8 @@ async function resolveTile(p,rank){
     quip('bad');await Board3D.gorilla(p,Math.max(0,p.pos-n));pose(p,'sit');Sfx.play('bad');drawRank(p)}
   else if(t==='Z'){say('Limusina!',p.name+' puja al cotxe: 10 caselles endavant');Sfx.play('fanfare');await sleep(500);
     const to=capFwd(p.pos,10);quip('good');await Board3D.limo(p,to);pose(p,'win');drawRank(p);await zoneCheck(p)}
-  else if(t==='W'){say('Tobogan!',p.name+' baixa tobogan avall: 10 caselles enrere');Sfx.play('whoosh');await sleep(500);
-    quip('bad');await Board3D.slide(p,Math.max(0,p.pos-10));pose(p,'sit');Sfx.play('splash');drawRank(p)}
+  else if(t==='W'){say('L\'arc de Sant Martí!','El follet del calder d\'or envia '+p.name+' 10 caselles enrere');Sfx.play('rumble');await sleep(400);
+    quip('bad');await Board3D.slide(p,Math.max(0,p.pos-10));pose(p,'sit');Sfx.play('bad');drawRank(p)}
   else if(t==='P'){
     const on=G.players.filter(x=>!x.inV&&LAYOUT[x.pos]==='P');
     if(on.length>=2){say('El pont es trenca!',on.map(x=>x.name).join(', ')+' cauen al riu');Sfx.play('crash');
@@ -758,7 +758,7 @@ async function loop(){
   say(w.name+' arriba al castell!','Tria al mòbil: rescates la princesa o el príncep?');
   ui(w,'pick',{title:'A qui rescates?',opts:[{id:'princesa',name:'👸 La princesa'},{id:'princep',name:'🤴 El príncep'}]});
   const rk=await waitAct(w,'pick',()=>Math.random()<.5?'princesa':'princep',25000);ui(w,'watch',{msg:'Mira la tele!'});
-  say(w.name+' rescata '+(rk==='princep'?'el príncep':'la princesa')+'!','Una puntada a la porta i...');
+  say(w.name+' rescata '+(rk==='princep'?'el príncep':'la princesa')+'!','Cops a la porta i...');
   await Board3D.rescue(w,rk);
   Sfx.play('win');pose(w,'win',0);G.players.filter(q=>q!==w).forEach(q=>pose(q,'sad',0));Board3D.victory(w);setTimeout(()=>Sfx.play('fanfare'),1200);
   say(w.name+' guanya SambaParty!','Enhorabona!');

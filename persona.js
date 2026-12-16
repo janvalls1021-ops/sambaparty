@@ -116,37 +116,48 @@ pesols(){const g=G(),V='#4f9e2e',P=Part(),LG='#9bd34a',E=G();
   return{g,skin:LG,glove:LG,blink:E.children,brows:Br,mouths:M,hat:{y:1.0,s:.64},bottom:1.72,s:.385}},
 
 /* la foto de la persona, projectada sobre un cap amb relleu de veritat (nas, celles, galtes, barbeta), amb orelles i cabell del seu color */
-foto(ch){const THREE=T(),g=G(),im=ch.photoIm,X=.9,Y=1.04,Z=.88;if(!im)return FACE.huma(ch);
+foto(ch){const THREE=T(),g=G(),im=ch.photoIm,X=.9,Y=1.04,Z=.88;if(!im)return FACE.huma(ch);{const H=Scan.open(im.src);if(H)return cap3D(im,H)}
   /* la llum de l'escena enfosqueix i satura: la foto es compensa abans */
   const N=512,b=document.createElement('canvas');b.width=b.height=N;const q=b.getContext('2d',{willReadFrequently:true});q.drawImage(im,0,0,N,N);
   {const D=q.getImageData(0,0,N,N),d=D.data;for(let i=0;i<d.length;i+=4){const r=255*(d[i]/255)**.64,u=255*(d[i+1]/255)**.64,v=255*(d[i+2]/255)**.64,l=r*.3+u*.59+v*.11;d[i]=l+(r-l)*.84;d[i+1]=l+(u-l)*.84;d[i+2]=l+(v-l)*.84}q.putImageData(D,0,0)}
   const avg=(x,y,w,h,lo=.3,hi=.75)=>{const d=q.getImageData(x*N|0,y*N|0,Math.max(2,w*N|0),Math.max(2,h*N|0)).data,L=[];for(let i=0;i<d.length;i+=4)L.push([d[i],d[i+1],d[i+2]]);L.sort((a,b)=>a[0]+a[1]+a[2]-b[0]-b[1]-b[2]);const m=L.slice(L.length*lo|0,Math.max(1,L.length*hi|0));return m.reduce((a,c)=>a.map((v,i)=>v+c[i]/m.length),[0,0,0])};
   const css=c=>'rgb('+c.map(v=>Math.round(v)).join()+')',hex=c=>'#'+c.map(v=>('0'+Math.round(Math.max(0,Math.min(255,v))).toString(16)).slice(-2)).join('');
-  /* amb escaneig (scan.js) la foto ja ve desplegada al voltant del cap i porta el relleu */
-  const RL=(()=>{try{const b=atob((im.src.split('#r=')[1]||'').slice(0,4000));return b.length===2304?b:null}catch(e){return null}})();
-  const a1=RL?avg(.31,.57,.07,.1):avg(.28,.52,.1,.1),a2=RL?avg(.62,.57,.07,.1):avg(.62,.52,.1,.1),sk=a1.map((v,i)=>(v+a2[i])/2),hr=RL?avg(.4,.004,.2,.02,0,1):avg(.36,.07,.28,.11,.12,.5),diff=Math.hypot(...hr.map((v,i)=>v-sk[i])),bald=diff<52;
+  const a1=avg(.28,.52,.1,.1),a2=avg(.62,.52,.1,.1),sk=a1.map((v,i)=>(v+a2[i])/2),hr=avg(.36,.07,.28,.11,.12,.5),diff=Math.hypot(...hr.map((v,i)=>v-sk[i])),bald=diff<52;
   /* textura: pell de fons (de galta a galta) i, al mig, només la cara de la foto, amb la vora difuminada */
   const S=512,c=document.createElement('canvas');c.width=c.height=S;const t=c.getContext('2d'),lg=t.createLinearGradient(0,0,S,0),md=k=>css(k.map((v,i)=>(v+sk[i])/2));lg.addColorStop(0,css(sk));lg.addColorStop(.28,md(a1));lg.addColorStop(.72,md(a2));lg.addColorStop(1,css(sk));t.fillStyle=lg;t.fillRect(0,0,S,S);
-  if(!RL){const D=q.getImageData(0,0,S,S),d=D.data;for(let y=0;y<S;y++)for(let x=0;x<S;x++){const X1=(x/S-.5)/.292,Y1=(y/S-.5)/(y<S/2?.42:.455),r=Math.pow(Math.abs(X1)**2.3+Math.abs(Y1)**2.3,1/2.3),e=Math.max(0,Math.min(1,(1-r)/.24));d[(y*S+x)*4+3]=255*e*e*(3-2*e)}q.putImageData(D,0,0)}
+  {const D=q.getImageData(0,0,S,S),d=D.data;for(let y=0;y<S;y++)for(let x=0;x<S;x++){const X1=(x/S-.5)/.292,Y1=(y/S-.5)/(y<S/2?.42:.455),r=Math.pow(Math.abs(X1)**2.3+Math.abs(Y1)**2.3,1/2.3),e=Math.max(0,Math.min(1,(1-r)/.24));d[(y*S+x)*4+3]=255*e*e*(3-2*e)}q.putImageData(D,0,0)}
   t.drawImage(b,0,0);
   const tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;tx.anisotropy=8;
-  const h=new THREE.SphereGeometry(1,RL?120:64,RL?90:48),p=h.attributes.position,uv=h.attributes.uv,bump=(x,y,cx,cy,rx,ry)=>Math.exp(-(((x/1.1-cx)/rx)**2+((y/1.04-cy)/ry)**2));
+  const h=new THREE.SphereGeometry(1,64,48),p=h.attributes.position,uv=h.attributes.uv,bump=(x,y,cx,cy,rx,ry)=>Math.exp(-(((x/1.1-cx)/rx)**2+((y/1.04-cy)/ry)**2));
   for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=y<0?1-.2*y*y:1;let zz=z*Z*(y<0?1-.06*y*y:1);const u=x*k,f=Math.max(0,z);
     zz+=f*(.2*bump(u,y,0,-.16,.15,.17)+.09*bump(u,y,0,.1,.1,.26)+.05*(bump(u,y,-.34,.3,.28,.09)+bump(u,y,.34,.3,.28,.09))-.06*(bump(u,y,-.34,.12,.2,.11)+bump(u,y,.34,.12,.2,.11))+.04*(bump(u,y,-.44,-.2,.24,.2)+bump(u,y,.44,-.2,.24,.2))+.07*bump(u,y,0,-.5,.24,.1)-.035*bump(u,y,0,-.68,.26,.06)+.07*bump(u,y,0,-.84,.28,.14));
-    if(RL){const TM=1.6,n=48,sm=(a,b,v)=>{v=Math.max(0,Math.min(1,(v-a)/(b-a)));return v*v*(3-2*v)},th=Math.atan2(x,z),at=Math.abs(th),w=(1-sm(.95,1.6,at))*(1-sm(.5,.92,y))*.92,U=Math.max(0,Math.min(n-1.01,(.5+th/(2*TM))*n-.5)),W=Math.max(0,Math.min(n-1.01,(1-y)/2*n-.5)),a=U|0,b=W|0,fu=U-a,fw=W-b,G=(i,j)=>RL.charCodeAt(j*n+i)/150;
-      const rr=((G(a,b)*(1-fu)+G(a+1,b)*fu)*(1-fw)+(G(a,b+1)*(1-fu)+G(a+1,b+1)*fu)*fw)*.78*(y<-.55?Math.max(0,1-((-.55-y)/.45)**2.8)**.5:1),bx=x*X*k,bz=z*Z*(y<0?1-.06*y*y:1);
-      p.setXYZ(i,bx+(Math.sin(th)*rr-bx)*w,y*Y,bz+(Math.cos(th)*rr-bz)*w);if(at>TM)uv.setXY(i,th<0?.004:.996,.004);else uv.setXY(i,Math.max(.004,Math.min(.996,.5+th/(2*TM))),.5+y*.49);continue}
     p.setXYZ(i,x*X*k,y*Y,zz);if(z<-.02)uv.setXY(i,x<0?.01:.99,.5);else uv.setXY(i,.5+x*k*.373,.5+y*.47)}
   h.computeVertexNormals();const m=new THREE.Mesh(h,new THREE.MeshStandardMaterial({map:tx,roughness:.78}));m.castShadow=true;g.add(m);
-  const nF=RL?12:9,P=Part(),F=Part(),SK=hex(sk),HR=hex(hr);for(const s of[-1,1]){P.add(ball(14,12),SK,[s*.9,-.04,-.06],{s:[.12,.22,.16]});P.add(ball(10,8),tone(SK,-.16),[s*.97,-.04,.0],{s:[.05,.13,.09]})}
+  const nF=9,P=Part(),F=Part(),SK=hex(sk),HR=hex(hr);for(const s of[-1,1]){P.add(ball(14,12),SK,[s*.9,-.04,-.06],{s:[.12,.22,.16]});P.add(ball(10,8),tone(SK,-.16),[s*.97,-.04,.0],{s:[.05,.13,.09]})}
   if(!bald){P.add(cap(.62,1.38,1.95,7,1.1),(x,y)=>y>4.6?tone(HR,.08):y<3.8?tone(HR,-.14):HR,[0,-3.98*1.235,-.03],{s:[1.14,1.235,1.2]});
     /* serrell de flocs; va a part perquè els barrets que tapen el cap l'amaguen */
-    for(let r=0;r<2;r++)for(let i=0;i<nF-r;i++){const a=(i-(nF-1-r)/2)*.2,w=((i*7+r*3)%5-2)*.03,x=Math.sin(a*1.15),z=Math.cos(a*1.15);F.add(tube([[x*.45,1.1+r*.02,.05+z*.1,.05],[x*.7,1.02+r*.05,.16+z*.4,.14],[x*.9+w,.8+r*.1,.08+z*.73,.125],[x*.97+w*2,.55-(RL?.05:0)+r*.14+Math.abs(w),.04+z*.84,.025]],{seg:10}),(i+r)%2?tone(HR,.025):HR)}}
-  g.add(P.mesh());let fringe=null;if(!bald)g.add(fringe=F.mesh());return{g,skin:SK,tx,fringe,eyesAt:[RL?.17:.14,RL?.33:.39],hat:{y:.05,s:1.17}}},
+    for(let r=0;r<2;r++)for(let i=0;i<nF-r;i++){const a=(i-(nF-1-r)/2)*.2,w=((i*7+r*3)%5-2)*.03,x=Math.sin(a*1.15),z=Math.cos(a*1.15);F.add(tube([[x*.45,1.1+r*.02,.05+z*.1,.05],[x*.7,1.02+r*.05,.16+z*.4,.14],[x*.9+w,.8+r*.1,.08+z*.73,.125],[x*.97+w*2,.55+r*.14+Math.abs(w),.04+z*.84,.025]],{seg:10}),(i+r)%2?tone(HR,.025):HR)}}
+  g.add(P.mesh());let fringe=null;if(!bald)g.add(fringe=F.mesh());return{g,skin:SK,tx,fringe,eyesAt:[.14,.39],hat:{y:.05,s:1.17}}},
 
 /* cara humana de dibuix: el presentador (i si falla la foto) */
 huma(ch){const g=G(),P=Part(),o={skin:'#f0b98e',hair:'#3a241a',eye:'#4a3222'},k=1.2;head(P,o);hair(P,'tupe',o.hair);const m=P.mesh();m.scale.setScalar(k);m.position.y=-3.98*k;g.add(m);return{g,skin:o.skin,hat:{y:.07,s:1.2},mustUse:1}}
 };
+
+/* cap escanejat (scan.js): la superfície i la textura són les de la persona; les orelles i la cabellera llarga es modelen a part */
+function cap3D(im,H){const THREE=T(),g=G(),n=Scan.GN,hex=c=>'#'+c.map(v=>('0'+Math.round(v).toString(16)).slice(-2)).join(''),SK=hex(H.skin),HR=hex(H.hair),pos=[],uv=[],ix=[];
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){pos.push(...H.node(x,y));uv.push(x/(n-1),1-y/(n-1));if(x&&y){const a=(y-1)*n+x-1,b=a+1,c=a+n,d=c+1;ix.push(a,c,b,b,c,d)}}
+  const h=new THREE.BufferGeometry();h.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));h.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));h.setIndex(ix);
+  /* la costura del clatell i els pols comparteixen normal */
+  const norm=()=>{h.computeVertexNormals();const N=h.attributes.normal;for(let y=0;y<n;y++){const a=y*n,b=a+n-1,v=[N.getX(a)+N.getX(b),N.getY(a)+N.getY(b),N.getZ(a)+N.getZ(b)],l=Math.hypot(...v)||1;N.setXYZ(a,v[0]/l,v[1]/l,v[2]/l);N.setXYZ(b,v[0]/l,v[1]/l,v[2]/l)}for(let x=0;x<n;x++){N.setXYZ(x,0,1,0);N.setXYZ((n-1)*n+x,0,-1,0)}};norm();
+  /* la foto ja porta la seva llum: mitja part brilla sola perquè l'escena no l'enfosqueixi */
+  const tx=new THREE.Texture(im);tx.needsUpdate=true;tx.colorSpace=THREE.SRGBColorSpace;tx.anisotropy=8;
+  const m=new THREE.Mesh(h,new THREE.MeshStandardMaterial({map:tx,color:0x969696,emissive:0xffffff,emissiveMap:tx,emissiveIntensity:.5,roughness:.8}));m.castShadow=true;g.add(m);
+  const P=Part(),w=H.half;if(!H.long)for(const s of[-1,1]){P.add(ball(16,14),SK,[s*(w+.05),.0,-.14],{s:[.07,.2,.13],r:[.15,s*.5,s*-.12]});P.add(ball(12,10),tone(SK,-.14),[s*(w+.1),.01,-.09],{s:[.03,.12,.065],r:[.15,s*.5,s*-.12]})}
+  if(H.long)for(let k=0;k<13;k++){const a=(k/12-.5)*3.5,x=-Math.sin(a),z=-Math.cos(a),L=H.long*(.94+.06*Math.cos(k*2.3)),r=w*1.02;P.add(tube([[x*r*.8,.35,z*r*1.05,.1],[x*r*1.02,-.2,z*r*1.1,.2],[x*r*1.06,-L*.65,z*r*.95,.2],[x*r*.98,-L,z*r*.8,.03]],{seg:10}),k%2?tone(HR,.05):HR)}
+  g.add(P.mesh());
+  /* amb barret, el cabell queda aixafat a dins */
+  const wear=W=>{if(!W.covers)return;const p=h.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i)-.05,z=p.getZ(i);if(y<.3)continue;const k=1/Math.hypot(x/(w*1.14),y/.86,z/(w*1.36));if(k<1){const q=1+(k-1)*Math.min(1,(y-.3)/.2);p.setXYZ(i,x*q,y*q+.05,z*q)}}norm()};
+  return{g,skin:SK,tx,wear2:wear,eyesAt:[.1,w*.5],hat:{y:.02,s:w*1.56},s:.64,bottom:.98,up:H.top+.1}}
 
 /* ================= SKINS ================= */
 const U=.36;
@@ -247,9 +258,9 @@ function pet(k){const THREE=T(),g=G(),P=Part(),legs=[],L=(x,z,h,r,c,hf)=>{const 
 /* ================= MUNTATGE =================
    head(ch) torna el cap amb el mentó a l'origen; build(ch) tot el personatge */
 function makeHead(ch,dress){const f=(FACE[ch.face]||FACE.huma)(ch),wear=f.wear=dress?dress(f):null,g=G(),s=f.s||.5,b=f.bottom||.96;f.g.scale.setScalar(s);f.g.position.y=b*s;g.add(f.g);
-  if(f.fringe&&wear&&wear.covers)f.fringe.visible=false;
+  if(f.fringe&&wear&&wear.covers)f.fringe.visible=false;if(f.wear2&&wear)f.wear2(wear);
   if(wear)for(const [fn,mt] of[[wear.hat],[wear.hatMetal,1]])if(fn){const P=Part();fn(P);const m=P.mesh();if(mt)m.material=gmat();m.scale.setScalar(f.hat.s);m.position.y=f.hat.y;f.g.add(m)}
   /* llàgrimes */
-  const t=Part(),[ey,ex]=f.eyesAt||[.0,.4];for(const q of[-1,1])t.add(tube([[0,.16,0,.005],[0,.04,0,.05],[0,-.04,0,.065],[0,-.1,0,.02]],{seg:8}),'#6fc8ff',[q*(ex+.12),ey-.22,1.0],{flat:1});const tm=t.mesh();tm.visible=false;tm.castShadow=false;f.g.add(tm);f.tears=tm;f.root=g;f.top=(b+(f.bottom?2:1.1))*s;return f}
+  const t=Part(),[ey,ex]=f.eyesAt||[.0,.4];for(const q of[-1,1])t.add(tube([[0,.16,0,.005],[0,.04,0,.05],[0,-.04,0,.065],[0,-.1,0,.02]],{seg:8}),'#6fc8ff',[q*(ex+.12),ey-.22,1.0],{flat:1});const tm=t.mesh();tm.visible=false;tm.castShadow=false;f.g.add(tm);f.tears=tm;f.root=g;f.top=(b+(f.up||(f.bottom?2:1.1)))*s;return f}
 window.Persona={FACES,SKINS,HIP,SH,CHIN,WEAR,makeHead,pet,faceOf:ch=>FACE[ch.face]||FACE.huma,person};
 })();
