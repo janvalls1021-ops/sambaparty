@@ -176,20 +176,20 @@ input{font:800 18px Nunito,system-ui,sans-serif;width:100%;min-height:52px;paddi
 </section>
 
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
-<script src="net.js?v=1389"></script>
+<script src="net.js?v=1390"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="chars.js?v=1389"></script>
+<script src="chars.js?v=1390"></script>
 <script src="lib/three.min.js"></script>
-<script src="audio.js?v=1389"></script>
-<script src="figures.js?v=1389"></script>
-<script src="persona.js?v=1389"></script>
-<script src="scan.js?v=1389"></script>
-<script src="mii3d.js?v=1389"></script>
-<script src="board3d.js?v=1389"></script>
-<script src="ai.js?v=1389"></script>
-<script src="mg3d.js?v=1389"></script>
-<script src="minigames.js?v=1389"></script>
-<script src="game.js?v=1389"></script>
+<script src="audio.js?v=1390"></script>
+<script src="figures.js?v=1390"></script>
+<script src="persona.js?v=1390"></script>
+<script src="scan.js?v=1390"></script>
+<script src="mii3d.js?v=1390"></script>
+<script src="board3d.js?v=1390"></script>
+<script src="ai.js?v=1390"></script>
+<script src="mg3d.js?v=1390"></script>
+<script src="minigames.js?v=1390"></script>
+<script src="game.js?v=1390"></script>
 <script>
 /* GitHub Pages deixa la pàgina guardada uns minuts: si n'hi ha una de més nova, la baixem i recarreguem (un sol cop) */
 (function(){const cur=(document.querySelector('script[src*="game.js"]').src.match(/v=(\d+)/)||[])[1];
@@ -330,7 +330,7 @@ let conn=null,phPeer=null,lobby={taken:[]};
 const AUTO=new URLSearchParams(location.search).get('auto');let autoSent=false; /* mòbil virtual del mode prova: tria personatge sol */
 if(AUTO){myId='prova-'+AUTO}
 /* el personatge que s'està creant; es guarda al mòbil per a la propera partida */
-const me=Object.assign({name:'',face:'guineu',look:'normal',color:COLORS[0]},(()=>{try{return JSON.parse(store.get('sp-me'))||{}}catch(e){return{}}})());me.photo=store.get('sp-photo')||null;
+const me=Object.assign({name:'',face:'guineu',look:'normal',color:COLORS[0]},(()=>{try{return JSON.parse(store.get('sp-me'))||{}}catch(e){return{}}})());me.photo=store.get('sp-photo')||null;if(me.photo&&me.photo.includes('#r=')){me.photo=null;if(me.face==='foto')me.face='guineu'} /* escaneig antic: cal tornar-lo a fer */
 function phView(id){for(const s of ['pJoin','pPick','pIn'])$('#'+s).hidden=s!==id;if(id==='pPick')Creator.open();else Creator.close()}
 /* creador de personatge: vista 3D en gran, i tres passos (cara, skin i color) amb el nom a sota */
 const Creator=(()=>{
@@ -365,7 +365,7 @@ const Creator=(()=>{
      el punt (ax,ay) de la imatge va a (px,py) del quadre, girat r, a escala s i estirat q en vertical */
   const ed={im:null};let cam=null,upT=0,marks=null,man=false;
   const ASK=['Toca un ull a la foto','Ara toca l\'altre ull','Ara toca el mig de la boca'],say=t=>$('#phT').textContent=t;
-  const scanned=()=>!!photoIm&&photoIm.src.includes('#r=');
+  const scanned=()=>!!photoIm&&photoIm.src.includes('#h=');
   const cam0=()=>{if(cam)cam.getTracks().forEach(t=>t.stop());cam=null;$('#phCam').textContent='📸 Escaneja'};
   function camStop(){if(cam){cam0();guide=null;ed.im=null;draw()}}
   function place(im,o){Object.assign(ed,{im,x:0,y:0,z:1,r:0,q:1,flip:1,px:.5,py:.5},o);$('#phZoom').value=1}
@@ -393,7 +393,7 @@ const Creator=(()=>{
   async function camera(){const v=$('#phVid');
     if(cam&&guide){cam0();guide=null;ed.im=null;say('Escaneig aturat');return draw()}
     if(cam){if(!v.videoWidth)return;const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);cam0();return use(c,c.width,c.height,true)}
-    try{cam=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:960},height:{ideal:960}},audio:false});v.srcObject=cam;await v.play();marks=null;guide=null;place(v,{flip:-1});$('#phCam').textContent='Fes la foto!';say('Preparant l\'escaneig…');scan(v,cam);
+    try{cam=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280},height:{ideal:1280}},audio:false});v.srcObject=cam;await v.play();marks=null;guide=null;place(v,{flip:-1});$('#phCam').textContent='Fes la foto!';say('Preparant l\'escaneig…');scan(v,cam);
       const live=()=>{if(!cam)return;const w=v.videoWidth,h=v.videoHeight;if(w){Object.assign(ed,{ax:w/2,ay:h/2,s:1/Math.min(w,h)});draw();if(guide)guideDraw()}requestAnimationFrame(live)};live()}
     catch(e){cam0();const why=!window.isSecureContext?'la pàgina no és segura (https)':!navigator.mediaDevices?'aquest navegador no deixa fer servir la càmera':e&&e.name==='NotAllowedError'?'no hi has donat permís':e&&e.name==='NotFoundError'?'no s\'ha trobat cap càmera':e&&e.name==='NotReadableError'?'una altra app la fa servir':'error desconegut';$('#phT').textContent='No s\'obre la càmera ('+why+'). Prova amb la galeria.'}}
   /* escaneig: de front, un costat i l'altre; sona i vibra a cada pas, perquè amb el cap girat no es veu la pantalla */
