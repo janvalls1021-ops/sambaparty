@@ -2064,7 +2064,6 @@ const GAMES=[
   {id:'bomba',icon:'💣',name:'Bomba calenta',desc:'Encerta per passar la bomba abans que esclati',color:'#d62828',run:bomba},
   {id:'atura',icon:'⏱️',name:'Atura el temps',desc:'Para el cronòmetre al segon exacte, a cegues',color:'#3a86ff',run:atura},
   {id:'cegues',icon:'🙈',name:'Cursa a cegues',desc:'Corre i atura\'t just als metres que et diuen',color:'#2e9e4f',run:J3.cegues},
-  {id:'laberint',icon:'🌀',name:'Laberint',desc:'Arriba al centre amb les 4 fletxes. Compte amb els remolins!',color:'#5a4fcf',run:laberint},
   {id:'salta',icon:'🦘',name:'Salta amunt',desc:'Salta de plataforma en plataforma fins al cel',color:'#3a86ff',run:J3.salta},
   {id:'trilero',icon:'🥤',name:'On és la bola?',desc:'Segueix la teva bola sota els gots',color:'#d92f45',run:J3.trilero},
   {id:'drac',icon:'🐉',name:'Foto al drac',desc:'Fes la foto just quan passi el drac',color:'#2fae8f',run:J3.drac},
@@ -2264,7 +2263,7 @@ window.Minigames={
       box.querySelectorAll('button[data-i]').forEach(b=>b.onclick=()=>{send('pick',+b.dataset.i);b.disabled=true;b.style.opacity=.4});return}
     if(d.g==='msg'){box.innerHTML=`<h2 style="font-size:34px;line-height:1.15">${esc(d.msg)}</h2>`;return}
     if(d.g==='die'){box.innerHTML=`<h2>Empat! 🎲</h2><p>Tira el dau per desempatar</p><button class="big fill" id="dieB" style="background:#7b61ff">🎲 TIRA!</button>`;$('#dieB').addEventListener('pointerdown',e=>{e.preventDefault();send('roll',1);try{navigator.vibrate(40)}catch(z){}box.innerHTML='<h2>🎲</h2><p>Mira la tele!</p>'});return}
-    if(d.g==='ready'){box.innerHTML=`<h2>${esc(d.name)}</h2><ol style="text-align:left;font-weight:800;font-size:19px;line-height:1.35;padding-left:24px;margin:0">${(d.how||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ol><button class="big fill" id="rdyB" style="background:#2ec4b6">Llest!</button>`;$('#rdyB').onclick=()=>{MG3D.askMotion();send('ready',1);box.innerHTML='<h2>Llest!</h2><p>Esperant els altres...</p>'};return}
+    if(d.g==='ready'){box.innerHTML=`<h2>${esc(d.name)}</h2><ol style="text-align:left;font-weight:800;font-size:19px;line-height:1.35;padding-left:24px;margin:0">${(d.how||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ol><button class="big fill" id="rdyB" style="background:#2ec4b6">Llest!</button>`;$('#rdyB').onclick=()=>{send('ready',1);box.innerHTML='<h2>Llest!</h2><p>Esperant els altres...</p>'};return}
     if(d.g==='reflex'){
       if(d.phase==='wait'){box.innerHTML=`<h2>Reflexos</h2><p>Encara no!</p><button class="big fill wait" id="rb" style="background:#ff5a5f">Espera...</button>`;$('#rb').onclick=()=>{send('press',{early:true});box.innerHTML='<h2>Massa d\'hora!</h2>'}}
       else{const t0=performance.now();box.innerHTML=`<h2>ARA!</h2><button class="big fill" id="rb" style="background:#2ec4b6">PREM!</button>`;$('#rb').addEventListener('pointerdown',()=>{const ms=Math.round(performance.now()-t0);send('press',ms);box.innerHTML=`<h2>${ms} ms</h2><p>Mira la tele!</p>`},{once:true});try{navigator.vibrate(60)}catch(e){}}
@@ -2320,7 +2319,7 @@ window.Minigames={
       const go=()=>{window.addEventListener('devicemotion',onM);$('#tp').textContent='Moviment activat!';$('#tp').style.background='#2ec4b6'};
       const start=async()=>{try{if(typeof DeviceMotionEvent!=='undefined'&&typeof DeviceMotionEvent.requestPermission==='function'){const r=await DeviceMotionEvent.requestPermission();if(r!=='granted')throw 0}go()}catch(e){$('#tp').textContent='Sense moviment: fes servir les fletxes'}};
       /* sense demanar permís: on el sensor va sol (Android) s'activa; si no, fletxes */
-      if(typeof DeviceMotionEvent!=='undefined')go(); /* a l'iPhone el permís s'ha demanat en prémer «Llest!» */
+      if(typeof DeviceMotionEvent!=='undefined')go(); /* a l'iPhone el permís s'ha demanat en entrar a la sala */
       const hold=(b,val)=>{b.addEventListener('pointerdown',e=>{e.preventDefault();keys=val;v=val});['pointerup','pointerleave','pointercancel'].forEach(t=>b.addEventListener(t,()=>{if(keys===val){keys=0;v=0}}))};
       hold($('#tl'),-1);hold($('#tr'),1);
       const iv=setInterval(()=>{if(!document.body.contains($('#tdot'))){clearInterval(iv);window.removeEventListener('devicemotion',onM);return}$('#tdot').style.left=(50+v*45)+'%';const wh=$('#twh');if(wh)wh.style.transform=`rotate(${v*70}deg)`;send('tilt',Math.round(v*100)/100)},50);

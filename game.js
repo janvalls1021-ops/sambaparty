@@ -280,7 +280,9 @@ body.ingame button{border:4px solid #1f2d3d;box-shadow:inset 0 -7px 0 rgba(0,0,0
 body.ingame button:active{transform:translateY(4px);box-shadow:inset 0 -5px 0 rgba(0,0,0,.18),0 2px 0 #1f2d3d}
 .ttl{font-family:"Lilita One",sans-serif;color:#fff;paint-order:stroke fill;-webkit-text-stroke:7px #1f2d3d;text-shadow:0 5px 0 rgba(31,45,61,.35)}
 /* mentre es juga, el mòbil és un comandament: la capçalera és una tira fina i els botons omplen la pantalla */
-body.playing{overflow:hidden;padding:0!important}
+html:has(body.playing){overflow:hidden;overscroll-behavior:none}
+body.playing{overflow:hidden;padding:0!important;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body.playing #phone{touch-action:none}body.playing #pGame{touch-action:pan-y;overscroll-behavior:contain}body.playing input,body.playing textarea{-webkit-user-select:text;user-select:text}
 body.playing #phone{display:block;min-height:0;padding:0}
 body.playing #phone>div{width:min(620px,100%);height:100vh;height:100dvh;margin:0 auto;display:flex;flex-direction:column;gap:8px;padding:8px}
 body.playing.hb #phone>div{padding-bottom:86px}
@@ -307,6 +309,10 @@ body.playing #pHdr .hc{width:34px;height:34px;border-width:3px}body.playing #pHd
 #pGame .rollb:active{transform:translateY(8px);box-shadow:inset 0 -10px 0 rgba(0,0,0,.15),0 4px 0 #1f2d3d}
 #pGame .dice{display:flex;justify-content:center;gap:14px;margin:10px 0 16px}
 #pGame .die{width:84px;height:84px;border-radius:20px;background:#fff;border:4px solid #1f2d3d;display:grid;place-items:center;font:400 46px "Lilita One",sans-serif}
+.lnd{position:fixed;z-index:15;box-sizing:border-box;display:grid;grid-template-columns:1.15fr 1fr;gap:12px;padding:12px;background:#fff8e8;left:0;top:0;width:100vw;height:100vh;height:100dvh;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
+#pGame .lnd button{width:100%;height:100%;min-height:0;margin:0;border-radius:26px;background:#ff5a5f;color:#fff;font-size:clamp(34px,11vmin,60px);touch-action:none}.lnd span{display:none;position:absolute;left:0;right:0;top:20px;text-align:center;font:800 16px Nunito,sans-serif;color:#1f2d3d;pointer-events:none}
+.hb .lnd{padding-bottom:84px}
+@media(orientation:portrait){.lnd{left:100%;width:100vh;width:100dvh;height:100vw;transform:rotate(90deg);transform-origin:0 0}.lnd span{display:block;right:53%}.hb .lnd{padding-bottom:12px;padding-right:84px}}
 @media(orientation:landscape) and (max-height:500px){body.playing #pHdr{display:none}body.playing #phone>div{width:100%}#pGame .opts{grid-template-columns:1fr 1fr}#pGame .opts button{font-size:26px}}
 @media (prefers-reduced-motion:reduce){#game *{animation:none!important}}
 `;
@@ -577,7 +583,7 @@ async function resolveTile(p,rank){
     const o=others.find(c=>c.id===v)||others[0];
     center(`<div class="vs" style="animation:banIn .5s">${figOf(p)}<b>VS</b>${figOf(o)}</div>`);await sleep(2000);
     /* tria un minijoc 1 contra 1 entre 3 opcions */
-    let pool=Minigames.GAMES.filter(x=>['atura','cegues','salta','trilero','drac','rails','punys','tren','laberint'].includes(x.id)) /* curts i d'un contra un */;const opts=pool.sort(()=>Math.random()-.5).slice(0,3);
+    let pool=Minigames.GAMES.filter(x=>['atura','cegues','salta','trilero','drac','rails','punys','tren'].includes(x.id)) /* curts i d'un contra un */;const opts=pool.sort(()=>Math.random()-.5).slice(0,3);
     center(`<div class="toy" style="padding:24px 30px;text-align:center;pointer-events:auto"><div class="ttl" style="font-size:42px">${esc(p.name)} tria el duel!</div><div style="font-weight:800;margin:6px 0 16px">Si ${esc(p.name)} guanya: +5 per a ell i −5 per a ${esc(o.name)}</div>${gameCards(opts)}</div>`);
     ui(p,'pick',{title:'Tria el minijoc del duel',opts:opts.map(x=>({id:x.id,name:(x.icon||'')+' '+x.name}))});
     const mv=await waitAct(p,'pick',()=>opts[0].id,25000);ui(p,'watch',{msg:'Mira la tele!'});center('');
