@@ -319,5 +319,5 @@ function castle(){const THREE=T(),g=new THREE.Group(),P=Part(),G=Part(),flags=[]
 function dais(){const THREE=T(),P=Part();P.add(loft([[-1.3,11.4,11.4],[-1.2,11.6,11.6],[.9,10.9,10.9],[1.22,10.5,10.5],[1.3,9.6,9.6]],{seg:40,sub:3}),'#c9b99a');
   for(let k=0;k<20;k++){const a=k/20*TAU;P.add(block(2.9,.5,2.6,.15),k%2?'#e6d8ba':'#b8a584',[Math.cos(a)*9,1.1,Math.sin(a)*9],{r:[0,Math.PI/2-a,0]})}
   const s=new THREE.Shape();for(let k=0;k<16;k++){const a=k/16*TAU,R=k%2?2.6:6.2;k?s.lineTo(Math.cos(a)*R,Math.sin(a)*R):s.moveTo(R,0)}s.closePath();P.add(new THREE.ShapeGeometry(s),'#e8b84a',[0,1.34,0],{r:[-Math.PI/2,0,0]});return P.mesh()}
-window.Fig={villager,royal,miiBody,ogre,throne,castle,dais};
+window.Fig={villager,royal,miiBody,ogre,throne,castle,dais,kit:{loft,tube,Part,ball,ring,tone,mix,block,cap,arm,leg,hand,person,head,hair,gmat,smooth}};
 })();

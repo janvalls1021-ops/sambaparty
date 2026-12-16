@@ -143,15 +143,6 @@ function tileTex(label,fill){
 }
 function blobTex(){return canvasTex(128,128,(g)=>{const r=g.createRadialGradient(64,64,4,64,64,62);r.addColorStop(0,'rgba(0,0,0,.45)');r.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=r;g.fillRect(0,0,128,128)})}
 function fallTex(){const t=canvasTex(64,256,(g,w,h)=>{const gr=g.createLinearGradient(0,0,w,0);gr.addColorStop(0,'#7fe0f0');gr.addColorStop(.5,'#e6fbff');gr.addColorStop(1,'#5fd0e6');g.fillStyle=gr;g.fillRect(0,0,w,h);for(let y=0;y<h;y+=24){g.fillStyle='rgba(255,255,255,.8)';g.fillRect(8+(y%48?24:0),y,14,12)}});t.wrapS=t.wrapT=T().RepeatWrapping;return t}
-async function toDataURL(src){const b=await fetch(src).then(r=>r.blob());return await new Promise(res=>{const f=new FileReader();f.onload=()=>res(f.result);f.readAsDataURL(b)})}
-const _durl={};
-async function figureTex(c,pose){
-  if(c.img&&!_durl[c.img])_durl[c.img]=await toDataURL(c.img);
-  let svg=charSVG(c,{img:c.img?_durl[c.img]:undefined,pose});
-  svg=svg.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="368" height="1160" ');
-  const img=new Image();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);await img.decode();
-  return canvasTex(368,1160,g=>g.drawImage(img,0,0,368,1160));
-}
 
 /* ---------- Escena ---------- */
 let R,S,C,clock,root,players=[],ocean,sky,fallTexs=[],smokes=[],clouds=[],active=null,gates=[],anims=[];
@@ -1038,8 +1029,8 @@ window.Board3D={
     /* personatges */
     const blob=blobTex();players=list;
     for(const p of list){
-      const c=(window.CHARS||[]).find(c=>c.id===p.char)||{name:p.name,color:p.color,h:172,skin:'#f0b083'};
-      /* Mii 3D (mii3d.js): cos 3D + cara adhesiu; el seu `spr` s'usa igual que l'antic Sprite */
+      const c=(window.CHARS||[]).find(c=>c.id===p.char)||{name:p.name,color:p.color};
+      /* personatge 3D (mii3d.js); el seu `spr` s'usa igual que l'antic Sprite */
       const mii=Mii3D.make(c),spr=mii.spr;p.mii=mii;
       const sh=new THREE.Mesh(new THREE.PlaneGeometry(7,7),new THREE.MeshBasicMaterial({map:blob,transparent:true,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.y=.15;
       const ring=new THREE.Mesh(new THREE.RingGeometry(3.4,4.2,32),new THREE.MeshBasicMaterial({color:0xffd166,transparent:true,opacity:0}));ring.rotation.x=-Math.PI/2;ring.position.y=.3;
@@ -1191,7 +1182,7 @@ window.Board3D={
   async erupt(ms){const P=new (T().Vector3)(VC.x,H(VC.x,VC.z)+6,VC.z);cam.shake=1.4;const t0=performance.now();while(performance.now()-t0<(ms||1500)){this.burst(P.x,P.y,P.z,{n:6,cols:[0xff4500,0xff7a1a,0xffd166],speed:40,up:1,g:30,size:1.4,life:1.6});await sleep(90)}},
   async fireworks(ms){const S0=PATH[PATH.length-1],t0=performance.now();const cols=[[0xff5a5f,0xffd166],[0x2ec4b6,0xffffff],[0x7b61ff,0xff8fab],[0x3a86ff,0xffd166]];while(performance.now()-t0<ms){this.burst(S0.x+(Math.random()-.5)*70,S0.y+30+Math.random()*30,S0.z+(Math.random()-.5)*70,{n:40,cols:cols[Math.floor(Math.random()*cols.length)],speed:22,g:6,size:.7,life:1.6});await sleep(450+Math.random()*300)}},
   async summit(p){await this.cine(1,false);const P=PATH[PATH.length-1];cam.pos.set(P.x+70,P.y+25,P.z+70);this.orbitAt(P.x,P.y,P.z,48,16,.45);this.burst(P.x,P.y+8,P.z,{n:50,cols:[0xffd166,0xff5a5f,0x2ec4b6],speed:24,g:10,life:1.8});await this.celebrate(p);await sleep(700);await this.cine(0);this.focus(p)},
-  async victory(p){await this.cine(1,false);const P=PATH[PATH.length-1];this.orbitAt(P.x,P.y,P.z,62,26,.25);this.fireworks(60000);const R=CASTLE&&CASTLE.royal;if(R)(async()=>{const y0=R.g.position.y;for(let i=0;i<160;i++)await anim(380,k=>{R.g.position.y=y0+Math.sin(k*Math.PI)*5;R.arms.forEach((a,j)=>a.rotation.z=(j?1:-1)*(.15+2.2*Math.sin(k*Math.PI)))})})();(async()=>{for(let i=0;i<40;i++)await this.celebrate(p)})()},
+  async victory(p){await this.cine(1,false);const P=PATH[PATH.length-1];if(CASTLE){/* es balanceja davant del castell: si fes la volta sencera, el castell taparia qui guanya */const f=CASTLE.f,c=p.g.position,a0=Math.atan2(f.z,f.x),cx=c.x-f.z*4,cz=c.z+f.x*4,y=P.y;cam.mode='follow';anim(120000,k=>{if(cam.mode!=='follow')return;const t=k*120,a=a0+Math.sin(t*.35)*.6;cam.tpos.set(cx+Math.cos(a)*50,y+15,cz+Math.sin(a)*50);cam.tlook.set(cx,y+10,cz)})}else this.orbitAt(P.x,P.y,P.z,62,26,.25);this.fireworks(60000);const R=CASTLE&&CASTLE.royal;if(R)(async()=>{const y0=R.g.position.y;for(let i=0;i<160;i++)await anim(380,k=>{R.g.position.y=y0+Math.sin(k*Math.PI)*5;R.arms.forEach((a,j)=>a.rotation.z=(j?1:-1)*(.15+2.2*Math.sin(k*Math.PI)))})})();(async()=>{for(let i=0;i<40;i++)await this.celebrate(p)})()},
   async trampoline(p,to,n){
     const THREE=T(),a=p.g.position.clone(),{g,mat}=trampMesh();g.position.set(a.x,a.y-.5,a.z);g.scale.setScalar(.01);root.add(g);
     this.focus(p,.85);await anim(350,k=>g.scale.setScalar(.01+ease(k)*.99));
