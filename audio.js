@@ -50,6 +50,10 @@ const FX={
   rumble(t){for(let i=0;i<8;i++)tone(60+Math.random()*20,t+i*.12,.4,'sine',.2,null,40);noise(t,1.2,.12,200)},
   crash(t){noise(t,.6,.25,500);tone(90,t,.6,'sine',.3,null,40)},
   splash(t){noise(t,.7,.18,1800);noise(t+.1,.5,.1,700)},
+  /* gala: redoble greu que creix · clac del focus · metalls i plats quan s'obre el teló */
+  gala(t){[33,40,45,52].forEach((m,i)=>tone(N(m),t+i*.15,4.2,'sawtooth',.05,null,null,2.6));for(let i=0;i<34;i++)tone(58,t+i*.1,.22,'sine',.04+i*.006,null,44);noise(t+1.6,2.4,.03,500)},
+  focus(t){noise(t,.09,.4,1500);tone(120,t,.18,'square',.1,null,50);noise(t+.02,.7,.03,3000)},
+  'teló'(t){[[48,55,60,64,67],[53,60,65,69,72],[55,62,67,71,74],[48,60,67,72,76]].forEach((c,i)=>{const u=t+[0,.36,.54,.9][i],d=[.3,.16,.3,2.2][i];c.forEach(m=>{tone(N(m),u,d,'sawtooth',.06,null,null,.02);tone(N(m)*1.004,u,d,'sawtooth',.04,null,null,.03)});tone(70,u,.5,'sine',.4,null,40)});noise(t,1.6,.16,5000);noise(t+.9,2,.2,6000);[84,88,91,96,100].forEach((m,i)=>bell(m,t+1+i*.07,.07,1.4))},
   whoosh(t){noise(t,.6,.1,1200)},
   tick(t){bell(91,t,.05,.15)}
 };
