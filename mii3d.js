@@ -33,6 +33,9 @@ function make(ch){
       if(free)a.rotation.x=ski?-.35+mv*(.2+Math.sin(t*6)*.75):-s*w*(k==='ferro'?.5:.8)*mv});
     /* cames: esquiant llisquen juntes; la resta fan passes */
     legs.forEach((l,i)=>{const s=i?1:-1;l.rotation.set(ski?s*Math.sin(t*6)*.1*mv:s*w*(diva?.5:k==='ferro'?.45:.65)*mv*(sit?0:1),0,up&&!ski?s*.1:diva?s*-.03*mv:0)});
+    if(spr.talk&&!W.fixArms){arms[0].rotation.set(-.45-.35*Math.sin(t*3.1),0,-(.45+.3*Math.sin(t*2.3)));arms[1].rotation.set(-.95+.35*Math.sin(t*4.1),0,.7+.5*Math.sin(t*2.7));setFace(Math.sin(t*17)+Math.sin(t*11)>0?'happy':'normal')}
+    /* en ple salt: braços enlaire i cames obertes */
+    if(spr.air&&!tied){const j=spr.air;legs.forEach((l,i)=>{l.rotation.x=(i?.75:-.55)*j;l.rotation.z=(i?1:-1)*.12*j});if(!W.fixArms)arms.forEach((a,i)=>{if(!(W.fixArm&&i)){a.rotation.x*=1-j;a.rotation.z+=((i?1:-1)*2.1-a.rotation.z)*j}})}
     /* cos: l'esquiador s'ajup, el d'estil balanceja els malucs */
     body.rotation.set(ski&&free?.24*mv:0,diva&&free?Math.sin(t*9)*.22*mv+Math.sin(t*1.6)*.07:0,diva&&free?Math.sin(t*9)*.075*mv+Math.sin(t*2.2)*.03:k==='ferro'?w*.035*mv:0);
     body.position.x=diva&&free?Math.sin(t*2.2)*.02:0;
@@ -64,10 +67,14 @@ function studio(canvas,w,h){const THREE=T(),R=new THREE.WebGLRenderer({canvas:ca
 let ST=null;const SHOTS={};let uid=0;
 const keyOf=ch=>[ch.face,ch.look,ch.color,ch.photoIm?(ch.photoIm._k=ch.photoIm._k||++uid):''].join('|');
 function shot(ch,pose,mode){mode=mode||'body';const k=keyOf(ch)+'|'+(pose||'')+'|'+mode;if(SHOTS[k])return SHOTS[k];
+  if(mode==='round')return SHOTS[k]=disc(ch,pose);
   const THREE=T(),[w,h]=mode==='head'?[220,220]:mode==='full'?[480,580]:[300,580];if(!ST)ST=studio(null,w,h);const{R,S,C}=ST;R.setSize(w,h,false);C.aspect=w/h;
   const m=make(ch);m.spr.material.map=pose||'';m.root.scale.setScalar(1);m.anim(.35,0);S.add(m.root);
   if(mode==='head'){const H=m.head,c=Persona.CHIN+H.top*.5;m.root.traverse(o=>{if(o.isMesh)o.visible=false});H.root.traverse(o=>{if(o.isMesh)o.visible=true});const mo=H.mouths;if(mo)for(const q in mo)mo[q].visible=q===(pose==='win'?'happy':pose==='sad'?'sad':'normal');H.tears.visible=pose==='sad';C.position.set(0,c+.12,H.top*.62/Math.tan(.157)+.6);C.lookAt(0,c,0)}
   else{if(mode==='body')m.root.children.slice(1).forEach(o=>o.visible=false);const x=mode==='full'?m.wide:0;m.root.rotation.y=.0;/* peus a 254/290, com la figura de sempre */const H=2.94,y=H*.5-(290-284)/290*H;C.position.set(x,y+.35,H/2/Math.tan(.157));C.lookAt(x,y,0)}
   R.render(S,C);const u=R.domElement.toDataURL('image/png');S.remove(m.root);m.root.traverse(o=>{if(o.isMesh)o.geometry.dispose()});return SHOTS[k]=u}
+/* foto de perfil rodona de veritat: el color omple tot el disc i el cap es retalla amb el cercle, sense franges */
+function disc(ch,pose){const src=shot(ch,pose,'head'),c=document.createElement('canvas');c.width=c.height=220;const g=c.getContext('2d'),q=g.createRadialGradient(95,80,10,110,110,125),col=new (T().Color)(ch.color||'#3a86ff');
+  q.addColorStop(0,'#'+col.clone().lerp(new (T().Color)(0xffffff),.5).getHexString());q.addColorStop(1,'#'+col.getHexString());g.beginPath();g.arc(110,110,110,0,7);g.fillStyle=q;g.fill();g.clip();g.drawImage(ST.R.domElement,-2,4,224,224);return c.toDataURL('image/png')}
 window.Mii3D={make,shot,studio};
 })();

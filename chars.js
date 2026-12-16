@@ -9,7 +9,7 @@ var BOTS=[
 /* afegeix (o actualitza) un personatge; amb foto, espera que estigui carregada */
 async function addChar(d){
   var c=CHARS.find(function(x){return x.id===d.id});
-  if(!c){c={id:d.id,get img(){return Mii3D.shot(this,'','head')}};CHARS.push(c)}
+  if(!c){c={id:d.id,get img(){return Mii3D.shot(this,'','head')},get round(){return Mii3D.shot(this,'','round')}};CHARS.push(c)}
   ['name','face','look','color'].forEach(function(k){if(d[k])c[k]=d[k]});
   if(d.photo)c.photoIm=await loadPhoto(d.photo).catch(function(){return null});
   return c}
