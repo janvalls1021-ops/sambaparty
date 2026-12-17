@@ -799,27 +799,27 @@ async function presenterIntro(){
   {const th=document.getElementById('tapHint');if(th)th.remove()} /* l'avís de la sala, a la partida ja sobra */
   /* guió: [segon de l'àudio, text (amb + s'afegeix a la frase), imatge]. Els temps són els de audio/gala.mp3, mesurats */
   const B=Board3D,TALL=13.6,GUIO=[
-    [0,'Benvinguts a…',()=>B.showTalk(1)],
+    [0,'Benvinguts a…',()=>{B.showDins('pilot');B.showTalk(1)}],
     [.75,'+ SAMBAPARTY!',()=>Sfx.play('teló')],
     [2.25,'Sóc el vostre amfitrió!',()=>B.showDins('amfi')],
-    [3.5,'Us espera una illa plena de sorpreses.',()=>{B.showFora('illa',2900);Sfx.play('whoosh')}],
+    [3.5,'Us espera una illa plena de sorpreses.',()=>{B.showFora('illa',2600);Sfx.play('whoosh')}],
     [6.0,'Cada ronda, un minijoc.',()=>{vid.play().catch(()=>{});B.showDins('pantalla')}],
     [7.75,'Com millor quedeu,',()=>B.showDins('podi')],
     [8.65,'+ millors daus.',()=>Sfx.play('roll')],
-    [9.75,'El primer que arribi al cim',()=>{B.showFora('cim',1500);Sfx.play('whoosh')}],
-    [10.75,'+ i tregui un 6,',()=>B.showDins('sis')],
-    [11.8,'+ guanya!',()=>{B.showDins('festa');Sfx.play('teló')}],
-    [12.7,'Us estimo!',()=>B.showDins('adeu')]];
+    [9.75,'El primer que arribi al cim',()=>{B.showFora('cim',2950);Sfx.play('whoosh')}],
+    [10.75,'+ i tregui un 6,',()=>{}],
+    [11.8,'+ guanya!',()=>{B.showFesta();Sfx.play('teló')}],
+    [12.7,'Us estimo!',()=>{salt=B.showSalt()}]];
   const ov=document.createElement('div');ov.id='pIntro';ov.className='hud';ov.style.pointerEvents='auto';
   ov.innerHTML=`<video src="jocs.mp4" muted playsinline preload="auto"></video><i class="fos"></i><div class="sub"></div><button id="skipIntro">Saltar</button>`;board().appendChild(ov);
   const fos=ov.querySelector('.fos'),vid=ov.querySelector('video'),sub=ov.querySelector('.sub'),negre=async(on,ms)=>{fos.style.transition=`opacity ${ms}ms`;fos.style.opacity=on?1:0;await sleep(ms)};
   $('#hMsg').style.visibility='hidden';const hud=['#hRank','#hRoundW','#hZoneW'].map(q=>$(q)).filter(Boolean);
-  let done=false,res;const fin=new Promise(r=>res=r);
+  let done=false,res,salt=null;const fin=new Promise(r=>res=r);
   const au=new Audio('audio/gala.mp3');au.preload='auto';
-  const end=()=>{if(done)return;done=true;try{au.pause()}catch(e){}ov.remove();Board3D.showOff();$('#hMsg').style.visibility='';hud.forEach(e=>e.style.opacity=1);overview();res()};
+  const end=()=>{if(done)return;done=true;try{au.pause()}catch(e){}ov.remove();$('#hMsg').style.visibility='';if(!salt){Board3D.showOff();overview();hud.forEach(e=>e.style.opacity=1)}res()}; /* amb el salt en marxa, el marcador torna quan acaba */
   $('#skipIntro').onclick=end;window.__skipIntro=end;
   await sleep(60);await document.fonts.load('60px "Lilita One"').catch(()=>{});if(done)return;
-  B.showOn(vid);B.showFora('nom',3600);Sfx.play('whoosh');await negre(0,600);if(done)return;
+  B.showOn(vid);B.showFora('nom',4200);Sfx.play('whoosh');await negre(0,600);await sleep(2200);if(done)return; /* primer, l'avió per fora */
   /* tot segueix el rellotge de l'àudio; esperem que soni de veritat (a GitHub Pages triga a carregar) */
   let t0=null,live=false,li=0;
   au.addEventListener('playing',()=>{live=true;if(!t0)t0=performance.now()},{once:true});
@@ -829,10 +829,10 @@ async function presenterIntro(){
   setTimeout(()=>{if(!t0)t0=performance.now()},4000);
   const tick=()=>{if(done)return;if(!t0){requestAnimationFrame(tick);return}const t=live?(au.ended?TALL:au.currentTime):(performance.now()-t0)/1000;
     while(li<GUIO.length&&t>=GUIO[li][0]){const[,txt,fn]=GUIO[li++],mes=txt[0]==='+';fn();if(!mes){sub.innerHTML='';sub.classList.remove('on');void sub.offsetWidth;sub.classList.add('on')}sub.insertAdjacentHTML('beforeend',`<span>${esc(mes?txt.slice(1):txt)}</span>`)}
-    if(t>=TALL-.1&&!ov.fi){ov.fi=1;B.showTalk(0);sub.classList.remove('on');setTimeout(async()=>{await negre(1,450);end()},900)}
+    if(t>=TALL-.1&&!ov.fi){ov.fi=1;B.showTalk(0);sub.classList.remove('on');setTimeout(async()=>{if(!salt)await negre(1,450);end()},900)}
     requestAnimationFrame(tick)};
   requestAnimationFrame(tick);
-  await fin;
+  await fin;return{salt};
 }
 /* gràfic final: com ha avançat cadascú ronda a ronda */
 async function progressChart(){
@@ -908,9 +908,9 @@ window.Game={
     const TI={};for(const k in TYPE)TI[k]={fill:TYPE[k].fill,side:TYPE[k].side,label:k==='N'?undefined:k==='S'?'GO':TYPE[k].txt};
     await Board3D.init($('#board'),players,LAYOUT,TI,ZSTART,[]);
     const PROVA=new URLSearchParams(location.search).get('prova'); /* enllaç de prova d'un joc: sense intro ni cinemàtiques */
-    if(!PROVA){await intro();await presenterIntro();}
+    let pi=null;if(!PROVA){await intro();pi=await presenterIntro();}
     Sfx.start();
-    if(!PROVA)await Board3D.startCine(); /* també si s'ha saltat la intro: el salt amb paracaigudes obre la partida */
+    if(!PROVA)await((pi&&pi.salt)||Board3D.startCine()); /* també si s'ha saltat la intro: el salt amb paracaigudes obre la partida */
     say('SambaParty','Que comenci la festa!');
     loop();
   },

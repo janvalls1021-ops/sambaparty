@@ -1033,11 +1033,14 @@ function royalMesh(kind){const R=Fig.royal(kind);R.g.scale.setScalar(3.5);return
 let SHOW=null;
 
 /* ---------- API ---------- */
-/* paracaigudes del color del jugador, amb grills blancs i cordes fins a les espatlles */
-function chute(col){const THREE=T(),g=new THREE.Group(),N=12,geo=new THREE.SphereGeometry(10,N*3,12,0,Math.PI*2,0,1.25).toNonIndexed(),p=geo.attributes.position,c=new Float32Array(p.count*3),A=new THREE.Color(col),B=new THREE.Color(0xfff6e2);
-  for(let i=0;i<p.count;i+=3){const x=(p.getX(i)+p.getX(i+1)+p.getX(i+2))/3,z=(p.getZ(i)+p.getZ(i+1)+p.getZ(i+2))/3,k=Math.floor((Math.atan2(z,x)+Math.PI)/(Math.PI*2)*N);for(let j=0;j<3;j++)(k%2?A:B).toArray(c,(i+j)*3)}geo.setAttribute('color',new THREE.BufferAttribute(c,3));
-  const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.8}));m.position.y=20;m.castShadow=true;g.add(m);
-  const L=[];for(let i=0;i<N;i++){const a=i/N*Math.PI*2;L.push(Math.cos(a)*9.49,23.15,Math.sin(a)*9.49,i%2?.9:-.9,8.2,0)}const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(L,3));const l=new THREE.LineSegments(lg,new THREE.LineBasicMaterial({color:0x27384f}));g.add(l);return g}
+/* paracaigudes d'ala: calaixos inflats del color del jugador i blancs, corbat cap avall a les puntes, amb cordes fins a les espatlles */
+function chute(col){const THREE=T(),g=new THREE.Group(),A=new THREE.Color(col),B=new THREE.Color(0xfff6e2),E=A.clone().multiplyScalar(.55),NU=72,NV=24,CELL=9,R=13,TH=.85,p=[],c=[],ix=[];
+  const at=(u,v)=>{const th=u*TH,cc=(1-Math.cos(v*Math.PI*2))/2,up=v<.5,w=Math.abs(Math.sin(u*CELL*Math.PI/2+Math.PI/2)),t=(up?1.5*(.55+.45*w):-.35)*Math.sqrt(cc)*(1-cc)*2.2,r=R+t;return[Math.sin(th)*r,8+Math.cos(th)*r,3.6-cc*7.2]};
+  for(let j=0;j<=NV;j++)for(let i=0;i<=NU;i++){const u=i/NU*2-1,v=j/NV;p.push(...at(u,v));const k=Math.floor((u+1)/2*CELL),cc=(1-Math.cos(v*Math.PI*2))/2;(cc<.05?E:k%2?B:A).toArray(c,c.length)}
+  for(let j=0;j<NV;j++)for(let i=0;i<NU;i++){const a=j*(NU+1)+i,b=a+1,d=a+NU+1,e=d+1;ix.push(a,d,b,b,d,e)}
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(p,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(c,3));geo.setIndex(ix);geo.computeVertexNormals();
+  const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.55}));m.castShadow=true;g.add(m);
+  const L=[];for(let i=0;i<=8;i++){const u=i/4-1;for(const v of[.47,.3]){const q=at(u,v);q[1]-=.9;L.push(...q,u<0?-.9:.9,8.2,0)}}const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(L,3));g.add(new THREE.LineSegments(lg,new THREE.LineBasicMaterial({color:0x27384f})));return g}
 window.Board3D={
   ready:false,
   /* resolució: la de la pantalla (fins a 2×); si l'ordinador no pot, baixa a poc a poc però mai fins a veure's borrós */
@@ -1815,12 +1818,16 @@ window.Board3D={
   showFora(q,ms){const s=SHOW;if(!s)return;s.on=false;cam.mode='follow';const V=(x,y,z)=>new (T().Vector3)(x,y,z),S0=PATH[0],l=Math.hypot(S0.x,S0.z)||1,ox=S0.x/l,oz=S0.z/l,L=PATH[PATH.length-1],f=CASTLE?CASTLE.f:{x:1,z:0},at=(d,h,w)=>V(S0.x+ox*d-oz*(w||0),h,S0.z+oz*d+ox*(w||0));
     /* [avió: d'on a on] i càmera i mirada respecte de l'avió (o fixes) */
     const D={nom:{a:at(640,112),b:at(520,108),c:()=>[at(-12,12,-112),at(30,9,-98)],m:()=>[at(34,0),at(40,0)],rel:1},
-      illa:{a:at(400,120),b:at(285,104),c:()=>[at(66,30,-26),at(58,24,-14)],m:()=>[at(-70,-34),at(-80,-34)],rel:1},
-      cim:{a:V(L.x-f.x*50+f.z*95,L.y+50,L.z-f.z*50-f.x*95),b:V(L.x-f.x*50-f.z*70,L.y+56,L.z-f.z*50+f.x*70),c:()=>[V(L.x+f.x*84+f.z*34,L.y+12,L.z+f.z*84-f.x*34),V(L.x+f.x*66+f.z*16,L.y+13,L.z+f.z*66-f.x*16)],m:()=>[V(L.x,L.y+20,L.z),V(L.x,L.y+21,L.z)]}}[q];
-    this._pl.banner.visible=q==='nom';const c=D.c(),m=D.m(),z=at(0,0),id=s.pla=(s.pla||0)+1,t0=performance.now();anim(ms,k=>{if(SHOW!==s||s.on||s.pla!==id)return;this._volar(D.a,D.b,k,(performance.now()-t0)/1000);const e=k*(2-k);cam.pos.lerpVectors(c[0],c[1],e);cam.look.lerpVectors(m[0],m[1],e);if(D.rel){const g=this._pl.g.position;cam.pos.sub(z).add(g);cam.look.sub(z).add(g)}cam.tpos.copy(cam.pos);cam.tlook.copy(cam.look)})},
+      illa:{a:at(400,120),b:at(285,104),hide:1,c:()=>[V(ox*560-oz*260,210,oz*560+ox*260),V(ox*300+oz*330,120,oz*300-ox*330)],m:()=>[V(0,0,0),V(0,10,0)]},
+      cim:WALL&&CASTLE?{a:at(900,120),b:at(890,120),hide:1,arc:30,hold:.3,c:()=>{const o=WALL.ogre.g.position,d=WALL.d,k=CASTLE.g.position;return[V(o.x-d.x*58+d.z*24,o.y+20,o.z-d.z*58-d.x*24),V(k.x+f.x*95+f.z*30,k.y+48,k.z+f.z*95-f.x*30)]},m:()=>{const o=WALL.ogre.g.position,k=CASTLE.g.position;return[V(o.x,o.y+12,o.z),V(k.x,k.y+20,k.z)]}}:{a:V(L.x-f.x*50+f.z*95,L.y+50,L.z-f.z*50-f.x*95),b:V(L.x-f.x*50-f.z*70,L.y+56,L.z-f.z*50+f.x*70),c:()=>[V(L.x+f.x*84+f.z*34,L.y+12,L.z+f.z*84-f.x*34),V(L.x+f.x*66+f.z*16,L.y+13,L.z+f.z*66-f.x*16)],m:()=>[V(L.x,L.y+20,L.z),V(L.x,L.y+21,L.z)]}}[q];
+    this._pl.banner.visible=q==='nom';this._pl.g.visible=!D.hide;const c=D.c(),m=D.m(),z=at(0,0),id=s.pla=(s.pla||0)+1,t0=performance.now();anim(ms,k=>{if(SHOW!==s||s.on||s.pla!==id)return;this._volar(D.a,D.b,k,(performance.now()-t0)/1000);const h=D.hold?Math.max(0,(k-D.hold)/(1-D.hold)):k,e=D.hold?h*h*(3-2*h):k*(2-k);cam.pos.lerpVectors(c[0],c[1],e);cam.pos.y+=Math.sin(e*Math.PI)*(D.arc||0);cam.look.lerpVectors(m[0],m[1],e);if(D.rel){const g=this._pl.g.position;cam.pos.sub(z).add(g);cam.look.sub(z).add(g)}cam.tpos.copy(cam.pos);cam.tlook.copy(cam.look)})},
   showDins(q){const s=SHOW;if(!s)return;s.on=true;s.shot(q)},
   showTalk(v){if(SHOW)SHOW.host.talk=v},
-  showOff(){const s=SHOW;if(!s)return;SHOW=null;s.end();this._pl.g.visible=false;players.forEach(p=>this.pose(p,''));this.place();this.cine(0)},
+  showOff(salt){const s=SHOW;if(!s)return;SHOW=null;s.end();this._pl.g.visible=false;players.forEach(p=>this.pose(p,''));if(!salt){this.place();this.cine(0)}},
+  /* "Us estimo!": la intro acaba amb tothom saltant de l'avió */
+  showSalt(){this.showOff(1);return this.startCine()},
+  /* "guanya!": focs damunt del castell */
+  showFesta(){if(!CASTLE)return;const k=CASTLE.g.position,cols=[0xff5a5f,0xffd166,0x2ec4b6,0x7b61ff,0xffffff];[0,260,520].forEach((w,i)=>setTimeout(()=>this.burst(k.x+(i-1)*14,k.y+44+i*6,k.z,{n:36,cols,speed:22,g:9,size:1.1,life:1.5}),w))},
   async celebrate(p){const s=p.g.position.clone(),cols=[0xff5a5f,0xffd166,0x2ec4b6,0x7b61ff,0xffffff];for(let i=0;i<5;i++){if(i%2===0)this.burst(s.x,s.y+12,s.z,{n:14,cols,speed:13,g:12,size:.6,life:1.1});await anim(400,k=>{p.g.position.y=s.y+Math.sin(k*Math.PI)*(i%2?4:7);p.spr.material.rotation=Math.sin(k*Math.PI)*.2*(i%2?1:-1)})}p.spr.material.rotation=0;p.g.position.copy(s)}
 };
 })();
