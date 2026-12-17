@@ -1785,41 +1785,41 @@ window.Board3D={
   },
   /* arc de Sant Martí: el follet surt del calder, li clava una puntada al cul i el jugador rellisca arc avall fins 10 caselles enrere */
   async slide(p,to){
-    const THREE=T(),S=SLIDES[p.pos];if(!S){p.pos=to;this.place();return}
+    const THREE=T(),S=SLIDES[p.pos],from0=p.pos;if(!S){p.pos=to;this.place();return}
     const{curve,K,e,elf,pot,arc}=S,P0=p.g.position.clone(),V=(q,o,y)=>new THREE.Vector3(q.x+e.x*o,y===undefined?H(q.x+e.x*o,q.z+e.z*o):y,q.z+e.z*o),yawE=Math.atan2(e.x,e.z),sd=new THREE.Vector3(-e.z,0,e.x);
     /* càmera de costat, per la banda on el terreny no tapa */
     const c0=V(P0,2,P0.y+7),sc=g=>{let w=0;for(let k=4;k<=34;k+=5)w=Math.max(w,H(c0.x+sd.x*g*k,c0.z+sd.z*g*k)-c0.y);return w};if(sc(-1)<sc(1))sd.negate();
-    await this.cine(1);cam.mode='follow';cam.tpos.copy(c0).addScaledVector(sd,34).addScaledVector(e,4);cam.tpos.y=Math.max(c0.y+5,H(cam.tpos.x,cam.tpos.z)+6);cam.tlook.copy(c0);cam.pos.copy(cam.tpos);cam.look.copy(cam.tlook);
+    cam.mode='follow';cam.tpos.copy(c0).addScaledVector(sd,34).addScaledVector(e,4);cam.tpos.y=Math.max(c0.y+5,H(cam.tpos.x,cam.tpos.z)+6);cam.tlook.copy(c0);cam.pos.copy(cam.tpos);cam.look.copy(cam.tlook);
     /* el calder tremola i en surt el follet, que salta per sobre fins al darrere del jugador */
     p.spr.face=yawE+.5*Math.sign(Math.sin(Math.atan2(sd.x,sd.z)-yawE));
-    S.fade(1);S.show(0);arc.visible=true;anim(1500,k=>S.show(ease(k)));if(window.Sfx)Sfx.play('chest');
-    await anim(900,k=>{pot.rotation.z=Math.sin(k*60)*.08*k;if(Math.random()<.3)this.burst(K.x,K.y+3.5,K.z,{n:2,cols:[0xffd23a,0xfff0a0],speed:9,g:14,size:.45,life:.7})});pot.rotation.z=0;
-    this.burst(K.x,K.y+4,K.z,{n:30,cols:[0xffd23a,0xfff0a0,0x4ecb5c],speed:17,g:18,size:.6,life:1});cam.shake=.4;
+    S.fade(1);S.show(0);arc.visible=true;anim(900,k=>S.show(ease(k)));if(window.Sfx)Sfx.play('chest');
+    await anim(350,k=>{pot.rotation.z=Math.sin(k*40)*.08*k});pot.rotation.z=0;
+    this.burst(K.x,K.y+4,K.z,{n:8,cols:[0xffd23a,0xfff0a0],speed:12,g:18,size:.55,life:.7});cam.shake=.3;
     const G=elf.g,a=new THREE.Vector3(K.x,K.y+1,K.z),b=V(P0,-7.5);b.y=Math.max(b.y,P0.y-2);G.visible=true;G.rotation.set(0,yawE+Math.PI,0);G.position.copy(a);
-    await anim(380,k=>{G.scale.setScalar(2.5*Math.max(.05,ease(k)));G.position.y=a.y+3*ease(k);elf.arms.forEach((m,i)=>m.rotation.z=(i?1:-1)*2.6*k)});await sleep(350);
-    await anim(760,k=>{G.position.lerpVectors(a,b,k);G.position.y=a.y+3+(b.y-a.y-3)*k+Math.sin(k*Math.PI)*17;G.rotation.x=k*Math.PI*2});G.rotation.x=0;this.burst(b.x,b.y+.5,b.z,{n:10,col:0xd9c7a0,speed:8,g:4,size:.8,life:.6});
-    await anim(260,k=>{G.rotation.y=yawE+Math.PI*(1-ease(k));elf.arms.forEach((m,i)=>m.rotation.z=(i?1:-1)*(.17+2.43*(1-k)))});
+    await anim(300,k=>{G.scale.setScalar(2.5*Math.max(.05,ease(k)));G.position.y=a.y+3*ease(k);elf.arms.forEach((m,i)=>m.rotation.z=(i?1:-1)*2.6*k)});
+    await anim(550,k=>{G.position.lerpVectors(a,b,k);G.position.y=a.y+3+(b.y-a.y-3)*k+Math.sin(k*Math.PI)*17;G.rotation.x=k*Math.PI*2});G.rotation.x=0;this.burst(b.x,b.y+.5,b.z,{n:5,col:0xd9c7a0,speed:7,g:6,size:.8,life:.45});
+    await anim(200,k=>{G.rotation.y=yawE+Math.PI*(1-ease(k));elf.arms.forEach((m,i)=>m.rotation.z=(i?1:-1)*(.17+2.43*(1-k)))});
     /* s'ho mira, agafa embranzida i... puntada al cul! */
-    elf.arms.forEach((m,i)=>m.rotation.z=(i?1:-1)*1.1);await sleep(300);const b1=b.clone().addScaledVector(e,-3),b2=b.clone().addScaledVector(e,3.6),L=elf.legs[1];
-    await anim(420,k=>{G.position.lerpVectors(b,b1,ease(k));L.rotation.x=1.0*ease(k);G.rotation.x=.2*k});await sleep(140);
-    await anim(150,k=>{G.position.lerpVectors(b1,b2,k);G.position.y+=Math.sin(k*Math.PI/2)*1.5;L.rotation.x=1-2.7*k;G.rotation.x=.2-.55*k});
-    cam.shake=1.6;this.burst(P0.x-e.x*1.5,P0.y+5,P0.z-e.z*1.5,{n:26,cols:[0xffffff,0xffd166,0xff5a5f],speed:20,g:4,size:.95,life:.6});this.pose(p,'sad',0);p.spr.act={kind:'slide',tilt:-.5};await sleep(110);
+    elf.arms.forEach((m,i)=>m.rotation.z=(i?1:-1)*1.1);await sleep(120);const b1=b.clone().addScaledVector(e,-3),b2=b.clone().addScaledVector(e,3.6),L=elf.legs[1];
+    await anim(300,k=>{G.position.lerpVectors(b,b1,ease(k));L.rotation.x=1.0*ease(k);G.rotation.x=.2*k});await sleep(110);
+    await anim(110,k=>{G.position.lerpVectors(b1,b2,k);G.position.y+=Math.sin(k*Math.PI/2)*1.5;L.rotation.x=1-2.7*k;G.rotation.x=.2-.55*k});
+    if(window.Sfx)Sfx.play('crash');cam.shake=1.1;this._wave(P0.x-e.x*1.5,P0.y+4,P0.z-e.z*1.5,0xffffff,8,280);this.pose(p,'sad',0);p.spr.act={kind:'slide',tilt:-.5};{const s0=p.spr.scale.clone();p.spr.scale.set(s0.x*1.3,s0.y*.75,1);await sleep(130);p.spr.scale.copy(s0)}
     /* vola fins al peu de l'arc i hi puja d'una revolada */
     const s0=curve.getPointAt(.03),ST=2.2,m=curve.getPointAt(.5),A=curve.getPointAt(0),Z=curve.getPointAt(1),al=Z.clone().sub(A).setY(0).normalize(),si=new THREE.Vector3(-al.z,0,al.x);if(si.x*(m.x-VC.x)+si.z*(m.z-VC.z)<0)si.negate();
     anim(500,k=>{L.rotation.x=-1.7*(1-k);G.rotation.x=-.35*(1-k);G.position.y+=(b.y-G.position.y)*k}).then(()=>anim(900,k=>{G.position.y=b.y+Math.abs(Math.sin(k*9))*1.6;elf.arms.forEach((q,i)=>q.rotation.z=(i?1:-1)*(2.2+Math.sin(k*30)*.4))}));
-    await anim(420,k=>{p.g.position.lerpVectors(P0,s0,k);p.g.position.y+=ST*k+Math.sin(k*Math.PI)*7;p.spr.material.rotation=-k*Math.PI*2});p.spr.material.rotation=0;
+    await anim(350,k=>{p.g.position.lerpVectors(P0,s0,k);p.g.position.y+=ST*k+Math.sin(k*Math.PI)*7;p.spr.material.rotation=-k*Math.PI*2});p.spr.material.rotation=0;
     const ride=(u,o)=>{const q=curve.getPointAt(u),t=curve.getTangentAt(Math.min(.999,u)),n=new THREE.Vector3(-t.x*t.y,t.x*t.x+t.z*t.z,-t.z*t.y).normalize();p.g.position.copy(q).addScaledVector(n,ST-2*o);p.spr.face=Math.atan2(t.x,t.z);p.spr.act.tilt=-Math.asin(t.y)-.25;return[q,t]};
     const D=A.distanceTo(Z);
-    await anim(1500,k=>{const u=.03+.49*(1-(1-k)**2.2),[q]=ride(u,0);cam.tpos.copy(q).addScaledVector(si,30+D*.12).addScaledVector(al,10);cam.tpos.y=Math.max(q.y+9,H(cam.tpos.x,cam.tpos.z)+8);cam.tlook.copy(q);cam.tlook.y+=3;if(Math.random()<.5)this.burst(q.x,q.y+2,q.z,{n:2,cols:[0xff4d4d,0xffe03a,0x4ecb5c,0x35b8f0,0x9a55e0],speed:8,g:6,size:.6,life:.8})});
+    await anim(850,k=>{const u=.03+.49*(1-(1-k)**2.2),[q]=ride(u,0);cam.tpos.copy(q).addScaledVector(si,30+D*.12).addScaledVector(al,10);cam.tpos.y=Math.max(q.y+9,H(cam.tpos.x,cam.tpos.z)+8);cam.tlook.copy(q);cam.tlook.y+=3});
     elf.g.visible=false;
     /* a dalt, un instant d'equilibri, i avall amb la càmera al davant perquè se li vegi la cara */
-    await anim(350,k=>{ride(.52,0);p.spr.act.tilt+=Math.sin(k*18)*.12});
-    await anim(Math.max(2000,D*22),k=>{const[q,t]=ride(.52+.47*k*k*(1.6-.6*k),0);cam.tpos.copy(q).addScaledVector(al,27).addScaledVector(si,20);cam.tpos.y=Math.max(q.y+4,H(cam.tpos.x,cam.tpos.z)+6);cam.tlook.copy(p.g.position);cam.tlook.y+=5;if(Math.random()<.6)this.burst(q.x,q.y+2,q.z,{n:2,cols:[0xff4d4d,0xffe03a,0x4ecb5c,0x35b8f0,0x9a55e0],speed:8,g:6,size:.6,life:.8})});
+    await anim(250,k=>{ride(.52,0);p.spr.act.tilt+=Math.sin(k*18)*.12});
+    if(window.Sfx)Sfx.play('whoosh');await anim(Math.min(1700,Math.max(1200,D*8)),k=>{const[q,t]=ride(.52+.47*k*k*(1.6-.6*k),0);cam.tpos.copy(q).addScaledVector(al,27).addScaledVector(si,20);cam.tpos.y=Math.max(q.y+4,H(cam.tpos.x,cam.tpos.z)+6);cam.tlook.copy(p.g.position);cam.tlook.y+=5});
     /* núvol i rebot fins a la casella */
-    this.burst(Z.x,Z.y+2,Z.z,{n:26,col:0xffffff,speed:14,g:3,size:1.6,life:1,grow:.9});cam.shake=.6;
+    this.burst(Z.x,Z.y+2,Z.z,{n:8,col:0xffffff,speed:10,g:3,size:1.4,life:.7,grow:.9});cam.shake=.4;
     p.pos=to;const c=this.slot(p),d=p.g.position.clone();p.spr.act=null;
-    await anim(650,k=>{p.g.position.lerpVectors(d,c,ease(k));p.g.position.y+=Math.sin(k*Math.PI)*7;p.spr.material.rotation=-k*Math.PI*2});p.spr.material.rotation=0;delete p.spr.face;anim(900,k=>S.fade(1-k)).then(()=>arc.visible=false);
-    this.place();this.focus(p,.85);await this.cine(0);
+    await anim(500,k=>{p.g.position.lerpVectors(d,c,ease(k));p.g.position.y+=Math.sin(k*Math.PI)*7;p.spr.material.rotation=-k*Math.PI*2});p.spr.material.rotation=0;delete p.spr.face;anim(900,k=>S.fade(1-k)).then(()=>arc.visible=false);
+    this.place();if(window.Sfx)Sfx.play('land');this._pop(String(to-from0),c.x,c.y+13,c.z,{col:'#ff5a5f',size:8,ms:900});this.focus(p,.85);
   },
   async bridgeBreak(victims,to){
     const THREE=T(),idx=[];PATH.forEach((q,i)=>{if(LAYOUT_TYPES&&LAYOUT_TYPES[i]==='P')idx.push(i)});
