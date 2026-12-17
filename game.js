@@ -908,6 +908,8 @@ window.Game={
     const TI={};for(const k in TYPE)TI[k]={fill:TYPE[k].fill,side:TYPE[k].side,label:k==='N'?undefined:k==='S'?'GO':TYPE[k].txt};
     await Board3D.init($('#board'),players,LAYOUT,TI,ZSTART,[]);
     const PROVA=new URLSearchParams(location.search).get('prova'); /* enllaç de prova d'un joc: sense intro ni cinemàtiques */
+    /* ?cine: per provar les cinemàtiques una a una. No arrenca la partida; __tile('A') fa caure el primer jugador en aquella casella */
+    if(new URLSearchParams(location.search).has('cine')){window.__tile=(t,i)=>{const p=G.players[i||0];FORCE=t;return resolveTile(p,0)};window.__G=G;return}
     let pi=null;if(!PROVA){await intro();pi=await presenterIntro();}
     Sfx.start();
     if(!PROVA)await((pi&&pi.salt)||Board3D.startCine()); /* també si s'ha saltat la intro: el salt amb paracaigudes obre la partida */

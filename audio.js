@@ -52,7 +52,13 @@ const FX={
   splash(t){noise(t,.7,.18,1800);noise(t+.1,.5,.1,700)},
   'teló'(t){[[48,55,60,64,67],[53,60,65,69,72],[55,62,67,71,74],[48,60,67,72,76]].forEach((c,i)=>{const u=t+[0,.36,.54,.9][i],d=[.3,.16,.3,2.2][i];c.forEach(m=>{tone(N(m),u,d,'sawtooth',.06,null,null,.02);tone(N(m)*1.004,u,d,'sawtooth',.04,null,null,.03)});tone(70,u,.5,'sine',.4,null,40)});noise(t,1.6,.16,5000);noise(t+.9,2,.2,6000);[84,88,91,96,100].forEach((m,i)=>bell(m,t+1+i*.07,.07,1.4))},
   whoosh(t){noise(t,.6,.1,1200)},
-  tick(t){bell(91,t,.05,.15)}
+  tick(t){bell(91,t,.05,.15)},
+  /* molla: cada bot més agut (k = 0, 1, 2...) */
+  boing(t,k){const f=N(55+(k||0)*4);tone(f,t,.45,'sine',.22,null,f*2.6);tone(f*1.5,t,.25,'triangle',.06,null,f*3)},
+  /* moneda per casella: una escala que puja (k = 0, 1, 2...) */
+  coin(t,k){const m=79+[0,2,4,7,9,12,14,16][Math.min(7,k||0)];bell(m,t,.11,.5);bell(m+7,t+.06,.06,.4)},
+  /* gran impacte final */
+  slam(t){tone(150,t,.5,'sine',.35,null,45);noise(t,.35,.2,700);[72,76,79,84].forEach((m,i)=>bell(m,t+.08+i*.07,.1,1.1))}
 };
 /* música: acords amples i notes espaiades, sense percussió */
 const PROG=[[57,60,64,67],[53,57,60,64],[48,55,60,64],[55,59,62,67]];
@@ -70,7 +76,7 @@ function scheduleBarWrap(t){const g=mus;return scheduleBar(t)}
 window.Sfx={
   /* música de fons a l'illa: la cançó, fluixeta i en bucle */
   start(){ac();if(!window.__bgm){const a=new Audio('audio/music.mp3');a.loop=true;a.volume=0;window.__bgm=a}if(on&&musicOn!==false){window.__bgm.play().catch(()=>{});fadeBgm(BGV)}},
-  play(n){if(!on||!ac()||!FX[n])return;try{FX[n](ctx.currentTime+.01)}catch(e){}},
+  play(n,k){if(!on||!ac()||!FX[n])return;try{FX[n](ctx.currentTime+.01,k)}catch(e){}},
   toggle(){on=!on;if(ac())master.gain.value=on?.8:0;if(window.__bgm){if(on&&musicOn!==false)window.__bgm.play().catch(()=>{});else window.__bgm.pause()}return on},
   music(v){musicOn=v;const a=window.__bgm;if(a){if(v&&on){a.play().catch(()=>{});fadeBgm(BGV)}else fadeBgm(0,()=>a.pause())}},
   duck(v){const a=window.__bgm;if(a&&!a.paused)fadeBgm(v?BGV*.35:BGV,null,300)}
