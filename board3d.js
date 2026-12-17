@@ -921,6 +921,22 @@ const GATE_STYLE=[
   {post:0x1a1416,door:0x5a1e12,ball:0xff5a1f,name:'lava'}
 ];
 /* ÀLIGA (davant = +z): cos de plomes, cap blanc amb collar esflocat i cella ferotge, bec groc ganxut, ales de plomes (cobertores, secundàries i primàries obertes com dits), cua en ventall i potes grogues amb urpes */
+/* cofre del tresor: fusta amb taulons, cèrcols i cantoneres daurades, pany i tapa corbada que gira per darrere */
+function chestMesh(){const THREE=T(),g=new THREE.Group(),W=11,D=7.5,Hh=6.2,wd=M(0x9a5a2b,{roughness:.8,flatShading:true}),wd2=M(0x7d4520,{roughness:.85,flatShading:true}),au=M(0xffc23a,{roughness:.35,metalness:.25,emissive:0x5a3a00,emissiveIntensity:.4}),dk=M(0x2a1a10,{roughness:.9});
+  const add=(geo,m,x,y,z,par)=>{const e=new THREE.Mesh(geo,m);e.position.set(x,y,z);e.castShadow=true;(par||g).add(e);return e};
+  for(let i=0;i<3;i++)add(new THREE.BoxGeometry(W,Hh/3-.12,D),i%2?wd2:wd,0,Hh/6+i*Hh/3,0);
+  add(new THREE.BoxGeometry(W-.8,.2,D-.8),dk,0,Hh+.02,0);
+  for(const x of[-W/2+1.3,W/2-1.3])add(new THREE.BoxGeometry(.9,Hh+.1,D+.25),au,x,Hh/2,0);
+  for(const x of[-1,1])for(const z of[-1,1])add(new THREE.BoxGeometry(.7,.7,.7),au,x*(W/2),.35,z*(D/2));
+  const lid=new THREE.Group();lid.position.set(0,Hh,-D/2);g.add(lid);
+  /* tapa: arc de fusta extrudit al llarg del cofre, amb dues bandes daurades una mica més grosses */
+  const arch=(s,dep)=>{const sp=new THREE.Shape();sp.moveTo(-.1*s,0);for(let i=0;i<=14;i++){const u=i/14;sp.lineTo(-s*.05+u*(D+s*.1),Math.sin(u*Math.PI)*2.8*s)}sp.lineTo(D+.1*s,0);const q=new THREE.ExtrudeGeometry(sp,{depth:dep,bevelEnabled:false,curveSegments:8});q.translate(0,0,-dep/2);q.rotateY(-Math.PI/2);return q};
+  add(arch(1,W),wd,0,0,0,lid);for(const x of[-W/2+1.3,W/2-1.3])add(arch(1.07,.95),au,x,-.02,0,lid);
+  const lk=add(new THREE.BoxGeometry(1.8,2.2,.5),au,0,Hh-.6,D/2+.2);add(new THREE.CylinderGeometry(.28,.28,.6,10),dk,0,Hh-.8,D/2+.3).rotation.x=Math.PI/2;
+  /* brillantor de dins: es veu quan s'obre */
+  const glow=add(new THREE.BoxGeometry(W-1,.3,D-1),new THREE.MeshBasicMaterial({color:0xffe27a}),0,Hh-.2,0);glow.visible=false;
+  const beam=add(new THREE.CylinderGeometry(4.6,3.2,26,20,1,true),new THREE.MeshBasicMaterial({color:0xffe9a0,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending}),0,Hh+13,0);
+  g.traverse(o=>o.userData.noRay=1);return{g,lid,glow,beam}}
 function eagleMesh(){const THREE=T(),{Part,loft,tube,ball,mix,smooth}=Fig.kit,g=new THREE.Group(),BR='#4f321d',BR2='#7a5233',BR3='#3a2414',WH='#f7f3ea',YE='#f4b81f',DK='#1d1612',PI=Math.PI;
   const B=Part();B.add(loft([[-6,.9,.6,-.2],[-4.5,2.2,1.9,0],[-2,3,2.8,.3],[1,3,2.9,.3],[3,2.5,2.4,0],[4.4,2.1,2.1,-.4],[5.6,2.25,2.2,-.7],[6.8,2.05,1.95,-.8],[7.8,1.35,1.3,-.7],[8.4,.4,.4,-.6]],{seg:36,sub:4}),
     (x,y,z)=>y>3.7+.45*Math.sin(x*4+z*3)?mix(WH,'#e6dfd2',smooth(-1,2,z)*.4):mix(mix(BR,BR2,smooth(-.5,2.6,z)*.6),BR3,(Math.sin(x*5+y*2.6)*.5+.5)*smooth(-3,-1,z)*.35));
@@ -1974,6 +1990,25 @@ window.Board3D={
       if(ok)return c[k]=el}
     return c[k]=.9},
   focusAt(x,y,z,zoom,dist){const sw=this._world('main');const THREE=T(),out=new THREE.Vector2(x,z);const d=out.length()<5?new THREE.Vector2(0,1):out.normalize();const zz=zoom||1,D=dist||40;cam.mode='follow';const el=this._clearEl(x,y,z,d,D/zz);cam.tpos.set(x+d.x*D*Math.cos(el)*1.2/zz,y+D*Math.sin(el)*1.2/zz,z+d.y*D*Math.cos(el)*1.2/zz);cam.tlook.set(x,y+9,z);if(sw){cam.pos.copy(cam.tpos);cam.look.copy(cam.tlook)}},
+  /* cofre: cau davant del jugador, tremola, la tapa salta i en surt llum daurada i unes monedes. Queda obert fins a chestEnd() */
+  async chest(p){const THREE=T(),V=(x,y,z)=>new THREE.Vector3(x,y,z),P=p.g.position.clone(),N=PATH[Math.min(PATH.length-1,p.pos+1)],C=chestMesh(),g=C.g;cam.mode='follow';
+    let fw=V(N.x-P.x,0,N.z-P.z);if(fw.lengthSq()<1){const Q=PATH[Math.max(0,p.pos-1)];fw=V(P.x-Q.x,0,P.z-Q.z)}fw.normalize();const sd=V(-fw.z,0,fw.x);if(sd.dot(V(cam.pos.x-P.x,0,cam.pos.z-P.z))<0)sd.negate();
+    const at=V(P.x+fw.x*13,0,P.z+fw.z*13);at.y=H(at.x,at.z)+.2;g.position.set(at.x,at.y+45,at.z);g.lookAt(at.x+sd.x,at.y+45,at.z+sd.z);root.add(g);this._chest=C;
+    const mid=V((P.x+at.x)/2,at.y+6,(P.z+at.z)/2),cp=V(mid.x+sd.x*52-fw.x*6,mid.y+20,mid.z+sd.z*52-fw.z*6);cam.tpos.copy(cp);cam.tlook.copy(mid);
+    /* cau i aixafa */
+    await anim(380,k=>{g.position.y=at.y+45*(1-k*k)});g.position.y=at.y;if(window.Sfx)Sfx.play('land');cam.shake=.6;this._wave(at.x,at.y+.3,at.z,0xd9c7a0,9,260);
+    await anim(260,k=>{const s=Math.sin(k*Math.PI);g.scale.set(1+.22*s,1-.3*s,1+.22*s)});g.scale.set(1,1,1);
+    /* tremola, cada cop més */
+    await anim(560,k=>{const a=Math.sin(k*Math.PI*9)*.06*(.3+k);g.rotation.z=a;C.lid.rotation.x=-Math.abs(Math.sin(k*Math.PI*9))*.08*k;g.scale.set(1+.06*k,1-.08*k,1+.06*k)});g.rotation.z=0;
+    /* la tapa salta: s'estira, s'obre de cop i queda un instant quieta */
+    if(window.Sfx)Sfx.play('chest');C.glow.visible=true;this._wave(at.x,at.y+7,at.z,0xfff0a8,7,240);
+    await anim(170,k=>{const e=1-Math.pow(1-k,3);C.lid.rotation.x=-2.05*e;g.scale.set(1.06-.12*e,.92+.2*e,1.06-.12*e);C.beam.material.opacity=.55*e});
+    await sleep(90);
+    const coins=[];for(let i=0;i<7;i++){const c=new THREE.Mesh(new THREE.CylinderGeometry(.9,.9,.25,14),M(0xffc93c,{roughness:.35,emissive:0x9a6a00,emissiveIntensity:.6}));c.userData.noRay=1;const a=i/7*Math.PI*2;c.userData.v=V(Math.cos(a)*7,26+Math.random()*8,Math.sin(a)*7);c.position.set(at.x,at.y+6,at.z);root.add(c);coins.push(c)}
+    await anim(650,k=>{const e=k*.65;C.lid.rotation.x=-2.05+Math.sin(k*Math.PI*2)*.12*(1-k);g.scale.set(.94+.06*k,1.12-.12*k,.94+.06*k);
+      coins.forEach(c=>{const v=c.userData.v;c.position.set(at.x+v.x*e,at.y+6+v.y*e-30*e*e,at.z+v.z*e);c.rotation.x+=.3;c.rotation.z+=.2})});
+    coins.forEach(c=>root.remove(c));g.scale.set(1,1,1)},
+  async chestEnd(){const C=this._chest;if(!C)return;this._chest=null;await anim(260,k=>{const s=1-ease(k);C.g.scale.setScalar(Math.max(.001,s));C.beam.material.opacity=.55*s});root.remove(C.g)},
   focus(p,zoom){const P=PATH[p.pos];this.focusAt(P.x,P.y,P.z,zoom)},
   focusTile(i,zoom){const P=PATH[i];this.focusAt(P.x,P.y,P.z,zoom)},
   overview(){if(this._world('main')){cam.pos.set(Math.cos(cam.orbit)*560,340,Math.sin(cam.orbit)*470);cam.look.set(0,10,0)}cam.mode='over'},
