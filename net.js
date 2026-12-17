@@ -16,68 +16,57 @@ function mkConn(sendFn){
     send(m){sendFn(m)}
   };
 }
-/* connecta al primer servidor que respongui */
-function connect(opts,onUp,onFail){
-  let i=0,client=null;
-  const tryNext=()=>{
-    if(i>=BROKERS.length){onFail&&onFail();return}
-    const url=BROKERS[i++];
-    const c=mqtt.connect(url,Object.assign({reconnectPeriod:2000,connectTimeout:7000,keepalive:20,clean:true},opts));
-    let ok=false;
-    const tm=setTimeout(()=>{if(!ok){c.end(true);tryNext()}},8000);
-    c.on('connect',()=>{if(!ok){ok=true;clearTimeout(tm);client=c;onUp(c)}else onUp(c,true)});
-  };
-  tryNext();
-}
+/* obre tots els servidors alhora: si un falla o és lent, l'altre continua (abans tele i mòbil podien anar a parar a servidors diferents i no trobar-se) */
+const all=(opts,onUp)=>BROKERS.map(u=>{const c=mqtt.connect(u,Object.assign({reconnectPeriod:700,connectTimeout:6000,keepalive:20,clean:true},opts));c.on('connect',()=>onUp(c));c.on('error',e=>console.warn(u,e&&e.message));return c});
 
 window.SPNet={
-  /* TELE: crea la sala */
+  /* TELE: crea la sala a tots els servidors */
   host(code,{onConn,onReady,onError}){
-    const conns=new Map(),seen=new Map();
-    let cl=null;
-    connect({clientId:'sptv_'+code+'_'+rid(),will:{topic:T(code)+'/tv',payload:'',retain:true,qos:1}},(c,again)=>{
-      cl=c;
-      c.subscribe(T(code)+'/up/+',{qos:1});
-      c.publish(T(code)+'/tv','on',{retain:true,qos:1});
-      if(again)return;
-      c.on('message',(topic,buf)=>{
-        const id=topic.split('/').pop();let d;
-        try{d=JSON.parse(buf.toString())}catch(e){return}
-        seen.set(id,Date.now());
-        let k=conns.get(id);
-        if(d.t==='bye'){if(k&&k.open){k.open=false;k.emit('close')}return}
-        if(!k||!k.open){
-          k=mkConn(m=>{if(cl)cl.publish(T(code)+'/down/'+id,JSON.stringify(m),{qos:1})});
-          k.open=true;conns.set(id,k);onConn(k);
-        }
-        if(d.t!=='ping')k.emit('data',d);
-      });
-      onReady&&onReady();
-    },()=>onError&&onError({type:'network'}));
-    /* si un mòbil no dona senyals en 30 s, es marca desconnectat */
-    setInterval(()=>{const now=Date.now();conns.forEach((k,id)=>{if(k.open&&now-(seen.get(id)||0)>30000){k.open=false;k.emit('close')}})},5000);
-    window.addEventListener('beforeunload',()=>{try{cl&&cl.publish(T(code)+'/tv','',{retain:true,qos:1})}catch(e){}});
+    const conns=new Map(),seen=new Map();let ready=false;
+    const say=c=>c.publish(T(code)+'/tv','on',{retain:true,qos:1});
+    const cs=all({clientId:'sptv_'+code+'_'+rid(),will:{topic:T(code)+'/tv',payload:'',retain:true,qos:1}},c=>{
+      c.subscribe(T(code)+'/up/+',{qos:1});say(c);
+      if(!ready){ready=true;onReady&&onReady()}
+    });
+    cs.forEach(c=>c.on('message',(topic,buf)=>{
+      const id=topic.split('/').pop();let d;
+      try{d=JSON.parse(buf.toString())}catch(e){return}
+      let k=conns.get(id);
+      if(d.t==='bye'){if(k&&k.open&&k.cl===c){k.open=false;k.emit('close')}return}
+      seen.set(id,Date.now());
+      if(!k||!k.open){
+        k=mkConn(m=>k.cl.publish(T(code)+'/down/'+id,JSON.stringify(m),{qos:1}));
+        k.cl=c;k.open=true;conns.set(id,k);onConn(k);
+      }
+      k.cl=c; /* es respon pel servidor per on parla el mòbil */
+      if(d.t!=='ping')k.emit('data',d);
+    }));
+    setTimeout(()=>{if(!ready&&onError)onError({type:'network'})},12000);
+    /* es torna a anunciar sovint, per si un servidor ha oblidat la sala; i si un mòbil no dona senyals en 30 s, es marca desconnectat */
+    setInterval(()=>{const now=Date.now();cs.forEach(c=>{if(c.connected)say(c)});conns.forEach((k,id)=>{if(k.open&&now-(seen.get(id)||0)>30000){k.open=false;k.emit('close')}})},5000);
+    window.addEventListener('beforeunload',()=>cs.forEach(c=>{try{c.publish(T(code)+'/tv','',{retain:true,qos:1})}catch(e){}}));
   },
-  /* MÒBIL: entra a una sala */
+  /* MÒBIL: busca la sala a tots els servidors i es queda amb el primer que la té */
   join(code,id){
-    let cl=null,found=false;
+    let cl=null,found=false,up=false;
     const k=mkConn(m=>{if(cl)cl.publish(T(code)+'/up/'+id,JSON.stringify(m),{qos:1})});
-    connect({clientId:'spph_'+id+'_'+rid(),will:{topic:T(code)+'/up/'+id,payload:JSON.stringify({t:'bye'}),qos:1}},(c,again)=>{
-      cl=c;
-      c.subscribe([T(code)+'/down/'+id,T(code)+'/tv'],{qos:1});
-      if(again){if(found)k.send({t:'hello',id});return}
-      c.on('message',(topic,buf)=>{
-        if(topic.endsWith('/tv')){
-          if(buf.length&&!found){found=true;k.open=true;k.emit('open')}
-          else if(!buf.length&&found){found=false;k.open=false;k.emit('close')}
-          return;
-        }
-        try{k.emit('data',JSON.parse(buf.toString()))}catch(e){}
-      });
-      setTimeout(()=>{if(!found)k.emit('error',{type:'peer-unavailable'})},6000);
-    },()=>k.emit('error',{type:'network'}));
-    setInterval(()=>{if(cl&&found)k.send({t:'ping'})},8000);
-    k.close=()=>{try{cl&&cl.end(true)}catch(e){}};
+    const cs=all({clientId:'spph_'+id+'_'+rid(),will:{topic:T(code)+'/up/'+id,payload:JSON.stringify({t:'bye'}),qos:1}},c=>{
+      up=true;c.subscribe([T(code)+'/down/'+id,T(code)+'/tv'],{qos:1});
+      if(c===cl&&found)k.send({t:'hello',id});
+    });
+    cs.forEach(c=>c.on('message',(topic,buf)=>{
+      if(cl&&c!==cl)return;
+      if(topic.endsWith('/tv')){
+        if(buf.length&&!found){if(!cl){cl=c;cs.forEach(o=>{if(o!==c)o.end()})}found=true;k.open=true;k.emit('open')}
+        else if(!buf.length&&found){found=false;k.open=false;k.emit('close')}
+        return;
+      }
+      try{k.emit('data',JSON.parse(buf.toString()))}catch(e){}
+    }));
+    /* l'avís no atura la cerca: si la sala apareix més tard, hi entra igualment */
+    const tm=setTimeout(()=>{if(!found)k.emit('error',{type:up?'peer-unavailable':'network'})},12000);
+    const iv=setInterval(()=>{if(cl&&found)k.send({t:'ping'})},8000);
+    k.close=()=>{clearTimeout(tm);clearInterval(iv);cs.forEach(c=>{try{c.end()}catch(e){}})};
     return k;
   }
 };
