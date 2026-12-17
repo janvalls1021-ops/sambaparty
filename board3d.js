@@ -852,13 +852,17 @@ function rexMesh(){
   const arm=new THREE.Mesh(new THREE.BoxGeometry(2,.8,.8),dark);arm.position.set(3.6,10.6,2.4);rex.add(arm);
   return {rex,jaw,head};
 }
-function limoMesh(){const THREE=T(),g=new THREE.Group(),bk=M(0x14141a,{roughness:.25,metalness:.5}),gl=new THREE.MeshStandardMaterial({color:0x9fd8ff,roughness:.1,metalness:.3});
-  const body=new THREE.Mesh(new THREE.BoxGeometry(16,2.2,4.4),bk);body.position.y=2;body.castShadow=true;g.add(body);
-  const cab=new THREE.Mesh(new THREE.BoxGeometry(11,1.8,4),gl);cab.position.set(-.5,3.9,0);g.add(cab);
-  const roof=new THREE.Mesh(new THREE.BoxGeometry(11.2,.3,4.2),bk);roof.position.set(-.5,4.9,0);g.add(roof);
-  for(const x of[-5.5,5.5])for(const z of[-2.2,2.2]){const w=new THREE.Mesh(new THREE.CylinderGeometry(1,1,.6,12),M(0x222222));w.rotation.x=Math.PI/2;w.position.set(x,1,z);g.add(w)}
-  const gold=M(0xffd166,{metalness:.8,roughness:.2});const st=new THREE.Mesh(new THREE.BoxGeometry(16.1,.25,4.5),gold);st.position.y=2.6;g.add(st);
-  for(const z of[-1.4,1.4]){const l=new THREE.Mesh(new THREE.BoxGeometry(.2,.6,.9),new THREE.MeshBasicMaterial({color:0xfff3b0}));l.position.set(8.05,2.2,z);g.add(l)}
+/* limusina: silueta de cotxe llarg (el morro mira a +x), negre lluent, vidres foscos, franja d'or, llums i llandes */
+function limoMesh(){const THREE=T(),g=new THREE.Group(),V2=q=>new THREE.Vector2(...q),ex=(pts,d,bev,m,y)=>{const s=new THREE.Shape(pts.map(V2)),geo=new THREE.ExtrudeGeometry(s,{depth:d,bevelEnabled:!!bev,bevelThickness:bev,bevelSize:bev,bevelSegments:3,curveSegments:8});geo.translate(0,0,-d/2);const o=new THREE.Mesh(geo,m);o.position.y=y||0;o.castShadow=true;g.add(o);return o};
+  const bk=new THREE.MeshPhysicalMaterial({color:0x15151c,roughness:.28,metalness:.45,clearcoat:1,clearcoatRoughness:.12}),gl=new THREE.MeshPhysicalMaterial({color:0x1d2a3c,roughness:.08,metalness:.3,clearcoat:1}),gold=M(0xffd166,{metalness:.85,roughness:.2}),chr=M(0xdfe6ee,{metalness:.9,roughness:.18});
+  ex([[-9.2,1],[9.4,1],[9.7,2.3],[9,2.9],[5.8,3.1],[4.6,4.5],[-7.4,4.6],[-8.7,3.4],[-9.5,2.6]],3.9,.35,bk);
+  ex([[4.3,3.2],[3.6,4.25],[-7.1,4.3],[-8,3.3]],4.62,0,gl);
+  const st=new THREE.Mesh(new THREE.BoxGeometry(18.6,.22,4.7),gold);st.position.y=2.55;g.add(st);
+  for(const x of[-6,6.2])for(const z of[-2.2,2.2]){const w=new THREE.Mesh(new THREE.CylinderGeometry(1.15,1.15,.7,20),M(0x111114,{roughness:.9}));w.rotation.x=Math.PI/2;w.position.set(x,1.1,z);g.add(w);const h=new THREE.Mesh(new THREE.CylinderGeometry(.55,.55,.74,16),chr);h.rotation.x=Math.PI/2;h.position.copy(w.position);g.add(h)}
+  for(const z of[-1.5,1.5]){const l=new THREE.Mesh(new THREE.BoxGeometry(.3,.45,1),new THREE.MeshBasicMaterial({color:0xfff3b0}));l.position.set(9.6,2.15,z);g.add(l);const r=new THREE.Mesh(new THREE.BoxGeometry(.3,.4,.9),new THREE.MeshBasicMaterial({color:0xff3b3b}));r.position.set(-9.55,2.3,z);g.add(r)}
+  const gr=new THREE.Mesh(new THREE.BoxGeometry(.25,.7,2.2),chr);gr.position.set(9.7,1.6,0);g.add(gr);
+  /* banderetes d'or al morro */
+  for(const z of[-1.9,1.9]){const pl=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,1.4,6),chr);pl.position.set(8.6,3.6,z);g.add(pl);const fl=new THREE.Mesh(new THREE.PlaneGeometry(.9,.55),new THREE.MeshBasicMaterial({color:0xffd166,side:THREE.DoubleSide}));fl.position.set(8.15,4.05,z);g.add(fl)}
   return g}
 function gorillaMesh(){const THREE=T(),g=new THREE.Group(),f=M(0x34343c,{roughness:.9}),sk=M(0x8a7a76),dk=M(0x1b1b20),sil=M(0x6b6b74);
   const torso=new THREE.Group();torso.position.y=6.2;g.add(torso);
@@ -1644,26 +1648,31 @@ window.Board3D={
     }
     Lv.busy=false;this.place();await this.cine(0);
   },
+  /* LIMUSINA, ràpida: arriba frenant, el jugador surt pel sostre saludant, recorre el camí (una nota per casella), baixa d'un salt i el cotxe marxa */
   async limo(p,to){
-    const THREE=T(),lm=limoMesh();root.add(lm);
-    await this.cine(1);
-    const from=p.pos,a=PATH[from],pts=[];for(let i=from;i<=to;i++)pts.push(new THREE.Vector3(PATH[i].x,PATH[i].y+.6,PATH[i].z));if(pts.length<2)pts.push(pts[0].clone().add(new THREE.Vector3(1,0,0)));
-    const curve=new THREE.CatmullRomCurve3(pts);
-    /* arriba la limusina */
-    const t0=curve.getTangent(0),st=new THREE.Vector3(a.x-t0.x*40,0,a.z-t0.z*40);
-    lm.position.set(st.x,H(st.x,st.z)+.6,st.z);lm.lookAt(a.x,lm.position.y,a.z);lm.rotateY(Math.PI/2);
-    const sd=new THREE.Vector2(a.x,a.z).normalize();cam.mode='follow';cam.tpos.set(a.x+sd.x*48,a.y+24,a.z+sd.y*48);cam.tlook.set(a.x,a.y+3,a.z);cam.pos.copy(cam.tpos);cam.look.copy(cam.tlook);
-    await anim(650,k=>{const e=1-(1-k)*(1-k);lm.position.set(st.x+(a.x-st.x)*e,H(st.x+(a.x-st.x)*e,st.z+(a.z-st.z)*e)+.6,st.z+(a.z-st.z)*e)});
-    this.burst(a.x,a.y+4,a.z,{n:24,cols:[0xffd166,0xffffff],speed:10,g:3,size:.5,life:1});
-    await anim(320,k=>{p.g.position.y=PATH[from].y+.5+Math.sin(k*Math.PI)*5});
-    /* recorregut */
-    const L=curve.getLength(),ms=Math.min(2600,Math.max(1500,L*10));
-    await anim(ms,k=>{const e=k<.15?k*k/.3:k>.85?1-(1-k)*(1-k)/.3:(k-.075)/.85;const u=Math.min(1,Math.max(0,e));const q=curve.getPointAt(u),tg=curve.getTangentAt(Math.min(.999,u));
-      lm.position.copy(q);lm.lookAt(q.x+tg.x,q.y+tg.y,q.z+tg.z);lm.rotateY(Math.PI/2);p.g.position.set(q.x,q.y+5.2,q.z);
-      const s2=new THREE.Vector3(-tg.z,0,tg.x);const ou=new THREE.Vector2(q.x,q.z).normalize();cam.tpos.set(q.x+ou.x*48-tg.x*16,q.y+26,q.z+ou.y*48-tg.z*16);cam.tlook.set(q.x,q.y+4,q.z);
-      if(Math.random()<.3)this.burst(q.x-tg.x*8,q.y+1,q.z-tg.z*8,{n:1,col:0xd9c7a0,speed:3,g:1,size:.8,life:.6,grow:1})});
-    p.pos=to;this.place();this.focus(p,.85);
-    await anim(400,k=>{lm.position.addScaledVector(curve.getTangentAt(.999),2.4);lm.position.y+=.05});root.remove(lm);await this.cine(0);
+    const THREE=T(),lm=limoMesh(),V=(x,y,z)=>new THREE.Vector3(x,y,z),from=p.pos,a=PATH[from],pts=[];root.add(lm);
+    for(let i=from;i<=to;i++)pts.push(V(PATH[i].x,PATH[i].y+.4,PATH[i].z));if(pts.length<2)pts.push(pts[0].clone().add(V(1,0,0)));
+    const curve=new THREE.CatmullRomCurve3(pts),put=(q,tg)=>{lm.position.copy(q);lm.lookAt(q.x+tg.x,q.y,q.z+tg.z);lm.rotateY(-Math.PI/2)};
+    const shot=(px,py,pz,lx,ly,lz)=>{cam.pos.set(px,py,pz);cam.look.set(lx,ly,lz);cam.tpos.copy(cam.pos);cam.tlook.copy(cam.look)};cam.mode='follow';
+    const t0=curve.getTangent(0),side=q=>{const s=V(-q.z,0,q.x);return s.dot(V(cam.pos.x-a.x,0,cam.pos.z-a.z))<0?s.negate():s},sd=side(t0),D=44;
+    /* arriba frenant fins al jugador */
+    const st=V(a.x-t0.x*45,0,a.z-t0.z*45),c0=cam.pos.clone(),l0=cam.look.clone();Sfx.play('whoosh');
+    await anim(600,k=>{const e=1-(1-k)**3,x=st.x+(a.x-st.x)*e,z=st.z+(a.z-st.z)*e;put(V(x,H(x,z)+.4,z),t0);lm.rotateZ(-.06*Math.sin(Math.min(1,k*1.3)*Math.PI));
+      shot(c0.x+(a.x+sd.x*D-c0.x)*e,c0.y+(a.y+13-c0.y)*e,c0.z+(a.z+sd.z*D-c0.z)*e,l0.x+(a.x-l0.x)*e,l0.y+(a.y+5-l0.y)*e,l0.z+(a.z-l0.z)*e)});
+    /* salta dins i surt pel sostre */
+    Sfx.play('hop');this.pose(p,'win');const p0=p.g.position.clone();
+    await anim(300,k=>{p.g.position.set(p0.x+(lm.position.x-p0.x)*k,p0.y+Math.sin(k*Math.PI)*6+(lm.position.y+1.2-p0.y)*k,p0.z+(lm.position.z-p0.z)*k)});
+    /* recorregut: acceleració, creuer i frenada; la càmera el segueix de costat */
+    const ms=Math.min(1900,Math.max(1200,curve.getLength()*7));let lit=0;
+    await anim(ms,k=>{const u=Math.min(1,Math.max(0,k<.2?k*k/.4:k>.8?1-(1-k)*(1-k)/.4:(k-.1)/.8)),q=curve.getPointAt(u),tg=curve.getTangentAt(Math.min(.999,u));put(q,tg);
+      p.g.position.set(q.x,q.y+1.2,q.z);const s=side(tg);shot(q.x+s.x*D-tg.x*10,q.y+13,q.z+s.z*D-tg.z*10,q.x+tg.x*6,q.y+5,q.z+tg.z*6);
+      const n=to-from;while(lit<n&&u>=(lit+1)/n){Sfx.play('coin',Math.min(7,lit));lit++}});
+    /* baixa d'un salt a la casella i el cotxe marxa */
+    p.pos=to;const b=this.slot(p),q0=p.g.position.clone(),tg=curve.getTangentAt(.999);Sfx.play('hop');
+    await anim(320,k=>{p.g.position.set(q0.x+(b.x-q0.x)*k,q0.y+(b.y-q0.y)*k+Math.sin(k*Math.PI)*6,q0.z+(b.z-q0.z)*k)});
+    this.place();Sfx.play('land');this._pop('+'+(to-from),b.x,b.y+20,b.z,{col:'#ffd166',size:8,ms:900});Sfx.play('whoosh');
+    const l1=lm.position.clone();await anim(450,k=>{lm.position.copy(l1).addScaledVector(tg,k*k*40)});root.remove(lm);lm.traverse(o=>{if(o.isMesh){o.geometry.dispose()}});
+    this.focus(p);
   },
   /* arc de Sant Martí: el follet surt del calder, li clava una puntada al cul i el jugador rellisca arc avall fins 10 caselles enrere */
   async slide(p,to){
