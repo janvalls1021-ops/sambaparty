@@ -864,28 +864,49 @@ function limoMesh(){const THREE=T(),g=new THREE.Group(),V2=q=>new THREE.Vector2(
   /* banderetes d'or al morro */
   for(const z of[-1.9,1.9]){const pl=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,1.4,6),chr);pl.position.set(8.6,3.6,z);g.add(pl);const fl=new THREE.Mesh(new THREE.PlaneGeometry(.9,.55),new THREE.MeshBasicMaterial({color:0xffd166,side:THREE.DoubleSide}));fl.position.set(8.15,4.05,z);g.add(fl)}
   return g}
-function gorillaMesh(){const THREE=T(),g=new THREE.Group(),f=M(0x34343c,{roughness:.9}),sk=M(0x8a7a76),dk=M(0x1b1b20),sil=M(0x6b6b74);
-  const torso=new THREE.Group();torso.position.y=6.2;g.add(torso);
-  const body=new THREE.Mesh(new THREE.SphereGeometry(4,20,16),f);body.scale.set(1.05,1.15,.95);body.castShadow=true;torso.add(body);
-  const back=new THREE.Mesh(new THREE.SphereGeometry(3.6,20,16),sil);back.scale.set(1,1,.7);back.position.set(0,.6,-1.6);torso.add(back);
-  const chest=new THREE.Mesh(new THREE.SphereGeometry(2.7,20,16),sk);chest.scale.set(1.1,1,.45);chest.position.set(0,.3,3.1);torso.add(chest);
-  const head=new THREE.Group();head.position.set(0,5.2,.8);torso.add(head);
-  const skull=new THREE.Mesh(new THREE.SphereGeometry(2.4,20,16),f);skull.scale.set(1,1.1,1);skull.castShadow=true;head.add(skull);
-  const crest=new THREE.Mesh(new THREE.SphereGeometry(1.6,16,12),f);crest.position.set(0,1.6,-.4);head.add(crest);
-  const face=new THREE.Mesh(new THREE.SphereGeometry(1.7,20,16),sk);face.scale.set(1.15,.95,.6);face.position.set(0,-.3,1.7);head.add(face);
-  const brow=new THREE.Mesh(new THREE.CapsuleGeometry(.45,2.4,4,10),dk);brow.rotation.z=Math.PI/2;brow.position.set(0,.85,2.05);head.add(brow);
-  for(const x of[-.75,.75]){const e=new THREE.Mesh(new THREE.SphereGeometry(.38,12,10),new THREE.MeshBasicMaterial({color:0xffffff}));e.position.set(x,.45,2.15);head.add(e);
-    const pu=new THREE.Mesh(new THREE.SphereGeometry(.2,10,8),new THREE.MeshBasicMaterial({color:0x111111}));pu.position.set(x,.43,2.48);head.add(pu);
-    const ear=new THREE.Mesh(new THREE.SphereGeometry(.55,10,8),sk);ear.scale.z=.5;ear.position.set(x*3.2,.2,0);head.add(ear);
-    const nos=new THREE.Mesh(new THREE.SphereGeometry(.18,8,6),dk);nos.position.set(x*.35,-.25,2.6);head.add(nos)}
-  const mouth=new THREE.Mesh(new THREE.SphereGeometry(.8,14,10),new THREE.MeshBasicMaterial({color:0x5a1018}));mouth.scale.set(1.3,.15,.5);mouth.position.set(0,-1.1,2.2);head.add(mouth);
-  const teeth=new THREE.Mesh(new THREE.BoxGeometry(1.6,.2,.2),new THREE.MeshBasicMaterial({color:0xffffff}));teeth.position.set(0,-.95,2.45);head.add(teeth);
-  const arms=[];for(const x of[-1,1]){const sh=new THREE.Group();sh.position.set(x*4.3,2.8,.3);torso.add(sh);
-    const up=new THREE.Mesh(new THREE.CapsuleGeometry(1.15,4.2,6,12),f);up.position.y=-2.6;sh.add(up);
-    const fist=new THREE.Mesh(new THREE.SphereGeometry(1.35,14,10),dk);fist.scale.set(1,.85,1.1);fist.position.y=-5.6;sh.add(fist);sh.rotation.z=x*.25;arms.push(sh)}
-  const legs=[];for(const x of[-1,1]){const l=new THREE.Mesh(new THREE.CapsuleGeometry(1.3,2.6,6,12),f);l.geometry.translate(0,-2.2,0);l.position.set(x*2,4.2,0);g.add(l);
-    const foot=new THREE.Mesh(new THREE.SphereGeometry(1.2,12,8),dk);foot.scale.set(1,.5,1.5);foot.position.set(0,-4,.6);l.add(foot);legs.push(l)}
-  return{g,arms,legs,head,torso,mouth}}
+/* goril·la esquena platejada (davant = +z), fet amb les peces de l'ogre: cos continu amb el pelatge pintat als vèrtexs,
+   pit i cara de pell, cresta al cap, mandíbula que s'obre, i braços llargs espatlla > colze > puny per caminar amb els artells */
+function gorillaMesh(){const THREE=T(),{Part,loft,tube,ball,tone,mix,smooth}=Fig.kit,g=new THREE.Group(),body=new THREE.Group();body.position.y=6.4;g.add(body);
+  const FUR='#4b4852',FU2='#3a3841',SIL='#b4b3bd',SKN='#5d5759',SK2='#77706f',TOOTH='#f4ecd6';
+  const bone=(P,pos,par)=>{const q=new THREE.Group();q.position.set(...pos);q.add(P.mesh());par.add(q);return q};
+  const furC=(x,y,z)=>{let c=mix(FUR,FU2,.5+.5*Math.sin(x*3.1+y*2.3+z*2.7));c=mix(c,SIL,smooth(-.3,-2.6,z)*smooth(.6,2.6,y)*(1-smooth(6.4,8,y))*.85);
+    return mix(c,SKN,smooth(2.2,3.5,z)*(1-smooth(2.7,3.7,Math.abs(x)))*smooth(1.2,2.2,y)*(1-smooth(6.6,7.4,y)))};
+  const B=Part();
+  B.add(loft([[-1.2,2.4,2.1],[-.4,3.5,3],[1.4,4.2,3.5,.2],[3.4,5.4,4.2,.6],[5.4,6.1,4.5,.8],[6.8,5.6,4,.7],[7.8,4,3,1],[8.6,2.2,2,1.3]],{seg:44,sub:5,mod:(a,k)=>1+.022*Math.sin(a*19+k*40)}),furC);
+  for(const s of[-1,1])B.add(ball(16,12),SKN,[s*1.6,5.1,4.55],{s:[2,1.45,.9]});B.add(ball(16,12),SK2,[0,2,3.5],{s:[2.5,2.2,1.15]});
+  bone(B,[0,0,0],body);
+  /* cap: crani amb cresta, placa de cara, cella gruixuda, nas ample i ulls petits i enfonsats */
+  const hd=new THREE.Group();hd.position.set(0,8.4,2.6);hd.scale.setScalar(1.22);body.add(hd);const D=Part();
+  D.add(ball(24,18),furC,[0,0,0],{s:[2.3,2.4,2.2]});D.add(ball(16,12),FUR,[0,1.9,-.6],{s:[1.2,1.5,1.8]});
+  D.add(ball(22,16),SKN,[0,-.1,1.35],{s:[1.95,1.95,1.25]});D.add(ball(18,14),SK2,[0,-.95,2.05],{s:[1.6,1.05,1.1]});
+  D.add(tube([[-1.95,.85,1.85,.3],[-.95,1.15,2.45,.55],[0,1.0,2.55,.5],[.95,1.15,2.45,.55],[1.95,.85,1.85,.3]],{seg:10}),tone(SKN,-.25));
+  D.add(ball(14,10),tone(SKN,-.18),[0,-.4,2.95],{s:[.95,.6,.55]});
+  for(const s of[-1,1]){D.add(ball(8,6),'#121016',[s*.36,-.55,3.32],{s:[.26,.18,.14]});
+    const e=[s*.85,.42,2.3];D.add(ball(14,10),'#e9dcc4',e,{s:[.42,.38,.3],flat:1});D.add(ball(12,8),'#6a3a16',[e[0],e[1]-.02,e[2]+.24],{s:[.28,.29,.14],flat:1});
+    D.add(ball(8,6),'#0d0a08',[e[0],e[1]-.02,e[2]+.33],{s:[.15,.17,.08],flat:1});D.add(ball(6,4),'#ffffff',[e[0]+.08,e[1]+.1,e[2]+.38],{s:.06,flat:1});
+    D.add(ball(10,8),SKN,[s*2.15,.15,.35],{s:[.4,.6,.3]})}
+  D.add(ball(14,10),'#4a1620',[0,-1.55,1.75],{s:[1.35,.55,1.05]});
+  for(let k=0;k<4;k++)D.add(ball(8,6),TOOTH,[(k-1.5)*.4,-1.35,2.72],{s:[.2,.22,.14]});
+  for(const s of[-1,1])D.add(tube([[s*.78,-1.2,2.6,.2],[s*.8,-1.6,2.62,.16],[s*.8,-1.95,2.6,.02]],{seg:7}),TOOTH);
+  hd.add(D.mesh());
+  const J=Part();J.add(ball(18,12),SKN,[0,-.45,.95],{s:[1.55,.75,1.35]});J.add(ball(12,8),'#c44a58',[0,-.15,.95],{s:[.9,.2,.8]});
+  for(const s of[-1,1])J.add(tube([[s*.65,-.2,1.95,.17],[s*.66,.15,2,.13],[s*.66,.45,1.98,.02]],{seg:7}),TOOTH);
+  const jaw=bone(J,[0,-1.25,1.05],hd);
+  /* braços llargs i peluts amb punys enormes */
+  const arms=[],el=[],fists=[];
+  for(const s of[-1,1]){const U=Part();U.add(tube([[-s*.6,1,0,1.6],[0,0,0,2.1],[s*.2,-2.5,0,2],[0,-4.8,0,1.6],[0,-5.8,0,1.3]],{seg:18}),furC);
+    const a=bone(U,[s*5.4,6,.9],body);a.rotation.z=s*.18;
+    const F=Part();F.add(tube([[0,.6,0,1.4],[0,-.6,0,1.9],[0,-3,0,1.9],[0,-4.6,0,1.45],[0,-5.2,0,1.2]],{seg:18}),furC);
+    for(let k=0;k<10;k++){const q=k/10*Math.PI*2,c=Math.cos(q),z=Math.sin(q);F.add(tube([[c*1.6,-1,z*1.6,.55],[c*2.15,-2.6,z*2.15,.32],[c*2.05,-4,z*2.05,.03]],{seg:6,sub:3}),k%2?FUR:FU2)}
+    const e=bone(F,[0,-5.6,0],a);
+    const H=Part();H.add(ball(18,14),SKN,[0,0,0],{s:[1.75,1.5,1.7]});for(let k=0;k<4;k++)H.add(ball(10,8),SK2,[(k-1.5)*.78,-1.0,1.0],{s:[.46,.42,.48]});
+    H.add(tube([[-s*1.3,.3,.4,.55],[-s*1.7,-.3,1.2,.5],[-s*1.1,-.7,1.8,.35]],{seg:8}),tone(SKN,-.06));
+    const h=bone(H,[0,-5.6,0],e);arms.push(a);el.push(e);fists.push(h)}
+  /* cames curtes i peus amb dits */
+  const legs=[-1,1].map(s=>{const L=Part();L.add(tube([[0,.8,0,2.1],[0,-1.5,.2,2.35],[0,-3.8,.3,1.75],[0,-5.4,0,1.3]],{seg:16}),furC);
+    L.add(ball(14,10),SKN,[0,-6,.9],{s:[1.55,.62,2.2]});for(let k=0;k<4;k++)L.add(ball(8,6),SK2,[(k-1.5)*.6,-6.15,2.85],{s:[.32,.3,.4]});
+    return bone(L,[s*2.6,6.4,-.2],g)});
+  return{g,body,head:hd,jaw,arms,el,fists,legs}}
 function ufoMesh(){const THREE=T(),g=new THREE.Group();
   const disc=new THREE.Mesh(new THREE.CylinderGeometry(9,4,2.4,24),M(0xb0bec5,{metalness:.7,roughness:.25}));g.add(disc);
   const rim=new THREE.Mesh(new THREE.TorusGeometry(8.6,.5,6,28),M(0x7b61ff,{metalness:.5,roughness:.3}));rim.rotation.x=Math.PI/2;g.add(rim);
@@ -1334,33 +1355,50 @@ window.Board3D={
     const a=p.g.position.clone();p.stake=null;this.pose(p,'');if(quiet){this.place();return}
     const b=this.slot(p);await anim(800,k=>{const e=ease(k);p.g.position.set(a.x+(b.x-a.x)*e,a.y+(b.y-a.y)*e+Math.sin(k*Math.PI)*8,a.z+(b.z-a.z)*e)});this.place();
   },
-  /* GORIL·LA, ràpid: arriba corrent, es pica el pit, cop de puny i el jugador surt volant enrere amb tombarelles; aterra amb el -N */
+  /* GORIL·LA: arriba corrent amb els artells, s'aixeca rugint i es pica el pit, carrega el braç enrere (anticipació),
+     cop de puny sec amb un instant congelat a l'impacte, i el jugador surt volant enrere fent tombarelles fins al -N */
   async gorilla(p,to){
-    const THREE=T(),a=p.g.position.clone(),P=PATH[p.pos],nx=PATH[Math.min(PATH.length-1,p.pos+1)],from=p.pos;
-    const {g,arms,legs,head,torso,mouth}=gorillaMesh();g.scale.setScalar(1.3);const dir=new THREE.Vector3(nx.x-P.x,0,nx.z-P.z).normalize();
-    const start=new THREE.Vector3(P.x+dir.x*30,0,P.z+dir.z*30);g.position.set(start.x,H(start.x,start.z),start.z);g.lookAt(P.x,g.position.y,P.z);root.add(g);
-    const side=new THREE.Vector3(-dir.z,0,dir.x);if(side.dot(new THREE.Vector3(cam.pos.x-P.x,0,cam.pos.z-P.z))<0)side.negate();
+    const THREE=T(),V=(x,y,z)=>new THREE.Vector3(x,y,z),a=p.g.position.clone(),P=PATH[p.pos],nx=PATH[Math.min(PATH.length-1,p.pos+1)],from=p.pos,S=1.25;
+    const G=gorillaMesh(),{g,body,head,jaw,arms,el,legs}=G;g.scale.setScalar(S);root.add(g);
+    const dir=V(nx.x-P.x,0,nx.z-P.z).normalize(),fw=dir.clone().negate(),xw=V(fw.z,0,-fw.x),off=xw.clone().multiplyScalar(-4.6*S);
+    const stop=V(a.x+dir.x*22+off.x,0,a.z+dir.z*22+off.z),start=V(stop.x+dir.x*34,0,stop.z+dir.z*34),gy=(x,z)=>H(x,z);
+    const face=()=>{g.rotation.set(0,Math.atan2(fw.x,fw.z),0)};
+    /* postura: inclinació, gir, braços [x,z] i colzes, mandíbula, cap */
+    const pose=o=>{body.rotation.x=o.lean||0;body.rotation.y=o.tw||0;body.position.y=6.4+(o.dn||0);[0,1].forEach(i=>{const s=i?1:-1;arms[i].rotation.x=o.sx[i];arms[i].rotation.z=s*.18+s*(o.sz?o.sz[i]:0);el[i].rotation.x=o.ex[i]});jaw.rotation.x=o.jaw||0;head.rotation.x=o.hx||0};
+    const mixp=(A,B2,k)=>{const l=(x,y)=>(x||0)+((y||0)-(x||0))*k,L=(x,y)=>[0,1].map(i=>l(x&&x[i],y&&y[i]));return{lean:l(A.lean,B2.lean),tw:l(A.tw,B2.tw),dn:l(A.dn,B2.dn),sx:L(A.sx,B2.sx),sz:L(A.sz,B2.sz),ex:L(A.ex,B2.ex),jaw:l(A.jaw,B2.jaw),hx:l(A.hx,B2.hx)}};
+    const STAND={lean:.08,sx:[-.15,-.15],ex:[-.3,-.3]},ROAR={lean:-.25,dn:.4,sx:[-.45,-.45],sz:[-.6,-.6],ex:[-1.55,-1.55],jaw:.75,hx:-.5},
+      WIND={lean:-.08,tw:.75,dn:-.9,sx:[-1.1,.85],sz:[-.2,.45],ex:[-1.5,-1.7],jaw:.25,hx:.1},HIT={lean:.32,tw:-.6,dn:-.4,sx:[.45,-1.42],sz:[.1,-.12],ex:[-1.5,0],jaw:.5,hx:.15};
+    /* càmera de costat, del costat on ja és */
+    const side=V(-dir.z,0,dir.x);if(side.dot(V(cam.pos.x-a.x,0,cam.pos.z-a.z))<0)side.negate();
     const shot=(px,py,pz,lx,ly,lz)=>{cam.pos.set(px,py,pz);cam.look.set(lx,ly,lz);cam.tpos.copy(cam.pos);cam.tlook.copy(cam.look)};cam.mode='follow';
-    const c0=cam.pos.clone(),l0=cam.look.clone(),cp=new THREE.Vector3(P.x+side.x*42+dir.x*6,P.y+14,P.z+side.z*42+dir.z*6),lp=new THREE.Vector3(P.x+dir.x*8,P.y+7,P.z+dir.z*8);
-    /* arriba corrent a quatre potes mentre la càmera s'hi posa */
-    torso.rotation.x=.55;Sfx.play('rumble');
-    await anim(650,k=>{const x=start.x+(P.x+dir.x*12-start.x)*k,z=start.z+(P.z+dir.z*12-start.z)*k,ph=k*14,e=ease(Math.min(1,k*1.6));g.position.set(x,H(x,z)+Math.abs(Math.sin(ph))*1.1,z);
-      arms[0].rotation.x=Math.sin(ph)*1.1-.3;arms[1].rotation.x=-Math.sin(ph)*1.1-.3;legs[0].rotation.x=-Math.sin(ph)*.8;legs[1].rotation.x=Math.sin(ph)*.8;
-      shot(c0.x+(cp.x-c0.x)*e,c0.y+(cp.y-c0.y)*e,c0.z+(cp.z-c0.z)*e,l0.x+(lp.x-l0.x)*e,l0.y+(lp.y-l0.y)*e,l0.z+(lp.z-l0.z)*e)});
-    /* s'aixeca rugint i es pica el pit */
-    await anim(250,k=>{torso.rotation.x=.55*(1-k);legs.forEach(l=>l.rotation.x=0);mouth.scale.y=.15+k*.9;head.rotation.x=-.35*k;arms.forEach((s2,i)=>{s2.rotation.x=-1.9*k;s2.rotation.z=(i?1:-1)*.15})});
-    cam.shake=.5;Sfx.play('rumble');
-    await anim(450,k=>{const b=Math.sin(k*30);arms[0].rotation.x=-1.9+Math.max(0,b)*.7;arms[1].rotation.x=-1.9+Math.max(0,-b)*.7});
-    mouth.scale.y=.15;head.rotation.x=0;
-    /* cop de puny */
-    await anim(200,k=>{arms[1].rotation.x=-1.9+k*2.6;torso.rotation.y=-.5*k});
-    await anim(120,k=>{arms[1].rotation.x=.7-k*2.3;torso.rotation.y=-.5+k*.9;torso.rotation.x=.25*k});
-    cam.shake=1;Sfx.play('crash');this._wave(a.x,a.y+5,a.z,0xffffff,10,350);
-    /* surt volant enrere; la càmera el segueix de costat */
-    p.pos=to;const b=this.slot(p),D=40+(from-to)*2;
-    await anim(1000,k=>{const e=ease(k),x=a.x+(b.x-a.x)*e,y=a.y+(b.y-a.y)*e+Math.sin(k*Math.PI)*18,z=a.z+(b.z-a.z)*e;p.g.position.set(x,y,z);p.spr.material.rotation=-k*Math.PI*4;
-      shot(x+side.x*D,y+6,z+side.z*D,x,y+2,z);mouth.scale.y=.15+Math.abs(Math.sin(k*20))*.6});
-    p.spr.material.rotation=0;root.remove(g);this.place();Sfx.play('land');cam.shake=.4;
+    const mid=V((a.x+stop.x)/2,a.y,(a.z+stop.z)/2),frame=(D,h,lh)=>[mid.x+side.x*D,mid.y+h,mid.z+side.z*D,mid.x,mid.y+lh,mid.z],c0=[cam.pos.x,cam.pos.y,cam.pos.z,cam.look.x,cam.look.y,cam.look.z];
+    const go=(A,B2,e)=>shot(...A.map((v,i)=>v+(B2[i]-v)*e));
+    /* 1. arriba corrent amb els artells */
+    face();Sfx.play('rumble');const run={lean:.75,dn:-.8,sx:[-.9,-.9],ex:[.2,.2],hx:-.6};
+    await anim(700,k=>{const x=start.x+(stop.x-start.x)*k,z=start.z+(stop.z-start.z)*k,ph=k*Math.PI*6;g.position.set(x,gy(x,z)+Math.abs(Math.sin(ph))*.9,z);
+      const o=mixp(run,run,0);o.sx=[-.9+Math.sin(ph)*.55,-.9-Math.sin(ph)*.55];pose(o);legs[0].rotation.x=-Math.sin(ph)*.6;legs[1].rotation.x=Math.sin(ph)*.6;
+      go(c0,frame(50,15,8),ease(Math.min(1,k*1.4)))});
+    legs.forEach(l=>l.rotation.x=0);
+    /* 2. s'aixeca i rugeix */
+    Sfx.play('rumble');await anim(260,k=>{pose(mixp(run,ROAR,ease(k)));go(frame(50,15,8),frame(44,14,9),k)});cam.shake=.45;
+    /* 3. es pica el pit */
+    await anim(520,k=>{const b=Math.sin(k*Math.PI*6),o=mixp(ROAR,ROAR,0);o.sx=[-.45-Math.max(0,b)*.4,-.45-Math.max(0,-b)*.4];o.jaw=.75-k*.5;pose(o);go(frame(44,14,9),frame(40,13,9),k)});
+    /* 4. anticipació: carrega el braç enrere, s'ajup… i un instant quiet */
+    await anim(300,k=>{pose(mixp(ROAR,WIND,ease(k)));go(frame(40,13,9),frame(38,13,10),ease(k))});
+    await sleep(110);
+    /* 5. el cop: molt ràpid, amb embranzida endavant */
+    Sfx.play('whoosh');const g0=g.position.clone();
+    await anim(110,k=>{const e=k*k;pose(mixp(WIND,HIT,e));g.position.set(g0.x+fw.x*2.6*S*e,g0.y,g0.z+fw.z*2.6*S*e)});
+    /* 6. impacte: tot quiet un instant, el jugador s'aixafa, la càmera tremola */
+    Sfx.play('crash');cam.shake=1.3;const sp=p.spr,s0=sp.scale.clone();sp.scale.set(s0.x*1.35,s0.y*.72,1);
+    this._wave(a.x,a.y+1,a.z,0xffffff,11,320);this.burst(a.x+fw.x*-1,a.y+9,a.z+fw.z*-1,{n:7,col:0xffffff,speed:16,g:0,size:.55,life:.25});
+    await sleep(130);sp.scale.copy(s0);
+    /* 7. surt volant enrere; la càmera passa del cop a seguir-lo de costat */
+    p.pos=to;const b=this.slot(p),D=40+(from-to)*2,ci=frame(38,13,10);
+    await anim(1050,k=>{const e=ease(k),x=a.x+(b.x-a.x)*e,y=a.y+(b.y-a.y)*e+Math.sin(k*Math.PI)*18,z=a.z+(b.z-a.z)*e;p.g.position.set(x,y,z);sp.material.rotation=-k*Math.PI*4;
+      go(ci,[x+side.x*D,y+6,z+side.z*D,x,y+2,z],ease(Math.min(1,k*2.2)));
+      const o=mixp(HIT,STAND,ease(Math.min(1,k*1.5)));o.jaw=.3+Math.abs(Math.sin(k*22))*.5;o.lean=(o.lean||0)-.15;pose(o);body.position.y+=Math.abs(Math.sin(k*22))*.3}); /* el goril·la riu */
+    sp.material.rotation=0;root.remove(g);this.place();Sfx.play('land');cam.shake=.4;
     this.burst(b.x,b.y+1,b.z,{n:8,col:0xd9c7a0,speed:7,g:6,size:.9,life:.5});this._pop(String(to-from),b.x,b.y+20,b.z,{col:'#ff5a5f',size:8,ms:900});
     await sleep(350);this.focus(p);
   },
