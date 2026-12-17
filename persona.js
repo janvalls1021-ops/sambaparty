@@ -150,12 +150,15 @@ function cap3D(im,H){const THREE=T(),g=G(),n=Scan.GN,hex=c=>'#'+c.map(v=>('0'+Ma
   /* la costura del clatell i els pols comparteixen normal */
   const norm=()=>{h.computeVertexNormals();const N=h.attributes.normal;for(let y=0;y<n;y++){const a=y*n,b=a+n-1,v=[N.getX(a)+N.getX(b),N.getY(a)+N.getY(b),N.getZ(a)+N.getZ(b)],l=Math.hypot(...v)||1;N.setXYZ(a,v[0]/l,v[1]/l,v[2]/l);N.setXYZ(b,v[0]/l,v[1]/l,v[2]/l)}for(let x=0;x<n;x++){N.setXYZ(x,0,1,0);N.setXYZ((n-1)*n+x,0,-1,0)}};norm();
   /* la foto ja porta la seva llum: mitja part brilla sola perquè l'escena no l'enfosqueixi */
-  const tx=new THREE.Texture(H.clean(im));tx.needsUpdate=true;tx.colorSpace=THREE.SRGBColorSpace;tx.anisotropy=8;
-  const m=new THREE.Mesh(h,new THREE.MeshStandardMaterial({map:tx,color:0x969696,emissive:0xffffff,emissiveMap:tx,emissiveIntensity:.5,roughness:.8}));m.castShadow=true;g.add(m);
+  const cl=H.clean(im),tx=new THREE.Texture(cl),bp=new THREE.Texture(cl.bump);tx.needsUpdate=bp.needsUpdate=true;tx.colorSpace=THREE.SRGBColorSpace;tx.anisotropy=8;
+  const m=new THREE.Mesh(h,new THREE.MeshStandardMaterial({map:tx,color:0x969696,emissive:0xffffff,emissiveMap:tx,emissiveIntensity:.5,roughness:.8,bumpMap:bp,bumpScale:9}));m.castShadow=true;g.add(m);
   const P=Part(),w=H.half;/* orelles: surten de la superfície del cap, amb vora, conquilla i lòbul */
   if(!H.long)for(const s of[-1,1]){const e=H.surf(s*1.62,.01),r=[.12,s*.42,s*-.1],x=e[0]+s*.015,y=e[1],z=e[2];const E=(u,v,w)=>{/* u: cap enfora, v: amunt, w: cap endavant, amb l'orella una mica oberta */const a=.42;return[x+s*(u*Math.cos(a)-w*-Math.sin(a)*1),y+v,z+w*Math.cos(a)-u*Math.sin(a)]},rim=[[.01,.02,.1],[.035,.13,.1],[.05,.2,.03],[.055,.19,-.06],[.05,.09,-.115],[.04,-.03,-.1],[.03,-.12,-.045],[.02,-.175,.01],[.01,-.15,.05]];
     P.add(tube(rim.map((q,k)=>[...E(...q),[.02,.032,.036,.036,.034,.031,.034,.04,.02][k]]),{seg:12,sub:5}),SK);P.add(ball(16,14),tone(SK,-.1),E(.012,.02,-.005),{s:[.04,.165,.1],r:[0,s*-.42,0]});P.add(ball(12,10),tone(SK,-.32),E(.035,-.01,.03),{s:[.022,.06,.035],r:[0,s*-.42,0]});P.add(ball(10,8),SK,E(.03,-.02,.075),{s:[.03,.045,.025]})}
-  if(H.long)for(let k=0;k<13;k++){const a=(k/12-.5)*3.5,x=-Math.sin(a),z=-Math.cos(a),L=H.long*(.94+.06*Math.cos(k*2.3)),r=w*1.02;P.add(tube([[x*r*.8,.35,z*r*1.05,.1],[x*r*1.02,-.2,z*r*1.1,.2],[x*r*1.06,-L*.65,z*r*.95,.2],[x*r*.98,-L,z*r*.8,.03]],{seg:10}),k%2?tone(HR,.05):HR)}
+  /* coll: de dins de la mandíbula al cos, perquè el cap no quedi penjat al davant */
+  P.add(tube([[0,-1.28,.02,.2],[0,-1.12,.0,.25],[0,-.9,.02,.33],[0,-.6,.05,.4]],{seg:22,sub:5}),tone(SK,.1));
+  /* cabellera llarga: dues capes de flocs ondulats */
+  if(H.long)for(let q=0;q<2;q++)for(let k=0;k<19;k++){const a=((k+q*.5)/18.5-.5)*3.7,t=Math.PI+a,c=Math.cos(k*2.3+q),L=H.long*(.93+.07*c),b=.04*Math.sin(k*1.7+q*2),w1=q?.1:.12,S=(y,m,r)=>{const e=H.surf(t,y);return[e[0]*m,y,e[2]*m,r]},m=S(0,1),M=(y,f,r)=>[m[0]*f+b*(f-1)*4,y,m[2]*f,r];P.add(tube([S(.75,.9,.05),S(.45,.915,w1*.75),S(.1,.93,w1),M(-.25,.95,w1*1.05),M(-L*.6,.95,w1*1.1),M(-L*.85,.9,w1*.75),M(-L,.85,.015)],{seg:9}),(x,y)=>tone(HR,.0+.05*c+.03*q+.06*Math.exp(-(((y-.1)/.22)**2))))}
   g.add(P.mesh());
   /* amb barret, el cabell queda aixafat a dins */
   const wear=W=>{if(!W.covers)return;const p=h.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i)-.05,z=p.getZ(i);if(y<.3)continue;const k=1/Math.hypot(x/(w*1.14),y/.86,z/(w*1.36));if(k<1){const q=1+(k-1)*Math.min(1,(y-.3)/.2);p.setXYZ(i,x*q,y*q+.05,z*q)}}norm()};
