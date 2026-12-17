@@ -56,9 +56,7 @@ const FX={
   /* molla: cada bot més agut (k = 0, 1, 2...) */
   boing(t,k){const f=N(55+(k||0)*4);tone(f,t,.45,'sine',.22,null,f*2.6);tone(f*1.5,t,.25,'triangle',.06,null,f*3)},
   /* moneda per casella: una escala que puja (k = 0, 1, 2...) */
-  coin(t,k){const m=79+[0,2,4,7,9,12,14,16][Math.min(7,k||0)];bell(m,t,.11,.5);bell(m+7,t+.06,.06,.4)},
-  /* gran impacte final */
-  slam(t){tone(150,t,.5,'sine',.35,null,45);noise(t,.35,.2,700);[72,76,79,84].forEach((m,i)=>bell(m,t+.08+i*.07,.1,1.1))}
+  coin(t,k){const m=79+[0,2,4,7,9,12,14,16][Math.min(7,k||0)];bell(m,t,.11,.5);bell(m+7,t+.06,.06,.4)}
 };
 /* música: acords amples i notes espaiades, sense percussió */
 const PROG=[[57,60,64,67],[53,57,60,64],[48,55,60,64],[55,59,62,67]];
