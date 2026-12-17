@@ -2,9 +2,19 @@
    Música: ambient tranquil de platja (acords suaus i notes espaiades), volum baix. */
 (function(){
 'use strict';
-/* volum de la cançó i fos suau (sense talls bruscos) */
-const BGV=.01;let fadeT=null;
-function fadeBgm(to,done,ms){const a=window.__bgm;if(!a)return;clearInterval(fadeT);const from=a.volume,t0=performance.now(),d=ms||1500;fadeT=setInterval(()=>{const k=Math.min(1,(performance.now()-t0)/d);a.volume=Math.max(0,Math.min(1,from+(to-from)*k));if(k>=1){clearInterval(fadeT);if(done)done()}},40)}
+/* músiques en fitxers a audio/: tauler, minijoc i victoria (en bucle) i entrada i classificacio (curtes).
+   Si un fitxer no hi és, sona la cançó d'abans (music.mp3) al tauler i res als minijocs. VOL: volum de cada peça */
+const BGV=.01,VOL={tauler:.25,minijoc:.25,victoria:.35,entrada:.45,classificacio:.45},AU={};let curV=BGV,want=null;
+function fade(a,to,done,ms){if(!a)return;clearInterval(a._ft);const from=a.volume,t0=performance.now(),d=ms||1500;a._ft=setInterval(()=>{const k=Math.min(1,(performance.now()-t0)/d);a.volume=Math.max(0,Math.min(1,from+(to-from)*k));if(k>=1){clearInterval(a._ft);if(done)done()}},40)}
+const fadeBgm=(to,done,ms)=>fade(window.__bgm,to,done,ms);
+/* carrega una sola vegada; cb(null) si el fitxer no existeix */
+function get(n,cb){if(n in AU){const v=AU[n];if(v&&v.then)v.then(cb);else cb(v);return}
+  AU[n]=new Promise(r=>{const a=new Audio('audio/'+n+'.mp3');a.preload='auto';a.addEventListener('canplaythrough',()=>r(a),{once:true});a.addEventListener('error',()=>r(null),{once:true});a.load()}).then(a=>AU[n]=a);AU[n].then(cb)}
+function track(n){want=n;get(n,a=>{if(want!==n)return;let el=a,v=VOL[n];
+  if(!a){if(n==='victoria')return; /* sense fitxer de victòria, segueix la que sonava */
+    if(n==='tauler'){el=AU.music||(AU.music=new Audio('audio/music.mp3'));v=BGV}else el=null}
+  const old=window.__bgm;if(old&&old!==el)fade(old,0,()=>old.pause(),900);window.__bgm=el;curV=v;if(!el)return;
+  el.loop=true;if(el!==old){if(n!=='tauler')el.currentTime=0;el.volume=0}if(on&&musicOn!==false){el.play().catch(()=>{});fade(el,v)}})}
 let ctx=null,master=null,fx=null,mus=null,lp=null,on=true,musicOn=true,timer=null;
 function ac(){
   if(!ctx){
@@ -73,10 +83,15 @@ function tick(){if(!ctx||!musicOn)return;while(nextT<ctx.currentTime+1.5)nextT+=
 function scheduleBarWrap(t){const g=mus;return scheduleBar(t)}
 window.Sfx={
   /* música de fons a l'illa: la cançó, fluixeta i en bucle */
-  start(){ac();if(!window.__bgm){const a=new Audio('audio/music.mp3');a.loop=true;a.volume=0;window.__bgm=a}if(on&&musicOn!==false){window.__bgm.play().catch(()=>{});fadeBgm(BGV)}},
+  start(){ac();track('tauler')},
+  /* canvia la música de fons amb un fos: 'tauler', 'minijoc' o 'victoria' */
+  track,
+  /* peça curta per damunt de la música, que s'abaixa mentre sona: 'entrada' o 'classificacio' */
+  jingle(n){if(!on)return;get(n,a=>{if(!a)return;a.loop=false;a.currentTime=0;a.volume=VOL[n];Sfx.duck(true);a.onended=()=>Sfx.duck(false);a.play().catch(()=>Sfx.duck(false))})},
   play(n,k){if(!on||!ac()||!FX[n])return;try{FX[n](ctx.currentTime+.01,k)}catch(e){}},
   toggle(){on=!on;if(ac())master.gain.value=on?.8:0;if(window.__bgm){if(on&&musicOn!==false)window.__bgm.play().catch(()=>{});else window.__bgm.pause()}return on},
-  music(v){musicOn=v;const a=window.__bgm;if(a){if(v&&on){a.play().catch(()=>{});fadeBgm(BGV)}else fadeBgm(0,()=>a.pause())}},
-  duck(v){const a=window.__bgm;if(a&&!a.paused)fadeBgm(v?BGV*.35:BGV,null,300)}
+  /* true: música del tauler; false: la del minijoc */
+  music(v){track(v?'tauler':'minijoc')},
+  duck(v){const a=window.__bgm;if(a&&!a.paused)fadeBgm(v?curV*.35:curV,null,300)}
 };
 })();

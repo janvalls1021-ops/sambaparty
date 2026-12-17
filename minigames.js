@@ -1815,7 +1815,7 @@ function demoHTML(type){
   return '';
 }
 async function readyScreen(g,list){
-  const h=HOW[g.id]||{d:'tap',t:[g.desc]};
+  const h=HOW[g.id]||{d:'tap',t:[g.desc]};if(window.Sfx&&Sfx.jingle)Sfx.jingle('entrada');
   if(!$('#demoCss')){const st=document.createElement('style');st.id='demoCss';st.textContent=DEMO_CSS;document.head.appendChild(st)}
   const ready=new Set();
   $('#mg').classList.add('intro');
