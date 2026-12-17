@@ -25,7 +25,7 @@ function css(){if($('#s3css'))return;const st=document.createElement('style');st
 #s3 .scb{position:absolute;left:16px;top:16px;display:grid;gap:8px}#s3 .scb .pill{position:static}`;document.head.appendChild(st)}
 function end(){if(!CUR)return;const c=CUR;CUR=null;P3=null;const M=$('#mg');if(M)M.classList.remove('p3');c.ro.disconnect();c.S.traverse(o=>{if(o.isMesh&&!o.userData.keep)o.geometry.dispose()});if(window.Board3D)Board3D.paused=false}
 function stage(o){
-  const THREE=T(),H3='<div id="s3"><div class="hud"></div></div>';end();css();if(o.host){$('#mg').classList.add('p3');$('#mg').insertAdjacentHTML('afterbegin',H3)}else A.body(H3);const el=$('#s3');
+  const THREE=T(),H3='<div id="s3"><div class="hud"></div></div>';end();css();if(o.into)o.into.innerHTML=H3;else if(o.host){$('#mg').classList.add('p3');$('#mg').insertAdjacentHTML('afterbegin',H3)}else A.body(H3);const el=(o.into||document).querySelector('#s3');
   if(!R){R=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});R.toneMapping=THREE.NeutralToneMapping;R.shadowMap.type=THREE.PCFSoftShadowMap}
   R.shadowMap.enabled=!!o.shadow;R.setScissorTest(false);R.setPixelRatio(PR());el.prepend(R.domElement);if(window.Board3D)Board3D.paused=true; /* el tauler no es veu: que no gasti */
   const S=new THREE.Scene(),C=new THREE.PerspectiveCamera(o.fov||40,1,.1,600),sky=new THREE.Color(o.sky||'#9edcf7');S.background=sky;if(o.fog)S.fog=new THREE.Fog(sky,o.fog[0],o.fog[1]);
@@ -640,7 +640,46 @@ function phone(d,send,box){const q=s=>box.querySelector(s),live=e=>document.body
     const s=k=>e=>{e.preventDefault();v=clamp(v+k,0,40);q('#cv').textContent=v;buzz(10)};q('#cm').addEventListener('pointerdown',s(-1));q('#cp').addEventListener('pointerdown',s(1));q('#co').onclick=()=>send('number',v);return true}
   return false}
 
-window.MG3D={init(a){A=a;return{cegues,salta,trilero,drac,rails,tren,punys,atura,memory}},phone,joy,tiltX,askMotion,end,open,get P3(){return P3},
+/* =============== EL PODI: les columnes pugen de l'últim al primer i cadascú hi salta ===============*/
+async function podium(ranked){
+  const host=document.createElement('div');host.style.cssText='position:fixed;inset:0;z-index:41;opacity:0;transition:opacity .25s';document.body.appendChild(host);
+  try{
+  const THREE=T(),kit=K(),n=ranked.length,st=stage({into:host,shadow:16,sky:'#8fd8f7',fov:28,sun:[-9,22,24]}),{S,C}=st,fx=sparks(S);beach(S);
+  const HH=[4,3,2.35,1.6,1.45,1.3],MC=[['#ffc93c','#fff0b0'],['#cfd8e3','#ffffff'],['#e0935a','#ffd9b5']],SP=2.75,W=Math.max(3,n)*SP;
+  /* escenari rodó amb catifa vermella i graons */
+  {const P=kit.Part(),R0=W/2+2.6;P.add(cyl(R0+1.1,R0+1.3,.3,72),'#1f3a68',[0,-.35,0]);P.add(cyl(R0+.5,R0+.7,.3,72),'#ffc93c',[0,-.2,0]);P.add(cyl(R0,R0+.1,.3,72),'#2b4f86',[0,-.14,0]);P.add(cyl(R0-.6,R0-.6,.04,72),'#35609f',[0,.02,0]);P.add(box(2.5,.05,R0),'#e8303a',[0,.04,R0/2+.2]);for(const s of[-1,1])P.add(box(.14,.07,R0),'#ffc93c',[s*1.25,.05,R0/2+.2]);const m=P.mesh();m.receiveShadow=true;S.add(m)}
+  /* sol gegant que gira darrere, amb bombetes */
+  const wheel=new THREE.Group(),WR=6.1;{const P=kit.Part();for(let i=0;i<24;i++){const a=i/24*TAU,b=(i+1)/24*TAU,h=new THREE.Shape();h.moveTo(0,0);h.lineTo(Math.cos(a)*WR,Math.sin(a)*WR);h.lineTo(Math.cos(b)*WR,Math.sin(b)*WR);P.add(new THREE.ShapeGeometry(h),i%2?'#ff7a59':'#ffd166')}wheel.add(P.mesh());const Q=kit.Part();Q.add(new THREE.TorusGeometry(WR,.3,10,64),'#ffc93c');wheel.position.set(0,5.4,-3.4);const ring=Q.mesh();ring.position.copy(wheel.position);S.add(ring,wheel)}
+  const bm=[0,1].map(()=>new THREE.MeshBasicMaterial({toneMapped:false}));for(let i=0;i<32;i++){const a=i/32*TAU,m=new THREE.Mesh(kit.ball(10,8),bm[i%2]);m.position.set(Math.cos(a)*WR,5.4+Math.sin(a)*WR,-3.06);m.scale.setScalar(.15);S.add(m)}
+  /* banderoles a banda i banda */
+  {const P=kit.Part();for(const s of[-1,1]){const x0=s*(W/2+2.2);P.add(cyl(.1,.13,8,10),'#fff3d8',[x0,4,-2.4]);P.add(kit.ball(12,9),'#ffc93c',[x0,8.1,-2.4],{s:.26});for(let i=1;i<9;i++){const u=i/9,x=x0+(s*(WR*.8)-x0)*u,y=7.8+1.2*u-Math.sin(u*Math.PI)*1.1,h=new THREE.Shape();h.moveTo(-.34,0);h.lineTo(.34,0);h.lineTo(0,-.75);P.add(new THREE.ShapeGeometry(h),PARTY[i%5],[x,y,-2.4],{flat:1})}}const m=P.mesh();m.material.side=THREE.DoubleSide;S.add(m)}
+  const x=i=>(i===0?0:(i%2?-1:1)*Math.ceil(i/2))*SP,dt0=n>1?Math.min(.65,2.2/(n-1)):0,T0=.6+(n-1)*dt0+(n>1?.5:0);
+  const L=ranked.map((p,i)=>{const g=new THREE.Group(),h=HH[i]||.6,c=MC[i]||['#f4e4c4','#fffaf0'],P=kit.Part(),sq=a=>1/Math.pow(Math.pow(Math.abs(Math.cos(a)),8)+Math.pow(Math.abs(Math.sin(a)),8),1/8);
+    P.add(kit.loft([[-1,1.12,1],[h-.3,1.12,1],[h-.3,1.26,1.14],[h-.04,1.26,1.14],[h,1.2,1.08],[h+.001,.01,.01]],{seg:48,sub:1,mod:sq}),(a,b)=>b>h-.31?c[1]:c[0]);P.add(box(2.28,.16,2.04),p.color||'#3a86ff',[0,h-.42,0]);
+    const m=P.mesh();m.castShadow=m.receiveShadow=true;g.add(m);
+    const ph=Math.max(.62,h-.62),face=canvasTex(420,Math.round(420*ph/2),(q,w,H)=>{q.textAlign='center';q.textBaseline='middle';q.lineJoin='round';const F=(s,t,y,col,o)=>{q.font=`400 ${s}px "Lilita One",sans-serif`;q.lineWidth=s*.2;q.strokeStyle='#1f2d3d';if(o)q.strokeText(t,w/2,y,w-30);q.fillStyle=col;q.fillText(t,w/2,y,w-30)};
+      const big=H>330,nb=big?Math.min(250,H-190):0;if(big)F(nb,String(i+1),nb*.55+6,'#fff',1);const y=big?H-118:H*.32;F(big?84:60,(big?'':(i+1)+'. ')+p.name,y,'#fff',1);F(big?54:46,p.mgLabel||'',y+(big?76:H*.4),'#1f2d3d')});
+    const f=new THREE.Mesh(new THREE.PlaneGeometry(2,ph),new THREE.MeshBasicMaterial({map:face,transparent:true,toneMapped:false}));f.position.set(0,(h-.5)/2+.0,1.02);g.add(f);g.position.set(x(i),-h-.6,i?.3:0);S.add(g);
+    const a=actor(S,A.charOf(p),{bare:1});a.g.scale.setScalar(1.15);a.g.visible=false;return{p,g,a,h,x:x(i),z:i?.3:0,t:i?.6+(n-1-i)*dt0:T0,on:0,up:0}});
+  /* copa d'or per al primer */
+  const cup=new THREE.Group();{const P=kit.Part();P.add(kit.loft([[0,.34,.34],[.12,.34,.34],[.16,.12,.12],[.42,.09,.09],[.52,.3,.3],[.8,.44,.44],[1.15,.5,.5],[1.18,.5,.5],[1.1,.42,.42],[.8,.3,.3],[.75,.01,.01]],{seg:30}),'#ffc021');P.add(box(.8,.2,.8),'#7a4a28',[0,-.1,0]);for(const s of[-1,1])P.add(new THREE.TorusGeometry(.24,.06,8,20),'#ffd75a',[s*.56,.85,0]);const m=P.mesh();m.castShadow=true;cup.add(m);cup.visible=false;S.add(cup)}
+  const ttl=st.add(`<div class="ttl3" style="top:9%;font-size:clamp(34px,5vw,78px);visibility:hidden">${A.esc(ranked[0].name)} guanya!</div>`);
+  const topY=HH[0]+4.6,back=u=>1+2.7*Math.pow(u-1,3)+1.7*Math.pow(u-1,2);let tt=0,next=.5,shake=0;A.sfx('ready');requestAnimationFrame(()=>host.style.opacity=1);
+  await play((T0+4.4)*1000,dt=>{tt+=dt;
+    L.forEach((s,i)=>{const u=clamp((tt-s.t)/.45,0,1);if(u>0&&!s.up){s.up=1;A.sfx('swap')}s.g.position.y=u?(back(u)-1)*(s.h+.6):-s.h-.6;
+      const j=clamp((tt-s.t-.15)/.6,0,1),a=s.a;a.g.visible=j>0;a.step(dt,0);
+      if(j<1){a.g.position.set(s.x,-1+(s.h+1)*j+Math.sin(j*Math.PI)*2.6,s.z-3.2*(1-j));a.g.rotation.x=-(1-j)*TAU;a.pose('win');return}
+      if(!s.on){s.on=1;a.g.rotation.x=0;fx.burst(s.x,s.h+.3,s.z,i?10:70,i?['#ffffff','#f4e4c4']:null,i?.8:1.5);A.sfx(i?'land':'good');if(!i){A.sfx('fanfare');shake=.35;ttl.style.visibility='';ttl.style.animation='none';ttl.offsetWidth;ttl.style.animation=''}}
+      const k=tt-s.t-.75,sad=n>1&&i===n-1;a.pose(i===0?'win':sad?'sad':i<3&&k<1.2?'win':'');
+      const hop=i===0?Math.abs(Math.sin(k*5.5))*.42:i<3&&k<1.2?Math.abs(Math.sin(k*7))*.22:0;a.g.position.set(s.x,s.h+hop,s.z);
+      if(!i){cup.visible=true;const q=clamp(k/.55,0,1);cup.position.set(s.x,s.h+hop+3.2+(1-q*q)*7,s.z);cup.rotation.y+=dt*2.2}});
+    if(L[0].on){next-=dt;if(next<0){next=.42;const s=Math.random()<.5?-1:1;fx.burst(s*rnd(2,W/2+1),rnd(6,9),-1,26,null,1.3)}}
+    wheel.rotation.z+=dt*.18;bm.forEach((m,i)=>m.color.set(Math.floor(tt*3)%2===i?'#ffffff':'#ffb43c'));fx.step(dt);shake=Math.max(0,shake-dt);
+    const as=st.W/st.H,H=Math.max(topY+2.6,(W+3.4)/as),D=H/2/Math.tan(C.fov*Math.PI/360),e=1-Math.pow(1-clamp(tt/(T0+.6),0,1),3),r=(1-e)*.5;C.position.set(Math.sin(r)*D*1.25+(shake?rnd(-.12,.12):0),H/2+1.2+(1-e)*2,Math.cos(r)*D*(1.25-.17*e));C.lookAt(0,H/2-.9,0);st.render()});
+  host.style.opacity=0;await new Promise(r=>setTimeout(r,250));
+  }finally{end();host.remove()}
+}
+window.MG3D={init(a){A=a;return{cegues,salta,trilero,drac,rails,tren,punys,atura,memory}},podium,phone,joy,tiltX,askMotion,end,open,get P3(){return P3},
   HOW:{
     cegues:{d:'tilt',t:['Inclina el mòbil a la dreta per avançar i a l\'esquerra per recular. Una mica: de puntetes. Molt: trotant.','Hi ha cartells fins als 30 metres. A partir d\'allà, a ull!','Quan creguis que has arribat als metres que et demanen, prem JA HI SÓC. Guanya qui s\'hi acosti més.']},
     salta:{d:'tilt',t:['Saltes sol! Inclina el mòbil a esquerra i dreta per caure a les plataformes.','Els bolets et fan volar i els coets encara més. La fusta esquerdada es trenca!','Tens 40 segons. Guanya qui arribi més amunt.']},
