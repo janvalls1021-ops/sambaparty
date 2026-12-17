@@ -381,29 +381,48 @@ function villager(x,z,rnd,walk){const THREE=T(),g=new THREE.Group(),F=Fig.villag
 /* braços i cames: w = passa, up = braços enlaire */
 function limbs(v,w,up){[-1,1].forEach((s,i)=>{v.arms[i].rotation.set(up?0:-s*w*.7,0,s*(up||.17));v.legs[i].rotation.x=s*w*.6})}
 /* fanals al voltant de la plaça units amb banderoles */
-function plazaLights(g,c,y0){const THREE=T(),N=6,R0=19,col=[0xe5484d,0xffc22e,0x2c9c8f,0xfff6e6,0x3f7fd0],P=[],ir=M(0x26343c,{roughness:.5});
+function plazaLights(g,c,y0){const THREE=T(),N=6,R0=25,col=[0xe5484d,0xffc22e,0x2c9c8f,0xfff6e6,0x3f7fd0],P=[],ir=M(0x26343c,{roughness:.5});
   for(let k=0;k<N;k++){const a=k/N*6.283+.3,x=c.x+Math.cos(a)*R0,z=c.z+Math.sin(a)*R0,y=H(x,z);P.push(new THREE.Vector3(x,y+12.6,z));
     const add=(geo,m,h)=>{const q=new THREE.Mesh(geo,m);q.position.set(x,y+h,z);q.castShadow=true;g.add(q)};
     add(new THREE.CylinderGeometry(.6,.85,1.4,8),ir,.7);add(new THREE.CylinderGeometry(.2,.28,11,7),ir,6.5);add(new THREE.CylinderGeometry(.95,.6,2,6),M(0xfff0b8,{emissive:0xffd98a,emissiveIntensity:.45}),13);add(new THREE.ConeGeometry(1.25,1,6),ir,14.5)}
   for(let k=0;k<N;k++){const A=P[k],B=P[(k+1)%N],n=9,at=t=>A.clone().lerp(B,t).add(new THREE.Vector3(0,-Math.sin(t*Math.PI)*2.4,0)),yaw=-Math.atan2(B.z-A.z,B.x-A.x);
     for(let i=0;i<n;i++){const a=at(i/n),b=at((i+1)/n),st=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,a.distanceTo(b),3),ir);st.position.copy(a).lerp(b,.5);st.lookAt(b);st.rotateX(Math.PI/2);g.add(st);
       const f=new THREE.Mesh(new THREE.CircleGeometry(1,3),M(col[(i+k)%5],{side:THREE.DoubleSide}));f.rotation.set(0,yaw,-Math.PI/2,'YXZ');f.scale.set(1.1,.85,1);f.position.copy(a).lerp(b,.5);f.position.y-=.55;g.add(f)}}}
-/* foguera de la bruixa: pila de troncs, creu de fusta i foc (amagat fins que l'encenen) */
-function stakeMesh(x,z,i,rot){const THREE=T(),g=new THREE.Group(),wood=M(0x8a5a32),dark=M(0x5e3d27);
-  for(let k=0;k<9;k++){const lg=new THREE.Mesh(new THREE.CylinderGeometry(.6,.6,9,7),k%2?wood:dark);lg.rotation.z=Math.PI/2;lg.rotation.y=k/9*Math.PI;lg.position.y=.6+(k%3)*.9;lg.castShadow=true;g.add(lg)}
-  const post=new THREE.Mesh(new THREE.CylinderGeometry(.6,.7,16,8),wood);post.position.y=8;post.castShadow=true;g.add(post);
-  const bar=new THREE.Mesh(new THREE.BoxGeometry(10,1,1),wood);bar.position.set(0,9.6,-.6);bar.castShadow=true;g.add(bar);
+/* foguera de la bruixa al mig de la plaça: rotllana de pedres, pila de troncs en tipi amb feixos de palla, creu alta de fusta
+   amb una tarima per als peus, cordes (amagades fins que el lliguen) i foc gran (amagat fins que l'encenen). Davant = +z */
+function stakeMesh(x,z,i,rot){const THREE=T(),g=new THREE.Group(),wood=M(0x8a5a32),dark=M(0x5e3d27),light=M(0xa8743f),straw=M(0xe0b955,{roughness:.95}),stone=M(0x9c968c,{roughness:.9});
+  const add=(geo,m,pos,r)=>{const o=new THREE.Mesh(geo,m);o.position.set(...pos);if(r)o.rotation.set(...r);o.castShadow=true;o.receiveShadow=true;g.add(o);return o};
+  for(let k=0;k<16;k++){const a=k/16*Math.PI*2;add(new THREE.DodecahedronGeometry(1.1,0),stone,[Math.cos(a)*7.6,.45,Math.sin(a)*7.6],[k,k*2,0]).scale.set(1,.6,1)}
+  /* troncs estirats en rotllana i feixos de palla */
+  for(let k=0;k<10;k++){const a=k/10*Math.PI*2+.2,lg=add(new THREE.CylinderGeometry(.55,.6,6,8),k%2?wood:dark,[Math.cos(a)*5,.7+(k%2)*.5,Math.sin(a)*5],[Math.PI/2,0,0]);lg.rotation.set(Math.PI/2,0,-a,'YXZ');lg.rotation.set(0,-a+Math.PI/2,Math.PI/2)}
+  for(let k=0;k<7;k++){const a=k/7*Math.PI*2+.6;add(new THREE.CylinderGeometry(.9,1,2.2,9),straw,[Math.cos(a)*3.6,1.6,Math.sin(a)*3.6],[0,0,.25*Math.cos(a)])}
+  /* tipi de troncs recolzats a la creu */
+  for(let k=0;k<14;k++){const a=k/14*Math.PI*2,r=4.4,lg=new THREE.Mesh(new THREE.CylinderGeometry(.42,.5,9,7),k%3?wood:light);lg.castShadow=true;
+    const q=new THREE.Group();q.position.set(Math.cos(a)*r,0,Math.sin(a)*r);q.rotation.y=-a;lg.position.set(-1.9,4,0);lg.rotation.z=.48;q.add(lg);g.add(q)}
+  /* creu alta i tarima */
+  add(new THREE.CylinderGeometry(.75,.9,34,10),wood,[0,17,0]);add(new THREE.BoxGeometry(15,1.2,1.2),wood,[0,26.5,-.1]);
+  add(new THREE.CylinderGeometry(.4,.4,1.3,8),dark,[0,34.3,0]);add(new THREE.BoxGeometry(4.6,.6,3.2),light,[0,7.2,1.6]);
+  for(const s of[-1,1])add(new THREE.BoxGeometry(.5,.5,2.6),dark,[s*7.2,26.5,-.1]);
+  /* cordes: tres voltes al pal (i una a cada braç) */
+  const ropes=new THREE.Group();ropes.visible=false;const rm=M(0xc9a26b,{roughness:.9});
+  for(const y of[10.5,15,19.5]){const r=new THREE.Mesh(new THREE.TorusGeometry(2.7,.25,6,24),rm);r.rotation.x=Math.PI/2;r.position.set(0,y,1.6);r.scale.set(1,.8,1);ropes.add(r)}
+  for(const s of[-1,1]){const r=new THREE.Mesh(new THREE.TorusGeometry(.9,.18,6,16),rm);r.rotation.y=Math.PI/2;r.position.set(s*5.5,26.5,0);ropes.add(r)}
+  g.add(ropes);
+  /* foc gran: flames de fora taronja i de dins grogues */
   const fire=new THREE.Group();fire.visible=false;fire.userData.fire=1;
-  for(let k=0;k<9;k++){const c=[0xff4500,0xff8c1a,0xffd166][k%3],fl=new THREE.Mesh(new THREE.ConeGeometry(1.4-(k%3)*.3,5-(k%3),7),new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:1.8,transparent:true,opacity:.9}));
-    const a=k/9*Math.PI*2,r=k%3?2.6:1.2;fl.position.set(Math.cos(a)*r,3+(k%3)*.4,Math.sin(a)*r);fl.geometry.translate(0,2,0);fire.add(fl)}
+  for(let k=0;k<16;k++){const c=[0xff4500,0xff8c1a,0xffd166][k%3],big=k%3===0,fl=new THREE.Mesh(new THREE.ConeGeometry(big?2.4:1.6,big?9:6.5,7),new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:1.8,transparent:true,opacity:.88}));
+    const a=k/16*Math.PI*2,r=k%3===2?1.6:3.6;fl.position.set(Math.cos(a)*r,2.2+(k%3)*.5,Math.sin(a)*r);fl.geometry.translate(0,3,0);fire.add(fl)}
   g.add(fire); /* sense llum pròpia: encendre'n una obligava a recompilar tota l'illa i penjava el joc */
-  g.position.set(x,H(x,z),z);g.rotation.y=rot;g.fire=fire;g.tile=i;
-  /* on queda el jugador lligat: davant la creu, amb els peus sobre els troncs */
-  g.spot={x:x+Math.sin(rot)*1.2,y:H(x,z)+3.2,z:z+Math.cos(rot)*1.2};return g}
+  g.position.set(x,H(x,z),z);g.rotation.y=rot;g.fire=fire;g.ropes=ropes;g.tile=i;
+  /* on queda el jugador lligat: dret a la tarima, d'esquena al pal */
+  g.spot={x:x+Math.sin(rot)*1.6,y:H(x,z)+7.5,z:z+Math.cos(rot)*1.6};return g}
 /* vilatà enfadat per a la cinemàtica: amb forca o torxa */
 function mob(x,z,rnd,k){const v=villager(x,z,rnd,false),inner=v.userData.villager.inner,THREE=T();v.lb=v.userData.villager;v.lb.arms[1].rotation.z=.32;delete v.userData.villager;
   const st=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,4.4,5),M(0x6b4226));st.position.set(1,3,.1);inner.add(st);
-  if(k%2){const fl=new THREE.Mesh(new THREE.ConeGeometry(.45,1.2,7),new THREE.MeshStandardMaterial({color:0xff8c1a,emissive:0xff5a00,emissiveIntensity:.55}));fl.position.set(1,5.6,.1);inner.add(fl);v.flame=fl}
+  if(k%2){/* torxa: drap enrotllat al cap del pal i flama doble que tremola */
+    const wr=new THREE.Mesh(new THREE.CylinderGeometry(.32,.26,.9,8),M(0x4a3426,{roughness:1}));wr.position.set(1,5.5,.1);inner.add(wr);
+    const fl=new THREE.Group();fl.position.set(1,5.9,.1);for(const [r,h,c,e] of[[.55,1.9,0xff6a1a,.9],[.32,1.25,0xffd166,1.4]]){const q=new THREE.Mesh(new THREE.ConeGeometry(r,h,8),new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:e,transparent:true,opacity:.92}));q.geometry.translate(0,h/2,0);fl.add(q)}
+    inner.add(fl);v.flame=fl}
   else{const hd=new THREE.Mesh(new THREE.BoxGeometry(1.2,.12,.12),M(0x9ca2b2));hd.position.set(1,5.2,.1);inner.add(hd);for(const o of[-.55,0,.55]){const pr=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,1,4),M(0x9ca2b2));pr.position.set(1+o,5.7,.1);inner.add(pr)}}
   v.inner=inner;return v}
 /* escala del poble: a mida dels jugadors (els Miis fan ~17 d'alt) */
@@ -419,14 +438,14 @@ function village(root){
       if(sc>bs){bs=sc;best={x:cx,z:cz}}}}
   if(!best)return;VILL=best;const g=new THREE.Group();let s=77;const rnd=()=>{s=(s*16807)%2147483647;return s/2147483647};
   /* foguera de la bruixa: al costat de la casella, cap al poble */
-  let sp=null;if(yi>0){const P=PATH[yi],dx=best.x-P.x,dz=best.z-P.z,L=Math.hypot(dx,dz);sp={x:P.x+dx/L*15,z:P.z+dz/L*15};STAKE=stakeMesh(sp.x,sp.z,yi,Math.atan2(P.x-sp.x,P.z-sp.z));root.add(STAKE)}
-  const ok=(x,z,m)=>roadD(x,z)>m&&riverD(x,z)>10&&slope(x,z)<.55&&Math.hypot(x,z)/coastR(Math.atan2(z,x))<.9&&(!sp||Math.hypot(x-sp.x,z-sp.z)>18);
+  let sp=null;if(yi>0){const P=PATH[yi];sp={x:best.x,z:best.z};STAKE=stakeMesh(sp.x,sp.z,yi,Math.atan2(P.x-sp.x,P.z-sp.z));root.add(STAKE)}
+  const ok=(x,z,m)=>roadD(x,z)>m&&riverD(x,z)>10&&slope(x,z)<.55&&Math.hypot(x,z)/coastR(Math.atan2(z,x))<.9&&(!sp||Math.hypot(x-sp.x,z-sp.z)>16);
   /* plaça: terra clar i una font al mig */
   const c0=H(best.x,best.z);
-  const pz=new THREE.Mesh(new THREE.CircleGeometry(18,40),M(0xe8d9b5,{roughness:.95,polygonOffset:true,polygonOffsetFactor:-2}));pz.rotation.x=-Math.PI/2;pz.position.set(best.x,c0+.08,best.z);pz.receiveShadow=true;g.add(pz);
-  const fb=new THREE.Mesh(new THREE.CylinderGeometry(5.4,6,2.2,28),M(0xcfc6b8));fb.position.set(best.x,c0+1.1,best.z);fb.castShadow=true;g.add(fb);
+  const pz=new THREE.Mesh(new THREE.CircleGeometry(27,48),M(0xe8d9b5,{roughness:.95,polygonOffset:true,polygonOffsetFactor:-2}));pz.rotation.x=-Math.PI/2;pz.position.set(best.x,c0+.08,best.z);pz.receiveShadow=true;g.add(pz);
+  if(!sp){const fb=new THREE.Mesh(new THREE.CylinderGeometry(5.4,6,2.2,28),M(0xcfc6b8));fb.position.set(best.x,c0+1.1,best.z);fb.castShadow=true;g.add(fb); /* sense bruixa: font */
   const fw=new THREE.Mesh(new THREE.CylinderGeometry(4.7,4.7,.3,28),M(0x5fd0e6,{roughness:.1}));fw.position.set(best.x,c0+2,best.z);g.add(fw);
-  const fc=new THREE.Mesh(new THREE.CylinderGeometry(.8,1,5,12),M(0xcfc6b8));fc.position.set(best.x,c0+3.6,best.z);g.add(fc);
+  const fc=new THREE.Mesh(new THREE.CylinderGeometry(.8,1,5,12),M(0xcfc6b8));fc.position.set(best.x,c0+3.6,best.z);g.add(fc)}
   /* cartell del poble: SAMBA, vora el camí */
   {let ni=0,nd=1e9;PATH.forEach((p,i)=>{const d=Math.hypot(p.x-best.x,p.z-best.z);if(d<nd&&i!==yi){nd=d;ni=i}});const P=PATH[ni],dx=best.x-P.x,dz=best.z-P.z,L=Math.hypot(dx,dz),x=P.x+dx/L*11+dz/L*7,z=P.z+dz/L*11-dx/L*7;
     const sg=new THREE.Group();for(const o of[-3.6,3.6]){const po=new THREE.Mesh(new THREE.CylinderGeometry(.35,.4,9,6),M(0x8a5a32));po.position.set(o,4.5,0);sg.add(po)}
@@ -434,7 +453,7 @@ function village(root){
     const bd=new THREE.Mesh(new THREE.BoxGeometry(9,3.4,.5),[M(0x8a5a32),M(0x8a5a32),M(0x8a5a32),M(0x8a5a32),new THREE.MeshStandardMaterial({map:tx,roughness:.8}),new THREE.MeshStandardMaterial({map:tx,roughness:.8})]);bd.position.y=7.4;bd.castShadow=true;sg.add(bd);
     sg.position.set(x,H(x,z),z);sg.rotation.y=Math.atan2(P.x-x,P.z-z);root.add(sg)}
   /* cases en cercle mirant a la plaça */
-  let n=0;for(let k=0;k<60&&n<9;k++){const an=k*2.399,r=30+(k%4)*9+rnd()*4,x=best.x+Math.cos(an)*r,z=best.z+Math.sin(an)*r;if(!ok(x,z,22))continue;
+  let n=0;for(let k=0;k<90&&n<9;k++){const an=k*2.399,r=38+(k%4)*8+rnd()*4,x=best.x+Math.cos(an)*r,z=best.z+Math.sin(an)*r;if(!ok(x,z,34))continue;
     if(g.children.some(o=>o.userData.house&&Math.hypot(o.position.x-x,o.position.z-z)<20))continue;
     const h=house(x,z,rnd,Math.atan2(best.x-x,best.z-z));h.scale.setScalar(2);h.userData.house=1;g.add(h);n++}
   /* parada de mercat */
@@ -444,11 +463,11 @@ function village(root){
     for(let k=0;k<5;k++){const fr=new THREE.Mesh(new THREE.SphereGeometry(.3,8,6),M([0xffb400,0xff5a5f,0x7cc95a][k%3]));fr.position.set(-1.5+k*.75,1.4,.2);st.add(fr)}
     st.position.set(mx,H(mx,mz),mz);st.rotation.y=Math.atan2(best.x-mx,best.z-mz);st.scale.setScalar(2);g.add(st)}}
   /* vilatans: uns quiets a la plaça i altres passejant */
-  for(let k=0,m=0;k<80&&m<12;k++){const an=rnd()*6.28,r=9+rnd()*24,x=best.x+Math.cos(an)*r,z=best.z+Math.sin(an)*r;if(!ok(x,z,12))continue;g.add(villager(x,z,rnd,m%2===0));m++}
+  for(let k=0,m=0;k<80&&m<5;k++){const an=rnd()*6.28,r=16+rnd()*20,x=best.x+Math.cos(an)*r,z=best.z+Math.sin(an)*r;if(!ok(x,z,12))continue;g.add(villager(x,z,rnd,m%2===0));m++}
   /* arbres i flors al voltant */
   for(let k=0,m=0;k<40&&m<8;k++){const an=rnd()*6.28,r=62+rnd()*14,x=best.x+Math.cos(an)*r,z=best.z+Math.sin(an)*r;if(!ok(x,z,12))continue;g.add(rnd()<.5?roundTree(x,z,rnd):bush(x,z,rnd));m++}
   /* els bosquets no poden envair la plaça ni les cases */
-  const near=o=>(o.position.x||o.position.z)&&Math.hypot(o.position.x-best.x,o.position.z-best.z)<58;
+  const near=o=>(o.position.x||o.position.z)&&Math.hypot(o.position.x-best.x,o.position.z-best.z)<66;
   if(DECOR)for(const ch of DECOR.children.slice()){if(near(ch)){DECOR.remove(ch);continue}if(!ch.position.x&&!ch.position.z)for(const t of ch.children.slice())if(near(t))ch.remove(t)}
   plazaLights(g,best,c0);
   /* tot el poble va als decorats perquè s'ajunti; els vilatans es mouen i queden a part */
@@ -1123,7 +1142,7 @@ window.Board3D={
     scatterZ(0,1,26,lighthouse,5,{coast:true});scatterZ(1,1,28,ruins,47,{slope:.5});scatterZ(2,1,24,stoneArch,77,{slope:1.4,rmin:40});scatterZ(0,1,34,lagoon,9,{slope:.22});scatterZ(0,6,16,grove(0,[palm,palm,roundTree],5,16,bush),15);
     scatterZ(2,8,9,bush,73,{slope:1.2,maxY:34});scatterZ(2,5,10,roundTree,79,{slope:1.2,maxY:30});corals(root);
     village(root);flattenDecor();life(root);
-    if(STAKE&&VILL){let s=991;const r=()=>{s=(s*16807)%2147483647;return s/2147483647};this._mobs=Array.from({length:8},(_,k)=>{const m=mob(VILL.x,VILL.z,r,k);m.visible=false;root.add(m);return m})} /* fets d'entrada: res de parades a mitja partida */
+    if(STAKE&&VILL){let s=991;const r=()=>{s=(s*16807)%2147483647;return s/2147483647};this._mobs=Array.from({length:5},(_,k)=>{const m=mob(VILL.x,VILL.z,r,k);m.visible=false;root.add(m);return m})} /* fets d'entrada: res de parades a mitja partida */
     for(let k=0;k<6;k++)clouds.push(cloud(Math.cos(k)*520,190+k*10,Math.sin(k*1.7)*420,1.5+k%3*.35));clouds.forEach(c=>root.add(c));
     const sm=M(0xd9d4cf,{transparent:true,opacity:.7});
     /* sense fum al cim: ara és una muntanya de roca */
@@ -1326,44 +1345,43 @@ window.Board3D={
   _pop(txt,x,y,z,o){o=o||{};const THREE=T(),tx=canvasTex(512,256,(q,w,h)=>{q.font='150px "Lilita One",sans-serif';q.textAlign='center';q.textBaseline='middle';q.lineJoin='round';q.lineWidth=30;q.strokeStyle='#1f2d3d';q.strokeText(txt,w/2,h/2+8);q.fillStyle=o.col||'#fff';q.fillText(txt,w/2,h/2+8);q.lineWidth=6;q.strokeStyle='rgba(255,255,255,.75)';q.strokeText(txt,w/2,h/2+2)}),
     m=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,transparent:true,depthTest:false,depthWrite:false}));m.renderOrder=999;m.userData.noRay=1;m.position.set(x,y,z);root.add(m);const S=o.size||6,ms=o.ms||900;
     anim(ms,k=>{const e=k<.3?elastic(k/.3):1;m.scale.set(S*2*e,S*e,1);m.position.y=y+k*6;m.material.opacity=k<.7?1:1-(k-.7)/.3}).then(()=>{root.remove(m);tx.dispose();m.material.dispose()})},
-  /* BRUIXA: els vilatans de Samba vénen amb forques i torxes i lliguen el jugador a la foguera */
+  /* BRUIXA, ràpida (uns 5 s): els vilatans de Samba vénen amb forques i torxes i lliguen el jugador a la foguera */
   async witchHunt(p){
     const THREE=T();if(!STAKE||!this._mobs)return;const S0=STAKE.spot,P=p.g.position.clone(),mobs=this._mobs,V=VILL,TAU=Math.PI*2;
     const v=new THREE.Vector3(V.x-P.x,0,V.z-P.z).normalize(),sd=new THREE.Vector3(-v.z,0,v.x); /* cap al poble i de costat */
-    const put=(m,x,z,hop,i,k)=>{const dx=x-m.position.x,dz=z-m.position.z;if(Math.hypot(dx,dz)>.01)m.rotation.y=Math.atan2(dx,dz);m.position.set(x,H(x,z),z);m.inner.position.y=Math.abs(Math.sin(k*hop+i*1.3))*.5;m.inner.rotation.z=Math.sin(k*hop+i)*.1;limbs(m.lb,Math.sin(k*hop+i*1.3),0);m.lb.arms[1].rotation.set(-.25,0,2.3+Math.sin(k*hop*1.3+i)*.35)};
-    const run=(ms,to,hop,extra)=>{const fr=mobs.map(m=>m.position.clone());return anim(ms,k=>{const e=k*k*(3-2*k);mobs.forEach((m,i)=>{const b=to(i);put(m,fr[i].x+(b.x-fr[i].x)*e,fr[i].z+(b.z-fr[i].z)*e,hop,i,k);if(Math.random()<.05)this.burst(m.position.x,m.position.y+.4,m.position.z,{n:1,col:0xd9c7a0,speed:3,g:1,size:.9,life:.5,grow:1})});extra&&extra(k,e)})};
-    mobs.forEach((m,i)=>{m.position.set(P.x+v.x*(58+(i%3)*6)+sd.x*(i-3.5)*4.4,0,P.z+v.z*(58+(i%3)*6)+sd.z*(i-3.5)*4.4);m.position.y=H(m.position.x,m.position.z);m.visible=true});
-    await this.cine(1);
+    const put=(m,x,z,hop,i,k)=>{const dx=x-m.position.x,dz=z-m.position.z;if(Math.hypot(dx,dz)>.01)m.rotation.y=Math.atan2(dx,dz);m.position.set(x,H(x,z),z);m.inner.position.y=Math.abs(Math.sin(k*hop+i*1.3))*.5;m.inner.rotation.z=Math.sin(k*hop+i)*.1;limbs(m.lb,Math.sin(k*hop+i*1.3),0);m.lb.arms[1].rotation.set(-.25,0,2.3+Math.sin(k*hop*1.3+i)*.35);flick(m)};const flick=m=>{if(m.flame){const t=performance.now()/1000+m.id;m.flame.scale.set(1+Math.sin(t*19)*.12,1+Math.sin(t*13)*.25+Math.sin(t*31)*.1,1+Math.cos(t*17)*.12)}};
+    const run=(ms,to,hop,extra)=>{const fr=mobs.map(m=>m.position.clone());return anim(ms,k=>{const e=k*k*(3-2*k);mobs.forEach((m,i)=>{const b=to(i);put(m,fr[i].x+(b.x-fr[i].x)*e,fr[i].z+(b.z-fr[i].z)*e,hop,i,k)});extra&&extra(k,e)})};
+    mobs.forEach((m,i)=>{m.position.set(P.x+v.x*(58+(i%3)*6)+sd.x*(i-2)*6,0,P.z+v.z*(58+(i%3)*6)+sd.z*(i-2)*6);m.position.y=H(m.position.x,m.position.z);m.visible=true});
     /* 1. se sent la gentada: el jugador es gira, s'espanta i tremola */
     cam.mode='follow';cam.tpos.set(P.x-v.x*25+sd.x*16,P.y+13,P.z-v.z*25+sd.z*16);cam.tlook.set(P.x+v.x*12,P.y+6,P.z+v.z*12);cam.pos.copy(cam.tpos);cam.look.copy(cam.tlook);
-    const T0=i=>{const a=Math.atan2(v.z,v.x)+(i-3.5)*.42,r=9.5+(i%2)*3.4;return{x:P.x+Math.cos(a)*r,z:P.z+Math.sin(a)*r}};
-    await run(1900,T0,34,k=>{p.g.position.set(P.x+Math.sin(k*90)*.22*k,P.y+(k<.2?Math.sin(k/.2*Math.PI)*4:0),P.z);p.spr.air=k<.2?1:.35+Math.sin(k*40)*.2;cam.shake=Math.max(cam.shake,k*.25)});
+    const T0=i=>{const a=Math.atan2(v.z,v.x)+(i-2)*.62,r=9.5+(i%2)*3.4;return{x:P.x+Math.cos(a)*r,z:P.z+Math.sin(a)*r}};
+    await run(1100,T0,22,k=>{p.g.position.set(P.x+Math.sin(k*60)*.22*k,P.y+(k<.2?Math.sin(k/.2*Math.PI)*4:0),P.z);p.spr.air=k<.2?1:.35+Math.sin(k*40)*.2;cam.shake=Math.max(cam.shake,k*.25)});
     /* 2. se l'enduen a coll cap a la foguera */
     const a=P.clone(),mid=new THREE.Vector3((P.x+S0.x)/2,0,(P.z+S0.z)/2);
-    cam.tpos.set(mid.x+sd.x*44-v.x*22,S0.y+31,mid.z+sd.z*44-v.z*22);cam.tlook.set(S0.x,S0.y+6,S0.z);
+    cam.tpos.set(mid.x+sd.x*44-v.x*22,S0.y+31,mid.z+sd.z*44-v.z*22);cam.tlook.set(S0.x,S0.y+6,S0.z);cam.pos.copy(cam.tpos);cam.look.copy(cam.tlook);
     const side=new THREE.Vector3(S0.x-P.x,0,S0.z-P.z).normalize(),T1=i=>{const u=i%2?1:-1,q=(i>>1)*4.2;return{x:S0.x-side.x*(4+q)-side.z*u*4,z:S0.z-side.z*(4+q)+side.x*u*4}};
-    await run(1700,T1,30,(k,e)=>{const u=Math.min(1,k*5),hx=a.x+(S0.x-side.x*8-a.x)*e,hz=a.z+(S0.z-side.z*8-a.z)*e;p.g.position.set(hx,a.y+(H(hx,hz)+9.5-a.y)*u+Math.abs(Math.sin(k*30))*.8,hz);p.spr.air=.9;p.spr.material.rotation=u*1.35+Math.sin(k*26)*.14});
+    await run(1100,T1,20,(k,e)=>{const u=Math.min(1,k*5),hx=a.x+(S0.x-side.x*8-a.x)*e,hz=a.z+(S0.z-side.z*8-a.z)*e;p.g.position.set(hx,a.y+(H(hx,hz)+9.5-a.y)*u+Math.abs(Math.sin(k*20))*.8,hz);p.spr.air=.9;p.spr.material.rotation=u*1.35+Math.sin(k*17)*.14});
     /* 3. amunt! cop de coll, i lligat al pal */
     const c0=p.g.position.clone();p.stake=1;const b=this.slot(p),r0=p.spr.material.rotation;
-    await anim(620,k=>{p.g.position.set(c0.x+(b.x-c0.x)*k,c0.y+(b.y-c0.y)*k+Math.sin(k*Math.PI)*9,c0.z+(b.z-c0.z)*k);p.spr.material.rotation=r0+(Math.PI*2-r0)*k});
-    p.spr.material.rotation=0;p.spr.air=0;this.pose(p,'tied');cam.shake=.7;this.burst(b.x,b.y,b.z,{n:14,col:0xd9c7a0,speed:9,g:4,size:1,life:.6,grow:1});
+    await anim(450,k=>{p.g.position.set(c0.x+(b.x-c0.x)*k,c0.y+(b.y-c0.y)*k+Math.sin(k*Math.PI)*9,c0.z+(b.z-c0.z)*k);p.spr.material.rotation=r0+(Math.PI*2-r0)*k});
+    p.spr.material.rotation=0;p.spr.air=0;this.pose(p,'tied');cam.shake=.5;STAKE.ropes.visible=true;Sfx.play('tick');await anim(320,k=>{const e=ease(k);STAKE.ropes.children.forEach((r,i)=>{const q=1+(1-e)*1.4*(i<3?1:.6);r.scale.set(q,q*(i<3?.75:1),q)})});this.burst(b.x,b.y,b.z,{n:6,col:0xd9c7a0,speed:7,g:6,size:.9,life:.5});
     /* 4. tots al voltant, i s'encén la foguera amb espurnes i fum */
-    const T2=i=>{const an=Math.atan2(v.z,v.x)+(i-3.5)*.52,r=15+(i%2)*4;return{x:S0.x+Math.cos(an)*r,z:S0.z+Math.sin(an)*r}};
-    cam.tpos.set(S0.x-v.x*32+sd.x*13,S0.y+15,S0.z-v.z*32+sd.z*13);cam.tlook.set(S0.x,S0.y+7,S0.z);
-    await run(900,T2,26);mobs.forEach(m=>{m.rotation.y=Math.atan2(S0.x-m.position.x,S0.z-m.position.z)});
-    STAKE.fire.visible=true;STAKE.fire.scale.setScalar(.01);this.burst(S0.x,S0.y,S0.z,{n:26,cols:[0xff4500,0xffd166,0xff8c1a],speed:14,g:-2,size:1,life:.9});
+    const T2=i=>{const an=Math.atan2(v.z,v.x)+(i-2)*.5,r=13+(i%2)*3;return{x:S0.x+Math.cos(an)*r,z:S0.z+Math.sin(an)*r}};
+    await run(500,T2,16);
+    cam.tpos.set(S0.x-v.x*32+sd.x*8,b.y+14,S0.z-v.z*32+sd.z*8);cam.tlook.set(S0.x,b.y+4,S0.z);cam.pos.copy(cam.tpos);cam.look.copy(cam.tlook);mobs.forEach(m=>{m.rotation.y=Math.atan2(S0.x-m.position.x,S0.z-m.position.z)});
+    STAKE.fire.visible=true;STAKE.fire.scale.setScalar(.01);Sfx.play('zone');
     const ca=Math.atan2(cam.tpos.z-S0.z,cam.tpos.x-S0.x);
-    await anim(2900,k=>{STAKE.fire.scale.setScalar(Math.max(.01,ease(Math.min(1,k*3))));const q=ca+k*.5;cam.tpos.set(S0.x+Math.cos(q)*(34-k*7),S0.y+15-k*3,S0.z+Math.sin(q)*(34-k*7));
-      mobs.forEach((m,i)=>{const w=Math.sin(k*38+i*.8);m.inner.position.y=Math.abs(w)*1.5;m.inner.rotation.z=w*.09;limbs(m.lb,w*.4,2.3+Math.sin(k*60+i)*.4)});
-      if(Math.random()<.22)this.burst(S0.x+(Math.random()-.5)*5,S0.y+3+Math.random()*3,S0.z+(Math.random()-.5)*5,{n:1,cols:[0xffd166,0xff8c1a],speed:4,g:-9,size:.45,life:1});
-      if(Math.random()<.1)this.burst(S0.x,S0.y+13,S0.z,{n:1,col:0x77727c,speed:2,g:-6,size:1.2,life:1.5,grow:1})});
+    await anim(1300,k=>{STAKE.fire.scale.setScalar(Math.max(.01,ease(Math.min(1,k*2.5))));const q=ca+k*.3;cam.tpos.set(S0.x+Math.cos(q)*(33-k*4),b.y+14-k*2,S0.z+Math.sin(q)*(33-k*4));
+      mobs.forEach((m,i)=>{const w=Math.sin(k*17+i*.8);m.inner.position.y=Math.abs(w)*1.5;m.inner.rotation.z=w*.09;limbs(m.lb,w*.4,2.3+Math.sin(k*27+i)*.4);flick(m)});
+      if(Math.random()<.08)this.burst(S0.x+(Math.random()-.5)*5,S0.y+3+Math.random()*3,S0.z+(Math.random()-.5)*5,{n:1,cols:[0xffd166,0xff8c1a],speed:4,g:-9,size:.45,life:1});
+});
     /* 5. i cap a casa */
-    await run(1300,i=>({x:m0(i).x,z:m0(i).z}),26);function m0(i){return{x:S0.x+v.x*52+sd.x*(i-3.5)*5,z:S0.z+v.z*52+sd.z*(i-3.5)*5}}
-    mobs.forEach(m=>m.visible=false);this.place();await this.cine(0);
+    await run(600,i=>({x:m0(i).x,z:m0(i).z}),12);function m0(i){return{x:S0.x+v.x*52+sd.x*(i-2)*7,z:S0.z+v.z*52+sd.z*(i-2)*7}}
+    mobs.forEach(m=>m.visible=false);this.place();this.focus(p);
   },
   /* s'apaga el foc i el jugador baixa de la creu (quiet: només apagar, si ja l'han mogut d'allà) */
   async witchFree(p,quiet){
-    if(!STAKE)return;STAKE.fire.visible=false;const S0=STAKE.spot;
+    if(!STAKE)return;STAKE.fire.visible=false;STAKE.ropes.visible=false;const S0=STAKE.spot;
     this.burst(S0.x,S0.y+2,S0.z,{n:18,col:0x9a9a9a,speed:6,g:-3,size:1.6,life:1.2,grow:1});
     const a=p.g.position.clone();p.stake=null;this.pose(p,'');if(quiet){this.place();return}
     const b=this.slot(p);await anim(800,k=>{const e=ease(k);p.g.position.set(a.x+(b.x-a.x)*e,a.y+(b.y-a.y)*e+Math.sin(k*Math.PI)*8,a.z+(b.z-a.z)*e)});this.place();
