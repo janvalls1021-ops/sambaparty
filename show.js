@@ -194,7 +194,7 @@ function makeShow(R,players,dieGeo,dieMat,vid){const THREE=T(),S=new THREE.Scene
   const wc=document.createElement('canvas');wc.width=1024;wc.height=400;{const x=wc.getContext('2d'),q=x.createLinearGradient(0,0,0,400);q.addColorStop(0,'#4fb3ec');q.addColorStop(.62,'#cdefff');q.addColorStop(.63,'#3aa7dc');q.addColorStop(1,'#1f7fb8');x.fillStyle=q;x.fillRect(0,0,1024,400);x.fillStyle='#fff';for(const[a,b,r]of[[120,150,34],[160,138,44],[205,152,30],[560,96,26],[596,88,34],[634,100,24],[860,180,22],[884,172,30]])for(const o of[0,-1024,1024]){x.beginPath();x.arc(a+o,b,r,0,7);x.fill()}}
   const ws=new THREE.CanvasTexture(wc);ws.colorSpace=THREE.SRGBColorSpace;ws.wrapS=THREE.RepeatWrapping;ws.repeat.set(.6,1);const wsm=add(new THREE.PlaneGeometry(27,11.5),new THREE.MeshBasicMaterial({map:ws,toneMapped:false}),0,14,35.7);wsm.rotation.y=Math.PI;
   for(const[w,h,x,y]of[[28,.9,0,19.9],[28,.9,0,8.2],[.9,12.6,-13.8,14],[.9,12.6,13.8,14],[.7,11.6,0,14]])add(bx(w,h,.8),steel,x,y,35.4);
-  add(bx(30,3.4,5.6),dk,0,5.9,32.4).castShadow=true;add(bx(30,.5,6),steel,0,7.7,32.4);
+  add(bx(30,3.4,5.6),dk,0,5.9,32.4).castShadow=true;add(bx(30,.5,6),std({color:0x1b2638,roughness:.5}),0,7.7,32.4);
   [-10,-7.2,-4.4,4.4,7.2,10].forEach((x,i)=>{const d=add(new THREE.CircleGeometry(.95,28),new THREE.MeshBasicMaterial({color:[0xffd166,0x6ee7ff,0x7dff9a][i%3],toneMapped:false}),x,5.9,29.55);d.rotation.y=Math.PI;const n=add(bx(.12,.8,.05),dk,x,6.1,29.5);n.rotation.z=i*.9});
   add(new THREE.CylinderGeometry(.35,.45,3.2,14),steel,0,5.7,28.6).rotation.x=Math.PI/2;
   const yoke=new THREE.Group();yoke.position.set(0,6.1,27);st.add(yoke);add(bx(3.4,.45,.45),dk,0,0,0,yoke);for(const s of[-1,1])add(new THREE.CylinderGeometry(.3,.3,1.5,12),std({color:0x15172a,roughness:.5}),s*1.6,.45,0,yoke);add(new THREE.CylinderGeometry(.55,.55,.4,16),yel,0,0,.15,yoke).rotation.x=Math.PI/2;
@@ -209,7 +209,7 @@ function makeShow(R,players,dieGeo,dieMat,vid){const THREE=T(),S=new THREE.Scene
   const dice=[],s={S,C,host,t:0};let sh='pilot',u0=0,pod=null;
   const P=(a,b,k)=>a+(b-a)*k,eo=k=>1-(1-k)**3;
   /* plans: [posició, mirada, camp de visió] segons els segons que fa que dura */
-  const SH={pilot:u=>{const k=eo(cl(u/2.2,0,1));return[[P(10,7.5,k),P(21,19.5,k),P(7,11,k)],[0,P(7,7.5,k),29],42]},
+  const SH={pilot:u=>{const k=eo(cl(u/2.2,0,1));return[[P(9.5,6.5,k),P(12.6,12,k),P(34,33.4,k)],[P(-1,-.5,k),P(9,9.4,k),24],46]}, /* de cara, als comandaments, des del costat del parabrisa */
     amfi:u=>{const k=eo(cl(u/1.2,0,1));return[[P(3.5,2.5,k),P(12,11.4,k),P(34.6,33.8,k)],[P(-1,-.3,k),P(9.2,9.6,k),P(22,23,k)],50]},
     pantalla:u=>{const k=eo(cl(u/1.5,0,1));return[[0,P(13,15.2,k),P(-4,-21,k)],[0,15.2,-39],38]},
     podi:u=>{const k=eo(cl(u/1.8,0,1));return[[P(-4,0,k),P(11,12,k),P(4,0,k)],[0,8.5,-30],40]}};
