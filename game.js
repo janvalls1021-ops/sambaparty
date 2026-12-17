@@ -796,6 +796,7 @@ function quip(kind){
 /* intro del presentador amb la seva veu i un vol per l'illa; es pot saltar */
 async function presenterIntro(){
   {const th=document.getElementById('tapHint');if(th)th.remove()} /* l'avís de la sala, a la partida ja sobra */
+  Sfx.track(null); /* calla la música del menú: ara parla el presentador */
   /* guió: [segon de l'àudio, text (amb + s'afegeix a la frase), imatge]. Els temps són els de audio/gala.mp3, mesurats */
   const B=Board3D,TALL=13.6,GUIO=[
     [0,'Benvinguts a…',()=>{B.showDins('pilot');B.showTalk(1)}],
