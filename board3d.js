@@ -2016,7 +2016,7 @@ window.Board3D={
   setActive(p){active=p},
   async hop(p,to,h,ms){
     const a=p.g.position.clone();p.pos=to;const b=this.slot(p),s=p.spr,W=17*368/1160,sq=q=>s.scale.set(W*(2-q),17*q,1),up=(h||8)+Math.max(0,b.y-a.y)*.5;
-    this.focus(p);
+    this.focus(p,.7); /* mentre avança, la càmera més lluny: es veu on va */
     /* s'ajup, salta estirat amb braços i cames oberts i amorteix la caiguda */
     await anim(ms||500,k=>{if(k<.16){sq(1-Math.sin(k/.16*Math.PI/2)*.2);return}
       const f=Math.min(1,(k-.16)/.66),e=f*f*(3-2*f)*.35+f*.65;p.g.position.set(a.x+(b.x-a.x)*e,a.y+(b.y-a.y)*e+4*f*(1-f)*up,a.z+(b.z-a.z)*e);s.air=Math.sin(Math.min(1,f*1.15)*Math.PI);

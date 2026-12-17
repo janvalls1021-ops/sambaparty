@@ -649,7 +649,7 @@ async function podium(ranked){
   const HH=[4,3,2.35,1.6,1.45,1.3],MC=[['#ffc93c','#fff0b0'],['#cfd8e3','#ffffff'],['#e0935a','#ffd9b5']],SP=2.75,W=Math.max(3,n)*SP;
   /* escenari rodó amb catifa vermella i graons */
   {const P=kit.Part(),R0=W/2+2.6;P.add(cyl(R0+1.1,R0+1.3,.3,72),'#1f3a68',[0,-.35,0]);P.add(cyl(R0+.5,R0+.7,.3,72),'#ffc93c',[0,-.2,0]);P.add(cyl(R0,R0+.1,.3,72),'#2b4f86',[0,-.14,0]);P.add(cyl(R0-.6,R0-.6,.04,72),'#35609f',[0,.02,0]);P.add(box(2.5,.05,R0),'#e8303a',[0,.04,R0/2+.2]);for(const s of[-1,1])P.add(box(.14,.07,R0),'#ffc93c',[s*1.25,.05,R0/2+.2]);const m=P.mesh();m.receiveShadow=true;S.add(m)}
-  const x=i=>(i===0?0:(i%2?-1:1)*Math.ceil(i/2))*SP,dt0=n>1?Math.min(.65,2.2/(n-1)):0,T0=.6+(n-1)*dt0+(n>1?.5:0);
+  const x=i=>(i===0?0:(i%2?-1:1)*Math.ceil(i/2))*SP,dt0=0,T0=.35; /* podi simple: tots surten alhora, sense voltes ni focs */
   const L=ranked.map((p,i)=>{const g=new THREE.Group(),h=HH[i]||.6,c=MC[i]||['#f4e4c4','#fffaf0'],P=kit.Part(),sq=a=>1/Math.pow(Math.pow(Math.abs(Math.cos(a)),8)+Math.pow(Math.abs(Math.sin(a)),8),1/8);
     P.add(kit.loft([[-1,1.12,1],[h-.3,1.12,1],[h-.3,1.26,1.14],[h-.04,1.26,1.14],[h,1.2,1.08],[h+.001,.01,.01]],{seg:48,sub:1,mod:sq}),(a,b)=>b>h-.31?c[1]:c[0]);P.add(box(2.28,.16,2.04),p.color||'#3a86ff',[0,h-.42,0]);
     const m=P.mesh();m.castShadow=m.receiveShadow=true;g.add(m);
@@ -661,17 +661,16 @@ async function podium(ranked){
   const cup=new THREE.Group();{const P=kit.Part();P.add(kit.loft([[0,.34,.34],[.12,.34,.34],[.16,.12,.12],[.42,.09,.09],[.52,.3,.3],[.8,.44,.44],[1.15,.5,.5],[1.18,.5,.5],[1.1,.42,.42],[.8,.3,.3],[.75,.01,.01]],{seg:30}),'#ffc021');P.add(box(.8,.2,.8),'#7a4a28',[0,-.1,0]);for(const s of[-1,1])P.add(new THREE.TorusGeometry(.24,.06,8,20),'#ffd75a',[s*.56,.85,0]);const m=P.mesh();m.castShadow=true;cup.add(m);cup.visible=false;S.add(cup)}
   const ttl=st.add(`<div class="ttl3" style="top:9%;font-size:clamp(34px,5vw,78px);visibility:hidden">${A.esc(ranked[0].name)} guanya!</div>`);
   const topY=HH[0]+4.6,back=u=>1+2.7*Math.pow(u-1,3)+1.7*Math.pow(u-1,2);let tt=0,next=.5,shake=0;A.sfx('ready');requestAnimationFrame(()=>host.style.opacity=1);
-  await play((T0+4.4)*1000,dt=>{tt+=dt;
+  await play((T0+2.6)*1000,dt=>{tt+=dt;
     L.forEach((s,i)=>{const u=clamp((tt-s.t)/.45,0,1);if(u>0&&!s.up){s.up=1;A.sfx('swap')}s.g.position.y=u?(back(u)-1)*(s.h+.6):-s.h-.6;
       const j=clamp((tt-s.t-.15)/.6,0,1),a=s.a;a.g.visible=j>0;a.step(dt,0);
-      if(j<1){a.g.position.set(s.x,-1+(s.h+1)*j+Math.sin(j*Math.PI)*2.6,s.z-3.2*(1-j));a.g.rotation.x=-(1-j)*TAU;a.pose('win');return}
-      if(!s.on){s.on=1;a.g.rotation.x=0;fx.burst(s.x,s.h+.3,s.z,i?10:70,i?['#ffffff','#f4e4c4']:null,i?.8:1.5);A.sfx(i?'land':'good');if(!i){A.sfx('fanfare');shake=.35;ttl.style.visibility='';ttl.style.animation='none';ttl.offsetWidth;ttl.style.animation=''}}
+      if(j<1){a.g.position.set(s.x,-1+(s.h+1)*j+Math.sin(j*Math.PI)*2.6,s.z-3.2*(1-j));a.g.rotation.x=0;a.pose('win');return}
+      if(!s.on){s.on=1;a.g.rotation.x=0;A.sfx(i?'land':'good');if(!i){A.sfx('fanfare');shake=.35;ttl.style.visibility='';ttl.style.animation='none';ttl.offsetWidth;ttl.style.animation=''}}
       const k=tt-s.t-.75,sad=n>1&&i===n-1;a.pose(i===0?'win':sad?'sad':i<3&&k<1.2?'win':'');
       const hop=i===0?Math.abs(Math.sin(k*5.5))*.42:i<3&&k<1.2?Math.abs(Math.sin(k*7))*.22:0;a.g.position.set(s.x,s.h+hop,s.z);
       if(!i){cup.visible=true;const q=clamp(k/.55,0,1);cup.position.set(s.x,s.h+hop+3.2+(1-q*q)*7,s.z);cup.rotation.y+=dt*2.2}});
-    if(L[0].on){next-=dt;if(next<0){next=.42;const s=Math.random()<.5?-1:1;fx.burst(s*rnd(2,W/2+1),rnd(6,9),-1,26,null,1.3)}}
-    fx.step(dt);shake=Math.max(0,shake-dt);
-    const as=st.W/st.H,H=Math.max(topY+2.6,(W+3.4)/as),D=H/2/Math.tan(C.fov*Math.PI/360),e=1-Math.pow(1-clamp(tt/(T0+.6),0,1),3),r=(1-e)*.5;C.position.set(Math.sin(r)*D*1.25+(shake?rnd(-.12,.12):0),H/2+1.2+(1-e)*2,Math.cos(r)*D*(1.25-.17*e));C.lookAt(0,H/2-.9,0);st.render()});
+        fx.step(dt);shake=Math.max(0,shake-dt);
+    const as=st.W/st.H,H=Math.max(topY+2.6,(W+3.4)/as),D=H/2/Math.tan(C.fov*Math.PI/360),e=1,r=0;C.position.set(Math.sin(r)*D*1.25+(shake?rnd(-.12,.12):0),H/2+1.2+(1-e)*2,Math.cos(r)*D*(1.25-.17*e));C.lookAt(0,H/2-.9,0);st.render()});
   host.style.opacity=0;await new Promise(r=>setTimeout(r,250));
   }finally{end();host.remove()}
 }
