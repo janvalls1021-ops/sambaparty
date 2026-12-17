@@ -623,11 +623,10 @@ async function resolveTile(p,rank){
   }
   else if(t==='C'){
     say('Cofre sorpresa!',p.name+' l\'obre...');
-    center(chestSVG());await sleep(1100);
-    $('#hCenter .chest').classList.add('open');Sfx.play('chest');await sleep(900);
+    await Board3D.chest(p);
     const ch=pickR(CHESTS);
-    center(`<div style="display:grid;justify-items:center;gap:10px">${chestSVG().replace('class="chest"','class="chest open"')}<div class="card2">${esc(ch.t)}</div></div>`);
-    await sleep(2200);center('');
+    center(`<div class="card2" style="animation:banIn .4s">${esc(ch.t)}</div>`);
+    await sleep(2000);center('');await Board3D.chestEnd();
     await ch.f(p,rank);
   }
 }
