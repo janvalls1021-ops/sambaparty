@@ -229,7 +229,7 @@ function css(){
 .chest.open .rays{opacity:1;animation:rot 6s linear infinite}@keyframes rot{to{transform:rotate(360deg)}}
 .card2{background:#fffdf6;border-radius:24px;padding:18px 28px;font:400 34px/1.1 "Lilita One",sans-serif;color:#0b3c5d;box-shadow:0 8px 0 rgba(0,0,0,.25);text-align:center;max-width:620px;animation:banIn .45s}
 /* duel */
-#pIntro{inset:0;z-index:7}#pIntro video{display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:cover}#pIntro .fos{position:absolute;inset:0;background:#000}
+#pIntro{inset:0;z-index:7}#pIntro video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transform:scale(.5);transition:opacity .35s,transform .5s cubic-bezier(.2,.8,.2,1);pointer-events:none}#pIntro video.on{opacity:1;transform:none}#pIntro .fos{position:absolute;inset:0;background:#000}
 #pIntro .sub{position:absolute;left:0;right:0;bottom:13.5%;text-align:center;font:800 clamp(22px,2.5vw,46px)/1.25 Nunito,sans-serif;color:#fff;text-shadow:0 2px 3px rgba(0,0,0,.85),0 0 26px rgba(0,0,0,.8);padding:0 10%;opacity:0;transform:translateY(8px);transition:opacity .3s}#pIntro .sub.on{opacity:1;transform:none;transition:opacity .45s,transform .45s}#pIntro .sub span{animation:subin .35s}@keyframes subin{from{opacity:0}}
 #pIntro .so{position:absolute;left:50%;top:13%;transform:translateX(-50%);font:800 20px Nunito,sans-serif;color:#fff;background:rgba(0,0,0,.55);border-radius:99px;padding:8px 20px}
 #skipIntro{position:absolute;right:24px;bottom:2.6%;font:800 18px Nunito,sans-serif;background:rgba(255,255,255,.12);color:#fff;border:1.5px solid rgba(255,255,255,.55);border-radius:99px;padding:7px 22px;box-shadow:none;cursor:pointer}
@@ -803,15 +803,15 @@ async function presenterIntro(){
     [.75,'+ SAMBAPARTY!',()=>Sfx.play('teló')],
     [2.25,'Sóc el vostre amfitrió!',()=>B.showDins('amfi')],
     [3.5,'Us espera una illa plena de sorpreses.',()=>{B.showFora('illa',2600);Sfx.play('whoosh')}],
-    [6.0,'Cada ronda, un minijoc.',()=>{vid.play().catch(()=>{});B.showDins('pantalla')}],
-    [7.75,'Com millor quedeu,',()=>B.showDins('podi')],
-    [8.65,'+ millors daus.',()=>Sfx.play('roll')],
+    [6.0,'Cada ronda, un minijoc.',()=>{vid.play().catch(()=>{});vid.classList.add('on');B.showDins('pantalla')}], /* els minijocs, a pantalla completa */
+    [7.75,'Com millor quedeu,',()=>{}],
+    [8.65,'+ millors daus.',()=>{vid.classList.remove('on');B.showDins('podi');Sfx.play('roll')}],
     [9.75,'El primer que arribi al cim',()=>{B.showFora('cim',2950);Sfx.play('whoosh')}],
     [10.75,'+ i tregui un 6,',()=>{}],
     [11.8,'+ guanya!',()=>{B.showFesta();Sfx.play('teló')}],
     [12.7,'Us estimo!',()=>{salt=B.showSalt()}]];
   const ov=document.createElement('div');ov.id='pIntro';ov.className='hud';ov.style.pointerEvents='auto';
-  ov.innerHTML=`<video src="jocs.mp4" muted playsinline preload="auto"></video><i class="fos"></i><div class="sub"></div><button id="skipIntro">Saltar</button>`;board().appendChild(ov);
+  ov.innerHTML=`<video src="jocs.mp4?v=2" muted playsinline preload="auto"></video><i class="fos"></i><div class="sub"></div><button id="skipIntro">Saltar</button>`;board().appendChild(ov);
   const fos=ov.querySelector('.fos'),vid=ov.querySelector('video'),sub=ov.querySelector('.sub'),negre=async(on,ms)=>{fos.style.transition=`opacity ${ms}ms`;fos.style.opacity=on?1:0;await sleep(ms)};
   $('#hMsg').style.visibility='hidden';const hud=['#hRank','#hRoundW','#hZoneW'].map(q=>$(q)).filter(Boolean);
   let done=false,res,salt=null;const fin=new Promise(r=>res=r);
