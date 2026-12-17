@@ -179,21 +179,21 @@ input{font:800 18px Nunito,system-ui,sans-serif;width:100%;min-height:52px;paddi
 </section>
 
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
-<script src="net.js?v=1430"></script>
+<script src="net.js?v=1431"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="chars.js?v=1430"></script>
+<script src="chars.js?v=1431"></script>
 <script src="lib/three.min.js"></script>
-<script src="audio.js?v=1430"></script>
-<script src="figures.js?v=1430"></script>
-<script src="persona.js?v=1430"></script>
-<script src="scan.js?v=1430"></script>
-<script src="mii3d.js?v=1430"></script>
-<script src="show.js?v=1430"></script>
-<script src="board3d.js?v=1430"></script>
-<script src="ai.js?v=1430"></script>
-<script src="mg3d.js?v=1430"></script>
-<script src="minigames.js?v=1430"></script>
-<script src="game.js?v=1430"></script>
+<script src="audio.js?v=1431"></script>
+<script src="figures.js?v=1431"></script>
+<script src="persona.js?v=1431"></script>
+<script src="scan.js?v=1431"></script>
+<script src="mii3d.js?v=1431"></script>
+<script src="show.js?v=1431"></script>
+<script src="board3d.js?v=1431"></script>
+<script src="ai.js?v=1431"></script>
+<script src="mg3d.js?v=1431"></script>
+<script src="minigames.js?v=1431"></script>
+<script src="game.js?v=1431"></script>
 <script>
 /* GitHub Pages deixa la pàgina guardada uns minuts: si n'hi ha una de més nova, la baixem i recarreguem (un sol cop) */
 (function(){const cur=(document.querySelector('script[src*="game.js"]').src.match(/v=(\d+)/)||[])[1];
@@ -227,10 +227,10 @@ function taken(){return players.map(p=>p.color)}
 function sendLobby(){for(const c of conns)if(c.open)try{c.send({t:'lobby',taken:taken(),full:players.length>=MAX,started})}catch(e){}}
 function startTV(){
   if(startTV.on)return;startTV.on=1; /* pot arribar per l'inici automàtic i per «tornar a jugar» alhora */
-  show('tv');renderTV();goFull();['pointerdown','keydown'].forEach(t=>document.addEventListener(t,goFull));
+  show('tv');renderTV();goFull();if(window.Sfx)Sfx.track('menu'); /* música de la sala i la tria de personatges */['pointerdown','keydown'].forEach(t=>document.addEventListener(t,goFull));
   /* el navegador no deixa sonar res fins que algú toca la tele un cop: ho avisem */
   if(!(navigator.userActivation&&navigator.userActivation.hasBeenActive)){const h=document.createElement('div');h.id='tapHint';h.textContent='🔊 Clica la pantalla un cop per activar el so i la pantalla completa';h.style.cssText='position:fixed;left:50%;top:14px;transform:translateX(-50%);background:#ffd166;color:#1f2d3d;font:800 18px Nunito,sans-serif;padding:10px 20px;border:3px solid #1f2d3d;border-radius:14px;z-index:50;pointer-events:none';document.body.appendChild(h);
-    const off=()=>{h.remove();['pointerdown','keydown'].forEach(t=>document.removeEventListener(t,off))};['pointerdown','keydown'].forEach(t=>document.addEventListener(t,off))}
+    const off=()=>{h.remove();if(window.Sfx&&!started)Sfx.track('menu');['pointerdown','keydown'].forEach(t=>document.removeEventListener(t,off))};['pointerdown','keydown'].forEach(t=>document.addEventListener(t,off))}
   const PROVA=new URLSearchParams(location.search).get('prova'),PROVES=!!$('#proves');const demo=parseInt(new URLSearchParams(location.search).get('demo')||(PROVA||PROVES?'3':'0'),10);
   if(PROVES)HMODE='none'; /* a la sala de proves el mòbil no té botó de «començar partida» */
   if(PROVA)setTimeout(()=>{if(!started&&!$('#bStart').disabled)$('#bStart').click()},30000); /* si ningú entra amb el mòbil, comença igualment amb bots */
