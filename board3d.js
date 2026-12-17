@@ -907,13 +907,26 @@ function gorillaMesh(){const THREE=T(),{Part,loft,tube,ball,tone,mix,smooth}=Fig
     L.add(ball(14,10),SKN,[0,-6,.9],{s:[1.55,.62,2.2]});for(let k=0;k<4;k++)L.add(ball(8,6),SK2,[(k-1.5)*.6,-6.15,2.85],{s:[.32,.3,.4]});
     return bone(L,[s*2.6,6.4,-.2],g)});
   return{g,body,head:hd,jaw,arms,el,fists,legs}}
-function ufoMesh(){const THREE=T(),g=new THREE.Group();
-  const disc=new THREE.Mesh(new THREE.CylinderGeometry(9,4,2.4,24),M(0xb0bec5,{metalness:.7,roughness:.25}));g.add(disc);
-  const rim=new THREE.Mesh(new THREE.TorusGeometry(8.6,.5,6,28),M(0x7b61ff,{metalness:.5,roughness:.3}));rim.rotation.x=Math.PI/2;g.add(rim);
-  const dome=new THREE.Mesh(new THREE.SphereGeometry(4,16,10,0,Math.PI*2,0,Math.PI/2),new THREE.MeshStandardMaterial({color:0x9fffe0,transparent:true,opacity:.6,roughness:.1}));dome.position.y=1;g.add(dome);
-  const lights=[];for(let i=0;i<10;i++){const a=i/10*Math.PI*2,l=new THREE.Mesh(new THREE.SphereGeometry(.5,6,5),new THREE.MeshBasicMaterial({color:i%2?0xffd166:0x2ec4b6}));l.position.set(Math.cos(a)*7.6,-.3,Math.sin(a)*7.6);g.add(l);lights.push(l)}
-  const beam=new THREE.Mesh(new THREE.CylinderGeometry(3,7,1,20,1,true),new THREE.MeshBasicMaterial({color:0x9fffe0,transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false}));beam.geometry.translate(0,-.5,0);g.add(beam);
-  return{g,beam,lights}}
+/* OVNI (amunt = +y): plat metàl·lic continu amb franja i llums de colors, cúpula de vidre amb un marcianet a dins,
+   anell que brilla per sota i un raig tractor que s'esvaeix cap a terra */
+function ufoMesh(){const THREE=T(),{Part,loft,tube,ball,ring,mix,smooth}=Fig.kit,g=new THREE.Group();
+  const P=Part();P.add(loft([[-1.6,2.6,2.6],[-1.4,4.6,4.6],[-.9,7.6,7.6],[-.3,9.6,9.6],[.15,10,10],[.5,9.4,9.4],[.95,7.4,7.4],[1.45,5.2,5.2],[1.7,4.3,4.3]],{seg:56,sub:4}),
+    (x,y)=>y>.05&&y<.3?'#ff6b8a':mix('#7d8796','#e9eef4',smooth(-1.4,1.4,y)));
+  P.add(ring(4.35,.28,40),'#c7cfda',[0,1.7,0],{r:[Math.PI/2,0,0]});
+  const hull=P.mesh();hull.material=new THREE.MeshStandardMaterial({vertexColors:true,metalness:.55,roughness:.28});g.add(hull);
+  const glow=new THREE.Mesh(new THREE.TorusGeometry(3.4,.45,10,36),new THREE.MeshBasicMaterial({color:0x8ffff0}));glow.rotation.x=Math.PI/2;glow.position.y=-1.55;g.add(glow);
+  /* marcianet */
+  const A=Part();A.add(ball(18,14),'#7fdc6a',[0,3.2,0],{s:[1.5,1.35,1.4]});A.add(loft([[1.2,.9,.9],[1.9,1.1,1.1],[2.3,.7,.7]],{seg:16}),'#5fbf52');
+  for(const s of[-1,1]){A.add(ball(14,10),'#111522',[s*.62,3.25,1.15],{s:[.42,.55,.3],flat:1});A.add(ball(6,4),'#ffffff',[s*.55,3.45,1.42],{s:.1,flat:1});
+    A.add(tube([[s*.5,4.3,0,.09],[s*.8,5.2,-.1,.07],[s*.95,5.7,0,.05]],{seg:6}),'#5fbf52');A.add(ball(8,6),'#ffd166',[s*.95,5.8,0],{s:.22})}
+  const al=A.mesh();al.position.y=.2;g.add(al);
+  const dome=new THREE.Mesh(new THREE.SphereGeometry(4.25,32,16,0,Math.PI*2,0,Math.PI/2),new THREE.MeshPhysicalMaterial({color:0xbff6ff,transparent:true,opacity:.32,roughness:.05,metalness:0,clearcoat:1,depthWrite:false}));dome.position.y=1.6;g.add(dome);
+  const lights=[];for(let i=0;i<14;i++){const a=i/14*Math.PI*2,l=new THREE.Mesh(new THREE.SphereGeometry(.42,10,8),new THREE.MeshBasicMaterial({color:0xffd166}));l.position.set(Math.cos(a)*9.25,.42,Math.sin(a)*9.25);g.add(l);lights.push(l)}
+  /* raig: con obert, més intens a dalt, que s'esvaeix a terra */
+  const fade=canvasTex(4,128,(c,w,h)=>{const q=c.createLinearGradient(0,0,0,h);q.addColorStop(0,'#fff');q.addColorStop(1,'#000');c.fillStyle=q;c.fillRect(0,0,w,h)});
+  const beam=new THREE.Mesh(new THREE.CylinderGeometry(3,7.5,1,32,1,true),new THREE.MeshBasicMaterial({color:0x9ffff0,alphaMap:fade,transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
+  beam.geometry.translate(0,-.5,0);beam.position.y=-1.5;g.add(beam);
+  return{g,beam,lights,alien:al}}
 function trampMesh(){const THREE=T(),g=new THREE.Group(),{Part,tube,ball,ring}=Fig.kit,P=Part(),N=12;
   P.add(ring(5.6,.75,40),(x,y)=>Math.floor((Math.atan2(y,x)/Math.PI+1)*8)%2?'#ffffff':'#ff5a5f',[0,2.6,0],{r:[Math.PI/2,0,0]});
   for(let i=0;i<N;i++){const a=i/N*Math.PI*2,c=Math.cos(a),s=Math.sin(a);P.add(tube(Array.from({length:9},(_,k)=>[c*5.4+Math.cos(k*2.2)*.35,.1+k*.3,s*5.4+Math.sin(k*2.2)*.35,.13]),{seg:5,sub:3}),'#c9d2de')}
@@ -1402,45 +1415,47 @@ window.Board3D={
     this.burst(b.x,b.y+1,b.z,{n:8,col:0xd9c7a0,speed:7,g:6,size:.9,life:.5});this._pop(String(to-from),b.x,b.y+20,b.z,{col:'#ff5a5f',size:8,ms:900});
     await sleep(350);this.focus(p);
   },
+  /* OVNI, ràpid: baixa sobre A i se l'endú amb el raig, vola llampant fins a B, al mateix raig puja B i baixa A,
+     torna i deixa B on era A, i marxa. Càmera de costat a cada lloc i seguint-lo de lluny al vol */
   async ufoSwap(a,b){
-    const THREE=T(),{g,beam,lights}=ufoMesh();root.add(g);
-    const A=a.g.position.clone(),B=b.g.position.clone();
-    /* l'OVNI viatja per sobre de tot (també del volcà) */
+    const THREE=T(),V=(x,y,z)=>new THREE.Vector3(x,y,z),{g,beam,lights,alien}=ufoMesh();root.add(g);
+    const A=a.g.position.clone(),B=b.g.position.clone(),pa=a.pos,pb=b.pos,sa=a.spr.scale.clone(),sb=b.spr.scale.clone();
     let top=Math.max(A.y,B.y);for(let k=0;k<=20;k++){const x=A.x+(B.x-A.x)*k/20,z=A.z+(B.z-A.z)*k/20;top=Math.max(top,H(x,z))}
-    const hy=y=>y+30,cruise=top+38;
-    await this.cine(1);
-    const spin=()=>{g.rotation.y+=.08;lights.forEach((l,i)=>l.material.color.setHex((i+Math.floor(performance.now()/120))%2?0xffd166:0x2ec4b6))};
-    /* pla proper d'un lloc: càmera des de fora de l'illa */
-    const close=(P,snap)=>{const o=new THREE.Vector2(P.x,P.z);if(o.length()<1)o.set(1,0);o.normalize();const sd=new THREE.Vector2(-o.y,o.x);
-      cam.mode='follow';cam.tpos.set(P.x+o.x*52+sd.x*18,P.y+24,P.z+o.y*52+sd.y*18);cam.tlook.set(P.x,P.y+14,P.z);if(snap){cam.pos.copy(cam.tpos);cam.look.copy(cam.tlook)}};
-    const lift=async(pl,P0)=>{beam.scale.set(1,hy(P0.y)-P0.y,1);await anim(220,k=>{beam.material.opacity=.45*k;spin()});
-      await anim(600,k=>{pl.g.position.set(P0.x,P0.y+(hy(P0.y)-4-P0.y)*ease(k),P0.z);pl.spr.material.rotation=Math.sin(k*12)*.3;spin()});
-      await anim(150,k=>{beam.material.opacity=.45*(1-k);spin()})};
-    const drop=async(pl)=>{const s2=this.slot(pl);pl.g.visible=true;pl.g.position.set(s2.x,hy(s2.y)-4,s2.z);beam.scale.set(1,hy(s2.y)-s2.y,1);await anim(150,k=>{beam.material.opacity=.45*k;spin()});
-      await anim(500,k=>{pl.g.position.set(s2.x,hy(s2.y)-4-(hy(s2.y)-4-s2.y)*ease(k),s2.z);pl.spr.material.rotation=0;spin()});await anim(150,k=>{beam.material.opacity=.45*(1-k);spin()})};
-    /* viatge: pla general des de dalt seguint l'OVNI */
-    const travel=async(F,Tt,ms)=>{const f=new THREE.Vector3(F.x,hy(F.y),F.z),t2=new THREE.Vector3(Tt.x,hy(Tt.y),Tt.z);
-      await anim(ms,k=>{const e=ease(k),up=f.y+(cruise-f.y)*sstep(0,.3,k),y=up+(t2.y-up)*sstep(.7,1,k);
-        g.position.set(f.x+(t2.x-f.x)*e,y,f.z+(t2.z-f.z)*e);
-        const o=new THREE.Vector2(g.position.x,g.position.z);if(o.length()<1)o.set(1,0);o.normalize();
-        cam.tpos.set(g.position.x+o.x*120,g.position.y+70,g.position.z+o.y*120);cam.tlook.copy(g.position);spin()})};
-    const pa=a.pos,pb=b.pos,sc0=a.spr.scale.clone();
-    /* 1: arriba a A i se l'emporta */
-    close(A,true);g.position.set(A.x-70,hy(A.y)+40,A.z-20);
-    await anim(700,k=>{const e=ease(k);g.position.set(A.x-70*(1-e),hy(A.y)+40*(1-e),A.z-20*(1-e));cam.tlook.set(g.position.x,(g.position.y+A.y)/2,g.position.z);spin()});
-    close(A);await lift(a,A);a.g.visible=false;
-    /* 2: vola fins a B */
-    await travel(A,B,1300);
-    close(B,true);await lift(b,B);b.g.visible=false;
-    a.pos=pb;b.pos=pa;a.spr.scale.copy(sc0);b.spr.scale.copy(sc0);
-    /* 3: deixa A al lloc de B */
-    await drop(a);
-    /* 4: torna i deixa B on era A */
-    await travel(B,A,1200);
-    close(A,true);await drop(b);
-    await anim(450,k=>{g.position.y+=k*8;g.position.x+=3;spin()});root.remove(g);
-    this.place();await this.cine(0);
+    const HOV=22,hy=P=>P.y+HOV,cruise=top+40;
+    const shot=(px,py,pz,lx,ly,lz)=>{cam.pos.set(px,py,pz);cam.look.set(lx,ly,lz);cam.tpos.copy(cam.pos);cam.tlook.copy(cam.look)};cam.mode='follow';
+    const out=P=>{const o=V(P.x,0,P.z);if(o.length()<1)o.set(1,0,0);return o.normalize()};
+    const near=P=>{const o=out(P),s=V(-o.z,0,o.x);return[P.x+o.x*66+s.x*14,P.y+18,P.z+o.z*66+s.z*14,P.x,P.y+13,P.z]};
+    let t0=performance.now();const tick=()=>{const t=(performance.now()-t0)/1000;g.rotation.y=t*2.2;g.rotation.z=Math.sin(t*3)*.05;alien.rotation.y=-t*2.2+Math.sin(t*2)*.5;
+      lights.forEach((l,i)=>l.material.color.setHex((i+Math.floor(t*10))%3===0?0xffffff:(i%2?0xff6b8a:0xffd166)))};
+    const beamOn=async(P,on)=>{beam.scale.set(1,HOV-1.5,1);await anim(120,k=>{beam.material.opacity=.55*(on?k:1-k);tick()})};
+    /* el jugador puja (o baixa) dins el raig, girant i encongint-se */
+    const ride=(pl,P,s0,up,k)=>{const e=ease(k),u=up?e:1-e;pl.g.position.set(P.x,P.y+u*(HOV-4),P.z);pl.spr.material.rotation=u*Math.PI*2;const q=1-u*.6;pl.spr.scale.set(s0.x*q,s0.y*q,1)};
+    /* 1. arriba planant sobre A */
+    const c0=[cam.pos.x,cam.pos.y,cam.pos.z,cam.look.x,cam.look.y,cam.look.z],nA=near(A),from=V(A.x-out(A).z*80,hy(A)+30,A.z+out(A).x*80);
+    Sfx.play('zone');
+    await anim(550,k=>{const e=1-(1-k)**3;g.position.set(from.x+(A.x-from.x)*e,from.y+(hy(A)-from.y)*e+Math.sin(k*Math.PI)*-4,from.z+(A.z-from.z)*e);g.rotation.x=(1-e)*.35;
+      const c=ease(Math.min(1,k*1.4));shot(...c0.map((v,i)=>v+(nA[i]-v)*c));tick()});g.rotation.x=0;
+    /* 2. s'endú A */
+    await beamOn(A,1);Sfx.play('whoosh');await anim(420,k=>{ride(a,A,sa,1,k);tick()});a.g.visible=false;await beamOn(A,0);
+    /* 3. vol llampant fins a B: s'enfila, creua i baixa; la càmera el segueix des de lluny */
+    const fly=async(F,Tt,ms)=>{const f=V(F.x,hy(F),F.z),t2=V(Tt.x,hy(Tt),Tt.z),d=V(t2.x-f.x,0,t2.z-f.z).normalize(),sd=V(-d.z,0,d.x),ctr=V((f.x+t2.x)/2,0,(f.z+t2.z)/2);if(sd.dot(V(cam.pos.x-ctr.x,0,cam.pos.z-ctr.z))<0)sd.negate();
+      const c1=[cam.pos.x,cam.pos.y,cam.pos.z,cam.look.x,cam.look.y,cam.look.z];Sfx.play('whoosh');
+      await anim(ms,k=>{const e=ease(k),y=f.y+(t2.y-f.y)*e+Math.sin(k*Math.PI)*(cruise-Math.max(f.y,t2.y)),x=f.x+(t2.x-f.x)*e,z=f.z+(t2.z-f.z)*e;g.position.set(x,y,z);
+        g.rotation.x=Math.sin(k*Math.PI)*.25;const D=95,tgt=[x+sd.x*D,y+22,z+sd.z*D,x,y-4,z],w=ease(Math.min(1,k*2.5)),end=near(Tt),w2=ease(Math.max(0,(k-.7)/.3));
+        shot(...c1.map((v,i)=>{const m=v+(tgt[i]-v)*w;return m+(end[i]-m)*w2}));tick()});g.rotation.x=0};
+    await fly(A,B,650);
+    /* 4. al mateix raig: puja B i baixa A */
+    a.pos=pb;b.pos=pa;const sB=this.slot(a);await beamOn(B,1);a.g.visible=true;Sfx.play('swap');
+    await anim(520,k=>{ride(b,B,sb,1,k);ride(a,sB,sa,0,k);tick()});b.g.visible=false;await beamOn(B,0);
+    /* 5. torna i deixa B on era A */
+    await fly(B,A,600);
+    const sA=this.slot(b);await beamOn(A,1);b.g.visible=true;await anim(400,k=>{ride(b,sA,sb,0,k);tick()});await beamOn(A,0);
+    a.spr.material.rotation=b.spr.material.rotation=0;a.spr.scale.copy(sa);b.spr.scale.copy(sb);this.place();Sfx.play('land');
+    /* 6. marxa disparat */
+    Sfx.play('whoosh');const g0=g.position.clone(),o=out(A);await anim(380,k=>{const e=k*k;g.position.set(g0.x-o.z*120*e,g0.y+40*e,g0.z+o.x*120*e);tick()});
+    root.remove(g);this.focus(b);
   },
+
   /* ---- daus: primer pla del jugador, que salta i colpeja els blocs amb el cap ---- */
   /* cantells i puntes rodons de veritat: el cub es corba cap a una esfera només a la vora */
   _dieGeo(){if(this._dg)return this._dg;const THREE=T(),n=14,h=2.5,r=.78,q=h-r,g=new THREE.BoxGeometry(5,5,5,n,n,n),p=g.attributes.position,u=g.attributes.uv,w=x=>Math.sign(x)*(Math.abs(x)<.01?0:Math.pow(Math.sin(Math.abs(x)*Math.PI/2),.8)),v=new THREE.Vector3(),c=new THREE.Vector3(),N=[];
