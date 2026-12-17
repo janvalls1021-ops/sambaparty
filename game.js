@@ -189,7 +189,7 @@ function css(){
 #hTop{top:14px;left:300px;right:14px;justify-content:center}
 #hRoundW{position:absolute;right:14px;top:76px;display:flex;align-items:flex-start}
 #hRoundW i{display:none;width:36px;height:50px;background:#c2185b;border:4px solid var(--navy);margin-top:14px}#hRoundW i:first-child{border-right:0;border-radius:10px 0 0 10px}#hRoundW i:last-child{border-left:0;border-radius:0 10px 10px 0}
-#hRound{font-size:24px;background:#ff5a5f;border:4px solid var(--navy);border-radius:14px;padding:1px 16px;box-shadow:0 4px 0 rgba(31,45,61,.35)}
+#hRound{font-size:30px;background:#ff5a5f;border:4px solid var(--navy);border-radius:18px;padding:4px 18px;box-shadow:0 6px 0 rgba(31,45,61,.35)}#hZone[hidden]{display:none}
 #hZoneW{position:absolute;right:14px;top:14px;display:flex;gap:8px;align-items:center}
 #hZone{display:flex;align-items:center;gap:8px;font-size:28px;padding:6px 16px;border:4px solid var(--navy);border-radius:18px;box-shadow:0 6px 0 rgba(31,45,61,.35)}
 #hMute{font:800 14px Nunito;min-height:0;padding:6px 10px;border-radius:12px;border:3px solid var(--navy);background:var(--cream);color:var(--navy);pointer-events:auto;cursor:pointer;box-shadow:0 4px 0 rgba(31,45,61,.35)}
@@ -900,10 +900,9 @@ window.Game={
     if(!el){el=document.createElement('section');el.id='game';document.body.appendChild(el)}
     el.innerHTML=`<div id="board">
       <div class="hud" id="hRank"></div>
-      <div class="hud" id="hRoundW"><i></i><span class="ttl" id="hRound">Ronda 1</span><i></i></div>
-      <div class="hud" id="hZoneW"><span class="ttl" id="hZone" style="background:${ZONES[0].color}">${ZONES[0].icon} ${ZONES[0].name}</span><button id="hMute">So: sí</button></div>
+      <div class="hud" id="hZoneW"><span class="ttl" id="hZone" hidden></span><span class="ttl" id="hRound">Ronda 1</span><button id="hMute">So: sí</button></div>
       <div class="hud" id="hCenter"></div>
-      <div class="hud" id="hMsg"><b>SambaParty</b><span>Carregant l'illa...</span></div></div>
+      <div class="hud" id="hMsg" style="opacity:0"></div></div>
       `;
     $('#hMute').onclick=()=>{const on=Sfx.toggle();$('#hMute').textContent='So: '+(on?'sí':'no')};
     drawRank(null);
