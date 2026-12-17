@@ -3,8 +3,8 @@
    Afegir una cara = una funció a FACE + una línia a FACES. Afegir una skin = una funció a WEAR + una línia a SKINS. */
 (function(){
 const T=()=>window.THREE,K=Fig.kit,{loft,tube,Part,ball,ring,tone,mix,block,cap,arm,leg,hand,person,head,hair,gmat,smooth}=K,TAU=Math.PI*2;
-const FACES=[['guineu','Guineu'],['anec','Ànec'],['iaia','Iaia Magdalena'],['ninja','Ninja'],['castor','Pereira'],['pesols','Pèsols'],['foto','La teva foto']].map(([id,name])=>({id,name}));
-const SKINS=[['normal','Xandall'],['esquiador','Esquiador'],['granger','Granger'],['seductor','Seductor'],['seductora','Seductora'],['estilos','Amb estil'],['cavaller','Cavaller']].map(([id,name])=>({id,name}));
+const FACES=[['foto','La teva foto'],['guineu','Guineu'],['anec','Ànec'],['iaia','Iaia Magdalena'],['ninja','Ninja'],['castor','Pereira'],['pesols','Pèsols'],['gripau','Gripau']].map(([id,name])=>({id,name}));
+const SKINS=[['normal','Xandall'],['esquiador','Esquiador'],['granger','Granger'],['seductor','Seductor'],['seductora','Seductora'],['estilos','Amb estil'],['cavaller','Cavaller'],['rei','Rei'],['gilaba','Gilaba']].map(([id,name])=>({id,name}));
 const HIP=.52,SH=1.02,CHIN=1.12;
 
 /* ================= CARES =================
@@ -115,6 +115,14 @@ pesols(){const g=G(),V='#4f9e2e',P=Part(),LG='#9bd34a',E=G();
   g.add(P.mesh());g.add(E);for(const k in M){g.add(M[k]);M[k].visible=k==='normal'}
   return{g,skin:LG,glove:LG,blink:E.children,brows:Br,mouths:M,hat:{y:1.0,s:.64},bottom:1.72,s:.385}},
 
+/* gripau: cap ample i aplanat, ulls grossos a dalt de tot, boca d'orella a orella */
+gripau(){const g=G(),P=Part(),V='#5fae3c',Y='#e3ec9a',D='#2f6b22',at=sz(1.14,.8,.92);
+  P.add(skull(1.14,.8,.92,.08,.2),(x,y,z)=>z>.2&&y<-.28+.1*Math.abs(x)?Y:Math.sin(x*7+1)+Math.sin(y*8)+Math.sin(z*6+x*3)>1.7?D:y>.5?tone(V,.06):V);
+  const E=(x,y,d)=>{const dx=Math.abs(x)-.46,dy=y-.6;return[x,y,.4+Math.sqrt(Math.max(0,.13-dx*dx-dy*dy))+(d||0)]};
+  for(const s of[-1,1]){P.add(ball(20,16),V,[s*.46,.6,.4],{s:.36});P.add(ball(8,6),'#2a3a18',at(s*.16,-.02,.0),{s:[.035,.025,.02],flat:1})}
+  blush(P,at,.7,-.2,'#f39a8a');g.add(P.mesh());
+  return{g,skin:V,glove:V,eyes:eyes(g,E,.6,.46,{w:.22,h:.24,iris:'#e0b02a',turn:.25,lid:D}),brows:brows(g,E,.92,.46,D,.045,-.08),mouths:mouths(g,at,-.36,.62,'#2a4a1a',{noTeeth:1}),hat:{y:.12,s:1.08}}},
+
 /* la foto de la persona, projectada sobre un cap amb relleu de veritat (nas, celles, galtes, barbeta), amb orelles i cabell del seu color */
 foto(ch){const THREE=T(),g=G(),im=ch.photoIm,X=.9,Y=1.04,Z=.88;if(!im)return FACE.huma(ch);{const H=Scan.open(im.src);if(H)return cap3D(im,H)}
   /* la llum de l'escena enfosqueix i satura: la foto es compensa abans */
@@ -144,14 +152,17 @@ huma(ch){const g=G(),P=Part(),o={skin:'#f0b98e',hair:'#3a241a',eye:'#4a3222'},k=
 };
 
 /* cap escanejat (scan.js): la superfície i la textura són les de la persona; les orelles i la cabellera llarga es modelen a part */
-function cap3D(im,H){const THREE=T(),g=G(),n=Scan.GN,hex=c=>'#'+c.map(v=>('0'+Math.round(v).toString(16)).slice(-2)).join(''),SK=hex(H.skin),HR=hex(H.hair),pos=[],uv=[],ix=[];
+function cap3D(im,H){const THREE=T(),g=G(),n=Scan.GN,hex=c=>'#'+c.map(v=>('0'+Math.round(v).toString(16)).slice(-2)).join('');let SK=hex(H.skin);const HR=hex(H.hair),pos=[],uv=[],ix=[];
   for(let y=0;y<n;y++)for(let x=0;x<n;x++){pos.push(...H.node(x,y));uv.push(x/(n-1),1-y/(n-1));if(x&&y){const a=(y-1)*n+x-1,b=a+1,c=a+n,d=c+1;ix.push(a,c,b,b,c,d)}}
   const h=new THREE.BufferGeometry();h.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));h.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));h.setIndex(ix);
   /* la costura del clatell i els pols comparteixen normal */
   const norm=()=>{h.computeVertexNormals();const N=h.attributes.normal;for(let y=0;y<n;y++){const a=y*n,b=a+n-1,v=[N.getX(a)+N.getX(b),N.getY(a)+N.getY(b),N.getZ(a)+N.getZ(b)],l=Math.hypot(...v)||1;N.setXYZ(a,v[0]/l,v[1]/l,v[2]/l);N.setXYZ(b,v[0]/l,v[1]/l,v[2]/l)}for(let x=0;x<n;x++){N.setXYZ(x,0,1,0);N.setXYZ((n-1)*n+x,0,-1,0)}};norm();
   /* la foto ja porta la seva llum: mitja part brilla sola perquè l'escena no l'enfosqueixi */
   const cl=H.clean(im),tx=new THREE.Texture(cl),bp=new THREE.Texture(cl.bump);tx.needsUpdate=bp.needsUpdate=true;tx.colorSpace=THREE.SRGBColorSpace;tx.anisotropy=8;
-  const m=new THREE.Mesh(h,new THREE.MeshStandardMaterial({map:tx,color:0x969696,emissive:0xffffff,emissiveMap:tx,emissiveIntensity:.5,roughness:.8,bumpMap:bp,bumpScale:9}));m.castShadow=true;g.add(m);
+  /* la pell del cos és el color de les galtes de la textura, i la cara es il·lumina igual que el cos: així no canvien de to */
+  {const q=cl.getContext('2d').getImageData(0,0,cl.width,cl.height).data,W=cl.width,L=[];for(const u0 of[.38,.56])for(let v=.5;v<.6;v+=.01)for(let u=u0;u<u0+.06;u+=.006){const o=((v*W|0)*W+(u*W|0))*4;L.push([q[o],q[o+1],q[o+2]])}
+    L.sort((a,b)=>a[0]+a[1]+a[2]-b[0]-b[1]-b[2]);const M=L.slice(L.length*.3|0,L.length*.8|0);if(M.length)SK=hex([0,1,2].map(i=>M.reduce((t,c)=>t+c[i],0)/M.length))}
+  const m=new THREE.Mesh(h,new THREE.MeshStandardMaterial({map:tx,roughness:.8,bumpMap:bp,bumpScale:9}));m.castShadow=true;g.add(m);
   const P=Part(),w=H.half;/* orelles: surten de la superfície del cap, amb vora, conquilla i lòbul */
   if(!H.long)for(const s of[-1,1]){const e=H.surf(s*1.62,.01),r=[.12,s*.42,s*-.1],x=e[0]+s*.015,y=e[1],z=e[2];const E=(u,v,w)=>{/* u: cap enfora, v: amunt, w: cap endavant, amb l'orella una mica oberta */const a=.42;return[x+s*(u*Math.cos(a)-w*-Math.sin(a)*1),y+v,z+w*Math.cos(a)-u*Math.sin(a)]},rim=[[.01,.02,.1],[.035,.13,.1],[.05,.2,.03],[.055,.19,-.06],[.05,.09,-.115],[.04,-.03,-.1],[.03,-.12,-.045],[.02,-.175,.01],[.01,-.15,.05]];
     P.add(tube(rim.map((q,k)=>[...E(...q),[.02,.032,.036,.036,.034,.031,.034,.04,.02][k]]),{seg:12,sub:5}),SK);P.add(ball(16,14),tone(SK,-.1),E(.012,.02,-.005),{s:[.04,.165,.1],r:[0,s*-.42,0]});P.add(ball(12,10),tone(SK,-.32),E(.035,-.01,.03),{s:[.022,.06,.035],r:[0,s*-.42,0]});P.add(ball(10,8),SK,E(.03,-.02,.075),{s:[.03,.045,.025]})}
@@ -227,7 +238,29 @@ cavaller(c,f){const M='#b9c2cf',DM='#8892a2',GO='#e8b53c',g0=Part(),r=build({ski
     P.add(tube(Array.from({length:19},(_,k)=>{const a=-.35+k/18*(Math.PI+.7),s=Math.sin(a);return[Math.cos(a)*1.14,.5*Math.max(0,s)**1.5-.12,s*1.08,.07]}),{seg:8}),DM);
     /* visera pujada */P.add(tube([[-.8,.72,.72,.1],[-.45,.95,.96,.2],[0,1.02,1.06,.24],[.45,.95,.96,.2],[.8,.72,.72,.1]],{seg:12,flat:.4}),M);for(let k=-2;k<=2;k++)P.add(block(.05,.2,.04,.01),'#3a404c',[k*.17,1.04,1.16-Math.abs(k)*.04],{r:[-.4,0,0]});for(const s of[-1,1])P.add(ball(10,8),GO,[s*1.12,.28,.1],{s:.1})};
   r.hat=P=>{for(let k=0;k<9;k++){const t=k/8;P.add(tube([[0,1.24,-.05-t*.1,.1],[Math.sin(k*2)*.1,1.6+.3*(1-t),-.1-t*.5,.15],[Math.sin(k*3)*.16,1.55+.1*(1-t)-t*.55,-.5-t*.75,.12],[Math.sin(k*3)*.2,1.2-t*.8,-.85-t*.7,.01]],{seg:8}),k%2?c:tone(c,.18))}};
-  r.walk='ferro';return r}
+  r.walk='ferro';return r},
+
+/* rei: túnica del color del jugador, capa de vellut vermell amb vora d'ermini, corona i ceptre */
+rei(c,f){const GO='#e8b53c',RV='#8e1f35',erm=(x,y,z)=>Math.sin(x*41+1)*Math.sin(y*37)*Math.sin(z*29+2)>.55?'#1d1a22':'#fbf8f1',
+  r=build({skin:f.skin,bottom:'#f3ecdc',top:(x,y)=>y>SH-.07?GO:c,arm:{top:c,trim:GO,glove:f.glove},leg:{shoe:'#6a3a1e',sole:'#3a2010',boot:1},
+    body:B=>{B.add(loft([[HIP+.02,.262,.212],[HIP+.03,.282,.23],[HIP+.09,.282,.23],[HIP+.1,.262,.212]],{seg:28,sub:2}),GO);B.add(ball(12,8),'#c2303c',[0,HIP+.06,.235],{s:[.05,.05,.025]});
+      for(let k=0;k<4;k++)B.add(ball(8,6),GO,[0,HIP+.18+k*.08,.222-k*.006],{s:.022});
+      /* capa fins a terra i coll d'ermini */
+      B.add(tube([[0,SH+.02,-.1,.17],[0,SH-.12,-.24,.3],[0,HIP+.1,-.32,.38],[0,HIP-.25,-.38,.45],[0,.06,-.44,.5]],{seg:24,flat:.12}),RV);
+      B.add(tube([[0,.04,-.46,.52],[0,.12,-.46,.52]],{seg:24,sub:2,flat:.14}),erm);
+      B.add(ring(.2,.07,30),erm,[0,SH-.0,-.02],{r:[Math.PI/2+.15,0,0],s:[1.25,1.1,1]})}});
+  r.arms[1].children[0].add(Part().add(tube([[0,-.4,0,.06],[0,1.7,0,.055]],{seg:8,sub:3}),GO).add(ball(16,12),GO,[0,1.85,0],{s:.2}).add(ball(10,8),'#c2303c',[0,1.85,.17],{s:.07}).add(tube([[0,2.0,0,.04],[0,2.35,0,.04]],{seg:6,sub:2}),GO).add(tube([[-.13,2.22,0,.04],[.13,2.22,0,.04]],{seg:6,sub:2}),GO).add(ring(.1,.035,14),GO,[0,1.55,0],{r:[Math.PI/2,0,0]}).mesh());
+  {const m=r.arms[1].children[0].children[r.arms[1].children[0].children.length-1];m.material=gmat();m.position.set(.02,-1.26,.12);m.rotation.x=.35}
+  r.hatMetal=P=>{P.add(loft([[.6,.78,.74],[.63,.82,.78],[.94,.86,.82],[.97,.82,.78]],{seg:40,sub:3}),GO);
+    for(let k=0;k<8;k++){const a=k/8*TAU,x=Math.sin(a),z=Math.cos(a),h=k%2?.22:.36;P.add(tube([[x*.84,.92,z*.8,.13],[x*.86,.92+h*.6,z*.82,.07],[x*.87,.92+h,z*.83,.02]],{seg:8,flat:.5}),GO);P.add(ball(10,8),GO,[x*.87,.95+h,z*.83],{s:.06});P.add(ball(10,8),k%2?'#2f6fd0':'#c2303c',[x*.86,.78,z*.82],{s:[.07,.08,.04],r:[0,a,0]})}};
+  r.hat=P=>P.add(ball(24,16),RV,[0,.92,0],{s:[.76,.42,.72]});return r},
+
+/* gilaba: túnica llarga amb caputxa a l'esquena, botonets i vores brodades, babutxes i tagíia blanca */
+gilaba(c,f){const R=mix(c,'#f4ecdc',.28),T='#f3dc9a',r=build({skin:f.skin,bottom:R,top:(x,y)=>y<.1?T:R,arm:{top:R,trim:T,r:.24,glove:f.glove},leg:{shoe:'#e8c04a',sole:'#a07a2a'},
+    rows:[[.05,.31,.28],[.09,.325,.29],[HIP-.1,.29,.245],[HIP+.06,.268,.22],[HIP+.3,.285,.225],[HIP+.43,.28,.2],[HIP+.49,.205,.16],[HIP+.515,.12,.115]],
+    body:B=>{B.add(tube([[0,SH-.02,.17,.012],[0,SH-.16,.215,.014],[0,HIP+.2,.23,.012]],{seg:6}),T);for(let k=0;k<7;k++)B.add(ball(8,6),tone(T,-.12),[0,SH-.05-k*.045,.2+Math.min(k,3)*.008],{s:.016});
+      B.add(tube([[0,SH+.04,-.12,.15],[0,SH-.06,-.22,.19],[0,SH-.22,-.27,.15],[0,SH-.42,-.26,.02]],{seg:16,flat:.35}),tone(R,-.06));B.add(tube([[-.13,SH+.03,-.08,.02],[0,SH+.05,-.2,.025],[.13,SH+.03,-.08,.02]],{seg:6}),T)}});
+  r.hat=P=>{P.add(cap(.5,.9,1.0,0,1.06),'#fbf8f1',[0,-3.98*1.18,0],{s:[1.2,1.18,1.2]})};return r}
 };
 function heart(r,d){const s=new (T().Shape)();s.moveTo(0,-r);s.bezierCurveTo(-r*1.5,-r*.1,-r*1.1,r*1.05,-r*.5,r*.9);s.bezierCurveTo(-r*.15,r*.85,0,r*.6,0,r*.45);s.bezierCurveTo(0,r*.6,r*.15,r*.85,r*.5,r*.9);s.bezierCurveTo(r*1.1,r*1.05,r*1.5,-r*.1,0,-r);return new (T().ExtrudeGeometry)(s,{depth:d*.4,bevelEnabled:true,bevelThickness:d*.3,bevelSize:d*.3,bevelSegments:2,curveSegments:8})}
 /* batí de seda, pijama de ratlles i sabatilles, amb la parella de gala agafada per l'espatlla */
