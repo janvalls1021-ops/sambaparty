@@ -21,6 +21,8 @@
 .figbox{display:flex;justify-content:center;align-items:flex-end}.figbox .fig{height:100%;width:auto;overflow:visible}
 body{margin:0;min-height:100vh;color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;background:linear-gradient(var(--sky) 0 55%,var(--sea) 55%);overflow-x:clip}
 #phone{touch-action:pan-y}
+#rotTip{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:16px;overflow:auto;background:rgba(11,40,70,.82);touch-action:pan-y}#rotTip .card{max-width:420px;text-align:center}#rotTip svg{display:block;margin:0 auto 10px}#rotTip h2{font-size:28px}#rotTip p{margin:10px 0;font-weight:800}#rotTip ol{text-align:left;font-size:18px;padding-left:24px;margin:10px 0 18px}#rotTip button{width:100%;min-height:68px;font-size:22px;background:#2ec4b6;box-shadow:0 5px 0 #1d8f85}
+#rotTip .ls{display:none;font-size:20px}@media(orientation:landscape){#rotTip .pt{display:none}#rotTip .ls{display:block}}
 h1,h2,.big{font-family:"Lilita One",system-ui,sans-serif;font-weight:400;line-height:1.05;margin:0}
 button{font:800 18px Nunito,system-ui,sans-serif;min-height:52px;padding:0 26px;border:0;border-radius:16px;background:var(--coral);color:#fff;cursor:pointer;box-shadow:0 5px 0 #c23b40}
 button:active{transform:translateY(3px);box-shadow:0 2px 0 #c23b40}
@@ -177,21 +179,21 @@ input{font:800 18px Nunito,system-ui,sans-serif;width:100%;min-height:52px;paddi
 </section>
 
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
-<script src="net.js?v=1400"></script>
+<script src="net.js?v=1401"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="chars.js?v=1400"></script>
+<script src="chars.js?v=1401"></script>
 <script src="lib/three.min.js"></script>
-<script src="audio.js?v=1400"></script>
-<script src="figures.js?v=1400"></script>
-<script src="persona.js?v=1400"></script>
-<script src="scan.js?v=1400"></script>
-<script src="mii3d.js?v=1400"></script>
-<script src="show.js?v=1400"></script>
-<script src="board3d.js?v=1400"></script>
-<script src="ai.js?v=1400"></script>
-<script src="mg3d.js?v=1400"></script>
-<script src="minigames.js?v=1400"></script>
-<script src="game.js?v=1400"></script>
+<script src="audio.js?v=1401"></script>
+<script src="figures.js?v=1401"></script>
+<script src="persona.js?v=1401"></script>
+<script src="scan.js?v=1401"></script>
+<script src="mii3d.js?v=1401"></script>
+<script src="show.js?v=1401"></script>
+<script src="board3d.js?v=1401"></script>
+<script src="ai.js?v=1401"></script>
+<script src="mg3d.js?v=1401"></script>
+<script src="minigames.js?v=1401"></script>
+<script src="game.js?v=1401"></script>
 <script>
 /* GitHub Pages deixa la pàgina guardada uns minuts: si n'hi ha una de més nova, la baixem i recarreguem (un sol cop) */
 (function(){const cur=(document.querySelector('script[src*="game.js"]').src.match(/v=(\d+)/)||[])[1];
@@ -489,6 +491,7 @@ function onPhone(d){
     window.ME_INFO=d;document.body.classList.add('ingame');document.body.style.setProperty('--me',d.color||'#ff5a5f');
     $('#pName').textContent=d.name;
     $('#pTxt').textContent=d.started?'La partida ha començat!':'Ets dins! Mira la tele.';
+    if(matchMedia('(pointer:coarse)').matches)setTimeout(rotTip,1200); /* temps perquè l'Android es bloquegi sol */
   }
   if(d.t==='start')$('#pTxt').textContent='La partida ha començat! 🌴';
 }
@@ -502,7 +505,15 @@ document.addEventListener('contextmenu',e=>{if(document.body.classList.contains(
 document.addEventListener('visibilitychange',()=>{if(wl&&!document.hidden)wake()});
 document.addEventListener('click',e=>{if($('#phone').hidden||!$('#pJoin').hidden||(!$('#pPick').hidden&&!e.target.closest('#bNext')))return;
   MG3D.askMotion();wake();const d=document.documentElement;
-  if(matchMedia('(pointer:coarse)').matches&&!document.fullscreenElement&&d.requestFullscreen)d.requestFullscreen().then(()=>screen.orientation.lock('portrait')).catch(()=>{})},true)}
+  if(matchMedia('(pointer:coarse)').matches&&!document.fullscreenElement&&d.requestFullscreen)d.requestFullscreen().then(()=>screen.orientation.lock('portrait')).then(()=>{window.LOCKED=true;const t=$('#rotTip');if(t)t.remove()}).catch(()=>{})},true)}
+/* cap web pot activar el bloqueig de gir de l'iPhone: es demana un cop en entrar i, si la pantalla encara gira, l'avís ho diu */
+function rotTip(){if(window.LOCKED||window.ROT)return;window.ROT=true;const ip=/iP(hone|ad|od)/.test(navigator.userAgent);
+  document.body.insertAdjacentHTML('beforeend',`<div id="rotTip" role="dialog" aria-label="Bloqueja el gir de la pantalla"><div class="card">
+  <svg viewBox="0 0 100 100" width="104" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="#ff5a5f"/><path d="M50 18a32 32 0 1 1-29 18" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/><path d="M50 8v20L36 18z" fill="#fff"/><rect x="36" y="48" width="28" height="21" rx="4" fill="#fff"/><path d="M41 48v-6a9 9 0 0 1 18 0v6" fill="none" stroke="#fff" stroke-width="5"/></svg>
+  <h2>Bloqueja el gir de la pantalla</h2><p class="pt">És indispensable: en alguns jocs has de girar o inclinar el mòbil.</p>
+  <ol class="pt">${ip?'<li>Llisca avall des de la <b>cantonada de dalt a la dreta</b>.</li><li>Toca la icona del <b>cadenat amb la fletxa</b>, com aquesta.</li><li>Torna aquí i prova de girar el mòbil.</li>':'<li>Llisca avall des de <b>dalt de la pantalla</b>.</li><li>Desactiva el <b>Gir automàtic</b>.</li><li>Torna aquí i prova de girar el mòbil.</li>'}</ol>
+  <button type="button" class="pt">Ja està bloquejat!</button><p class="ls"><b>La pantalla encara gira!</b> Activa el bloqueig i torna a posar el mòbil dret.</p></div></div>`);
+  $('#rotTip button').onclick=()=>$('#rotTip').remove()}
 $('#bWave').addEventListener('click',()=>{if(conn&&conn.open)conn.send({t:'wave'})});
 
 /* ---------- IA ---------- */

@@ -296,8 +296,9 @@ async function rails(list){
   /* sortides d'una cruïlla: mai enrere. El joystick tria la que més s'hi assembla; sense joystick, recte */
   const exits=(n,d)=>[0,1,2,3].filter(e=>adj[n][e]>=0&&e!==opp(d));
   const turn=c=>{const n=adj[c.at][c.d],E=exits(n,c.d);if(!E.length)return opp(c.d);if(Math.hypot(c.jx,c.jy)>.3){const b=E.map(e=>[c.jx*DX[e]+c.jy*DZ[e],e]).sort((a,b)=>b[0]-a[0])[0];if(b[0]>.3)return b[1]}return E.includes(c.d)?c.d:E[Math.floor(c.alt*E.length)]};
-  const fire=c=>{if(c.cd>0||c.out||!run)return;c.cd=.9;A.sfx('hop');const m=new THREE.Mesh(bg,fm[c.p.color]||(fm[c.p.color]=new THREE.MeshBasicMaterial({color:c.p.color||'#fff'})));m.userData.keep=1;m.scale.setScalar(.42);S.add(m);bul.push({m,c,at:c.at,d:c.d,s:c.s+1.4/len(c.at,c.d),l:2.1});puff(c.x+DX[c.d]*2,1,c.z+DZ[c.d]*2,'#ffffff',5);c.kick=.18};
-  const eject=(c,b)=>{c.out=true;c.tOut=tt;b.c.hits++;b.c.pts++;b.c.cheer=1.2;shake=.5;A.sfx('crash');const x=c.x,z=c.z;puff(x,1.4,z,'#ffd166',18);puff(x,1.4,z,'#ff5a5f',12);puff(x,1,z,'#ffffff',10);c.nm.visible=false;c.ar.visible=false;
+  /* una sola bala a l'aire per jugador: així un tret no en fa fora dos */
+  const fire=c=>{if(c.cd>0||c.out||!run||bul.some(b=>b.c===c))return;c.cd=.9;A.sfx('hop');const m=new THREE.Mesh(bg,fm[c.p.color]||(fm[c.p.color]=new THREE.MeshBasicMaterial({color:c.p.color||'#fff'})));m.userData.keep=1;m.scale.setScalar(.42);S.add(m);bul.push({m,c,at:c.at,d:c.d,s:c.s+1.4/len(c.at,c.d),l:2.1});puff(c.x+DX[c.d]*2,1,c.z+DZ[c.d]*2,'#ffffff',5);c.kick=.18};
+  const eject=(c,b)=>{c.out=true;c.tOut=tt;b.c.hits++;b.c.pts++;b.c.cheer=1.2;b.c.cd=1.3;shake=.5;A.sfx('crash');const x=c.x,z=c.z;puff(x,1.4,z,'#ffd166',18);puff(x,1.4,z,'#ff5a5f',12);puff(x,1,z,'#ffffff',10);c.nm.visible=false;c.ar.visible=false;
     const t=tag('FORA!',{bg:'#ff5a5f',col:'#fff',h:1.5});t.position.set(x,4.4,z);S.add(t);fx.push({m:t,v:new THREE.Vector3(0,1.6,0),l:1.3,g:0});
     /* el ninot surt volant cap a la pantalla, fent tombarelles, i cau per baix */
     S.attach(c.a.g);const p0=c.a.g.position.clone(),cam=C.position,s=x<0?1:-1;c.fly={k:0,c:new THREE.CatmullRomCurve3([p0,p0.clone().lerp(cam,.34).add(new THREE.Vector3(0,4,-3)),p0.clone().lerp(cam,.72).add(new THREE.Vector3(s*2,1.5,-2)),p0.clone().lerp(cam,.86).add(new THREE.Vector3(s*5,-14,3))]),s,v:[DX[b.d]*7,9,DZ[b.d]*7],r:c.g.rotation.clone()};c.a.pose('tied');
@@ -311,7 +312,7 @@ async function rails(list){
       if(c.out||!run)return;c.cd-=dt;c.inv-=dt;c.kick=Math.max(0,(c.kick||0)-dt);
       if(c.p.bot){c.th=(c.th||0)-dt;if(c.th<=0){c.th=rnd(.2,.45);const o=al.filter(b=>b!==c).sort((a,b)=>Math.hypot(a.x-c.x,a.z-c.z)-Math.hypot(b.x-c.x,b.z-c.z))[0];
           if(o){/* busca posar-se darrere del més proper */const dx=o.x-DX[o.d]*SP-c.x,dz=o.z-DZ[o.d]*SP-c.z,l=Math.hypot(dx,dz)||1;if(Math.random()<.75){c.jx=dx/l;c.jy=dz/l}else{c.jx=rnd(-1,1);c.jy=rnd(-1,1)}
-            let n=c.at,hit=false;for(let k=0;k<4&&!hit;k++){hit=al.some(b=>b!==c&&b.at===n&&b.d===c.d&&b.inv<=0&&(k||b.s>c.s));n=adj[n][c.d];if(n<0)break}if(hit&&Math.random()<.3)fire(c)}}}
+            let n=c.at,hit=false;for(let k=0;k<4&&!hit;k++){hit=al.some(b=>b!==c&&b.at===n&&b.d===c.d&&b.inv<=0&&(k||b.s>c.s));if(wrap(n,c.d))break;n=adj[n][c.d];if(n<0)break}if(hit&&Math.random()<.3)fire(c)}}}
       /* mai s'encavalquen: es manté la distància amb qui va davant i, en ajuntar-se dues vies, passa primer qui hi és més a prop */
       const L=len(c.at,c.d),N=adj[c.at][c.d];let fr=99,yl=false;al.forEach(b=>{if(b===c||b.out)return;if(b.at===c.at&&b.d===c.d){if(b.s>c.s||(b.s===c.s&&cars.indexOf(b)<cars.indexOf(c)))fr=Math.min(fr,(b.s-c.s)*L)}else if(b.at===N&&b.d!==opp(c.d))fr=Math.min(fr,(1-c.s)*L+b.s*len(b.at,b.d));
         else if(adj[b.at][b.d]===N&&b.d!==opp(c.d)){const m=(1-c.s)*L,o=(1-b.s)*len(b.at,b.d);if(m<4&&m-o<3&&(m>o||(m===o&&cars.indexOf(b)<cars.indexOf(c))))yl=true}});
@@ -323,7 +324,7 @@ async function rails(list){
     if(run)for(let i=0;i<al.length;i++)for(let j=0;j<i;j++){const a=al[i],b=al[j];if(a.out||b.out||a.d!==opp(b.d))continue;const u=(b.x-a.x)*DX[a.d]+(b.z-a.z)*DZ[a.d],w=Math.abs((b.x-a.x)*DZ[a.d])+Math.abs((b.z-a.z)*DX[a.d]),same=adj[a.at][a.d]===b.at&&adj[b.at][b.d]===a.at,gap=same?(1-a.s-b.s)*len(a.at,a.d):w<.5&&adj[a.at][a.d]===adj[b.at][b.d]?u:-1,G=[a,b].filter(c=>!c.bz);
       if(gap>0&&gap<2.7&&G.length){G.forEach(c=>{c.at=adj[c.at][c.d];c.d=opp(c.d);c.s=1-c.s;c.bz=.5;c.boost=.25;c.hop=.3;A.mg(c.p,{g:'buzz'})});const x=(a.x+b.x)/2,z=(a.z+b.z)/2;A.sfx('crash');shake=.2;puff(x,1.2,z,'#ffd166',12);puff(x,1,z,'#ffffff',6)}}
     /* les bales roden per la via: a les corbes giren soles i, a les cruïlles, trien el tram on hi ha algú d'esquena */
-    for(let i=bul.length-1;i>=0;i--){const b=bul[i];b.l-=dt;b.s+=17*dt/len(b.at,b.d);let dead=b.l<0;
+    for(let i=bul.length-1;i>=0;i--){const b=bul[i];b.l-=dt;b.s+=17*dt/len(b.at,b.d);let dead=b.l<0||(wrap(b.at,b.d)&&b.s<.5&&b.s*len(b.at,b.d)>2.6); /* les bales no passen pel túnel */
       if(b.s>=1){const n=adj[b.at][b.d];if(n<0)dead=true;else{const E=exits(n,b.d),w=E.find(e=>al.some(c=>c!==b.c&&!c.out&&c.at===n&&c.d===e));b.at=n;b.s=0;if(!E.length)dead=true;else b.d=w!==undefined&&!b.back?w:E.includes(b.d)?b.d:E[0]}}
       if(!dead){const e=adj[b.at][b.d];if(e<0)dead=true;else{const q=at(b.at,b.d,b.s);b.m.position.set(q[0],1.05+(b.back?Math.abs(Math.sin(b.l*14))*1.2:0),q[1]);
         if(!b.back)for(const c of al){if(c===b.c||c.out||Math.hypot(b.m.position.x-c.x,b.m.position.z-c.z)>1.5)continue;
@@ -487,6 +488,6 @@ window.MG3D={init(a){A=a;return{cegues,salta,trilero,drac,rails,tren,punys}},pho
     trilero:{d:'choice',t:['Cadascú té una bola amb la seva cara. Els gots les tapen.','Les mans barregen els gots: no perdis de vista la teva!','3 rondes, cada cop més ràpides: valen 1, 2 i 3 punts.']},
     drac:{d:'tap',t:['Tot està molt tranquil... fins que passa un drac volant a tota velocitat.','Prem el botó just quan passi. Només tens una foto!','Com més centrat surti el drac, més punts.']},
     punys:{d:'joy',t:['Gira el mòbil: joystick a l\'esquerra i puny a la dreta. El puny surt cap on mires.','PUNY! surt disparat i torna. Si toques algú per darrere, el fas fora de cop.','De cara només recula... però si és a prop de la vora, cau!']},
-    rails:{d:'joy',t:['Gira el mòbil. La vagoneta va sola i mai enrere: amb el joystick tries cap on gira a les cruïlles.','Dispara: la bala segueix la via. Si toques algú per darrere, surt volant! Si xoqueu de cara, reboteu enrere.','Dura un minut: 1 punt per cada rival que facis fora i 2 més si ets l\'últim. Al final surten turbos: agafa\'ls!']},
+    rails:{d:'joy',t:['Gira el mòbil. La vagoneta va sola i mai enrere: amb el joystick tries cap on gira a les cruïlles.','Dispara: la bala segueix la via. Si toques algú per darrere, surt volant! Les bales no passen pels túnels. Si xoqueu de cara, reboteu enrere.','Dura un minut: 1 punt per cada rival que facis fora i 2 més si ets l\'últim. Al final surten turbos: agafa\'ls!']},
     tren:{d:'tap',t:['Passa un tren llarg ple de personatges. Compta\'ls!','Després, posa el número al mòbil. Compte: alguns canvien de finestra!','Un sol tren: exacte són 100 punts, per un 60 i per dos 30.']}}};
 })();
