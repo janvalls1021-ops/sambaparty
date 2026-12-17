@@ -251,7 +251,7 @@ async function rails(list){
   const THREE=T(),n=list.length,NX=6,NZ=4,SP=4.7,st=stage({shadow:24,sky:'#f3c98e',fog:[60,150],fov:38,sun:[-12,30,14]}),{S,C}=st,kit=K(),DX=[0,1,0,-1],DZ=[-1,0,1,0];
   const id=(x,z)=>z*NX+x,nx=i=>(i%NX-(NX-1)/2)*SP,nz=i=>(Math.floor(i/NX)-(NZ-1)/2)*SP,adj=Array.from({length:NX*NZ},()=>[-1,-1,-1,-1]);
   /* circuit infinit: simètric, sense cap final, i amb túnels als costats (surts per l'esquerra i entres per la dreta) */
-  const cut=new Set(['2,0,h','2,3,h','0,1,v','5,1,v','2,1,v','3,1,v']),TL=2.3,TUN=[1,2];
+  const cut=new Set(['2,0,h','2,3,h','0,1,v','5,1,v','2,1,v','3,1,v','1,0,v','4,2,v']) /* 14 cruïlles: el quadrat de dalt a l'esquerra i el de baix a la dreta, partits */,TL=2.3,TUN=[1,2];
   TUN.forEach(z=>{adj[id(0,z)][3]=id(NX-1,z);adj[id(NX-1,z)][1]=id(0,z)});
   const wrap=(a,d)=>(d===3&&a%NX===0)||(d===1&&a%NX===NX-1),len=(a,d)=>SP*(wrap(a,d)?TL:1);
   const at=(a,d,s)=>{const e=adj[a][d],l=len(a,d);return s<.5||!wrap(a,d)?[nx(a)+DX[d]*s*l,nz(a)+DZ[d]*s*l]:[nx(e)-DX[d]*(1-s)*l,nz(e)-DZ[d]*(1-s)*l]};
