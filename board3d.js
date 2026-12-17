@@ -122,7 +122,7 @@ function buildPath(n,zoneStarts,gateIdx){
     if(xi+2<n){const P=out[xi+1],Q=out[xi+2],dx=Q.x-P.x,dz=Q.z-P.z,L=Math.hypot(dx,dz)||1;let sx=-dz/L,sz=dx/L;if(sx*(VC.x-P.x)+sz*(VC.z-P.z)<0){sx=-sx;sz=-sz}
       const fy=hpAt(P.t)-.6;CAVEP={x:P.x+sx*20,z:P.z+sz*20,y:fy,sx,sz};
       for(let gj=0;gj<GN;gj++)for(let gi=0;gi<GN;gi++){const x=G0+gi*GC,z=G0+gj*GC,k=gj*GN+gi,d=Math.hypot(x-CAVEP.x,z-CAVEP.z);if(d<26){const w=1-sstep(13,25,d);HG[k]=HG[k]*(1-w)+Math.min(HG[k],fy)*w}}}}
-  if(PIT){for(let gj=0;gj<GN;gj++)for(let gi=0;gi<GN;gi++){const x=G0+gi*GC,z=G0+gj*GC,k=gj*GN+gi,d=Math.hypot(x-PIT.x,z-PIT.z);if(d<10){const w=1-sstep(6.5,9.5,d);HG[k]=HG[k]*(1-w)+(PIT.y-16)*w;LG[k]=w}}}
+  if(PIT){for(let gj=0;gj<GN;gj++)for(let gi=0;gi<GN;gi++){const x=G0+gi*GC,z=G0+gj*GC,k=gj*GN+gi,d=Math.hypot(x-PIT.x,z-PIT.z);if(d<14){const w=1-sstep(9,13,d);HG[k]=HG[k]*(1-w)+(PIT.y-26)*w;LG[k]=w}}}
   out.forEach(p=>{p.y=hpAt(p.t)+1.2});out[n-1].y=SUM-1.2+1.6;
   return out;
 }
@@ -248,7 +248,7 @@ function terrain(){
 function grass(){
   const THREE=T(),g=new THREE.Group(),d=new THREE.Object3D(),c=new THREE.Color();let s=91;const rnd=()=>{s=(s*16807)%2147483647;return s/2147483647};
   const G=[],B=[];
-  const good=(x,z,m)=>roadD(x,z)>m&&riverD(x,z)>6&&slope(x,z)<.6&&H(x,z)>1.5&&!(PIT&&Math.hypot(x-PIT.x,z-PIT.z)<13)&&Math.hypot(x,z)/coastR(Math.atan2(z,x))<.86;
+  const good=(x,z,m)=>roadD(x,z)>m&&riverD(x,z)>6&&slope(x,z)<.6&&H(x,z)>1.5&&!(PIT&&Math.hypot(x-PIT.x,z-PIT.z)<20)&&Math.hypot(x,z)/coastR(Math.atan2(z,x))<.86;
   /* mates de gespa, més a prop del camí, que és on mira la càmera */
   for(let t=0;t<26000&&G.length<3800;t++){const x=(rnd()-.5)*780,z=(rnd()-.5)*560;if(!good(x,z,6.5))continue;const b=zoneAt(x,z);if(b===2&&(rnd()<.85||H(x,z)>40))continue;if(b===0&&rnd()<.35)continue;if(roadD(x,z)>40&&rnd()<.6)continue;G.push([x,z])}
   /* flors en clapes d'un o dos colors, com parterres */
@@ -301,7 +301,7 @@ function scatterZ(zone,count,minPath,fn,seed,opt){
   while(n<count&&tries<count*60){tries++;const x=(rnd()-.5)*800,z=(rnd()-.5)*560,u=Math.hypot(x,z)/coastR(Math.atan2(z,x));
     if(zoneAt(x,z)!==zone||roadD(x,z)<minPath||riverD(x,z)<(opt.river||7))continue;
     if(opt.coast?(u<.86||u>1.02):(u>.92))continue;if(slope(x,z)>(opt.slope||.75))continue;if(Math.hypot(x,z)<(opt.rmin||0))continue;
-    if(PIT&&Math.hypot(x-PIT.x,z-PIT.z)<12)continue;if(opt.maxY&&H(x,z)>opt.maxY)continue;
+    if(PIT&&Math.hypot(x-PIT.x,z-PIT.z)<20)continue;if(opt.maxY&&H(x,z)>opt.maxY)continue;
     (DECOR||root).add(fn(x,z,rnd));n++}
 }
 const LP=(c,o)=>M(c,o); /* estil net i arrodonit, com un joc de Wii */
@@ -567,7 +567,7 @@ function corals(root){const THREE=T();let s=555;const rnd=()=>{s=(s*16807)%21474
 /* bosquets: arbres de mides diferents agrupats, amb arbustos a sota (a la natura creixen junts) */
 function grove(zone,fns,per,spread,under,coast){return(x,z,rnd)=>{const THREE=T(),g=new THREE.Group();
   for(let k=0,n=0;k<per*6&&n<per;k++){const a=rnd()*6.28,r=rnd()*spread,tx=x+Math.cos(a)*r,tz=z+Math.sin(a)*r,u=Math.hypot(tx,tz)/coastR(Math.atan2(tz,tx));
-    if(zoneAt(tx,tz)!==zone||roadD(tx,tz)<9||riverD(tx,tz)<7||slope(tx,tz)>.8||(coast?(u<.84||u>1.01):u>.93))continue;if(PIT&&Math.hypot(tx-PIT.x,tz-PIT.z)<12)continue;
+    if(zoneAt(tx,tz)!==zone||roadD(tx,tz)<9||riverD(tx,tz)<7||slope(tx,tz)>.8||(coast?(u<.84||u>1.01):u>.93))continue;if(PIT&&Math.hypot(tx-PIT.x,tz-PIT.z)<20)continue;
     const t=fns[Math.floor(rnd()*fns.length)](tx,tz,rnd);t.scale.multiplyScalar(.7+rnd()*.7);g.add(t);n++;
     if(under&&rnd()<.6){const bx=tx+(rnd()-.5)*8,bz=tz+(rnd()-.5)*8;if(roadD(bx,bz)>7)g.add(under(bx,bz,rnd))}}
   return g}}function deadTree(x,z,rnd){const THREE=T(),g=new THREE.Group(),m=LP(0x2a201e);const tr=new THREE.Mesh(new THREE.CylinderGeometry(.3,.7,7,5),m);tr.position.y=3.5;g.add(tr);
@@ -588,7 +588,7 @@ function road(){
   for(let i=0;i<pts.length;i++){
     const p=pts[i],q=pts[Math.min(pts.length-1,i+1)],o=pts[Math.max(0,i-1)];let tx=q.x-o.x,tz=q.z-o.z;const L=Math.hypot(tx,tz)||1;tx/=L;tz/=L;const nx=-tz,nz=tx;
     if(i)along+=Math.hypot(p.x-pts[i-1].x,p.z-pts[i-1].z);
-    const ground=H(p.x,p.z),pit=PIT&&Math.hypot(p.x-PIT.x,p.z-PIT.z)<9,bridge=!pit&&ground<p.y-1.4;
+    const ground=H(p.x,p.z),pit=PIT&&Math.hypot(p.x-PIT.x,p.z-PIT.z)<12,bridge=!pit&&ground<p.y-1.4;
     p.nx=nx;p.nz=nz;p.br=bridge;p.pit=pit;
     const Wp=TRAP&&Math.hypot(p.x-TRAP.c.x,p.z-TRAP.c.z)<26?2:W; /* camí estret */
     /* secció: vora baixa, cantell, superfície, cantell, vora baixa */
@@ -658,27 +658,54 @@ function riverMesh(){
   for(let i=2;i<RIVER.length;i+=2)if(RSURF[i-2]-RSURF[i]>3.5){const f=new THREE.Mesh(new THREE.IcosahedronGeometry(2.2,0),new THREE.MeshStandardMaterial({color:0xffffff,transparent:true,opacity:.7}));f.position.set(RIVER[i][0],RSURF[i]+.4,RIVER[i][1]);f.scale.y=.4;f.userData.foamb=i;g.add(f)}
   return g;
 }
-/* el forat de la liana: arbre gegant amb una liana que es gronxa sobre el forat */
+/* el forat de la liana: un avenc fosc amb roques i arrels a la vora, i un arbre gegant (tronc retorçat, arrels d'esperó i capçada enorme)
+   que hi estén una branca. D'allà penja una liana de veritat: una corda de punts amb física (verlet) que es corba, es gronxa i té fulles */
 let LIANA=null;
 function pitMesh(){
-  if(!PIT)return null;const THREE=T(),g=new THREE.Group();
+  if(!PIT)return null;const THREE=T(),g=new THREE.Group(),{Part,tube,mix}=Fig.kit,V=(x,y,z)=>new THREE.Vector3(x,y,z);
   const a=PIT.a,b=PIT.b,dx=b.x-a.x,dz=b.z-a.z,L=Math.hypot(dx,dz),nx=-dz/L,nz=dx/L,side=(PIT.x*nx+PIT.z*nz)>0?-1:1; /* arbre cap a la muntanya, perquè la càmera el vegi darrere el forat */
-  const tx=PIT.x+nx*side*11,tz=PIT.z+nz*side*11,ty=H(tx,tz);
-  const tr=trunk(30,2.5,0x7a5236,0);tr.position.set(tx,ty-.5,tz);g.add(tr);let sd=5;const rr=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};
-  for(let k=0;k<9;k++){const b2=lump(5.6-k*.2,[0x43923a,0x5aaa40,0x74b83e][k%3],rr);b2.scale.y*=.72;const R1=k>5?3:7;b2.position.set(tx+Math.cos(k*1.15)*R1,ty+(k>5?35:30.5)+(k%2)*1.2,tz+Math.sin(k*1.15)*R1);g.add(b2)}
-  /* branca que arriba sobre el forat */
-  const top=new THREE.Vector3(PIT.x,PIT.y+24,PIT.z),base=new THREE.Vector3(tx,ty+26,tz);
-  const br=new THREE.Mesh(new THREE.CylinderGeometry(.6,1,base.distanceTo(top)+2,6),LP(0x5a3a22));br.position.copy(base).add(top).multiplyScalar(.5);br.lookAt(top);br.rotateX(Math.PI/2);g.add(br);
-  const pivot=new THREE.Group();pivot.position.copy(top);g.add(pivot);
-  const vine=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,20,5),M(0x3f7a2a));vine.position.y=-10;pivot.add(vine);
-  for(let k=0;k<6;k++){const lf=new THREE.Mesh(new THREE.ConeGeometry(.5,1.4,3),LP(0x4caf50));lf.position.set(.3,-3-k*3,0);lf.rotation.z=-1;pivot.add(lf)}
-  const knot=new THREE.Mesh(new THREE.SphereGeometry(.6,6,5),M(0x3f7a2a));knot.position.y=-20;pivot.add(knot);
-  /* vores del forat amb roques i fusta trencada */
-  for(let k=0;k<14;k++){const an=k/14*Math.PI*2,rx=PIT.x+Math.cos(an)*9.6,rz=PIT.z+Math.sin(an)*9.6,r=new THREE.Mesh(new THREE.IcosahedronGeometry(1.1+hash2(k,5)*1.2,2),LP(0x9a7a5a));r.position.set(rx,H(rx,rz)+.2,rz);g.add(r)}
-  const sign=new THREE.Mesh(new THREE.BoxGeometry(3.4,1.6,.3),M(0xffd166));sign.position.set(PIT.x+nx*side*-7,PIT.y+2.6,PIT.z+nz*side*-7);sign.lookAt(a.x,PIT.y+2.6,a.z);g.add(sign);
-  /* fons fosc amb punxes */
-  for(let k=0;k<6;k++){const s=new THREE.Mesh(new THREE.ConeGeometry(.6,3,4),LP(0x2a1d14));s.position.set(PIT.x+(hash2(k,1)-.5)*7,PIT.y-15,PIT.z+(hash2(k,2)-.5)*7);g.add(s)}
-  LIANA={pivot,dir:new THREE.Vector3(dx/L,0,dz/L),rot:new THREE.Vector3(nx,0,nz),top,len:20,busy:false,ang:0};
+  let sd=5;const rr=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};
+  const tx=PIT.x+nx*side*25,tz=PIT.z+nz*side*25,ty=H(tx,tz)-1,top=V(PIT.x,PIT.y+40,PIT.z);
+  /* arbre: tot en una malla amb l'escorça pintada als vèrtexs */
+  const bark=(x,y,z)=>mix(mix('#4a2f1d','#7a5236',.5+.5*Math.sin(Math.atan2(z,x)*9+y*.35)),'#4f7a2e',(1-Math.min(1,Math.max(0,(y+1)/5)))*.55);
+  const B=Part();
+  B.add(tube([[0,-3,0,8.5],[0,4,0,6.2],[1.2,14,.5,5],[-.8,24,-.4,4.3],[.3,32,0,3.7],[.8,40,.3,2.6],[0,48,0,.6]],{seg:18,sub:5}),bark);
+  for(let k=0;k<7;k++){const q=k/7*Math.PI*2+.3,c=Math.cos(q),s=Math.sin(q);B.add(tube([[c*2,7,s*2,2.8],[c*7,2,s*7,2],[c*11.5,-.4,s*11.5,1.1],[c*15,-1.8,s*15,.2]],{seg:9}),bark)}
+  /* branca que s'arqueja fins sobre el forat */
+  const tl=V(top.x-tx,top.y-ty,top.z-tz),h=V(tl.x,0,tl.z).normalize(),at=(u,up)=>[tl.x*u,30+(tl.y+1.5-30)*u+Math.sin(u*Math.PI)*up,tl.z*u];
+  B.add(tube([[...at(0,0),3.4],[...at(.3,7),2.5],[...at(.65,6),1.8],[...at(1,0),1.2],[tl.x+h.x*7,tl.y+3.5,tl.z+h.z*7,.35]],{seg:10,sub:6}),bark);
+  B.add(tube([[...at(.4,7),1.1],[tl.x*.4-h.z*6,36,tl.z*.4+h.x*6,.7],[tl.x*.35-h.z*10,39,tl.z*.35+h.x*10,.2]],{seg:7}),bark);
+  const tree=B.mesh();tree.position.set(tx,ty,tz);g.add(tree);
+  /* capçada enorme */
+  const can=[[0,49,0,13],[8,46,4,10],[-8,47,-4,10.5],[4,53,-7,9],[-5,54,5,9.5],[0,44,-9,8]];for(let k=0;k<4;k++){const u=.35+k*.2,p=at(u,7);can.push([p[0]+(rr()-.5)*4,p[1]+5,p[2]+(rr()-.5)*4,6-k*.6])}
+  can.forEach(([x,y,z,r],k)=>{const l=lump(r,[0x2f7a34,0x3f9a3c,0x55ad40][k%3],rr);l.scale.y*=.72;l.position.set(tx+x,ty+y,tz+z);g.add(l)});
+  /* molsa penjant de la capçada */
+  const MP=Part();for(let k=0;k<7;k++){const q=rr()*6.28,r=4+rr()*7,x=Math.cos(q)*r,z=Math.sin(q)*r,y=41+rr()*4;MP.add(tube([[x,y,z,.25],[x+.4,y-4,z,.2],[x-.3,y-8-rr()*4,z+.3,.05]],{seg:5}),'#5b8f35')}
+  const mo=MP.mesh();mo.position.set(tx,ty,tz);g.add(mo);
+  /* vora: roques grosses, arrels que hi cauen i un parell de taulons trencats */
+  for(let k=0;k<20;k++){const q=k/20*Math.PI*2+rr()*.15,r=13.2+rr()*1.4,x=PIT.x+Math.cos(q)*r,z=PIT.z+Math.sin(q)*r,s=lump(1.5+rr()*1.4,[0x8f8372,0x7a6e60,0xa39684][k%3],rr,true);s.scale.y*=.7;s.position.set(x,H(x,z)+.3,z);g.add(s)}
+  const RP=Part();for(let k=0;k<10;k++){const q=k/10*Math.PI*2+.2,c=Math.cos(q),s=Math.sin(q),y=PIT.y;RP.add(tube([[c*13.5,y+.6,s*13.5,.55],[c*11.8,y-3,s*11.8,.45],[c*11.2,y-8-(k%3)*2,s*11.2,.25],[c*10.4,y-12-(k%3)*2,s*10.4,.04]],{seg:6}),k%2?'#5a3a22':'#6b4a2c')}
+  const ro=RP.mesh();ro.position.set(PIT.x,0,PIT.z);g.add(ro);
+  for(const s of[-1,1]){const pl=new THREE.Mesh(new THREE.BoxGeometry(6,.5,1.6),M(0x8a5a32));pl.position.set(PIT.x+dx/L*s*11.5,PIT.y+.1,PIT.z+dz/L*s*11.5);pl.lookAt(PIT.x,PIT.y-2,PIT.z);pl.rotateY(Math.PI/2);pl.castShadow=true;g.add(pl)}
+  /* foscor que s'empassa el fons */
+  const rad=canvasTex(64,64,(c,w,h)=>{const q=c.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2);q.addColorStop(0,'#fff');q.addColorStop(.75,'#bbb');q.addColorStop(1,'#000');c.fillStyle=q;c.fillRect(0,0,w,h)});
+  for(const [y,r,o] of[[-14,12.5,.75],[-20,11,.95]]){const d=new THREE.Mesh(new THREE.CircleGeometry(r,32),new THREE.MeshBasicMaterial({color:0x080504,alphaMap:rad,transparent:true,opacity:o,depthWrite:false}));d.rotation.x=-Math.PI/2;d.position.set(PIT.x,PIT.y+y,PIT.z);d.userData.noRay=1;g.add(d)}
+  const sign=new THREE.Mesh(new THREE.BoxGeometry(3.4,1.6,.3),M(0xffd166));sign.position.set(PIT.x+nx*side*-16,PIT.y+2.6,PIT.z+nz*side*-16);sign.lookAt(a.x,PIT.y+2.6,a.z);g.add(sign);
+  /* la liana: N punts amb verlet, penjada de la branca; 'pin' lliga l'últim punt a la mà del jugador */
+  const N=16,len=28,seg=len*1.05/(N-1),pts=[],prev=[];for(let i=0;i<N;i++){pts.push(V(top.x,top.y-i*seg,top.z));prev.push(pts[i].clone())}
+  const vm=new THREE.MeshStandardMaterial({color:0x7bb03a,roughness:.8}),vine=new THREE.Mesh(new THREE.BufferGeometry(),vm);vine.castShadow=true;vine.userData.noRay=1;g.add(vine);
+  const leafG=new THREE.SphereGeometry(1,8,6);leafG.scale(1,.25,.55);const leaves=[];for(let i=2;i<N;i+=2){const lf=new THREE.Mesh(leafG,M(i%4?0x4caf50:0x6cc04a,{roughness:.7}));lf.userData.noRay=1;g.add(lf);leaves.push([lf,i,i%4?1:-1])}
+  const knot=new THREE.Mesh(new THREE.SphereGeometry(.75,10,8),vm);g.add(knot);
+  const gv=V(0,-70,0),tmp=V(0,0,0);let acc=0;
+  LIANA={top,dir:V(dx/L,0,dz/L),rot:V(nx,0,nz),back:V(nx*side,0,nz*side),len,busy:false,pin:null,pts,
+    tick(dt,t){acc=Math.min(acc+dt,.1);const h=1/60;
+      while(acc>=h){acc-=h;const wind=this.busy?0:Math.sin(t*1.1)*9+Math.sin(t*2.7)*3;
+        for(let i=1;i<N;i++){const p=pts[i],q=prev[i];tmp.copy(p).sub(q).multiplyScalar(.985);q.copy(p);p.add(tmp).addScaledVector(gv,h*h).addScaledVector(this.dir,wind*h*h*(i/N))}
+        for(let it=0;it<14;it++){pts[0].copy(top);if(this.pin)pts[N-1].copy(this.pin);
+          for(let i=0;i<N-1;i++){const p=pts[i],q=pts[i+1];tmp.copy(q).sub(p);const d=tmp.length()||1e-4,e=(d-seg)/d;
+            if(i===0){q.addScaledVector(tmp,-e)}else if(i===N-2&&this.pin){p.addScaledVector(tmp,e)}else{p.addScaledVector(tmp,e*.5);q.addScaledVector(tmp,-e*.5)}}}}
+      vine.geometry.dispose();vine.geometry=new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),48,.6,8,false);
+      leaves.forEach(([lf,i,s])=>{const p=pts[i],q=pts[i-1];lf.position.set(p.x+this.rot.x*s*.9,p.y,p.z+this.rot.z*s*.9);lf.lookAt(q);lf.rotateZ(s*.6)});knot.position.copy(pts[N-1])}};
   return g;
 }
 /* anell de muntanyes verdes a l'horitzó i illots de roca a la llacuna */
@@ -976,12 +1003,7 @@ function gateMesh(k){
 function specialMesh(type,i){
   /* el decorat va al costat del camí (perpendicular), mai a sobre de cap casella */
   const THREE=T(),P=PATH[i],Q=PATH[Math.min(PATH.length-1,i+1)],O=PATH[Math.max(0,i-1)],out=new THREE.Vector2(-(Q.z-O.z),Q.x-O.x).normalize();if(out.x*(P.x-VC.x)+out.y*(P.z-VC.z)<0)out.multiplyScalar(-1);const sx=P.x+out.x*11,sz=P.z+out.y*11,g=new THREE.Group();
-  if(type==='L'){ /* arbre gegant amb liana */
-    const tr=new THREE.Mesh(new THREE.CylinderGeometry(1.2,1.8,22,7),M(0x5a3a22));tr.position.y=11;tr.castShadow=true;g.add(tr);
-    const br=new THREE.Mesh(new THREE.CylinderGeometry(.6,.8,14,6),M(0x5a3a22));br.rotation.z=Math.PI/2;br.position.set(-6,20,0);g.add(br);
-    for(let k=0;k<5;k++){const b=new THREE.Mesh(new THREE.IcosahedronGeometry(4,0),M([0x14532d,0x1f7a3c,0x2a9a4a][k%3]));b.position.set(-8+k*3.5,23+(k%2)*2,(k%2)*2);b.castShadow=true;g.add(b)}
-    const rope=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,16,5),M(0x3f6b2a));rope.geometry.translate(0,-8,0);rope.position.set(-10,20,0);g.add(rope);g.userData.rope=rope;
-    g.position.set(sx,H(sx,sz),sz);g.lookAt(P.x,H(sx,sz),P.z);
+  if(type==='L'){ /* res: l'arbre gegant i la liana són al forat (pitMesh) */
   }else if(type==='O'){ /* taula de surf */
     const b=new THREE.Mesh(new THREE.CapsuleGeometry(.9,6,4,8),M(0x2ec4b6));b.position.y=4;b.rotation.z=.25;b.castShadow=true;g.add(b);
     const s=new THREE.Mesh(new THREE.BoxGeometry(.25,.25,5.5),M(0xffffff));s.position.set(0,4,.9);s.rotation.z=.25;g.add(s);
@@ -1198,7 +1220,7 @@ window.Board3D={
     });
     smokes.forEach(s=>{s.userData.t=(s.userData.t+dt*.12)%1;const k=s.userData.t;s.position.set(VC.x+Math.sin(k*5+s.id)*4+k*10,H(VC.x,VC.z)+6+k*45,VC.z+Math.cos(k*4+s.id)*4);s.scale.setScalar(.6+k*2.4);s.material.opacity=.7*(1-k)});
     clouds.forEach((c,i)=>{c.position.x+=dt*(2+i*.3);if(c.position.x>650)c.position.x=-650});
-    if(LIANA&&!LIANA.busy){LIANA.ang=Math.sin(t*1.4)*.45;LIANA.pivot.quaternion.setFromAxisAngle(LIANA.rot,LIANA.ang)}
+    if(LIANA)LIANA.tick(dt,t);
     players.forEach(q=>{if(q.ring)q.ring.material.opacity=q===active?.7+Math.sin(t*6)*.3:0;if(q.mii)q.mii.update(C,t)});
     if(cam.mode==='orbitAt'){cam.oa+=dt*cam.os;cam.tpos.set(cam.oc.x+Math.cos(cam.oa)*cam.od,cam.oc.y+cam.oh,cam.oc.z+Math.sin(cam.oa)*cam.od);cam.tlook.set(cam.oc.x,cam.oc.y+6,cam.oc.z)}
     for(let i=parts.length-1;i>=0;i--){const q=parts[i];q.life-=dt;q.m.position.addScaledVector(q.v,dt);q.v.y-=q.g*dt;q.m.material.opacity=Math.max(0,q.life/q.l0);if(q.grow)q.m.scale.multiplyScalar(1+dt*q.grow);if(q.life<=0){root.remove(q.m);parts.splice(i,1)}}
@@ -1685,41 +1707,44 @@ window.Board3D={
       const e=ease(Math.min(1,t/3.6));cam.pos.set(S0.x+o.x*(118-60*e)+o.y*18*(1-e),S0.y+16+10*e,S0.z+o.y*(118-60*e)-o.x*18*(1-e));cam.look.set(S0.x,S0.y+58-50*e,S0.z);cam.tpos.copy(cam.pos);cam.tlook.copy(cam.look)});
     X.forEach(x=>{x.q.g.remove(x.c);x.c.traverse(m=>{if(m.isMesh){m.geometry.dispose();m.material.dispose()}})});players.forEach(q=>{q.ring.visible=true;this.pose(q,'')});await sleep(300);this.place();await this.cine(0);
   },
-  /* liana: es gronxa sobre el forat. ok=true: surt propulsat fins a 'to'; ok=false: cau al forat i surt a 'to' */
+  /* LIANA: la liana (de física, es corba) ve cap al jugador, salta i s'hi agafa, gran gronxada sobre l'avenc vista de costat.
+     ok=true: es deixa anar i vola fins a 'to'. ok=false: li rellisca la mà, cau a la foscor i s'enfila fins a 'to' */
   async lianaSwing(p,ok,to){
     const THREE=T();if(!LIANA||!PIT){if(ok)return this.fly(p,to,34,1300);return this.fall(p,to)}
-    await this.cine(1);LIANA.busy=true;
-    const Lv=LIANA,dir=Lv.dir,rot=Lv.rot,top=Lv.top,end=th=>{const v=new THREE.Vector3(0,-Lv.len,0).applyAxisAngle(rot,th);return top.clone().add(v)};
-    const side=new THREE.Vector3(PIT.x,0,PIT.z).normalize();const camAt=()=>{cam.mode='follow';cam.tpos.set(PIT.x+rot.x*46*Math.sign(rot.x*side.x+rot.z*side.z||1)+side.x*20,PIT.y+22,PIT.z+rot.z*46*Math.sign(rot.x*side.x+rot.z*side.z||1)+side.z*20);cam.tlook.set(PIT.x,PIT.y+8,PIT.z)};
-    camAt();cam.pos.copy(cam.tpos);cam.look.copy(cam.tlook);
-    /* la liana ve cap al jugador */
-    const th0=Lv.ang,thA=-.62;await anim(700,k=>{Lv.ang=th0+(thA-th0)*ease(k);Lv.pivot.quaternion.setFromAxisAngle(rot,Lv.ang)});
-    /* salta i s'hi agafa */
-    const s0=p.g.position.clone(),grab=end(thA).add(new THREE.Vector3(0,-11,0));
-    await anim(450,k=>{const e=ease(k);p.g.position.set(s0.x+(grab.x-s0.x)*e,s0.y+(grab.y-s0.y)*e+Math.sin(k*Math.PI)*4,s0.z+(grab.z-s0.z)*e)});
-    const hang=th=>{Lv.ang=th;Lv.pivot.quaternion.setFromAxisAngle(rot,th);const e2=end(th);p.g.position.set(e2.x,e2.y-11,e2.z);p.spr.material.rotation=-th*.6};
+    const V=(x,y,z)=>new THREE.Vector3(x,y,z),Lv=LIANA,rot=Lv.rot,top=Lv.top,end=th=>V(0,-Lv.len,0).applyAxisAngle(rot,th).add(top);Lv.busy=true;
+    const shot=(px,py,pz,lx,ly,lz)=>{cam.pos.set(px,py,pz);cam.look.set(lx,ly,lz);cam.tpos.copy(cam.pos);cam.tlook.copy(cam.look)},go=(A,B2,e)=>shot(...A.map((v,i)=>v+(B2[i]-v)*e));cam.mode='follow';
+    const cs=Lv.back.clone().negate().addScaledVector(Lv.dir,.45).normalize(); /* de cara a l'arbre (una mica de biaix perquè el tronc no tapi), amb el forat davant */
+    const s0=p.g.position.clone(),sg=end(.7).distanceTo(s0)<end(-.7).distanceTo(s0)?1:-1,thA=.78*sg,thB=-1.02*sg;
+    const c0=[cam.pos.x,cam.pos.y,cam.pos.z,cam.look.x,cam.look.y,cam.look.z],wide=[PIT.x+cs.x*70,PIT.y+24,PIT.z+cs.z*70,PIT.x,PIT.y+13,PIT.z];
+    /* 1. la liana ve cap al jugador mentre la càmera es posa de costat */
+    const e0=Lv.pts[Lv.pts.length-1].clone();Lv.pin=e0.clone();
+    await anim(650,k=>{const e=ease(k);Lv.pin.copy(e0).lerp(end(thA),e);go(c0,wide,e)});
+    /* 2. salta i s'hi agafa */
+    const grab=end(thA);Sfx.play('hop');
+    await anim(360,k=>{const e=ease(k);p.g.position.set(s0.x+(grab.x-s0.x)*e,s0.y+(grab.y-11-s0.y)*e+Math.sin(k*Math.PI)*5,s0.z+(grab.z-s0.z)*e)});
+    const hang=th=>{const e2=end(th);Lv.pin.copy(e2);p.g.position.set(e2.x,e2.y-11,e2.z);p.spr.material.rotation=th*.45};
     if(ok){
-      await anim(1300,k=>hang(thA+(.85-thA)*(.5-.5*Math.cos(k*Math.PI))));
-      /* es deixa anar i surt volant */
-      const f=p.g.position.clone(),T2=this.slot(Object.assign({},p,{pos:to})),tt=new THREE.Vector3(T2.x,T2.y,T2.z);
-      const relax=(async()=>{await anim(1200,k=>{Lv.ang=.85*(1-ease(k));Lv.pivot.quaternion.setFromAxisAngle(rot,Lv.ang)})})();
-      const o=new THREE.Vector2((f.x+tt.x)/2,(f.z+tt.z)/2).normalize();
-      await anim(1500,k=>{const e=ease(k);p.g.position.set(f.x+(tt.x-f.x)*e,f.y+(tt.y-f.y)*e+Math.sin(k*Math.PI)*26,f.z+(tt.z-f.z)*e);p.spr.material.rotation=k*Math.PI*2;
-        cam.tlook.copy(p.g.position);cam.tpos.set(p.g.position.x+o.x*70,p.g.position.y+34,p.g.position.z+o.y*70)});
-      p.spr.material.rotation=0;cam.shake=.5;this.burst(tt.x,tt.y+1,tt.z,{n:16,col:0x8fd16a});await relax;p.pos=to;
+      /* 3. gran gronxada: baixa accelerant fins al fons de l'arc i puja a l'altra banda */
+      Sfx.play('whoosh');
+      await anim(1050,k=>{const u=.5-.5*Math.cos(k*Math.PI);hang(thA+(thB-thA)*u);const q=p.g.position;shot(PIT.x+cs.x*68,PIT.y+23,PIT.z+cs.z*68,PIT.x+(q.x-PIT.x)*.35,PIT.y+13+(q.y-PIT.y)*.2,PIT.z+(q.z-PIT.z)*.35)});
+      /* 4. es deixa anar i vola; la liana torna sola, corbant-se */
+      Lv.pin=null;const f=p.g.position.clone(),T2=this.slot(Object.assign({},p,{pos:to})),tt=V(T2.x,T2.y,T2.z),c1=[cam.pos.x,cam.pos.y,cam.pos.z,cam.look.x,cam.look.y,cam.look.z];Sfx.play('whoosh');
+      await anim(1100,k=>{const e=ease(k),x=f.x+(tt.x-f.x)*e,y=f.y+(tt.y-f.y)*e+Math.sin(k*Math.PI)*16,z=f.z+(tt.z-f.z)*e;p.g.position.set(x,y,z);p.spr.material.rotation=thB*.45-sg*k*Math.PI*2;
+        go(c1,[x+cs.x*62,y+12,z+cs.z*62,x,y+4,z],ease(Math.min(1,k*1.6)))});
+      p.spr.material.rotation=0;cam.shake=.4;Sfx.play('land');this.burst(tt.x,tt.y+1,tt.z,{n:8,col:0xd9c7a0,speed:7,g:6,size:.9,life:.5});p.pos=to;
     }else{
-      /* es gronxa, rellisca i cau al forat */
-      await anim(650,k=>hang(thA+(.1-thA)*Math.sin(k*Math.PI/2)));
-      const f=p.g.position.clone();
-      const relax=(async()=>{await anim(1400,k=>{Lv.ang=.1+(.35-.1)*Math.sin(k*Math.PI)*(1-k);Lv.pivot.quaternion.setFromAxisAngle(rot,Lv.ang)})})();
-      await anim(900,k=>{p.g.position.set(f.x,f.y-(f.y-(PIT.y-13))*k*k,f.z);p.spr.material.rotation=k*Math.PI*3});
-      cam.shake=.8;this.burst(PIT.x,PIT.y-12,PIT.z,{n:20,col:0x8a6a4a});await sleep(700);await relax;
-      /* surt del forat enfilant-se i queda a la casella següent */
-      const T2=this.slot(Object.assign({},p,{pos:to})),tt=new THREE.Vector3(T2.x,T2.y,T2.z),b0=p.g.position.clone();p.spr.material.rotation=0;
-      await anim(1100,k=>{const e=ease(k);p.g.position.set(b0.x+(tt.x-b0.x)*e,b0.y+(tt.y-b0.y)*e+Math.sin(k*Math.PI)*8,b0.z+(tt.z-b0.z)*e)});
+      /* 3. es gronxa cap al mig… i li rellisca la mà */
+      await anim(620,k=>hang(thA*(1-Math.sin(k*Math.PI/2))*.9+thA*.1));
+      Lv.pin=null;const f=p.g.position.clone(),c1=[cam.pos.x,cam.pos.y,cam.pos.z,cam.look.x,cam.look.y,cam.look.z],down=[PIT.x+cs.x*34,PIT.y+28,PIT.z+cs.z*34,PIT.x,PIT.y-12,PIT.z];
+      /* 4. cau a la foscor girant; la càmera s'asoma a l'avenc */
+      await anim(800,k=>{p.g.position.set(f.x+(PIT.x-f.x)*k*.5,f.y-(f.y-(PIT.y-24))*k*k,f.z+(PIT.z-f.z)*k*.5);p.spr.material.rotation=k*Math.PI*3;go(c1,down,ease(Math.min(1,k*1.5)))});
+      cam.shake=.6;await sleep(350);
+      /* 5. s'enfila i surt a la casella següent */
+      const T2=this.slot(Object.assign({},p,{pos:to})),tt=V(T2.x,T2.y,T2.z),b0=p.g.position.clone();p.spr.material.rotation=0;
+      await anim(900,k=>{const e=ease(k);p.g.position.set(b0.x+(tt.x-b0.x)*e,b0.y+(tt.y-b0.y)*e+Math.sin(k*Math.PI)*10,b0.z+(tt.z-b0.z)*e);go(down,[tt.x+cs.x*60,tt.y+14,tt.z+cs.z*60,tt.x,tt.y+5,tt.z],ease(k))});
       p.pos=to;
     }
-    Lv.busy=false;this.place();await this.cine(0);
+    Lv.busy=false;this.place();this.focus(p);
   },
   /* LIMUSINA, ràpida: arriba frenant, el jugador surt pel sostre saludant, recorre el camí (una nota per casella), baixa d'un salt i el cotxe marxa */
   async limo(p,to){
