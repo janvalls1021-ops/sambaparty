@@ -766,6 +766,20 @@ function caveMesh(ti){if(!CAVEP)return null;const THREE=T(),sd=new THREE.Vector3
   const ex=R*Math.sin(gap/2),ez=R*Math.cos(gap/2);
   for(const [x,y,z,r] of [[-ex-1,1.5,ez,2.8],[ex+1,1.2,ez,2.4],[-ex+.5,9,ez-1.5,2.2],[ex-.5,10,ez-1.5,2.6],[0,16.5,2,3.4],[-6,13,-6,3],[7,12,-5,2.8]]){const b=new THREE.Mesh(new THREE.DodecahedronGeometry(r,0),dk);b.position.set(x,y,z);b.rotation.set(x,y,z);b.castShadow=true;g.add(b)}
   CAVE={g,m,f:sd.clone().negate(),ti,mouth:ez};return g}let GUN=null;const gunMat=()=>GUN||(GUN=new (T().MeshStandardMaterial)({vertexColors:true,roughness:.38,metalness:.35}));
+/* el mini ogre és un nadó: cara rodona, ulls grossos, un rínxol, galtes rosades, xumet i pitet (cap nou damunt del cos de l'ogre) */
+function babyFace(mo){const {Part,ball,tube,ring,mix,smooth,tone}=Fig.kit,hd=mo.head;hd.children.forEach(c=>c.visible=false);
+  const SK='#a7dc6e',LT='#cfeea0',H=Part();
+  {const q=ball(34,26),p=q.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i);p.setXYZ(i,x*4.7,y*4.4+.6,z*4.3+.3)}q.computeVertexNormals();H.add(q,(x,y,z)=>mix(SK,LT,smooth(1.5,4.4,z)*.6))}
+  for(const s of[-1,1]){H.add(ball(14,10),SK,[s*4.6,.9,0],{s:[.9,1.3,.7]});H.add(ball(10,8),'#f0a0a0',[s*4.75,.9,.25],{s:[.45,.8,.3]});
+    H.add(ball(18,14),'#ffffff',[s*1.75,1.5,3.75],{s:[1.25,1.4,.8],flat:1});H.add(ball(14,10),'#2a1c14',[s*1.65,1.3,4.35],{s:[.78,.92,.4],flat:1});H.add(ball(8,6),'#ffffff',[s*1.4,1.75,4.72],{s:.26,flat:1});H.add(ball(8,6),'#ffffff',[s*1.9,.95,4.7],{s:.12,flat:1});
+    H.add(ball(12,8),'#f49a9a',[s*3,-.6,3.55],{s:[.9,.55,.3],flat:1});H.add(tube([[s*.9,3.4,3.7,.1],[s*1.7,3.7,3.6,.16],[s*2.5,3.45,3.25,.08]],{seg:7}),'#6a8a3a')}
+  H.add(ball(10,8),tone(SK,-.12),[0,.1,4.55],{s:[.55,.4,.35]});
+  H.add(tube(Array.from({length:14},(_,i)=>{const a=i*.55,r=1.3-i*.07;return[Math.cos(a)*r*.7,5+i*.12+Math.sin(a)*r*.6,.6+Math.sin(a)*r*.3,.42-i*.025]}),{seg:7,sub:2}),'#e2702a');
+  const hm=H.mesh();hd.add(hm);
+  const pc=Part();pc.add(ball(16,12),'#ff7eb6',[0,0,0],{s:[1.9,1.25,.4]});pc.add(ball(10,8),'#ffffff',[0,0,.36],{s:[.55,.5,.25]});pc.add(ring(.95,.24,20),'#ffd23a',[0,-.15,.85]);
+  const pa=pc.mesh();pa.position.set(0,-1.4,4.25);hd.add(pa);mo.paci=pa;mo.paciZ=4.25;
+  const bib=Part();bib.add(ball(20,14),'#ffffff',[0,0,0],{s:[3.4,2.6,.5]});bib.add(ring(3.2,.26,30),'#5ec8f0',[0,0,.15],{s:[1,.78,1]});bib.add(ball(10,8),'#f0a0a0',[0,-.3,.45],{s:[.8,.8,.2]});
+  const bm=bib.mesh();bm.position.set(0,15.2,6.4);bm.rotation.x=-.15;mo.body.add(bm)}
 function trapMesh(){
   if(!TRAP)return null;const THREE=T(),g=new THREE.Group(),C=TRAP.c,o=TRAP.out;
   /* el mini ogre, assegut damunt del seu canó, a la banda de muntanya i apuntant a qui passa */
@@ -775,7 +789,7 @@ function trapMesh(){
   wood.add(block(3.4,1.6,9,.3),'#8a5230',[0,2.2,-1.4]);for(const s of[-1,1]){wood.add(ring(2.5,.42,26),'#8a5230',[s*2.9,2.6,.6],{r:[0,Math.PI/2,0]});wood.add(ball(10,8),'#e8b33c',[s*3.1,2.6,.6],{s:.6});for(let k=0;k<3;k++)wood.add(block(.5,4.8,.4,.1),'#a86a3e',[s*2.9,2.6,.6],{r:[k*Math.PI/3,0,0]})}
   wood.add(tube([[0,6.3,-3.4,.14],[.2,7.2,-3.8,.12],[-.2,7.9,-4.3,.1]],{seg:6}),'#e9dcb4');
   const im=iron.mesh();im.material=gunMat();cn.add(im,wood.mesh());
-  const mo=Fig.ogre();mo.g.scale.setScalar(.4);mo.g.position.set(0,2.6,-1.4);mo.club.visible=false;opSet(mo,[-.9,-.5,-.9,-.5,0]);mo.legs.forEach((l,i)=>{l.rotation.x=-1.15;l.rotation.z=(i?1:-1)*.45});cn.add(mo.g);
+  const mo=Fig.ogre();mo.g.scale.setScalar(.4);mo.g.position.set(0,2.6,-1.4);mo.club.visible=false;opSet(mo,[-.9,-.5,-.9,-.5,0]);mo.legs.forEach((l,i)=>{l.rotation.x=-1.15;l.rotation.z=(i?1:-1)*.45});cn.add(mo.g);babyFace(mo);
   const spark=new THREE.Mesh(new THREE.SphereGeometry(.6,8,6),new THREE.MeshBasicMaterial({color:0xffd94a}));spark.position.set(-.2,8,-4.4);spark.visible=false;cn.add(spark);
   cn.position.set(cx,TRAP.y-.2,cz);cn.rotation.y=Math.atan2(o.x,o.z);cn.scale.setScalar(1.15);g.add(cn);Object.assign(TRAP,{cn,mo,spark});
   /* peanya de roca sota el canó i lava al fons de l'avenc */
@@ -1670,24 +1684,27 @@ window.Board3D={
     })()},
   async ledgeFall(p){
     const THREE=T();if(!TRAP)return this.toVolcano(p);
-    await this.cine(1);const P=p.g.position.clone(),o=TRAP.out,c=TRAP.cn,m=TRAP.mo,mz=c.position.clone().addScaledVector(new THREE.Vector3(o.x,0,o.z),8);mz.y+=4.7;
+    const P=p.g.position.clone(),o=TRAP.out,c=TRAP.cn,m=TRAP.mo,mz=c.position.clone().addScaledVector(new THREE.Vector3(o.x,0,o.z),8);mz.y+=4.7;
     cam.mode='follow';this._ledge(P,34,15);cam.tlook.set(P.x-o.x*5,P.y+4,P.z-o.z*5);
-    /* encén la metxa, rebot de riure i... foc! */
-    TRAP.spark.visible=true;const a0=opGet(m);opTo(m,[-2.8,-.2,-2.8,-.2,0],250);
-    await anim(650,k=>{TRAP.spark.scale.setScalar(1+Math.sin(k*50)*.5);TRAP.spark.position.y=8-k*1.7;m.body.position.y=Math.abs(Math.sin(k*18))*1.6;m.jaw.rotation.x=.35});
-    TRAP.spark.visible=false;cam.shake=1.6;if(window.Sfx)Sfx.play('crash');
-    this.burst(mz.x,mz.y,mz.z,{n:30,cols:[0xfff3c0,0xffa32e,0x9a9aa2],speed:22,g:2,size:1.5,life:.8,grow:.9});
-    const ballM=new THREE.Mesh(new THREE.SphereGeometry(1.5,18,14),M(0x23262e,{roughness:.35}));root.add(ballM);const c0=c.position.clone();
-    await anim(170,k=>{ballM.position.set(mz.x+(P.x-mz.x)*k,mz.y+(P.y+4-mz.y)*k,mz.z+(P.z-mz.z)*k);c.position.set(c0.x-o.x*2.4*k,c0.y,c0.z-o.z*2.4*k)});
-    this.burst(P.x,P.y+4,P.z,{n:18,cols:[0xffffff,0xffd166],speed:18,g:6,size:.8,life:.6});cam.shake=1;
-    const L=TRAP.lava,dy=L.y-P.y-4;
-    await anim(1500,k=>{const e=1-(1-k)*(1-k),y=Math.sin(Math.min(1,k*1.7)*Math.PI/1.15)*11*(1-k);p.g.position.set(P.x+(L.x-P.x)*e,P.y+y+dy*k*k*k,P.z+(L.z-P.z)*e);p.spr.material.rotation=k*Math.PI*5;ballM.position.set(p.g.position.x+o.x*2,p.g.position.y+3,p.g.position.z+o.z*2);c.position.lerp(c0,.08);cam.tlook.set(p.g.position.x,p.g.position.y+2,p.g.position.z)});
-    p.spr.material.rotation=0;cam.shake=1.3;this.burst(L.x,L.y+1,L.z,{n:44,cols:[0xff4500,0xff8a1a,0xffe27a],speed:26,up:1,g:30,size:1.4,life:1.1});p.g.visible=false;root.remove(ballM);
-    await sleep(350);await this.fade(1);c.position.copy(c0);opSet(m,a0);m.body.position.y=0;m.jaw.rotation.x=0;p.g.visible=true;
-    active=p;this.focusVolcano(true);const s2=this.vslot(p);p.g.position.set(s2.x,s2.y+90,s2.z);
+    /* el nadó xucla el xumet rient i encén la metxa */
+    TRAP.spark.visible=true;const a0=opGet(m),pz=m.paciZ||0;opTo(m,[-2.8,-.2,-2.8,-.2,0],250);
+    await anim(600,k=>{TRAP.spark.scale.setScalar(1+Math.sin(k*50)*.5);TRAP.spark.position.y=8-k*1.7;m.body.position.y=Math.abs(Math.sin(k*18))*1.4;if(m.paci)m.paci.position.z=pz+Math.abs(Math.sin(k*34))*.45});
+    /* anticipació: el canó s'arronsa... i BUM */
+    const s0=c.scale.x;await anim(130,k=>c.scale.set(s0*(1+.1*k),s0*(1-.12*k),s0*(1+.1*k)));c.scale.setScalar(s0);
+    TRAP.spark.visible=false;cam.shake=1.2;if(window.Sfx)Sfx.play('crash');this._wave(mz.x,mz.y,mz.z,0xe8e8e8,7,300);
+    if(m.paci){m.paci.position.z=pz+1.6;m.paci.rotation.x=.6}
+    const ballM=new THREE.Mesh(new THREE.SphereGeometry(1.5,18,14),M(0x23262e,{roughness:.35}));ballM.userData.noRay=1;root.add(ballM);const c0=c.position.clone();
+    await anim(160,k=>{ballM.position.set(mz.x+(P.x-mz.x)*k,mz.y+(P.y+4-mz.y)*k,mz.z+(P.z-mz.z)*k);c.position.set(c0.x-o.x*2.4*k,c0.y,c0.z-o.z*2.4*k)});
+    /* impacte congelat amb el jugador aixafat */
+    const sc=p.spr.scale.clone();p.spr.scale.set(sc.x*1.3,sc.y*.72,1);this._wave(P.x,P.y+4,P.z,0xffffff,6,240);cam.shake=1;this.pose(p,'sad',0);await sleep(120);p.spr.scale.copy(sc);
+    const L=TRAP.lava,dy=L.y-P.y-4;if(window.Sfx)Sfx.play('whoosh');
+    await anim(1100,k=>{const e=1-(1-k)*(1-k),y=Math.sin(Math.min(1,k*1.7)*Math.PI/1.15)*11*(1-k);p.g.position.set(P.x+(L.x-P.x)*e,P.y+y+dy*k*k*k,P.z+(L.z-P.z)*e);p.spr.material.rotation=k*Math.PI*4;ballM.position.set(p.g.position.x+o.x*2,p.g.position.y+3,p.g.position.z+o.z*2);c.position.lerp(c0,.1);cam.tlook.set(p.g.position.x,p.g.position.y+2,p.g.position.z)});
+    p.spr.material.rotation=0;cam.shake=.8;this.burst(L.x,L.y+1,L.z,{n:14,cols:[0xff4500,0xff8a1a,0xffe27a],speed:18,up:1,g:30,size:1.3,life:.8});p.g.visible=false;root.remove(ballM);ballM.geometry.dispose();
+    await sleep(250);await this.fade(1);c.position.copy(c0);opSet(m,a0);m.body.position.y=0;if(m.paci){m.paci.position.z=pz;m.paci.rotation.x=0}p.g.visible=true;
+    active=p;this.focusVolcano(true);const s2=this.vslot(p);p.g.position.set(s2.x,s2.y+60,s2.z);
     await this.fade(0);
-    await anim(1000,k=>{p.g.position.y=s2.y+90*(1-k*k);p.spr.material.rotation=Math.sin(k*20)*.3});p.spr.material.rotation=0;
-    cam.shake=1;this.burst(s2.x,s2.y+1,s2.z,{n:16,cols:[0xffd166,0xff8a1a],speed:12,g:8,size:.8,life:.8});this.place();await this.cine(0);
+    await anim(650,k=>{p.g.position.y=s2.y+60*(1-k*k)});
+    cam.shake=.6;if(window.Sfx)Sfx.play('land');this.place();
   },
   /* inici a la platja: la càmera arriba des del mar i els jugadors salten a la sortida */
   /* la partida comença saltant de l'avió: surten per la porta, obren el paracaigudes i aterren a la sortida */
