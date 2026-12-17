@@ -28,6 +28,10 @@ function make(ch){
   let was=false;
   function act(){const A=spr.act;if(!A){if(was){was=false;[...arms,...legs].forEach(l=>l.scale.set(1,1,1))}return}was=true;const w=A.w||0,h=A.h||0,q=A.side?1:0,mix=(a,b,c)=>(a+(b-a)*w)*(1-h)+c*h;
     if(A.kind==='slide'){arms.forEach((a,i)=>{if(!(W.fixArm&&i))a.rotation.set(-.3,0,(i?1:-1)*(2.1+Math.sin(performance.now()/70+i)*.25))});legs.forEach((l,i)=>l.rotation.set(-1.4,0,(i?1:-1)*.16));body.rotation.set(A.tilt||0,0,0);return}
+    /* botó: braç amunt i cop avall */
+    if(A.kind==='press'){const i=W.fixArm?0:q;arms[i].rotation.set(mix(-.3,-2.7,-1.1),0,0);arms[i].scale.set(1,1+.15*h,1);body.rotation.x=.3*h-.1*w*(1-h);return}
+    /* pintar: el braç del pinzell segueix el traç */
+    if(A.kind==='paint'){const i=W.fixArm?0:1;arms[i].rotation.set(-1.75+(A.y||0),0,A.x||0);return}
     /* guàrdia: punys davant */
     arms.forEach((a,i)=>{const s=i?1:-1;if(W.fixArm&&i)return;a.rotation.set(-1.25,0,-s*.12);a.scale.set(1,.82,1)});legs.forEach((l,i)=>l.rotation.set(i===q?.28:-.28,0,(i?1:-1)*.1));
     if(A.kind==='punch'){const i=W.fixArm?0:q,s=i?1:-1;arms[i].rotation.set(mix(-1.25,.75,-1.62),0,-s*mix(.12,-.25,.2));arms[i].scale.set(1+.25*h,mix(.82,.8,1.45),1+.25*h);body.rotation.set(mix(.04,-.12,.28),s*mix(0,.6,-.75),0)}
