@@ -218,7 +218,7 @@ function terrain(){
     col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b;
   }
   g.setAttribute('color',new THREE.BufferAttribute(col,3));
-  const mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.93,metalness:0});
+  const mat=TERR_MAT=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.93,metalness:0});
   mat.onBeforeCompile=sh=>{sh.uniforms.nz={value:noiseTex()};
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;varying vec3 vWN;').replace('#include <begin_vertex>','#include <begin_vertex>\nvWP=(modelMatrix*vec4(position,1.)).xyz;vWN=normalize(mat3(modelMatrix)*normal);');
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;varying vec3 vWN;float rk=0.;vec3 tilt=vec3(0.);float th(vec2 p){p=fract(p*vec2(.1031,.1137));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*7.13);}uniform sampler2D nz;float tn(vec2 p){return texture2D(nz,p/32.).r;}').replace('#include <color_fragment>',`#include <color_fragment>
@@ -760,28 +760,30 @@ function wallMesh(i){const THREE=T(),g=new THREE.Group(),A=PATH[i],B=PATH[Math.m
   const o=ogreMesh();o.g.position.set(c.x+d.x*2,c.y,c.z+d.z*2);o.g.rotation.y=Math.atan2(-d.x,-d.z);o.home={p:o.g.position.clone(),r:o.g.rotation.y};OGRE=o;
   WALL={g,disc,i,d,ogre:o,tp,sit:tp.clone().addScaledVector(tf,3.2),sitR:th.rotation.y};
   const grp=new THREE.Group();grp.add(g);grp.add(th);grp.add(o.g);return grp}
-/* cova on s'amaguen els qui fugen de l'ogre (ell no hi cap): una paret de roca de la muntanya amb un forat en arc que s'endinsa i es fa fosc; des de fora es veu qui hi ha a dins */
+let TERR_MAT=null; /* material del terreny: la cova fa servir la mateixa roca que la muntanya */
+/* cova on s'amaguen els qui fugen de l'ogre (ell no hi cap): una sola cara de roca de la muntanya on la boca s'enfonsa cap endins i es fa fosca; des de fora es veu qui hi ha a dins */
 function caveMesh(ti){if(!CAVEP)return null;const THREE=T(),V=(x,y,z)=>new THREE.Vector3(x,y,z),sd=V(CAVEP.sx,0,CAVEP.sz),g=new THREE.Group(),m=V(CAVEP.x,CAVEP.y,CAVEP.z);
   g.position.copy(m);g.rotation.y=Math.atan2(-sd.x,-sd.z);let s=11;const rnd=()=>{s=(s*16807)%2147483647;return s/2147483647};
-  const W=6.5,HH=12.5,DEP=13,arch=[];for(let k=0;k<=16;k++){const a=Math.PI*k/16;arch.push([W*Math.cos(a),HH-W+W*Math.sin(a)])}
-  /* el túnel: l'arc extruït cap endins, vist per dins i amb el fons fosc */
-  const sh=new THREE.Shape();sh.moveTo(W,0);arch.forEach(([x,y])=>sh.lineTo(x,y));sh.lineTo(-W,0);sh.lineTo(W,0);
-  const tg=new THREE.ExtrudeGeometry(sh,{depth:DEP,bevelEnabled:false,curveSegments:4});
-  const tun=new THREE.Mesh(tg,[M(0x15110e,{side:THREE.BackSide,roughness:1}),M(0x5c5249,{side:THREE.BackSide,roughness:1,flatShading:true})]);tun.position.z=-DEP+.6;g.add(tun);
-  /* la paret de roca al voltant: blocs grossos que fan una cara de muntanya, sense tapar el forat */
-  for(let y=-1;y<=30;y+=5.2)for(let x=-27;x<=27;x+=6.2){const jx=x+(rnd()-.5)*3,jy=y+(rnd()-.5)*2.4,top=27-Math.abs(jx)*.5+rnd()*4;if(jy>top)continue;
-    const inside=Math.abs(jx)<W+4.2&&jy<HH+3.6;if(inside)continue;const r=4.2+rnd()*3.2,b=lump(r,rnd()<.5?0x8d887f:0x7f7a72,rnd,true);b.position.set(jx,jy+r*.35,-2.4-rnd()*2-Math.max(0,Math.abs(jx)-14)*.45-jy*.12);b.scale.y*=.85+rnd()*.3;g.add(b)}
-  /* marc de l'arc: pedres més fosques seguint la boca */
-  arch.forEach(([x,y],k)=>{if(k%2)return;const n=Math.hypot(x,y-(HH-W))||1,b=lump(2.2+rnd()*.9,0x6c665f,rnd,true);b.position.set(x+x/n*1.6,y+(y-(HH-W))/n*1.6,.4);g.add(b)});
-  for(const sx of[-1,1])for(let k=0;k<3;k++){const b=lump(2.3+rnd(),0x6c665f,rnd,true);b.position.set(sx*(W+1.5),1.2+k*2.4,.4);g.add(b)}
-  /* estalactites a la boca, heures que pengen i molsa */
-  const st=M(0x7a7067,{flatShading:true}),lf=M(0x4f8f2f,{roughness:.9}),ms=M(0x6aa83a,{roughness:1,flatShading:true});
-  for(let k=0;k<6;k++){const x=(k/5-.5)*W*1.4,c=new THREE.Mesh(new THREE.ConeGeometry(.5+rnd()*.4,1.8+rnd()*2.2,5),st);c.rotation.x=Math.PI;c.position.set(x,HH-1.2-Math.abs(x)*.25,-.6-rnd()*2);g.add(c)}
-  for(let k=0;k<7;k++){const x=(k/6-.5)*(W*2+6),L=4+rnd()*6,y0=HH+2.5-Math.abs(x)*.15,vn=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(x,y0,1),V(x+(rnd()-.5)*1.2,y0-L*.5,1.4),V(x+(rnd()-.5)*1.5,y0-L,1.2)]),12,.16,5),lf);g.add(vn);
-    for(let j=0;j<4;j++){const l=new THREE.Mesh(new THREE.SphereGeometry(.45,6,4),lf);l.scale.set(1,.5,.8);l.position.set(x+(rnd()-.5)*1.2,y0-L*(j+1)/5,1.4);g.add(l)}}
-  for(let k=0;k<9;k++){const x=(rnd()-.5)*44,y=24-Math.abs(x)*.5+rnd()*2;if(Math.abs(x)<W+3&&y<HH+4)continue;const p=new THREE.Mesh(new THREE.SphereGeometry(2+rnd()*2,7,5),ms);p.scale.y=.35;p.position.set(x,y,-2-rnd()*3);g.add(p)}
-  for(let k=0;k<6;k++){const sx=rnd()<.5?-1:1,b=lump(.8+rnd()*1.2,0x8d887f,rnd,true);b.position.set(sx*(W+3+rnd()*6),.3,3+rnd()*5);g.add(b)}
-  g.traverse(o=>{if(o.isMesh)o.castShadow=true});
+  const W=6.8,HH=12.5,DEP=14,ss=(a,b,x)=>{const q=Math.max(0,Math.min(1,(x-a)/(b-a)));return q*q*(3-2*q)};
+  /* distància a la boca (negativa a dins): rectangle baix + mig cercle a dalt */
+  const hole=(x,y)=>y<HH-W?Math.max(Math.abs(x)-W,-y-3):Math.hypot(x,y-(HH-W))-W;
+  const bump=(x,y)=>Math.sin(x*.45+y*.3)*1.1+Math.sin(x*.9-y*.7)*.6+Math.sin(y*1.3+x*.2)*.45-Math.pow(Math.abs(x)/28,2)*13-Math.pow(Math.max(0,y-14)/18,2)*9;
+  const zAt=(x,y)=>{const h=hole(x,y),k=1-ss(-1.6,.9,h);return bump(x,y)*(1-k)+(-DEP+Math.sin(x*.8+y)*.6)*k};
+  const NX=64,NY=40,X0=-30,X1=30,Y0=-3,Y1=33,pos=[],col=[],idx=[],c=new THREE.Color(),R1=new THREE.Color(ZPAL[2][2]),DK=new THREE.Color(0x120f0c);
+  for(let j=0;j<=NY;j++)for(let i=0;i<=NX;i++){const x=X0+(X1-X0)*i/NX,y=Y0+(Y1-Y0)*j/NY,z=zAt(x,y);pos.push(x,y,z);
+    c.copy(R1).multiplyScalar(.95);c.lerp(DK,Math.min(1,Math.max(0,-z-1.5)/(DEP-3)));col.push(c.r,c.g,c.b)}
+  for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){const a=j*(NX+1)+i,b=a+1,d=a+NX+1,e=d+1;idx.push(a,b,d,b,e,d)}
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));geo.setIndex(idx);geo.computeVertexNormals();
+  const face=new THREE.Mesh(geo,TERR_MAT||new THREE.MeshStandardMaterial({vertexColors:true,roughness:.93}));face.position.z=1;face.receiveShadow=true;g.add(face);
+  /* terra fosc a dins */
+  const fl=new THREE.Mesh(new THREE.PlaneGeometry(W*2+2,DEP+2),M(0x221c17,{roughness:1}));fl.rotation.x=-Math.PI/2;fl.position.set(0,.45,-DEP/2+1);g.add(fl);
+  /* estalactites a la boca, heures que pengen del damunt i pedres al peu */
+  const st=M(0x6f665d,{flatShading:true}),lf=M(0x4f8f2f,{roughness:.9});
+  for(let k=0;k<7;k++){const x=(k/6-.5)*W*1.5,y=Math.sqrt(Math.max(0,W*W-x*x))+HH-W,cn=new THREE.Mesh(new THREE.ConeGeometry(.45+rnd()*.4,1.6+rnd()*2.4,5),st);cn.rotation.x=Math.PI;cn.position.set(x,y-.9,-1-rnd()*3);g.add(cn)}
+  for(let k=0;k<8;k++){const x=(k/7-.5)*(W*2+4),y0=Math.sqrt(Math.max(0,(W+2)*(W+2)-x*x))+HH-W+.5,L=3+rnd()*6,z0=zAt(x,y0)+1.6,vn=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(x,y0,z0),V(x+(rnd()-.5),y0-L*.5,z0+.4),V(x+(rnd()-.5)*1.4,y0-L,z0+.3)]),10,.15,5),lf);g.add(vn);
+    for(let j=0;j<4;j++){const l=new THREE.Mesh(new THREE.SphereGeometry(.42,6,4),lf);l.scale.set(1,.5,.8);l.position.set(x+(rnd()-.5)*1.1,y0-L*(j+1)/5,z0+.4);g.add(l)}}
+  for(let k=0;k<7;k++){const sx=rnd()<.5?-1:1,b=lump(.9+rnd()*1.6,0x8d887f,rnd,true),x=sx*(W+2+rnd()*9);b.position.set(x,.3,zAt(x,0)+2+rnd()*3);g.add(b)}
+  g.traverse(o=>{if(o.isMesh&&o!==face)o.castShadow=true});
   CAVE={g,m,f:sd.clone().negate(),ti,mouth:1};return g}let GUN=null;const gunMat=()=>GUN||(GUN=new (T().MeshStandardMaterial)({vertexColors:true,roughness:.38,metalness:.35}));
 /* el mini ogre és un nadó: cara rodona, ulls grossos, un rínxol, galtes rosades, xumet i pitet (cap nou damunt del cos de l'ogre) */
 function babyFace(mo){const {Part,ball,tube,ring,mix,smooth,tone}=Fig.kit,hd=mo.head;hd.children.forEach(c=>c.visible=false);
@@ -1710,14 +1712,14 @@ window.Board3D={
     await opTo(o,OP.run,250);
     /* persecució seguida, sense talls: tots corren camí avall i es fiquen a la cova; l'ogre els empaita fins a la boca */
     let m=null,f=null,sdc=null;if(C){C.g.updateMatrixWorld(true);m=C.m;f=C.f;sdc=V(-f.z,0,f.x)}
-    const op=[];for(let i=wi;i>=to;i--)op.push(V(PATH[i].x,0,PATH[i].z));if(C)op.push(V(m.x+f.x*(C.mouth+8),0,m.z+f.z*(C.mouth+8)));op.forEach(q=>q.y=H(q.x,q.z));
+    const op=[];for(let i=wi;i>=to;i--)op.push(V(PATH[i].x,0,PATH[i].z));if(C)op.push(V(m.x+f.x*(C.mouth+14),0,m.z+f.z*(C.mouth+14)));op.forEach(q=>q.y=H(q.x,q.z));
     const oc=new THREE.CatmullRomCurve3(op.length>1?op:[op[0],op[0].clone().add(V(.1,0,0))]),n=victims.length;
     const vr=victims.map((p,j)=>{const pts=[p.g.position.clone()];for(let i=p.pos-1;i>=to;i--)pts.push(V(PATH[i].x,H(PATH[i].x,PATH[i].z)+1.2,PATH[i].z));
       let inn=null;if(C){const lx=(j-(n-1)/2)*4;pts.push(C.g.localToWorld(V(lx*.4,.4,C.mouth+4)));inn=C.g.localToWorld(V(lx,.4,-5-Math.abs(lx)*.3));pts.push(inn)}
       return{p,cv:pts.length>1?new THREE.CatmullRomCurve3(pts):null,inn}});
     const cen=V(0,0,0);op.forEach(q=>cen.add(q));cen.multiplyScalar(1/op.length);const ou=V(cen.x-VC.x,0,cen.z-VC.z).normalize(),CH=V(cen.x+ou.x*75,cen.y+85,cen.z+ou.z*75);
-    let cvs=1;if(C){const hA=H(m.x+f.x*34-sdc.x*40,m.z+f.z*34-sdc.z*40),hB=H(m.x+f.x*34+sdc.x*40,m.z+f.z*34+sdc.z*40);if(hB<hA)cvs=-1}
-    const CV=C?V(m.x+f.x*40-sdc.x*62*cvs,m.y+30,m.z+f.z*40-sdc.z*62*cvs):CH, /* la cova en diagonal: es veu l'ogre i el forat alhora */L=wi-to,dur=1500+L*230;let hid=false;
+    let CV=CH;if(C){const cA=V(m.x+f.x*52+sdc.x*36,0,m.z+f.z*52+sdc.z*36),cB=V(m.x+f.x*52-sdc.x*36,0,m.z+f.z*52-sdc.z*36),hA=H(cA.x,cA.z),hB=H(cB.x,cB.z);CV=hA<hB?cA:cB;CV.y=Math.max(m.y+26,H(CV.x,CV.z)+12)} /* davant la cova i de biaix, pel cantó on el terreny és més baix */
+    const L=wi-to,dur=1500+L*230;let hid=false;
     await anim(dur,k=>{const uo=k<.85?ease(k/.85):1,q=oc.getPointAt(Math.min(1,uo)),tq=oc.getTangentAt(Math.min(.999,uo)),run=k<.85;
       o.g.position.set(q.x,q.y+(run?Math.abs(Math.sin(k*70))*.8:0),q.z);o.g.rotation.y=Math.atan2(tq.x,tq.z);
       const w=run?Math.sin(k*70):0;o.legs[0].rotation.x=w*.8;o.legs[1].rotation.x=-w*.8;o.arms[1].rotation.x=OP.run[0]+w*.35;o.arms[0].rotation.x=OP.run[2]-w*.6;o.jaw.rotation.x=.3+Math.sin(k*20)*.3;
@@ -1727,11 +1729,13 @@ window.Board3D={
       const bx=q.x-tq.x*40,bz=q.z-tq.z*40,bh=V(bx,Math.max(q.y+26,H(bx,bz)+12),bz); /* darrere l'ogre, empaitant-los */
       cam.tpos.copy(bh).lerp(CV,ease(e));cam.tlook.copy(lk)});
     o.legs.forEach(l=>l.rotation.x=0);
-    if(C){/* l'ogre no hi cap: s'ajup i hi fica el braç, però res */
-      opTo(o,OP.reach,400);await anim(450,k=>{o.body.rotation.x=.45*ease(k);o.body.position.y=-2*ease(k)});
-      await anim(1100,k=>{o.arms[0].rotation.x=OP.reach[2]+Math.sin(k*40)*.15;o.el[0].rotation.x=-.05-Math.abs(Math.sin(k*20))*.4;if(k>.3&&k<.35)cam.shake=.5});
-      /* s'enfada i se'n va */
-      opTo(o,OP.roar,350);await anim(700,k=>{o.body.rotation.x=.45*(1-ease(Math.min(1,k*2)));o.body.position.y=-2*(1-ease(Math.min(1,k*2)));o.jaw.rotation.x=.7;o.head.rotation.x=-.4});cam.shake=1;if(window.Sfx)Sfx.play('rumble');
+    if(C){/* l'ogre no hi cap: enfadat, aixeca el garrot i pica dos cops a terra davant la cova */
+      const og=o.g.position.clone(),SM=[-.75,-.1,-.5,-.5,1.75];
+      for(let r=0;r<2;r++){await opTo(o,OP.roar,r?220:320);await sleep(r?60:120);await opTo(o,SM,110);
+        cam.shake=1.1;if(window.Sfx)Sfx.play('crash');const fw=V(Math.sin(o.g.rotation.y),0,Math.cos(o.g.rotation.y)),hp=og.clone().addScaledVector(fw,8);this._wave(hp.x,H(hp.x,hp.z)+.4,hp.z,0xd9c7a0,9,320);
+        await anim(140,k=>{o.g.position.y=og.y-Math.sin(k*Math.PI)*.6});await sleep(160)}
+      /* rugit cap a la cova */
+      opTo(o,OP.roar,300);await anim(650,k=>{o.jaw.rotation.x=.7*Math.min(1,k*3);o.head.rotation.x=-.4*Math.min(1,k*3)});cam.shake=.8;if(window.Sfx)Sfx.play('rumble');
       await sleep(300)}
     await this.fade(1);
     victims.forEach(p=>{p.pos=to;this.pose(p,'',1)});this.place();victims.forEach(p=>{const b=this.slot(p);p.g.position.set(b.x,b.y,b.z)});
