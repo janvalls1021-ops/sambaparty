@@ -613,20 +613,18 @@ function phone(d,send,box){const q=s=>box.querySelector(s),live=e=>document.body
   if(d.g==='buzz'){buzz([80,40,120]);return true}
   if(d.g==='run'){
     /* dreta = endavant, esquerra = enrere. Dos ritmes per banda: de puntetes i trotant */
-    const Z=[[-2,'◀◀','Trot'],[-1,'◀','Puntetes'],[0,'■','Quiet'],[1,'▶','Puntetes'],[2,'▶▶','Trot']],SP=[0,d.tip,d.speed];
+    const NM=['Enrere trotant','Enrere de puntetes','Quiet','De puntetes','Trotant!'],SP=[0,d.tip,d.speed];
     box.innerHTML=`<h2>Atura't als ${d.target} metres</h2><p style="font-size:16px"><b>Inclina a la dreta</b> per avançar i <b>a l'esquerra</b> per anar enrere.</p>
-      <div id="rpd" class="fill" style="flex-grow:1.3;display:grid;grid-template-columns:repeat(5,1fr);gap:6px;touch-action:none">${Z.map(z=>`<div data-z="${z[0]}" style="display:grid;place-content:center;justify-items:center;gap:4px;border:4px solid #1f2d3d;border-radius:20px;background:#e6edf0;color:#1f2d3d;font:400 clamp(20px,7vw,34px) 'Lilita One';transition:background .12s,transform .12s">${z[1]}<small style="font:800 clamp(9px,2.7vw,13px) Nunito">${z[2]}</small></div>`).join('')}</div>
+      <div id="rpd" class="fill" style="flex-grow:1.3;display:grid;place-content:center;justify-items:center;gap:10px"><svg viewBox="0 0 120 120" style="width:min(50vw,21vh);overflow:visible"><g id="rmb" style="transform-origin:60px 60px;transition:transform .1s"><rect x="34" y="10" width="52" height="100" rx="11" fill="#1f2d3d"/><rect x="39" y="18" width="42" height="84" rx="5" fill="#ffd166"/></g></svg><b id="rst" style="font:400 34px 'Lilita One';color:#1f2d3d">Quiet</b></div>
       <button id="tp2" class="big" style="background:#3a86ff;min-height:84px;font-size:26px" hidden>Activa el moviment</button>
       <button id="rend" class="big fill" style="background:#2ec4b6"${d.wait?' disabled':''}>JA HI SÓC!</button>`;
-    const pd=q('#rpd'),show=z=>pd.querySelectorAll('[data-z]').forEach(e=>{const on=+e.dataset.z===z;e.style.background=on?(z>0?'#8df09a':z<0?'#ffb3a8':'#ffd166'):'#e6edf0';e.style.transform=on?'scale(1.06)':''});show(0);
+    const pd=q('#rpd'),show=z=>{q('#rst').textContent=NM[z+2];pd.querySelector('rect:last-child').style.fill=z>0?'#8df09a':z<0?'#ffb3a8':'#ffd166'};show(0);
     if(d.wait)return true;
     let dist=0,v=0,z=0,sens=false,done=false,last=performance.now(),ls=0;const t0=last;
     const set=k=>{if(k!==z){z=k;show(z);buzz(Math.abs(z)*12+8)}};
     /* 10° → puntetes, 28° → trot; una mica de marge perquè no balli entre dues zones */
-    const off=tiltX(r=>{sens=true;const b=q('#tp2');if(b)b.hidden=true;const m=Math.abs(r),s=r<0?-1:1,w=s===Math.sign(z)?Math.abs(z):0;set(s*(m>(w===2?4:4.7)?2:m>(w>=1?1.2:1.8)?1:0)||0)});
+    const off=tiltX(r=>{sens=true;const b=q('#tp2');if(b)b.hidden=true;const M=q('#rmb');if(M)M.style.transform=`rotate(${clamp(r*10,-70,70)}deg)`;const m=Math.abs(r),s=r<0?-1:1,w=s===Math.sign(z)?Math.abs(z):0;set(s*(m>(w===2?4:4.7)?2:m>(w>=1?1.2:1.8)?1:0)||0)});
     setTimeout(()=>{const b=q('#tp2');if(b&&!sens){b.hidden=false;b.onclick=()=>askMotion(true)}},1500);
-    /* sense sensor, el dit tria la zona */
-    const mv=e=>{if(sens)return;const r=pd.getBoundingClientRect();set(clamp(Math.floor((e.clientX-r.left)/r.width*5),0,4)-2)};pd.addEventListener('pointerdown',e=>{e.preventDefault();pd.setPointerCapture(e.pointerId);mv(e)});pd.addEventListener('pointermove',e=>{if(e.pressure||e.buttons)mv(e)});['pointerup','pointercancel'].forEach(k=>pd.addEventListener(k,()=>{if(!sens)set(0)}));
     const fin=()=>{if(done)return;done=true;off();buzz(40);send('runend',Math.round(dist*10)/10);box.innerHTML='<h2>T\'has aturat!</h2><p>Mira la tele per veure on ets</p>'};q('#rend').onclick=fin;
     const f=now=>{if(done)return;if(!live(pd)){off();return}const dt=Math.min(.1,(now-last)/1000);last=now;v+=(Math.sign(z)*SP[Math.abs(z)]-v)*Math.min(1,dt*8);if(Math.abs(v)<.05)v=0;dist=Math.max(0,dist+v*dt);if(now-ls>100){ls=now;send('dist',[Math.round(dist*10)/10,dist>0||v>0?Math.round(v*10)/10:0])}if(now-t0>d.secs*1000){fin();return}requestAnimationFrame(f)};requestAnimationFrame(f);return true}
   if(d.g==='snap'){

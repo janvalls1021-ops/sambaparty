@@ -93,12 +93,21 @@ function bake(views){
   const B=[...sk,...hr,hairy?1:0,half*100,long*80,silh(PI/2)*100].map(v=>Math.max(0,Math.min(255,Math.round(v))));for(const r of G){const v=Math.max(0,Math.min(65535,Math.round(r*20000)));B.push(v>>8,v&255)}
   let b='';for(const v of B)b+=String.fromCharCode(v);
   return cv.toDataURL('image/jpeg',.84)+'#h='+btoa(b)}
+/* línia del cabell segons l'angle: patilla davant l'orella, la volta per dalt i baixa fins al clatell */
+const lineOf=a=>a<1.4?.04+.2*ss(1.12,1.4,a):a<1.74?.24:.24-.8*ss(1.72,2.3,a);
+/* flocs que baixen de la coroneta: soroll per columnes a tres gruixos, una mica ondulat (0..1) */
+const rn=i=>{const s=Math.sin(i*127.1+311.7)*43758.5453;return s-Math.floor(s)},n1=x=>{const i=Math.floor(x),f=x-i,k=f*f*(3-2*f);return rn(i)*(1-k)+rn(i+1)*k},strand=(u,v)=>{const w=u+.006*Math.sin(v*13+u*31)+.003*Math.sin(v*31+u*70);return .5*n1(w*46)+.3*n1(w*120+50+v*3)+.2*n1(w*290+90)};
 /* torna a obrir el que ha escrit bake (null si la foto no ve d'un escaneig) */
 function open(src){try{const b=atob(src.split('#h=')[1]||''),c=i=>b.charCodeAt(i);if(b.length!==10+GN*GN*2)return null;const G=new Float32Array(GN*GN);for(let i=0;i<G.length;i++)G[i]=(c(10+i*2)*256+c(11+i*2))/20000;
   /* del pols cap enrere no hi ha foto bona: cap rodó, igual a banda i banda i sense bonys */
   {const at=x=>Math.abs(th(x/(GN-1))),k=x=>ss(1.02,1.4,at(x));let M=new Float32Array(G.length);for(let y=0;y<GN;y++)for(let x=0;x<GN;x++)M[y*GN+x]=(G[y*GN+x]+G[y*GN+GN-1-x])/2;
     for(let n=0;n<24;n++){const Q=M.slice();for(let y=1;y<GN-1;y++)for(let x=0;x<GN;x++){if(at(x)<.95)continue;const o=y*GN,l=x?x-1:GN-2,r=x<GN-1?x+1:1;Q[o+x]=(2*M[o+x]+M[o+l]+M[o+r]+M[o-GN+x]+M[o+GN+x])/6}M=Q}
     for(let y=0;y<GN;y++)for(let x=0;x<GN;x++){const i=y*GN+x,w=k(x);G[i]+=(M[i]-G[i])*w}}
+  /* barbeta: l'esfera de base la retallava i en quedava una altra darrere. Sota la boca es refà una mandíbula sencera, fins a y=-1 (la barbeta de debò) */
+  for(let x=0;x<GN;x++){const a=Math.abs(th(x/(GN-1))),f=1-ss(1.0,1.5,a);if(!f)continue;const yt=-.6,yb=-1+.28*Math.min(1.4,(a/.95)**2);let h0=0,col=[];
+    for(let y=GN>>1;y<GN;y++){const p=(.5-y/(GN-1))*PI,r=G[y*GN+x];if(Math.sin(p)*r+OY>=yt)h0=Math.cos(p)*r;else col.push([y,p])}
+    for(const[y,p]of col){let lo=.2,hi=1.8;for(let k=0;k<18;k++){const r=(lo+hi)/2,H=Math.cos(p)*r/h0,V=Math.max(0,(Math.sin(p)*r+OY-yt)/(yb-yt));if(H**2.7+V**2.7<1)lo=r;else hi=r}const i=y*GN+x;if(lo>G[i])G[i]+=(lo-G[i])*f}}
+  {const M=G.slice();for(let y=GN*.66|0;y<GN-1;y++)for(let x=1;x<GN-1;x++){const i=y*GN+x;G[i]=(4*M[i]+M[i-1]+M[i+1]+M[i-GN]+M[i+GN])/8}}
   const hairy=!!c(6),long=c(8)/80,skin=[c(0),c(1),c(2)],hair=[c(3),c(4),c(5)],rad=(u,w)=>{const X=u*(GN-1),Y=w*(GN-1),a=Math.min(GN-2,X|0),b=Math.min(GN-2,Y|0),p=X-a,q=Y-b;return(G[b*GN+a]*(1-p)+G[b*GN+a+1]*p)*(1-q)+(G[b*GN+GN+a]*(1-p)+G[b*GN+GN+a+1]*p)*q};
   return{/* punt de la superfície a l'angle t i alçada y */
     surf(t,y){const p=Math.atan2(y-OY,.8),r=rad(uOf(t),.5-p/PI);return[Math.sin(t)*Math.cos(p)*r,y,Math.cos(t)*Math.cos(p)*r]},
@@ -109,12 +118,13 @@ function open(src){try{const b=atob(src.split('#h=')[1]||''),c=i=>b.charCodeAt(i
         for(let z=0;z<20;z++)for(let y=1;y<n-1;y++)row[y]=row[y].map((v,j)=>(row[y-1][j]+2*v+row[y+1][j])/4);
         for(let x=0;x<n;x++){const u=x/(n-1),t=th(u),a=Math.abs(t);if(t*s<0||a<1.04)continue;const w=ss(1.06,1.24,a),far=ss(1.1,2.2,a);
           for(let y=0;y<n;y++){const v=y/(n-1),h=Math.sin((.5-v)*PI)*rad(u,v)+OY,nz=Math.sin(u*n*.9+Math.sin(v*11)*2.5)*.5+Math.sin(u*n*.37+v*9)*.5;
-            /* línia del cabell: patilla davant l'orella, la volta per dalt i baixa fins al clatell */
-            const ln=a<1.3?.02+.3*ss(1.12,1.3,a):a<1.75?.32:.32-.8*ss(1.78,2.15,a),H=hairy?long?1:ss(ln-.045,ln+.045,h+nz*.018):0,o=(y*n+x)*4,sh=.86+.2*nz*.6+.14*ss(-.2,.9,h);
-            for(let j=0;j<3;j++){const sk=row[y][j]*(1-far)+skin[j]*far,f=sk*(1-H)+Math.min(255,hair[j]*sh+5)*H;D[o+j]=S[o+j]*(1-w)+f*w}}}}
-      g.putImageData(I,0,0);return k},
+            const st=strand(u,v),ln=lineOf(a),e=.05+.07*ss(1.8,2.3,a),H=hairy?long?1:ss(ln-e,ln+e,h+(st-.5)*.2):0,o=(y*n+x)*4,sh=(.45+.95*st)*(.9+.16*ss(-.4,.8,h))+.22*st*Math.exp(-(((h-.62-nz*.04)/.13)**2)); /* flocs, i una franja de brillantor */
+            for(let j=0;j<3;j++){const sk=row[y][j]*(1-far)+skin[j]*far,f=sk*(1-H)+Math.min(255,hair[j]*sh+4+30*st*st)*H;D[o+j]=S[o+j]*(1-w)+f*w}}}}
+      g.putImageData(I,0,0);
+      /* relleu dels cabells: gris pla a la pell, flocs on hi ha cabell (als costats, els pintats; al davant, els de la foto) */
+      const q=document.createElement('canvas');q.width=q.height=n;const z=q.getContext('2d'),J=z.createImageData(n,n);for(let y=0;y<n;y++)for(let x=0;x<n;x++){const o=(y*n+x)*4,u=x/(n-1),v=y/(n-1),h=Math.sin((.5-v)*PI)*rad(u,v)+OY,m=hairy?(1-ss(45,95,Math.hypot(D[o]-hair[0],D[o+1]-hair[1],D[o+2]-hair[2])))*Math.max(ss(.3,.5,h),ss(1.1,1.3,Math.abs(th(u)))):0;J.data[o]=J.data[o+1]=J.data[o+2]=110+m*(30+110*(strand(u,v)-.5));J.data[o+3]=255}z.putImageData(J,0,0);k.bump=q;return k},
     skin,hair,hairy,half:c(7)/100,long,top:c(9)/100,
-    node:(x,y)=>{const t=th(x/(GN-1)),p=(.5-y/(GN-1))*PI,q=Math.cos(p),r=G[y*GN+x];return[Math.sin(t)*q*r,Math.sin(p)*r+OY,Math.cos(t)*q*r]}}}catch(e){return null}}
+    node:(x,y)=>{const t=th(x/(GN-1)),p=(.5-y/(GN-1))*PI,q=Math.cos(p),a=Math.abs(t);let r=G[y*GN+x];if(hairy&&!long&&a>1.1){const h=Math.sin(p)*r+OY;r+=.05*ss(1.1,1.45,a)*ss(-.02,.2,h-lineOf(a))} /* el cabell té gruix */return[Math.sin(t)*q*r,Math.sin(p)*r+OY,Math.cos(t)*q*r]}}}catch(e){return null}}
 /* nitidesa de la cara en aquest fotograma (els moguts en tenen poca) */
 const sharp=(c,d)=>{const S=96,k=document.createElement('canvas');k.width=k.height=S;const g=k.getContext('2d',{willReadFrequently:true}),r=d.half*1.2;g.drawImage(c,d.mid[0]-r,-d.mid[1]-r,2*r,2*r,0,0,S,S);const D=g.getImageData(0,0,S,S).data,L=i=>D[i*4]+2*D[i*4+1]+D[i*4+2];let t=0;for(let y=1;y<S-1;y++)for(let x=1;x<S-1;x++){const i=y*S+x,v=4*L(i)-L(i-1)-L(i+1)-L(i-S)-L(i+S);t+=v*v}return t};
 /* decideix quina vista toca: de front, un costat i l'altre; de cada una se'n queda el fotograma més nítid */
