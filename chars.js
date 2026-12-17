@@ -4,7 +4,7 @@
 var CHARS=[];
 var BOTS=[
   {name:'Fiona',face:'guineu',look:'cavaller'},{name:'Quac',face:'anec',look:'esquiador'},{name:'Magdalena',face:'iaia',look:'granger'},
-  {name:'Kiko',face:'ninja',look:'seductor'},{name:'Pereira',face:'castor',look:'estilos'},{name:'Pèsols',face:'pesols',look:'seductora'}
+  {name:'Kiko',face:'ninja',look:'rei'},{name:'Pereira',face:'castor',look:'estilos'},{name:'Pèsols',face:'pesols',look:'gilaba'}
 ];
 /* afegeix (o actualitza) un personatge; amb foto, espera que estigui carregada */
 async function addChar(d){
