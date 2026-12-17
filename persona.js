@@ -300,11 +300,18 @@ rei(c,f){const GO='#e8b53c',RV='#8e1f35',erm=(x,y,z)=>Math.sin(x*41+1)*Math.sin(
 gilaba(c,f){const W='#f7f5ef',r=build({skin:f.skin,bottom:W,top:W,arm:{top:W,trim:'#e6e2d6',r:.23,glove:f.glove},leg:{shoe:'#8a5a32',sole:'#5a3a20'},
     rows:[[.04,.3,.27],[.08,.31,.28],[HIP-.1,.285,.24],[HIP+.06,.27,.22],[HIP+.3,.285,.225],[HIP+.43,.28,.2],[HIP+.49,.205,.16],[HIP+.515,.12,.115]],
     body:B=>{B.add(ring(.118,.03,22),'#e6e2d6',[0,SH+.02,.01],{r:[Math.PI/2+.2,0,0]});B.add(tube([[0,SH-.02,.17,.01],[0,SH-.2,.218,.012]],{seg:6}),'#e6e2d6');for(let k=0;k<4;k++)B.add(ball(8,6),'#d9d2c0',[.025,SH-.05-k*.045,.2+k*.005],{s:.015});B.add(block(.08,.05,.02,.01),c,[-.13,HIP+.36,.22])}});
-  const chk=(x,y)=>y>.4?'#fbfaf6':'#f1eee6';
-  r.covers=1;r.hat=P=>{P.add(cap(.72,1.8,2.5,0,1),chk,[0,-3.98*1.22,0],{s:[1.24,1.22,1.26]});
-    for(const s of[-1,1])P.add(tube([[s*1.0,.5,.1,.2],[s*1.08,0,.05,.26],[s*1.08,-.9,-.05,.3],[s*1.0,-1.9,-.1,.26],[s*.95,-2.3,-.1,.04]],{seg:12,flat:.3}),chk);
-    P.add(tube([[0,.6,-.95,.6],[0,-.4,-1.12,.85],[0,-1.6,-1.15,.9],[0,-2.2,-1.1,.1]],{seg:16,flat:.25}),chk);
-    for(const y of[.62,.74])P.add(ring(1.0,.07,40),'#1d1a22',[0,y,-.06],{r:[Math.PI/2+.12,0,0],s:[1.02,1.0,1]})};
+  /* gutra: una sola tela que fa de cúpula al cap, deixa la cara oberta i cau per sobre les espatlles, més llarga darrere; amb gruix i plecs */
+  const cloth=(d,inv)=>{const THREE=T(),NU=56,NV=34,pos=[],ix=[],ss=(a,b,x)=>{const q=Math.max(0,Math.min(1,(x-a)/(b-a)));return q*q*(3-2*q)};
+    for(let j=0;j<=NV;j++)for(let i=0;i<=NU;i++){const u=i/NU,t=j/NV;
+      const yb0=-2.25,y0=1.28;let y=y0+(yb0-y0)*t;const th0=.7*ss(.72,.4,y),th=th0+u*(TAU-2*th0),back=(1-Math.cos(th))/2;
+      const yb=-1.75-.55*back;y=y0+(yb-y0)*t;
+      const top=y>.55?Math.sqrt(Math.max(0,1-((y-.55)/.75)**2)):1,flare=y<-.7?1+.32*ss(-.7,-2.2,y)*(.6+.4*back):1;
+      const r=(1.13*top*flare+.025*Math.sin(th*9+y*2)*(y<.3?1:.3))-d;pos.push(Math.sin(th)*r,y,Math.cos(th)*r)}
+    for(let j=0;j<NV;j++)for(let i=0;i<NU;i++){const a0=j*(NU+1)+i,b0=a0+1,c0=a0+NU+1,d0=c0+1;inv?ix.push(a0,b0,c0,b0,d0,c0):ix.push(a0,c0,b0,b0,c0,d0)}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(ix);g.computeVertexNormals();return g};
+  r.covers=1;r.hat=P=>{P.add(cloth(0,0),(x,y,z)=>tone('#fbfaf6',-.05+.05*Math.sin(Math.atan2(x,z)*9+y*2)));P.add(cloth(.045,1),'#e9e5da');
+    /* agal: dos cordons negres que aguanten la tela */
+    for(const y of[.6,.74])P.add(ring(1.155-(y-.6)*.25,.075,44),'#1d1a22',[0,y,-.03],{r:[Math.PI/2+.1,0,0]})};
   return r}
 };
 function heart(r,d){const s=new (T().Shape)();s.moveTo(0,-r);s.bezierCurveTo(-r*1.5,-r*.1,-r*1.1,r*1.05,-r*.5,r*.9);s.bezierCurveTo(-r*.15,r*.85,0,r*.6,0,r*.45);s.bezierCurveTo(0,r*.6,r*.15,r*.85,r*.5,r*.9);s.bezierCurveTo(r*1.1,r*1.05,r*1.5,-r*.1,0,-r);return new (T().ExtrudeGeometry)(s,{depth:d*.4,bevelEnabled:true,bevelThickness:d*.3,bevelSize:d*.3,bevelSegments:2,curveSegments:8})}
