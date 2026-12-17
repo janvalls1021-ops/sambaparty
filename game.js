@@ -187,26 +187,26 @@ function css(){
 .toy{background:var(--cream);border:4px solid var(--navy);border-radius:20px;box-shadow:0 6px 0 rgba(31,45,61,.35);color:var(--navy)}
 .ttl{font-family:"Lilita One",sans-serif;color:#fff;paint-order:stroke fill;-webkit-text-stroke:7px var(--navy);text-shadow:0 5px 0 rgba(31,45,61,.35)}
 #hTop{top:14px;left:300px;right:14px;justify-content:center}
-#hRoundW{position:absolute;left:50%;top:12px;transform:translateX(-50%);display:flex;align-items:flex-start}
-#hRoundW i{width:36px;height:50px;background:#c2185b;border:4px solid var(--navy);margin-top:14px}#hRoundW i:first-child{border-right:0;border-radius:10px 0 0 10px}#hRoundW i:last-child{border-left:0;border-radius:0 10px 10px 0}
-#hRound{font-size:42px;background:#ff5a5f;border:4px solid var(--navy);border-radius:16px;padding:2px 34px;box-shadow:0 6px 0 rgba(31,45,61,.35)}
+#hRoundW{position:absolute;right:14px;top:76px;display:flex;align-items:flex-start}
+#hRoundW i{display:none;width:36px;height:50px;background:#c2185b;border:4px solid var(--navy);margin-top:14px}#hRoundW i:first-child{border-right:0;border-radius:10px 0 0 10px}#hRoundW i:last-child{border-left:0;border-radius:0 10px 10px 0}
+#hRound{font-size:24px;background:#ff5a5f;border:4px solid var(--navy);border-radius:14px;padding:1px 16px;box-shadow:0 4px 0 rgba(31,45,61,.35)}
 #hZoneW{position:absolute;right:14px;top:14px;display:flex;gap:8px;align-items:center}
 #hZone{display:flex;align-items:center;gap:8px;font-size:28px;padding:6px 16px;border:4px solid var(--navy);border-radius:18px;box-shadow:0 6px 0 rgba(31,45,61,.35)}
 #hMute{font:800 14px Nunito;min-height:0;padding:6px 10px;border-radius:12px;border:3px solid var(--navy);background:var(--cream);color:var(--navy);pointer-events:auto;cursor:pointer;box-shadow:0 4px 0 rgba(31,45,61,.35)}
-#hRank{left:14px;top:14px;width:250px;display:grid;gap:8px}
+#hRank{left:14px;top:14px;width:200px;display:grid;gap:6px}
 #hRank .rk{display:flex;align-items:center;gap:9px;padding:5px 10px 5px 5px;border-radius:16px;transition:transform .25s}
 #hRank .rk.now{border-color:#ff5a5f;transform:translateX(8px) scale(1.04)}
 #hRank .ps{font:400 22px "Lilita One";width:32px;height:32px;border-radius:9px;border:3px solid var(--navy);display:grid;place-items:center;flex:none}
-#hRank .hc{width:42px;height:42px;border-radius:50%;border:3px solid var(--navy);overflow:hidden;flex:none}
+#hRank .hc{width:50px;height:50px;border-radius:50%;border:3px solid var(--navy);overflow:hidden;flex:none}
 #bdg{display:grid;gap:12px;width:min(40vw,520px)}.bdg{display:flex;align-items:center;gap:12px;padding:10px 18px 10px 10px;background:#fffaf0;opacity:1;animation:bdgIn .5s cubic-bezier(.2,1.6,.4,1)}.bdg .med{width:76px;height:76px;border-radius:50%;border:5px solid #fff;box-shadow:0 0 0 4px #1f2d3d,inset 0 -7px 0 rgba(0,0,0,.18),0 6px 14px rgba(0,0,0,.25);display:grid;place-items:center;font-size:42px;flex:none}.bdg .hc{width:52px;height:52px;border-radius:50%;overflow:hidden;box-shadow:0 0 0 4px #1f2d3d;flex:none;margin-left:-26px;align-self:flex-end;background:#fff}.bdg b{display:block;font:400 28px/1.05 "Lilita One";color:#1f2d3d}.bdg small{display:block;margin-top:3px;font:800 16px Nunito;color:#1f2d3d;opacity:.8}#bdg.many{gap:6px}#bdg.many .bdg{padding:5px 14px 5px 6px}#bdg.many .med{width:54px;height:54px;font-size:30px}#bdg.many b{font-size:22px}#bdg.many small{font-size:13px}#bdg.many .hc{width:40px;height:40px;margin-left:-20px}@keyframes bdgIn{from{transform:scale(.2) rotate(-12deg);opacity:0}}
-#hRank .nm{font-weight:800;font-size:16px;line-height:1.1}#hRank .nm small{display:block;font-size:12px;opacity:.65}
-#hMsg{background:var(--cream)!important;border:4px solid var(--navy);border-radius:22px!important;box-shadow:0 6px 0 rgba(31,45,61,.35)!important;padding-left:110px!important;text-align:left!important;min-height:76px}
+#hRank .nm{font-weight:800;font-size:16px;line-height:1.1;flex:1;min-width:0}#hRank .bar{display:block;height:7px;margin-top:5px;border-radius:5px;background:#e3e8ec;overflow:hidden}#hRank .bar i{display:block;height:100%;border-radius:5px}
+#hMsg{background:var(--cream)!important;border:4px solid var(--navy);border-radius:22px!important;box-shadow:0 6px 0 rgba(31,45,61,.35)!important;padding-left:110px!important;padding-right:28px!important;text-align:left!important;min-height:64px}
 #hMsg .hm{position:absolute;left:14px;top:-28px;width:84px;height:84px;border-radius:50%;border:4px solid var(--navy);overflow:hidden}.hc img,.hm img{width:100%;height:100%;display:block}
 #hMsg b,#hMsg span{color:var(--navy)!important}
 .ban{border:5px solid var(--navy);paint-order:stroke fill;-webkit-text-stroke:8px var(--navy)}
 .ban small{-webkit-text-stroke:0}
-#hMsg{left:50%;bottom:18px;transform:translateX(-50%);width:min(760px,92%);background:rgba(255,253,246,.97);border-radius:22px;padding:14px 22px;text-align:center;box-shadow:0 6px 0 rgba(0,0,0,.2);transition:transform .3s}
-#hMsg b{display:block;font:400 30px/1.1 "Lilita One",sans-serif;color:#0b3c5d}
+#hMsg{left:50%;bottom:18px;transform:translateX(-50%);width:max-content;max-width:min(760px,92%);transition:opacity .4s,transform .3s;background:rgba(255,253,246,.97);border-radius:22px;padding:14px 22px;text-align:center;box-shadow:0 6px 0 rgba(0,0,0,.2);transition:transform .3s}
+#hMsg b{display:block;font:400 34px/1.1 "Lilita One",sans-serif;color:#0b3c5d}#hMsg.good{border-color:#e0a400!important;background:#fff6d6!important}#hMsg.bad{border-color:#d62839!important;background:#ffe3e3!important}#hMsg.good b{color:#a86b00!important}#hMsg.bad b{color:#b3122a!important}
 #hMsg span{display:block;font-weight:800;color:#0b3c5d;opacity:.7;margin-top:4px;min-height:1.2em}
 #hMsg.pop{animation:pop .35s}
 @keyframes pop{0%{transform:translateX(-50%) scale(.9)}60%{transform:translateX(-50%) scale(1.04)}100%{transform:translateX(-50%) scale(1)}}
@@ -307,7 +307,9 @@ body.playing #pHdr .hc{width:34px;height:34px;border-width:3px}body.playing #pHd
 /* ================= ESTAT I HUD ================= */
 let G=null;const waiters=new Map();
 const board=()=>$('#board');
-function say(b,s){const m=$('#hMsg');m.innerHTML=`${ME?headCirc(ME,'hm'):''}<b>${esc(b)}</b><span>${esc(s||'')}</span>`;m.style.paddingLeft=ME?'':'22px';m.classList.remove('pop');void m.offsetWidth;m.classList.add('pop')}
+/* missatge curt a baix: només el títol (i la frase si és curta), amb color segons si és bo o dolent; marxa sol */
+let sayT=0;function say(b,s){const m=$('#hMsg'),t=String(b||'')+' '+String(s||''),k=/enrere|retroced|perd|FOC|GRR|Compte|Malament|BOOM|cauen|trenca|foguera|Bruixa|volcà/i.test(t)?'bad':/endavant|avança|guany|passa|L'has|Cap amunt|\+|Cofre|àliga/i.test(t)?'good':'';
+  m.innerHTML=`${ME?headCirc(ME,'hm'):''}<b>${esc(b)}</b>${s&&String(s).length<=46?`<span>${esc(s)}</span>`:''}`;m.className='hud '+k;m.style.paddingLeft=ME?'':'22px';m.style.opacity=1;m.classList.remove('pop');void m.offsetWidth;m.classList.add('pop');clearTimeout(sayT);sayT=setTimeout(()=>{m.style.opacity=0},3200)}
 function center(html,nodim){const c=$('#hCenter');c.innerHTML=html||'';c.style.background=html&&!nodim?'radial-gradient(circle,rgba(11,40,60,.35),rgba(11,40,60,.6))':'transparent'}
 async function banner(txt,sub,color,ms){center(`<div class="ban" style="background:${color||'#ff5a5f'}">${esc(txt)}${sub?`<small>${esc(sub)}</small>`:''}</div>`);await sleep(ms||1500);const b=$('#hCenter .ban');if(b){b.classList.add('out');await sleep(330)}center('')}
 
@@ -322,7 +324,7 @@ function headCirc(p,cls){const c=charOf(p);return `<span class="${cls}" style="b
 function drawRank(cur){
   const el=$('#hRank');if(!el)return;
   const list=[...G.players].sort((a,b)=>b.pos-a.pos);const BG=['#ffc93c','#d9dde6','#e7a46a'];
-  el.innerHTML=list.map((p,i)=>`<div class="rk toy ${p===cur?'now':''}"><span class="ps" style="background:${BG[i]||'#fff'}">${i+1}</span>${headCirc(p,'hc')}<span class="nm">${esc(p.name)}<small>${p.inV?'dins el volcà':p.pos===LAST?'al cim!':LAST-p.pos===1?'queda 1 casella':'en queden '+(LAST-p.pos)}</small></span></div>`).join('');
+  el.innerHTML=list.map((p,i)=>`<div class="rk toy ${p===cur?'now':''}"><span class="ps" style="background:${BG[i]||'#fff'}">${i+1}</span>${headCirc(p,'hc')}<span class="nm">${esc(p.name)}${p.inV?' 🌋':p.pos===LAST?' 🏰':''}<span class="bar"><i style="width:${Math.round(100*p.pos/LAST)}%;background:${p.color||'#3a86ff'}"></i></span></span></div>`).join('');
 }
 
 /* ================= DAUS 3D ================= */
