@@ -228,28 +228,13 @@ function css(){
 .chest .rays{transform-box:fill-box;transform-origin:center;opacity:0;transition:opacity .4s}
 .chest.open .rays{opacity:1;animation:rot 6s linear infinite}@keyframes rot{to{transform:rotate(360deg)}}
 .card2{background:#fffdf6;border-radius:24px;padding:18px 28px;font:400 34px/1.1 "Lilita One",sans-serif;color:#0b3c5d;box-shadow:0 8px 0 rgba(0,0,0,.25);text-align:center;max-width:620px;animation:banIn .45s}
-/* podi i duel */
-.podium{display:flex;align-items:flex-end;gap:18px;animation:banIn .5s}
-.pod2{position:relative;display:flex;align-items:flex-end;gap:14px;animation:banIn .5s;align-self:end;padding-top:20px}
-.pd2{display:grid;justify-items:center;width:clamp(100px,12vw,150px)}
-.pd2 .fig{height:clamp(170px,26vh,250px);width:auto;overflow:visible;margin-bottom:-4px}
-.pd2 .nm{font:800 15px Nunito,sans-serif;color:#1f2d3d;line-height:1.1}
-.pd2 .base{width:100%;border:4px solid #1f2d3d;border-bottom:0;border-radius:12px 12px 0 0;display:grid;place-content:center;justify-items:center;box-shadow:inset 0 -8px 0 rgba(0,0,0,.08)}
-.pd2 .base b{font:400 34px "Lilita One",sans-serif;color:#fff;paint-order:stroke fill;-webkit-text-stroke:6px #1f2d3d}
-.pd2 .base small{font:800 13px Nunito,sans-serif;color:#1f2d3d}
+/* duel */
 #pIntro{inset:0;z-index:7}#pIntro video{display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:cover}#pIntro .fos{position:absolute;inset:0;background:#000}
 #pIntro .sub{position:absolute;left:0;right:0;bottom:13.5%;text-align:center;font:800 clamp(22px,2.5vw,46px)/1.25 Nunito,sans-serif;color:#fff;text-shadow:0 2px 3px rgba(0,0,0,.85),0 0 26px rgba(0,0,0,.8);padding:0 10%;opacity:0;transform:translateY(8px);transition:opacity .3s}#pIntro .sub.on{opacity:1;transform:none;transition:opacity .45s,transform .45s}#pIntro .sub span{animation:subin .35s}@keyframes subin{from{opacity:0}}
 #pIntro .so{position:absolute;left:50%;top:13%;transform:translateX(-50%);font:800 20px Nunito,sans-serif;color:#fff;background:rgba(0,0,0,.55);border-radius:99px;padding:8px 20px}
 #skipIntro{position:absolute;right:24px;bottom:2.6%;font:800 18px Nunito,sans-serif;background:rgba(255,255,255,.12);color:#fff;border:1.5px solid rgba(255,255,255,.55);border-radius:99px;padding:7px 22px;box-shadow:none;cursor:pointer}
 #quip{right:16px;bottom:110px;display:flex;align-items:flex-end;gap:6px;transform:translateX(130%);transition:transform .35s cubic-bezier(.2,1.4,.4,1);z-index:6}
 #quip.on{transform:none}#quip .qfig img{height:250px;width:auto;display:block}#quip .qb{padding:10px 16px;font:400 24px "Lilita One";max-width:260px;margin-bottom:120px}
-.conf{position:absolute;inset:-60px 0 0;pointer-events:none;overflow:hidden}.conf i{position:absolute;top:-20px;width:9px;height:14px;animation:cf 2.6s linear infinite}
-@keyframes cf{to{transform:translateY(110vh) rotate(720deg)}}
-.pd{display:grid;justify-items:center;width:130px}
-.pd .fig{height:230px;width:auto;overflow:visible}
-.pd .base{width:100%;border-radius:14px 14px 0 0;display:grid;place-items:center;font:400 40px "Lilita One",sans-serif;color:#fff;border:4px solid #1f2d3d;border-bottom:0}
-.pd small{font:800 15px Nunito,sans-serif;color:#fff;margin-top:4px}
-.pd .nm{font:400 22px "Lilita One",sans-serif;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.3)}
 .jump{animation:jump .6s ease-in-out infinite alternate}@keyframes jump{to{transform:translateY(-18px)}}
 .vs{display:flex;align-items:center;gap:30px}.vs .fig{height:280px;width:auto}
 .vs b{font:400 110px "Lilita One",sans-serif;color:#ffd166;-webkit-text-stroke:5px #1f2d3d}
@@ -434,15 +419,9 @@ async function reflex(list,title,color){
   ranked.forEach(p=>p.lastMs=early.has(p)?'avançat':res.has(p)?res.get(p)+' ms':'—');
   return ranked;
 }
-/* podi amb tothom, de cos sencer: el 1r al mig i la resta a banda i banda */
+/* podi 3D a pantalla completa (mg3d.js) */
 async function podium(ranked){
-  Sfx.play('fanfare');
-  const n=ranked.length,H=[150,118,92,70,56,46],BG=['#ffc93c','#d9dde6','#e7a46a','#fff8e8','#fff8e8','#fff8e8'],POS=['1r','2n','3r','4t','5è','6è'];
-  const order=[];for(let i=0;i<n;i++){if(i%2)order.unshift(i);else order.push(i)} /* ...3,1,0,2,4... */
-  const conf=[...Array(46)].map((_,i)=>`<i style="left:${(i*37)%100}%;animation-delay:${(i%9)*.18}s;background:${['#ff5a5f','#ffc93c','#2ec4b6','#6fd34e','#fff'][i%5]}"></i>`).join('');
-  center(`<div class="pod2"><div class="conf">${conf}</div>${order.map(i=>`<div class="pd2">${figOf(ranked[i],i===0?'win':(i===ranked.length-1&&ranked.length>1?'sad':'')).replace('class="fig"','class="fig'+(i===0?' jump':'')+'"')}<div class="base" style="height:${H[i]}px;background:${BG[i]}"><b>${POS[i]}</b><span class="nm">${esc(ranked[i].name)}</span><small>${esc(ranked[i].mgLabel||'')}</small></div></div>`).join('')}</div>`);
-  $('#hMsg').style.visibility='hidden';
-  await sleep(4800);center('');$('#hMsg').style.visibility='';
+  $('#hMsg').style.visibility='hidden';await MG3D.podium(ranked);$('#hMsg').style.visibility='';
 }
 
 /* ================= MOVIMENT ================= */
