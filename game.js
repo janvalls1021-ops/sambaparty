@@ -25,7 +25,7 @@ const TYPE={
   C:{fill:'#ffb400',side:'#b07c00',txt:'?'},F:{fill:'#ffffff',side:'#c9d6dc',txt:''},
   L:{fill:'#3f9f50',side:'#25672f',txt:'LIANA'},O:{fill:'#19b5c9',side:'#0e7f9e',txt:'SURF'},B:{fill:'#a0612c',side:'#5e3d27',txt:'BARCA'},
   V:{fill:'#6b7a85',side:'#3d4254',txt:'VAGÓ'},G:{fill:'#e8452c',side:'#8f2a1a',txt:'GÈISER'},
-  K:{fill:'#2e2424',side:'#120d0b',txt:'VOLCÀ'},X:{fill:'#6a3a28',side:'#3a1d12',txt:'PRECIPICI'},Q:{fill:'#6f9a44',side:'#3f5a24',txt:'OGRE'},T:{fill:'#c9a46a',side:'#7a5a3a',txt:'DINO'},Y:{fill:'#5b2a86',side:'#36184f',txt:'BRUIXA'}
+  K:{fill:'#2e2424',side:'#120d0b',txt:'VOLCÀ'},X:{fill:'#6a3a28',side:'#3a1d12',txt:'PRECIPICI'},Q:{fill:'#6f9a44',side:'#3f5a24',txt:'OGRE'},T:{fill:'#c9a46a',side:'#7a5a3a',txt:'FERES'},Y:{fill:'#5b2a86',side:'#36184f',txt:'BRUIXA'}
 };
 /* cada salt del tauler ha de caber sencer i acabar en una casella blanca, sense topar amb la liana, l'ogre ni el cim */
 [...LAYOUT].forEach((c,i)=>{const J={A:[3],E:[4],H:[5],R:[-3],J:[-4],M:[-5],Z:[10],W:[-10],T:[7,-7]}[c]||[];J.forEach(d=>console.assert(LAYOUT[i+d]==='N'&&!/[LXQ]/.test(d>0?LAYOUT.slice(i+1,i+d+1):''),'casella incoherent',i,c,d))});
@@ -371,13 +371,13 @@ async function specialDie(p,faces,label){
   const f=Math.floor(Math.random()*6);Sfx.play('roll');await Board3D.diceHit(B,[f]);Sfx.play('land');
   center(`<div><div class="dtot">${esc(label(f))}</div></div>`,true);await sleep(1500);center('');Board3D.diceHide(B);camOn(p);return f;
 }
-const PTERO=`<svg viewBox="0 0 100 100" width="88%" height="88%"><path d="M50 52L8 30L30 58Z" fill="#b08ac0" stroke="#1f2d3d" stroke-width="3"/><path d="M50 52L92 30L70 58Z" fill="#b08ac0" stroke="#1f2d3d" stroke-width="3"/><ellipse cx="50" cy="55" rx="10" ry="16" fill="#8a6a9a" stroke="#1f2d3d" stroke-width="3"/><path d="M50 40L60 22L50 26L36 18Z" fill="#8a6a9a" stroke="#1f2d3d" stroke-width="3"/><circle cx="52" cy="32" r="2.5" fill="#1f2d3d"/></svg>`;
-const TREX=`<svg viewBox="0 0 100 100" width="88%" height="88%"><path d="M18 70Q30 56 44 56L48 36Q52 20 72 20Q88 20 90 34L86 44L68 45L66 56Q74 70 68 80L71 92H62L58 80H48L46 92H37L39 80Q26 80 18 70Z" fill="#4f8f2f" stroke="#1f2d3d" stroke-width="3"/><circle cx="76" cy="30" r="3" fill="#1f2d3d"/><path d="M70 44L72 48L75 44L78 48L81 44" stroke="#fff" stroke-width="2" fill="none"/></svg>`;
+const PTERO=`<svg viewBox="0 0 100 100" width="88%" height="88%"><path d="M50 50Q30 28 4 32Q16 42 13 50Q24 52 30 60Q40 57 50 62Q60 57 70 60Q76 52 87 50Q84 42 96 32Q70 28 50 50Z" fill="#6b4426" stroke="#1f2d3d" stroke-width="3" stroke-linejoin="round"/><path d="M42 61L50 86L58 61Z" fill="#f6f2ea" stroke="#1f2d3d" stroke-width="3" stroke-linejoin="round"/><circle cx="50" cy="40" r="11" fill="#f6f2ea" stroke="#1f2d3d" stroke-width="3"/><path d="M52 40L63 45L54 52Z" fill="#f2b521" stroke="#1f2d3d" stroke-width="2.5" stroke-linejoin="round"/><circle cx="48" cy="38" r="2.3" fill="#1f2d3d"/></svg>`;
+const TREX=`<svg viewBox="0 0 100 100" width="88%" height="88%"><path d="M22 34L27 12L44 26ZM78 34L73 12L56 26Z" fill="#e8862a" stroke="#1f2d3d" stroke-width="3" stroke-linejoin="round"/><ellipse cx="50" cy="55" rx="35" ry="31" fill="#e8862a" stroke="#1f2d3d" stroke-width="3"/><path d="M50 26v12M39 28l4 10M61 28l-4 10M16 50h11M17 61h9M84 50H73M83 61h-9" stroke="#1f2d3d" stroke-width="4" stroke-linecap="round"/><ellipse cx="50" cy="69" rx="17" ry="12" fill="#ffffff" stroke="#1f2d3d" stroke-width="3"/><ellipse cx="37" cy="51" rx="4.5" ry="5.5" fill="#cde05a" stroke="#1f2d3d" stroke-width="2.5"/><ellipse cx="63" cy="51" rx="4.5" ry="5.5" fill="#cde05a" stroke="#1f2d3d" stroke-width="2.5"/><path d="M44 61h12l-6 6Z" fill="#f08a9a" stroke="#1f2d3d" stroke-width="2" stroke-linejoin="round"/></svg>`;
 async function dinoDice(p){
-  ui(p,'roll',{dice:[],label:'Tira el dau dels dinosaures!'});setMe(p);camOn(p);
+  ui(p,'roll',{dice:[],label:'Tira el dau de les feres!'});setMe(p);camOn(p);
   const faces=['ptero','trex','ptero','trex','ptero','trex'];
   const img=s=>'data:image/svg+xml,'+encodeURIComponent(s.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" ').replace(/width="88%" height="88%"/,'width="256" height="256"'));
-  return faces[await specialDie(p,faces.map(f=>f==='ptero'?{color:'#e9dcf5',img:img(PTERO)}:{color:'#dff1d0',img:img(TREX)}),f=>faces[f]==='ptero'?'Pterodàctil!':'T-Rex!')];
+  return faces[await specialDie(p,faces.map(f=>f==='ptero'?{color:'#e9dcf5',img:img(PTERO)}:{color:'#dff1d0',img:img(TREX)}),f=>faces[f]==='ptero'?'Àliga!':'Tigre!')];
 }
 
 /* ================= COMUNICACIÓ ================= */
@@ -610,10 +610,10 @@ async function resolveTile(p,rank){
     say(p.name+' és dins el volcà!','Als propers torns, avança per les 9 caselles de dins per sortir');drawRank(p);await sleep(1800);
   }
   else if(t==='T'){
-    say('Casella dels dinosaures!','Pterodàctil: 7 endavant · T-Rex: 7 enrere');await sleep(800);
+    say('Casella de les feres!','Àliga: 7 endavant · Tigre: 7 enrere');await sleep(800);
     const kind=await dinoDice(p);
-    if(kind==='ptero'){Sfx.play('whoosh');quip('good');say('Un pterodàctil s\'emporta '+p.name+'!','7 caselles endavant');await Board3D.ptero(p,capFwd(p.pos,7));pose(p,'win');drawRank(p);await zoneCheck(p)}
-    else{Sfx.play('rumble');quip('bad');say('GRRRR! El T-Rex!',p.name+' fuig 7 caselles enrere');await Board3D.trex(p,Math.max(0,p.pos-7));pose(p,'sad');drawRank(p)}
+    if(kind==='ptero'){Sfx.play('whoosh');quip('good');say('Una àliga s\'emporta '+p.name+'!','7 caselles endavant');await Board3D.eagle(p,capFwd(p.pos,7));pose(p,'win');drawRank(p);await zoneCheck(p)}
+    else{Sfx.play('rumble');quip('bad');say('GRRRR! Un tigre de Bengala!',p.name+' fuig 7 caselles enrere');await Board3D.tiger(p,Math.max(0,p.pos-7));pose(p,'sad');drawRank(p)}
   }
   else if(t==='Y'){
     if(LAYOUT[p.pos]!=='Y'||G.players.some(x=>x!==p&&x.burn)){say('Bruixa!','La foguera ja està ocupada: avui t\'escapes');await sleep(1800);return}
