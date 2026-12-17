@@ -769,9 +769,9 @@ function caveMesh(ti){if(!CAVEP)return null;const THREE=T(),V=(x,y,z)=>new THREE
   const hole=(x,y)=>y<HH-W?Math.max(Math.abs(x)-W,-y-3):Math.hypot(x,y-(HH-W))-W;
   const bump=(x,y)=>Math.sin(x*.45+y*.3)*1.1+Math.sin(x*.9-y*.7)*.6+Math.sin(y*1.3+x*.2)*.45-Math.pow(Math.abs(x)/28,2)*13-Math.pow(Math.max(0,y-14)/18,2)*9;
   const zAt=(x,y)=>{const h=hole(x,y),k=1-ss(-1.6,.9,h);return bump(x,y)*(1-k)+(-DEP+Math.sin(x*.8+y)*.6)*k};
-  const NX=64,NY=40,X0=-30,X1=30,Y0=-3,Y1=33,pos=[],col=[],idx=[],c=new THREE.Color(),R1=new THREE.Color(ZPAL[2][2]),DK=new THREE.Color(0x120f0c);
+  const NX=64,NY=40,X0=-30,X1=30,Y0=-3,Y1=33,pos=[],col=[],idx=[],c=new THREE.Color(),R1=new THREE.Color(ZPAL[2][2]),LT=new THREE.Color(0xd6d1c6) /* la paret és vertical i rep menys llum: més clara perquè lligui amb la muntanya */,DK=new THREE.Color(0x120f0c);
   for(let j=0;j<=NY;j++)for(let i=0;i<=NX;i++){const x=X0+(X1-X0)*i/NX,y=Y0+(Y1-Y0)*j/NY,z=zAt(x,y);pos.push(x,y,z);
-    c.copy(R1).multiplyScalar(.95);c.lerp(DK,Math.min(1,Math.max(0,-z-1.5)/(DEP-3)));col.push(c.r,c.g,c.b)}
+    c.copy(R1).lerp(LT,.8);c.lerp(DK,Math.min(1,Math.max(0,-z-1.5)/(DEP-3)));col.push(c.r,c.g,c.b)}
   for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){const a=j*(NX+1)+i,b=a+1,d=a+NX+1,e=d+1;idx.push(a,b,d,b,e,d)}
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));geo.setIndex(idx);geo.computeVertexNormals();
   const face=new THREE.Mesh(geo,TERR_MAT||new THREE.MeshStandardMaterial({vertexColors:true,roughness:.93}));face.position.z=1;face.receiveShadow=true;g.add(face);
@@ -1639,7 +1639,8 @@ window.Board3D={
       for(const [x,y] of P){const r=v===1?34:24,q=g.createRadialGradient(x,y+r*.45,r*.2,x,y,r);q.addColorStop(0,'#3c5270');q.addColorStop(1,'#152030');g.fillStyle=q;g.beginPath();g.arc(x,y,r,0,7);g.fill();g.lineWidth=3;g.strokeStyle='rgba(255,255,255,.55)';g.beginPath();g.arc(x,y+1.5,r,.25,2.9);g.stroke()}});
     return this._dt[key]=new THREE.MeshStandardMaterial({map:t,roughness:.22,metalness:kind==='w'?0:.35,emissive:0xffffff,emissiveMap:t,emissiveIntensity:.5})},
   /* cares especials (OVNI i dinosaures): fons de color i la imatge al damunt */
-  async faceMats(list){const THREE=T(),c={};return Promise.all(list.map(f=>c[f.img]||(c[f.img]=new Promise(r=>{const im=new Image(),mk=()=>{const map=canvasTex(256,256,(g,w,h)=>{const gr=g.createRadialGradient(128,110,20,128,128,180);gr.addColorStop(0,f.color);gr.addColorStop(1,'#'+new THREE.Color(f.color).lerp(new THREE.Color(0x1a1020),.22).getHexString());g.fillStyle=gr;g.fillRect(0,0,w,h);if(im.naturalWidth){const k=Math.min(206/im.naturalWidth,206/im.naturalHeight),a=im.naturalWidth*k,b=im.naturalHeight*k;g.drawImage(im,128-a/2,130-b/2,a,b)}});r(new THREE.MeshStandardMaterial({map,emissiveMap:map,emissive:0xffffff,emissiveIntensity:.5,roughness:.3}))};im.onload=mk;im.onerror=mk;im.src=f.img})))) },
+  async faceMats(list){const THREE=T(),c={};return Promise.all(list.map(f=>c[f.img]||(c[f.img]=new Promise(r=>{const im=new Image(),mk=()=>{const map=canvasTex(256,256,(g,w,h)=>{const gr=g.createRadialGradient(128,110,20,128,128,180);gr.addColorStop(0,f.color);gr.addColorStop(1,'#'+new THREE.Color(f.color).lerp(new THREE.Color(0x1a1020),.22).getHexString());g.fillStyle=gr;g.fillRect(0,0,w,h);const S=f.txt?168:212,cy=f.txt?104:128;if(im.naturalWidth){const k=Math.min(S/im.naturalWidth,S/im.naturalHeight),a=im.naturalWidth*k,b=im.naturalHeight*k;g.drawImage(im,128-a/2,cy-b/2,a,b)}
+      /* vora blanca i, si n'hi ha, el número gros a baix */g.lineWidth=12;g.strokeStyle='rgba(255,255,255,.9)';g.beginPath();g.roundRect(14,14,228,228,34);g.stroke();if(f.txt){g.font="400 76px 'Lilita One',sans-serif";g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=14;g.strokeStyle='#1f2d3d';g.strokeText(f.txt,128,206);g.fillStyle='#fff';g.fillText(f.txt,128,206)}});r(new THREE.MeshStandardMaterial({map,emissiveMap:map,emissive:0xffffff,emissiveIntensity:.5,roughness:.3}))};im.onload=mk;im.onerror=mk;im.src=f.img})))) },
   /* dice: llista de cares (6, 3, 2) o un sol dau amb {mats:[6 materials]} */
   async diceShow(p,dice){
     const THREE=T(),L={6:[1,6,3,4,2,5],3:[1,1,2,2,3,3],2:[1,2,1,2,1,2]};
@@ -1648,7 +1649,7 @@ window.Board3D={
     const side=new THREE.Vector3(-o.y,0,o.x);
     dice.forEach((sd,i)=>{const mats=sd.mats||(L[sd]||L[6]).map(v=>this._dieMat(v,i?sd:'w'));
       const m=new THREE.Mesh(this._dieGeo(),mats);const off=((n-1)/2-i)*6.4;m.position.set(P.x+side.x*off,P.y+26,P.z+side.z*off);m.castShadow=true;m.userData.sd=sd;m.userData.spin=true;root.add(m);blocks.push(m)});
-    cam.mode='follow';cam.tpos.set(P.x+o.x*44,P.y+19,P.z+o.y*44);cam.tlook.set(P.x,P.y+16,P.z);cam.pos.copy(cam.tpos);cam.look.copy(cam.tlook); /* tall directe al primer pla */
+    cam.mode='follow';cam.tpos.set(P.x+o.x*46,P.y+19,P.z+o.y*46);cam.tlook.set(P.x,P.y+19.5,P.z);cam.pos.copy(cam.tpos);cam.look.copy(cam.tlook); /* tall directe al primer pla */
     const B={p,P,o,blocks,live:true};
     (async()=>{while(B.live){blocks.forEach((m,i)=>{if(m.userData.spin){m.rotation.x+=.21+i*.03;m.rotation.y+=.17;m.position.y=P.y+26+Math.sin(performance.now()/260+i)*.6}});await frame()}})();
     await sleep(500);return B;
@@ -1993,7 +1994,7 @@ window.Board3D={
   /* cofre: cau davant del jugador, tremola, la tapa salta i en surt llum daurada i unes monedes. Queda obert fins a chestEnd() */
   async chest(p){const THREE=T(),V=(x,y,z)=>new THREE.Vector3(x,y,z),P=p.g.position.clone(),N=PATH[Math.min(PATH.length-1,p.pos+1)],C=chestMesh(),g=C.g;cam.mode='follow';
     let fw=V(N.x-P.x,0,N.z-P.z);if(fw.lengthSq()<1){const Q=PATH[Math.max(0,p.pos-1)];fw=V(P.x-Q.x,0,P.z-Q.z)}fw.normalize();const sd=V(-fw.z,0,fw.x);if(sd.dot(V(cam.pos.x-P.x,0,cam.pos.z-P.z))<0)sd.negate();
-    const at=V(P.x+fw.x*13,0,P.z+fw.z*13);at.y=H(at.x,at.z)+.2;g.position.set(at.x,at.y+45,at.z);g.lookAt(at.x+sd.x,at.y+45,at.z+sd.z);root.add(g);this._chest=C;
+    /* damunt del camí, entre el jugador i la casella següent: mai dins la muntanya ni sota un pont */const at=N&&p.pos+1<PATH.length?V(P.x+(N.x-P.x)*.6,P.y+(N.y-P.y)*.6,P.z+(N.z-P.z)*.6):V(P.x+fw.x*13,P.y,P.z+fw.z*13);g.position.set(at.x,at.y+45,at.z);g.lookAt(at.x+sd.x,at.y+45,at.z+sd.z);root.add(g);this._chest=C;
     const mid=V((P.x+at.x)/2,at.y+6,(P.z+at.z)/2),cp=V(mid.x+sd.x*52-fw.x*6,mid.y+20,mid.z+sd.z*52-fw.z*6);cam.tpos.copy(cp);cam.tlook.copy(mid);
     /* cau i aixafa */
     await anim(380,k=>{g.position.y=at.y+45*(1-k*k)});g.position.y=at.y;if(window.Sfx)Sfx.play('land');cam.shake=.6;this._wave(at.x,at.y+.3,at.z,0xd9c7a0,9,260);

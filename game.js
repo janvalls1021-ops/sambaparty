@@ -14,7 +14,7 @@ const pose=(p,k,ms=2800)=>{if(window.Board3D&&Board3D.pose)Board3D.pose(p,k,ms)}
 /* ================= REGLES ================= */
 /* Y bruixa (et lliguen a la foguera: no tires la ronda següent) · S sortida · N normal · A +3 · R −3 · I intercanvi · D duel · C cofre · F cim */
 /* 3 zones de 20 caselles: platja, jungla i muntanya. X = camí estret vora el precipici */
-const LAYOUT='SNNANZNRNCNNINDNNJNC'+'NNYLNMNCNHNWNDNINCNN'+'ANCNXNTNENRCNNQNDNMF';
+const LAYOUT='SNNANZNRNCNTINDNNJNC'+'NNYLNMNCNHNWNDNINCNN'+'ANCNXNNNENRCNNQNDNNF';
 const N=LAYOUT.length, LAST=N-1, NEED=6;
 const TYPE={
   S:{fill:'#ffffff',side:'#c9d6dc',txt:''},N:{fill:'#fff3d1',side:'#d9b46a',txt:''},
@@ -198,7 +198,7 @@ function css(){
 #hRank .rk.now{border-color:#ff5a5f;transform:translateX(8px) scale(1.04)}
 #hRank .ps{font:400 22px "Lilita One";width:32px;height:32px;border-radius:9px;border:3px solid var(--navy);display:grid;place-items:center;flex:none}
 #hRank .hc{width:42px;height:42px;border-radius:50%;border:3px solid var(--navy);overflow:hidden;flex:none}
-#bdg{display:grid;gap:10px;width:min(38vw,470px)}.bdg{display:flex;align-items:center;gap:10px;padding:8px 14px 8px 8px;animation:bdgIn .5s cubic-bezier(.2,1.6,.4,1)}.bdg .med{width:58px;height:58px;border-radius:50%;border:4px solid #fff;box-shadow:0 0 0 3px #1f2d3d,inset 0 -6px 0 rgba(0,0,0,.18);display:grid;place-items:center;font-size:32px;flex:none}.bdg .hc{width:44px;height:44px;border-radius:50%;overflow:hidden;box-shadow:0 0 0 3px #1f2d3d;flex:none;margin-left:-20px}.bdg b{display:block;font:400 22px/1.05 "Lilita One"}.bdg small{font:800 13px Nunito;opacity:.75}#bdg.many{gap:6px}#bdg.many .bdg{padding:4px 12px 4px 6px}#bdg.many .med{width:44px;height:44px;font-size:24px}@keyframes bdgIn{from{transform:scale(.2) rotate(-12deg);opacity:0}}
+#bdg{display:grid;gap:12px;width:min(40vw,520px)}.bdg{display:flex;align-items:center;gap:12px;padding:10px 18px 10px 10px;background:#fffaf0;opacity:1;animation:bdgIn .5s cubic-bezier(.2,1.6,.4,1)}.bdg .med{width:76px;height:76px;border-radius:50%;border:5px solid #fff;box-shadow:0 0 0 4px #1f2d3d,inset 0 -7px 0 rgba(0,0,0,.18),0 6px 14px rgba(0,0,0,.25);display:grid;place-items:center;font-size:42px;flex:none}.bdg .hc{width:52px;height:52px;border-radius:50%;overflow:hidden;box-shadow:0 0 0 4px #1f2d3d;flex:none;margin-left:-26px;align-self:flex-end;background:#fff}.bdg b{display:block;font:400 28px/1.05 "Lilita One";color:#1f2d3d}.bdg small{display:block;margin-top:3px;font:800 16px Nunito;color:#1f2d3d;opacity:.8}#bdg.many{gap:6px}#bdg.many .bdg{padding:5px 14px 5px 6px}#bdg.many .med{width:54px;height:54px;font-size:30px}#bdg.many b{font-size:22px}#bdg.many small{font-size:13px}#bdg.many .hc{width:40px;height:40px;margin-left:-20px}@keyframes bdgIn{from{transform:scale(.2) rotate(-12deg);opacity:0}}
 #hRank .nm{font-weight:800;font-size:16px;line-height:1.1}#hRank .nm small{display:block;font-size:12px;opacity:.65}
 #hMsg{background:var(--cream)!important;border:4px solid var(--navy);border-radius:22px!important;box-shadow:0 6px 0 rgba(31,45,61,.35)!important;padding-left:110px!important;text-align:left!important;min-height:76px}
 #hMsg .hm{position:absolute;left:14px;top:-28px;width:84px;height:84px;border-radius:50%;border:4px solid var(--navy);overflow:hidden}.hc img,.hm img{width:100%;height:100%;display:block}
@@ -212,7 +212,7 @@ function css(){
 @keyframes pop{0%{transform:translateX(-50%) scale(.9)}60%{transform:translateX(-50%) scale(1.04)}100%{transform:translateX(-50%) scale(1)}}
 #hCenter{inset:0;display:grid;place-items:center;transition:background .3s}
 #hCenter>*{pointer-events:none}
-.rps{display:flex;gap:14vw;align-items:center}.hnd{display:grid;justify-items:center;gap:10px}.hnd span{width:min(24vw,240px);aspect-ratio:1;border-radius:50%;border:7px solid #1f2d3d;display:grid;place-items:center;font-size:min(13vw,130px);box-shadow:0 10px 0 rgba(31,45,61,.4)}.hnd b{font-size:34px}.hnd.sh span{animation:rpsh .25s ease-in-out infinite alternate}.hnd.won span{animation:pop .35s;transform:scale(1.12)}.hnd.lost{opacity:.55;transform:scale(.85)}@keyframes rpsh{from{transform:translateY(0)}to{transform:translateY(-34px) rotate(-8deg)}}
+.rps{display:flex;gap:14vw;align-items:center}.hnd em{font:400 min(5vw,52px) 'Lilita One';font-style:normal;color:#fff;-webkit-text-stroke:2px #1f2d3d;paint-order:stroke;letter-spacing:.04em;text-transform:uppercase}.hnd{display:grid;justify-items:center;gap:10px}.hnd span{width:min(24vw,240px);aspect-ratio:1;border-radius:50%;border:7px solid #1f2d3d;display:grid;place-items:center;font-size:min(13vw,130px);box-shadow:0 10px 0 rgba(31,45,61,.4)}.hnd b{font-size:34px}.hnd.sh span{animation:rpsh .25s ease-in-out infinite alternate}.hnd.won span{animation:pop .35s;transform:scale(1.12)}.hnd.lost{opacity:.55;transform:scale(.85)}@keyframes rpsh{from{transform:translateY(0)}to{transform:translateY(-34px) rotate(-8deg)}}
 .ban{font:400 clamp(44px,7vw,96px) "Lilita One",sans-serif;color:#fff;padding:14px 44px;border-radius:28px;text-shadow:0 5px 0 rgba(0,0,0,.25);box-shadow:0 10px 0 rgba(0,0,0,.25);animation:banIn .5s cubic-bezier(.2,1.4,.4,1)}
 .ban small{display:block;font:800 20px Nunito,sans-serif;text-shadow:none;opacity:.9;text-align:center}
 @keyframes banIn{from{transform:scale(.3) rotate(-8deg);opacity:0}to{transform:none;opacity:1}}
@@ -377,7 +377,7 @@ async function dinoDice(p){
   ui(p,'roll',{dice:[],label:'Tira el dau de les feres!'});setMe(p);camOn(p);
   const faces=['ptero','trex','ptero','trex','ptero','trex'];
   const img=s=>'data:image/svg+xml,'+encodeURIComponent(s.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" ').replace(/width="88%" height="88%"/,'width="256" height="256"'));
-  return faces[await specialDie(p,faces.map(f=>f==='ptero'?{color:'#e9dcf5',img:img(PTERO)}:{color:'#dff1d0',img:img(TREX)}),f=>faces[f]==='ptero'?'Àliga!':'Tigre!')];
+  return faces[await specialDie(p,faces.map(f=>f==='ptero'?{color:'#5fb8f5',img:img(PTERO),txt:'+7'}:{color:'#3fa35a',img:img(TREX),txt:'−7'}),f=>faces[f]==='ptero'?'Àliga!':'Tigre!')];
 }
 
 /* ================= COMUNICACIÓ ================= */
@@ -460,7 +460,7 @@ async function advance(p,steps,rank){
   drawRank(p);await zoneCheck(p);
 }
 /* camí estret vora el precipici: un mini ogre amb un canó et repta a pedra, paper o tisores; si perds, et dispara i caus dins el volcà */
-const HANDS=['✊','✋','✌️'],HNAMES=['Pedra','Paper','Tisores'];
+const HANDS=['🪨','📄','✂️'],HNAMES=['Pedra','Paper','Tisores'];
 async function gateEvent(p,gt,left){
   if(LAYOUT[gt.g]==='Q')return wallEvent(p,gt,left);
   await stepTo(p,gt.g);drawRank(p);
@@ -471,9 +471,9 @@ async function gateEvent(p,gt,left){
     ui(p,'pick',{title:first?'Guanya el mini ogre!':'Empat! Torna a triar',opts:HANDS.map((h,i)=>({id:String(i),name:h+' '+HNAMES[i]}))});
     const v=+await waitAct(p,'pick',()=>rnd(3)-1,12000),o=rnd(3)-1,r=(v-o+3)%3; /* 0 empat · 1 guanya · 2 perd */
     ui(p,'watch',{msg:'Mira la tele!'});
-    const hand=(h,cls,col,nm)=>`<div class="hnd ${cls}"><span style="background:${col}">${h}</span><b class="ttl">${esc(nm)}</b></div>`;
+    const hand=(h,cls,col,nm,mv)=>`<div class="hnd ${cls}"><span style="background:${col}">${h}</span>${mv?`<em>${mv}</em>`:''}<b class="ttl">${esc(nm)}</b></div>`;
     center(`<div class="rps">${hand('✊','sh',p.color,p.name)}${hand('✊','sh r','#6f9a44','Mini ogre')}</div>`,true);Sfx.play('tick');await sleep(750);
-    center(`<div class="rps">${hand(HANDS[v],r===1?'won':r===2?'lost':'',p.color,p.name)}${hand(HANDS[o],'r '+(r===2?'won':r===1?'lost':''),'#6f9a44','Mini ogre')}</div>`,true);Sfx.play(r===1?'good':r===2?'bad':'tick');await sleep(r?1300:850);center('');
+    center(`<div class="rps">${hand(HANDS[v],r===1?'won':r===2?'lost':'',p.color,p.name,HNAMES[v])}${hand(HANDS[o],'r '+(r===2?'won':r===1?'lost':''),'#6f9a44','Mini ogre',HNAMES[o])}</div>`,true);Sfx.play(r===1?'good':r===2?'bad':'tick');await sleep(r?1300:850);center('');
     if(!r)continue;
     if(r===1){quip('good');say('L\'has guanyat!',left>1?p.name+' passa i avança les '+(left-1)+' que li quedaven':p.name+' passa');await Board3D.cannonSulk(p);return Math.max(0,left-1)}
     break;
@@ -524,8 +524,8 @@ const CHESTS=[
   {t:'Vent de cua! Avances 4',f:async p=>moveBy(p,Math.min(4,LAST-1-p.pos))},
   {t:'Una onada t\'arrossega: retrocedeixes 4',f:async p=>moveBy(p,-Math.min(4,p.pos))},
   {t:'Tornes a tirar!',f:async(p,rank)=>{const s=await throwDice(p,diceFor(rank),p.name+', torna a tirar!');await advance(p,s,rank);await arrived(p)}},
-  {t:'El que va primer retrocedeix 3',f:async p=>{const lead=[...G.players].filter(x=>x!==p&&x.pos<LAST).sort((a,b)=>b.pos-a.pos)[0];if(lead){say(lead.name+' retrocedeix 3!');await moveBy(lead,-Math.min(3,lead.pos))}}},
-  {t:'Tothom menys tu retrocedeix 2',f:async p=>{for(const x of G.players)if(x!==p&&x.pos<LAST&&x.pos>0)await moveBy(x,-Math.min(2,x.pos))}}
+  {t:'El que va primer retrocedeix 3',f:async p=>{const lead=[...G.players].filter(x=>x!==p&&x.pos<LAST&&!x.inV).sort((a,b)=>b.pos-a.pos)[0];if(lead){say(lead.name+' retrocedeix 3!');await moveBy(lead,-Math.min(3,lead.pos))}}},
+  {t:'Tothom menys tu retrocedeix 2',f:async p=>{for(const x of G.players)if(x!==p&&x.pos<LAST&&x.pos>0&&!x.inV)await moveBy(x,-Math.min(2,x.pos))}}
 ];
 let FORCE=new URLSearchParams(location.search).get('force');
 async function resolve(p,rank){const b=p.pos;await resolveTile(p,rank);if(p.st&&!p.inV){const d=p.pos-b;if(d>0)p.st.fwd+=d;else p.st.back-=d}}

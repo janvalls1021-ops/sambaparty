@@ -957,8 +957,8 @@ async function mesmenys(list){
     if(MG3D.P3)MG3D.P3.cheer(ok);await sleep(900);if(MG3D.P3)MG3D.P3.drop(list.filter(p=>!alive.has(p)));
     await sleep(1700);cur=nx;
   }
-  const ranked=[...list].sort((a,b)=>surv.get(b)-surv.get(a)||spd.get(a)-spd.get(b));
-  ranked.forEach(p=>p.mgLabel=surv.get(p)+' encerts · '+(spd.get(p)/1000).toFixed(1)+' s');
+  const ranked=rankBy(list,p=>surv.get(p));
+  ranked.forEach(p=>p.mgLabel=surv.get(p)+' encerts');
   await table(ranked.map(p=>({p,txt:surv.get(p)+' encerts'+(alive.has(p)?' · viu':'')})),'Més o menys',3200);
   return ranked;
 }
@@ -1030,13 +1030,13 @@ async function bomba(list){
     const pass=async(from)=>{busy=true;const others=alive.filter(q=>q!==from);const to=others[Math.floor(Math.random()*others.length)];
       body(`<div style="display:grid;gap:16px;justify-items:center"><div style="display:flex;align-items:center;gap:26px;font:400 44px 'Lilita One'">${headHTML(from,80)}<span style="font-size:90px">➜</span>${headHTML(to,110)}</div><div style="font:400 46px 'Lilita One'">Ara la té ${esc(to.name)}!</div></div>`);
       foot(list,p=>out.includes(p)?'out':p===to?'bad':'',p=>good.get(p)+' encerts');
-      if(MG3D.P3)MG3D.P3.bomb(to);X.sfx('swap');await sleep(400);if(boom)return;holder=to;msg='';busy=false;const left=fuse-(Date.now()-t0);if(left<3000)give(3000-left); /* just per llegir-la i respondre de pressa */ask()};
+      if(MG3D.P3)MG3D.P3.bomb(to);X.sfx('swap');await sleep(400);if(boom)return;holder=to;msg='';busy=false;const left=fuse-(Date.now()-t0);if(left<800)give(800-left); /* un instant per veure-la; menys del que costa respondre, així la bomba sempre acaba esclatant */ask()};
     const answer=(p,v)=>{if(busy||boom||p!==holder||!cur||!String(v).startsWith(cur.id+'_'))return;if(p.bot)hit(p);const i=+String(v).split('_')[1];
-      if(i===cur.ok){good.set(p,good.get(p)+1);mg(p,{g:'msg',msg:'Correcte! Bomba passada'});busy=true;pick={i,ok:true};X.sfx('good');draw();give(850);setTimeout(()=>{if(!boom)pass(p)},450)} /* a la tele es veu què ha triat i si era bo */
+      if(i===cur.ok){good.set(p,good.get(p)+1);mg(p,{g:'msg',msg:'Correcte! Bomba passada'});busy=true;pick={i,ok:true};X.sfx('good');draw();give(250);setTimeout(()=>{if(!boom)pass(p)},450)} /* a la tele es veu què ha triat i si era bo */
       else{X.sfx('bad');fails.set(p,fails.get(p)+1);busy=true;pick={i,ok:false};
         if(fails.get(p)>=3){boom=true;return}
         msg='Malament! La resposta era "'+cur.opts[cur.ok]+'" · '+p.name+' es queda la bomba';draw();mg(p,{g:'msg',msg:'Malament! ('+fails.get(p)+'/3)'});
-        give(900);setTimeout(()=>{busy=false;if(!boom&&holder===p){msg='';ask()}},900)}};
+        t0-=2500;setTimeout(()=>{busy=false;if(!boom&&holder===p){msg='';ask()}},900)}}; /* fallar crema 2,5 s de metxa */
     listen((p,d)=>{if(d.a==='choice')answer(p,d.v)});
     ask();
     let lt=0;while(!boom&&Date.now()-t0<fuse){const left=fuse-(Date.now()-t0),k=Math.max(0,left/fuse*100),f=$('#fuse'),sp=$('#spark');if(f)f.style.width=k+'%';if(MG3D.P3)MG3D.P3.fuse(k/100);if(sp){sp.style.left=`calc(${k}% - 16px)`;sp.style.transform=`scale(${1+Math.random()*.5}) rotate(${Math.random()*40-20}deg)`}
@@ -1737,11 +1737,11 @@ async function tieBreak(ranked){
   return out;
 }
 async function rollAll(cur,pos,again){
-  const val=new Map(),rolled=new Set();
+  const val=new Map(),rolled=new Set(),pool=shuffle([1,2,3,4,5,6]); /* cada un treu un número diferent: el dau no pot tornar a empatar */
   body(`<div style="display:grid;gap:22px;justify-items:center;width:100%"><div class="big" style="font-size:44px">${again?'Torneu a empatar! 🎲':'Empat! 🎲'}</div><div style="font:800 22px Nunito;opacity:.9;max-width:900px;text-align:center">${cur.map(p=>esc(p.name)).join(', ')}: heu empatat${pos===0?' al 1r lloc':''}. Tireu el dau des del mòbil: qui tregui més queda per davant.</div>
     <div style="display:flex;gap:30px;flex-wrap:wrap;justify-content:center">${cur.map(p=>`<div style="display:grid;justify-items:center;gap:8px">${headHTML(p,70)}<b style="font:400 24px 'Lilita One'">${esc(p.name)}</b><div id="die-${p.id}" style="width:110px;height:110px;transition:transform .15s;opacity:.5">${dieSVG(1,p.color)}</div></div>`).join('')}</div></div>`);
   X.sfx('ready');
-  const roll=async p=>{if(rolled.has(p))return;rolled.add(p);mg(p,{g:'msg',msg:'Tirant... mira la tele!'});const el=()=>document.getElementById('die-'+p.id);const v=1+Math.floor(Math.random()*6);
+  const roll=async p=>{if(rolled.has(p))return;rolled.add(p);mg(p,{g:'msg',msg:'Tirant... mira la tele!'});const el=()=>document.getElementById('die-'+p.id);const v=pool[cur.indexOf(p)%6];
     for(let k=0;k<12;k++){const e=el();if(e){e.style.opacity=1;e.innerHTML=dieSVG(1+Math.floor(Math.random()*6),p.color);e.style.transform=`rotate(${(Math.random()-.5)*60}deg) scale(1.1)`}X.sfx('tick');await sleep(70+k*12)}
     val.set(p,v);const e=el();if(e){e.innerHTML=dieSVG(v,p.color);e.style.transform='scale(1.15)'}X.sfx('good')};
   cur.forEach(p=>mg(p,{g:'die'}));
@@ -1768,7 +1768,7 @@ const HOW={
   mentider:{d:'type',t:['Tothom rep la mateixa paraula menys l\'impostor, que només té una pista difícil.','Cadascú escriu una paraula-pista (40 s) i després voteu qui és l\'impostor (25 s).','Punts: votar l\'impostor = 30. L\'impostor guanya 10 per cada vot que no rep, i 40 més si no és el més votat.']},
   mesmenys:{d:'choice',t:['Surt una dada i una altra cosa del mateix tema sense el número.','Tria si en té MÉS o MENYS (10 segons). Si falles, quedes eliminat (si falleu tots, seguiu tots).','Punts: guanya qui encerta més seguides. Empat: qui ha respost més ràpid.']},
   color:{d:'slider',t:['2 colors. Cada color surt a la tele 22 segons.','Mou les 3 barres del mòbil (to, intensitat, llum) fins que sigui igual i prem Enviar.','Punts: fins a 100 per color segons com s\'assembla. Si no envies, compta el que tinguis al final.']},
-  bomba:{d:'choice',t:['Qui té la bomba rep preguntes de cert o fals.','Si l\'encertes, la bomba passa a un altre a l\'atzar. Els errors s\'acumulen tota la partida: al 3r error, t\'esclata!','Punts: qui té la bomba quan s\'acaba la metxa queda eliminat. Fins a 3 bombes; guanyen els supervivents.']},
+  bomba:{d:'choice',t:['Qui té la bomba rep preguntes de cert o fals.','Si l\'encertes, la bomba passa a un altre a l\'atzar. Si falles, la metxa es crema més de pressa. Els errors s\'acumulen tota la partida: al 3r error, t\'esclata!','Punts: qui té la bomba quan s\'acaba la metxa queda eliminat. Fins a 3 bombes; guanyen els supervivents.']},
   atura:{d:'stop',t:['1 ronda. La tele diu 3, 2, 1 i comenceu tots alhora.','Als 3 segons baixa la persiana i tapa el cronòmetre: compta mentalment i prem PARA al temps que demanen (un número sencer del 5 al 10).','Punts: fins a 100 segons com t\'hi acostes (perds 6 punts per cada dècima). +30 si l\'encertes a la centèsima.']},
   laberint:{d:'arrows',t:['Mou-te amb les 4 fletxes. Cadascú surt d\'una cantonada i el camí és igual per a tothom.','Hi ha més d\'un camí: un de curt i un de llarg. Quan hi arribeu tots menys un, s\'acaba.','Punts: per ordre d\'arribada. Qui no arriba, segons com n\'és de lluny.']},
   penalts:{d:'choice',t:['Cadascú xuta uns quants penals i fa de porter dels altres.','Xutador: tria a quin dels 9 forats de la porteria xutes. Porter: tria si et llances a l\'esquerra, al centre o a la dreta.','Punts: gol = 1 per al xutador. Si el porter endevina la columna, parada = 1 per al porter.']},
@@ -2257,7 +2257,7 @@ window.Minigames={
     if(d.g==='tilt'){
       let v=0,keys=0;const has='DeviceOrientationEvent' in window;
       if(d.wheel)box.innerHTML=`<div class="lnd"><div style="display:grid;place-items:center;min-height:0;padding-top:34px"><svg id="twh" viewBox="0 0 100 100" style="width:86%;height:86%;transition:transform .08s"><circle cx="50" cy="50" r="42" fill="none" stroke="#1f2d3d" stroke-width="10"/><circle cx="50" cy="50" r="9" fill="#1f2d3d"/><path d="M50 50L12 44M50 50L88 44M50 50L50 90" stroke="#1f2d3d" stroke-width="8" stroke-linecap="round"/><circle cx="50" cy="8" r="5" fill="#ff5a5f"/></svg></div><div style="display:flex;flex-direction:column;justify-content:center;gap:8px;padding-top:30px"><h2 style="margin:0">${esc(d.title)}</h2><p style="margin:0">Gira el mòbil com un volant</p><div id="tbar" style="height:14px;border-radius:9px;background:#e6edf0;margin:6px 10px;position:relative"><i id="tdot" style="position:absolute;top:-4px;left:50%;width:22px;height:22px;border-radius:50%;background:#ff5a5f;transform:translateX(-50%)"></i></div><button id="tp2" style="background:#3a86ff;height:auto;font-size:20px;padding:12px" hidden>Activa el moviment</button></div><span>📱↻ Gira el mòbil</span></div>`;
-      else box.innerHTML=`<h2>${esc(d.title)}</h2><p>${esc(d.sub||'')}</p>${d.wheel?'<svg id="twh" viewBox="0 0 100 100" style="display:block;width:min(78vw,46vh);margin:0 auto;transition:transform .08s"><circle cx="50" cy="50" r="42" fill="none" stroke="#1f2d3d" stroke-width="10"/><circle cx="50" cy="50" r="9" fill="#1f2d3d"/><path d="M50 50L12 44M50 50L88 44M50 50L50 90" stroke="#1f2d3d" stroke-width="8" stroke-linecap="round"/><circle cx="50" cy="8" r="5" fill="#ff5a5f"/></svg>':''}<div id="tbar" style="height:14px;border-radius:9px;background:#e6edf0;margin:6px 10px;position:relative"><i id="tdot" style="position:absolute;top:-4px;left:50%;width:22px;height:22px;border-radius:50%;background:#ff5a5f;transform:translateX(-50%)"></i></div><button id="tp2" class="big fill" style="background:#3a86ff" hidden>Activa el moviment</button>${d.wheel?'':'<p style="font-size:15px;opacity:.8">O mantén premudes les fletxes:</p><div class="row fill"><button id="tl" style="font-size:64px;touch-action:none">◀</button><button id="tr" style="font-size:64px;touch-action:none">▶</button></div>'}`;
+      else box.innerHTML=`<h2>${esc(d.title)}</h2><p>${esc(d.sub||'')}</p>${d.wheel?'<svg id="twh" viewBox="0 0 100 100" style="display:block;width:min(78vw,46vh);margin:0 auto;transition:transform .08s"><circle cx="50" cy="50" r="42" fill="none" stroke="#1f2d3d" stroke-width="10"/><circle cx="50" cy="50" r="9" fill="#1f2d3d"/><path d="M50 50L12 44M50 50L88 44M50 50L50 90" stroke="#1f2d3d" stroke-width="8" stroke-linecap="round"/><circle cx="50" cy="8" r="5" fill="#ff5a5f"/></svg>':''}<div id="tbar" style="height:14px;border-radius:9px;background:#e6edf0;margin:6px 10px;position:relative"><i id="tdot" style="position:absolute;top:-4px;left:50%;width:22px;height:22px;border-radius:50%;background:#ff5a5f;transform:translateX(-50%)"></i></div><button id="tp2" class="big fill" style="background:#3a86ff" hidden>Activa el moviment</button>${d.wheel||d.noBtn?'':'<p style="font-size:15px;opacity:.8">O mantén premudes les fletxes:</p><div class="row fill"><button id="tl" style="font-size:64px;touch-action:none">◀</button><button id="tr" style="font-size:64px;touch-action:none">▶</button></div>'}`;
       /* només es juga girant: si el sensor no diu res, un botó per donar-li permís */
       let sens=false;setTimeout(()=>{const b=$('#tp2');if(!b||sens)return;b.hidden=false;b.onclick=()=>MG3D.askMotion(true)},1500);
       /* inclinació amb la gravetat (acceleròmetre): estable encara que aguantis el mòbil dret o pla; es calibra al començar */
