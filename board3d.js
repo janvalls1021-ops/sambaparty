@@ -1739,9 +1739,20 @@ window.Board3D={
       /* 4. cau a la foscor girant; la càmera s'asoma a l'avenc */
       await anim(800,k=>{p.g.position.set(f.x+(PIT.x-f.x)*k*.5,f.y-(f.y-(PIT.y-24))*k*k,f.z+(PIT.z-f.z)*k*.5);p.spr.material.rotation=k*Math.PI*3;go(c1,down,ease(Math.min(1,k*1.5)))});
       cam.shake=.6;await sleep(350);
-      /* 5. s'enfila i surt a la casella següent */
-      const T2=this.slot(Object.assign({},p,{pos:to})),tt=V(T2.x,T2.y,T2.z),b0=p.g.position.clone();p.spr.material.rotation=0;
-      await anim(900,k=>{const e=ease(k);p.g.position.set(b0.x+(tt.x-b0.x)*e,b0.y+(tt.y-b0.y)*e+Math.sin(k*Math.PI)*10,b0.z+(tt.z-b0.z)*e);go(down,[tt.x+cs.x*60,tt.y+14,tt.z+cs.z*60,tt.x,tt.y+5,tt.z],ease(k))});
+      /* 5. baixa una escala de fusta per la paret de l'avenc, cap a la casella on ha de sortir; hi puja graó a graó */
+      const T2=this.slot(Object.assign({},p,{pos:to})),tt=V(T2.x,T2.y,T2.z),u=V(tt.x-PIT.x,0,tt.z-PIT.z).normalize(),bot=V(PIT.x+u.x*5,PIT.y-24,PIT.z+u.z*5),rim=V(PIT.x+u.x*12.6,PIT.y+3,PIT.z+u.z*12.6);
+      const lad=new THREE.Group(),wd=M(0x8a5a32),ll=rim.distanceTo(bot);for(const s of[-1,1]){const r=new THREE.Mesh(new THREE.CylinderGeometry(.32,.32,ll+2,6),wd);r.position.set(s*2,0,0);r.castShadow=true;lad.add(r)}
+      for(let k=0;k<Math.floor(ll/2.6);k++){const r=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,4,6),M(0xa8743f));r.rotation.z=Math.PI/2;r.position.y=-ll/2+1.4+k*2.6;lad.add(r)}
+      lad.position.copy(bot).lerp(rim,.5);lad.lookAt(rim.x+(rim.x-bot.x),rim.y+(rim.y-bot.y),rim.z+(rim.z-bot.z));lad.rotateX(Math.PI/2);root.add(lad);
+      const lt=lad.position.clone();Sfx.play('whoosh');await anim(380,k=>{lad.position.copy(lt).addScaledVector(V(0,1,0),(1-ease(k))*30);go(down,[PIT.x-u.x*30+cs.x*30,PIT.y+16,PIT.z-u.z*30+cs.z*30,rim.x,PIT.y-6,rim.z],ease(k))});
+      const b0=p.g.position.clone();p.spr.material.rotation=0;await anim(260,k=>p.g.position.copy(b0).lerp(V(bot.x,bot.y-2,bot.z),ease(k)));
+      const cl=[cam.pos.x,cam.pos.y,cam.pos.z,cam.look.x,cam.look.y,cam.look.z];
+      await anim(1300,k=>{const st=Math.floor(k*9),f2=k*9-st,e=(st+ease(f2))/9,q=V(bot.x,bot.y-2,bot.z).lerp(V(rim.x,rim.y-2,rim.z),e);p.g.position.copy(q);p.spr.material.rotation=Math.sin(k*Math.PI*9)*.12;if(f2<.05&&st>0)Sfx.play('tick');
+        go(cl,[q.x-u.x*28+cs.x*26,q.y+12,q.z-u.z*28+cs.z*26,q.x,q.y+6,q.z],ease(Math.min(1,k*2)))});
+      /* 6. surt d'un saltet a la casella i l'escala desapareix */
+      const b1=p.g.position.clone();p.spr.material.rotation=0;Sfx.play('hop');
+      await anim(420,k=>{const e=ease(k);p.g.position.set(b1.x+(tt.x-b1.x)*e,b1.y+(tt.y-b1.y)*e+Math.sin(k*Math.PI)*6,b1.z+(tt.z-b1.z)*e);lad.scale.setScalar(Math.max(.01,1-k))});
+      root.remove(lad);lad.traverse(m=>{if(m.isMesh)m.geometry.dispose()});Sfx.play('land');
       p.pos=to;
     }
     Lv.busy=false;this.place();this.focus(p);
