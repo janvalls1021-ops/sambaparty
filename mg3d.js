@@ -593,8 +593,11 @@ let PONG=null;const buzz=v=>{try{navigator.vibrate(v)}catch(e){}};
 let ASKED=false;
 function askMotion(again){if(ASKED&&!again)return;ASKED=true;for(const E of[window.DeviceMotionEvent,window.DeviceOrientationEvent])if(E&&typeof E.requestPermission==='function')E.requestPermission().catch(()=>{ASKED=false})}
 /* inclinació esquerra/dreta amb la gravetat (positiu = dreta): estable amb el mòbil dret o pla, i es calibra al començar. Torna la funció per aturar-ho */
-function tiltX(cb){let zero=null;const flip=/iP(hone|ad|od)/.test(navigator.userAgent)||(/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1)?-1:1, /* iOS dona els eixos amb el signe girat */
-  on=e=>{const a=e.accelerationIncludingGravity;if(!a||a.x==null)return;const g=(screen.orientation&&screen.orientation.angle)||window.orientation||0,r=(g===90?a.y:(g===-90||g===270)?-a.y:-a.x)*flip;if(zero==null)zero=clamp(r,-2,2);cb(r-zero)};
+function tiltX(cb,o){let zero=null;const flip=/iP(hone|ad|od)/.test(navigator.userAgent)||(/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1)?-1:1, /* iOS dona els eixos amb el signe girat */
+  on=e=>{const a=e.accelerationIncludingGravity;if(!a||a.x==null)return;
+    /* volant: gir sobre la pantalla, igual si el mòbil és dret o horitzontal (i amb el gir de pantalla bloquejat) */
+    if(o&&o.wheel){if(Math.hypot(a.x,a.y)<3)return;const f=Math.atan2(-a.x,a.y);if(zero==null)zero=f;let d=f-zero;d=Math.atan2(Math.sin(d),Math.cos(d));if(Math.abs(d)>1.1){zero=Math.round(f/(Math.PI/2))*Math.PI/2;d=f-zero;d=Math.atan2(Math.sin(d),Math.cos(d))} /* s'ha girat el mòbil: el centre torna a ser el nou costat */cb(9.8*Math.sin(Math.max(-1.5,Math.min(1.5,d))));return}
+   const g=(screen.orientation&&screen.orientation.angle)||window.orientation||0,r=(g===90?a.y:(g===-90||g===270)?-a.y:-a.x)*flip;if(zero==null)zero=clamp(r,-2,2);cb(r-zero)};
   addEventListener('devicemotion',on);return()=>removeEventListener('devicemotion',on)}
 /* joystick flotant: el centre és allà on poses el dit. cb(x,y) de -1 a 1, i es repeteix per si se'n perd cap */
 function joy(pad,cb){const ll=pad.closest('.lnd'),R=ll?Math.min(innerWidth,innerHeight)*.2:Math.min(innerWidth*.2,innerHeight*.16,110),
