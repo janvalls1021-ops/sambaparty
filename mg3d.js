@@ -91,7 +91,7 @@ async function cegues(list){
       /* el mòbil envia la distància 10 cops per segon: aquí s'avança a la velocitat rebuda i es corregeix a poc a poc, sense batzegades */
       a.vx=(a.vx||0)+((a.done?0:a.sp)-(a.vx||0))*Math.min(1,dt*8);a.x+=a.vx*dt;a.x+=(a.d-a.x)*Math.min(1,dt*(a.done?9:2.2));const u=Math.abs(a.vx),tp=u>.25&&u<2.4;a.yw=(a.yw??.95)+((a.vx<-.2?-.95:.95)-(a.yw??.95))*Math.min(1,dt*8);a.g.rotation.y=a.yw;a.step(dt,u);if(tp)a.ph+=dt*.5;a.g.position.y+=((tp?.14:0)-a.g.position.y)*Math.min(1,dt*8); /* de puntetes: passes curtes i enlairat */a.g.position.x=a.x*U});
     act.forEach((a,i)=>{act.forEach(b=>b.g.visible=b===a);const c=cell(i),asp=c[2]*st.W/(c[3]*st.H),X=a.x*U+1.5,D=asp<1.2?9:7.4;C.position.set(X+1.6,2.9,a.z+D);C.lookAt(X,1.75,a.z-1);st.view(...c)})};
-  const off=title(st,`Atura't als ${Tg} metres<small>Inclina a la dreta per avançar i a l'esquerra per recular</small>`);
+  const off=title(st,`Atura't als ${Tg} metres<small>Amb els botons del mòbil: endavant, enrere o aturar-se</small>`);
   A.mgAll(list,{g:'run',target:Tg,speed:VM,tip:TIP,secs:45,wait:1});await play(3400,draw);off();await count(st,draw);
   A.mgAll(list,{g:'run',target:Tg,speed:VM,tip:TIP,secs:45});
   const fin=a=>{if(a.done)return;a.done=1;a.pl.querySelector('b').textContent='✔';A.sfx('hop')};
@@ -149,7 +149,7 @@ async function salta(list){
     act.forEach((a,i)=>{act.forEach(b=>b.g.visible=b===a);pl.forEach((q,j)=>{if(q.t==='b')q.m.visible=!a.br.has(j);if(q.r)q.r.visible=!a.rk.has(j)});
       a.g.position.set(X(a.x),Y(a.y),.1);const want=clamp(a.vx/300,-1,1)*1.1;a.yaw+=(want-a.yaw)*Math.min(1,dt*9);a.g.rotation.y=a.yaw;a.g.scale.set(1.15*(1+a.sq*.22),1.15*(1-a.sq*.26),1.15);a.m.spr.air=clamp(.35+a.vy/900,.15,1);a.ph+=dt;a.m.anim(a.ph,0);a.fl.visible=a.boost>0;a.fl.scale.y=.8+Math.random()*.5;a.pl.textContent=Math.floor(a.best/50)+' m';
       const asp=st.W/n/st.H,vh=Math.max(14.5,9.4/asp),D=vh/2/Math.tan(C.fov*Math.PI/360),cy=Y(a.cam)+vh*.1;C.position.set(0,cy+1.2,D);C.lookAt(0,cy,0);const h=Y(a.cam);st.sky.copy(c1).lerp(c2,clamp((h-35)/55,0,1)).lerp(c3,clamp((h-85)/45,0,1));st.view(i/n,0,1/n,1)})};
-  A.mgAll(list,{g:'tilt',wheel:1,title:'Salta amunt!',sub:'Inclina el mòbil a esquerra i dreta. El salt és automàtic'});A.listen((p,d)=>{if(d.a==='tilt'&&of.has(p))of.get(p).inp=clamp(+d.v||0,-1,1)});
+  A.mgAll(list,{g:'tilt',title:'Salta amunt!',sub:'Aguanta el mòbil dret i inclina\'l a esquerra i dreta. El salt és automàtic'});A.listen((p,d)=>{if(d.a==='tilt'&&of.has(p))of.get(p).inp=clamp(+d.v||0,-1,1)});
   await count(st,draw);const clk=clock(st);$('#s3 .clk').style.cssText='right:50%;transform:translateX(50%)';let t0=0;
   await play(secs*1000,(dt,el)=>{let r=dt;while(r>0){const q=Math.min(.012,r);r-=q;tt+=q;act.forEach(a=>step(a,q))}t0=el;clk(secs-el/1000);draw(dt)});
   A.stop();A.mgAll(list,{g:'msg',msg:'Temps! Mira la tele'});const ord=[...act].sort((a,b)=>b.best-a.best);ord[0].pose('win');ord.forEach(a=>a.p.mgLabel=Math.floor(a.best/50)+' m');
@@ -251,7 +251,7 @@ async function rails(list){
   const THREE=T(),n=list.length,NX=6,NZ=4,SP=4.7,st=stage({shadow:24,sky:'#f3c98e',fog:[60,150],fov:38,sun:[-12,30,14]}),{S,C}=st,kit=K(),DX=[0,1,0,-1],DZ=[-1,0,1,0];
   const id=(x,z)=>z*NX+x,nx=i=>(i%NX-(NX-1)/2)*SP,nz=i=>(Math.floor(i/NX)-(NZ-1)/2)*SP,adj=Array.from({length:NX*NZ},()=>[-1,-1,-1,-1]);
   /* circuit infinit: simètric, sense cap final, i amb túnels als costats (surts per l'esquerra i entres per la dreta) */
-  const cut=new Set(['2,0,h','2,3,h','0,1,v','5,1,v','2,1,v','3,1,v']),TL=2.3,TUN=[1,2];
+  const cut=new Set(['2,0,h','2,3,h','0,1,v','5,1,v','2,1,v','3,1,v','1,0,v','4,0,v','1,2,v','4,2,v','2,1,h','2,2,h']) /* només 8 cruïlles, totes de tres camins */,TL=2.3,TUN=[1,2];
   TUN.forEach(z=>{adj[id(0,z)][3]=id(NX-1,z);adj[id(NX-1,z)][1]=id(0,z)});
   const wrap=(a,d)=>(d===3&&a%NX===0)||(d===1&&a%NX===NX-1),len=(a,d)=>SP*(wrap(a,d)?TL:1);
   const at=(a,d,s)=>{const e=adj[a][d],l=len(a,d);return s<.5||!wrap(a,d)?[nx(a)+DX[d]*s*l,nz(a)+DZ[d]*s*l]:[nx(e)-DX[d]*(1-s)*l,nz(e)-DZ[d]*(1-s)*l]};
@@ -324,9 +324,9 @@ async function rails(list){
     /* xoc de cara: giren cua i tornen enrere. Només compta si s'acosten; qui acaba de rebotar (bz) ja no torna a girar, gira l'altre */
     if(run)for(let i=0;i<al.length;i++)for(let j=0;j<i;j++){const a=al[i],b=al[j];if(a.out||b.out||a.d!==opp(b.d))continue;const u=(b.x-a.x)*DX[a.d]+(b.z-a.z)*DZ[a.d],w=Math.abs((b.x-a.x)*DZ[a.d])+Math.abs((b.z-a.z)*DX[a.d]),same=adj[a.at][a.d]===b.at&&adj[b.at][b.d]===a.at,gap=same?(1-a.s-b.s)*len(a.at,a.d):w<.5&&adj[a.at][a.d]===adj[b.at][b.d]?u:-1,G=[a,b].filter(c=>!c.bz);
       if(gap>0&&gap<2.7&&G.length){G.forEach(c=>{c.at=adj[c.at][c.d];c.d=opp(c.d);c.s=1-c.s;c.bz=.5;c.boost=.25;c.hop=.3;A.mg(c.p,{g:'buzz'})});const x=(a.x+b.x)/2,z=(a.z+b.z)/2;A.sfx('crash');shake=.2;puff(x,1.2,z,'#ffd166',12);puff(x,1,z,'#ffffff',6)}}
-    /* les bales roden per la via: a les corbes giren soles i, a les cruïlles, trien el tram on hi ha algú d'esquena */
+    /* les bales roden per la via: a les corbes giren soles; a les cruïlles van recte, i si no hi ha recte s'acaben (qui gira se salva) */
     for(let i=bul.length-1;i>=0;i--){const b=bul[i];b.l-=dt;b.s+=17*dt/len(b.at,b.d);let dead=b.l<0||(wrap(b.at,b.d)&&b.s<.5&&b.s*len(b.at,b.d)>2.6); /* les bales no passen pel túnel */
-      if(b.s>=1){const n=adj[b.at][b.d];if(n<0)dead=true;else{const E=exits(n,b.d),w=E.find(e=>al.some(c=>c!==b.c&&!c.out&&c.at===n&&c.d===e));b.at=n;b.s=0;if(!E.length)dead=true;else b.d=w!==undefined&&!b.back?w:E.includes(b.d)?b.d:E[0]}}
+      if(b.s>=1){const n=adj[b.at][b.d];if(n<0)dead=true;else{const E=exits(n,b.d);b.at=n;b.s=0;if(E.includes(b.d));else if(E.length===1)b.d=E[0];else dead=true}}
       if(!dead){const e=adj[b.at][b.d];if(e<0)dead=true;else{const q=at(b.at,b.d,b.s);b.m.position.set(q[0],1.05+(b.back?Math.abs(Math.sin(b.l*14))*1.2:0),q[1]);
         if(!b.back)for(const c of al){if(c===b.c||c.out||Math.hypot(b.m.position.x-c.x,b.m.position.z-c.z)>1.5)continue;
           if(c.d===opp(b.d)||c.inv>0){/* de cara: rebota i torna enrere */if(c.inv<=0||c.d===opp(b.d)){A.sfx('tick');puff(b.m.position.x,1.3,b.m.position.z,'#c6ced8',8);b.at=e;b.s=1-b.s;b.d=opp(b.d);b.back=1;b.l=.7;b.m.material=fm.r||(fm.r=new THREE.MeshBasicMaterial({color:0x8d97a3}));break}}
@@ -616,20 +616,17 @@ function phone(d,send,box){const q=s=>box.querySelector(s),live=e=>document.body
   if(d.g==='buzz'){buzz([80,40,120]);return true}
   if(d.g==='run'){
     /* dreta = endavant, esquerra = enrere. Dos ritmes per banda: de puntetes i trotant */
-    const NM=['Enrere trotant','Enrere de puntetes','Quiet','De puntetes','Trotant!'],SP=[0,d.tip,d.speed];
-    box.innerHTML=`<h2>Atura't als ${d.target} metres</h2><p style="font-size:16px"><b>Inclina a la dreta</b> per avançar i <b>a l'esquerra</b> per anar enrere.</p>
-      <div id="rpd" class="fill" style="flex-grow:1.3;display:grid;place-content:center;justify-items:center;gap:10px"><svg viewBox="0 0 120 120" style="width:min(50vw,21vh);overflow:visible"><g id="rmb" style="transform-origin:60px 60px;transition:transform .1s"><rect x="34" y="10" width="52" height="100" rx="11" fill="#1f2d3d"/><rect x="39" y="18" width="42" height="84" rx="5" fill="#ffd166"/></g></svg><b id="rst" style="font:400 34px 'Lilita One';color:#1f2d3d">Quiet</b></div>
-      <button id="tp2" class="big" style="background:#3a86ff;min-height:84px;font-size:26px" hidden>Activa el moviment</button>
-      <button id="rend" class="big fill" style="background:#2ec4b6"${d.wait?' disabled':''}>JA HI SÓC!</button>`;
-    const pd=q('#rpd'),show=z=>{q('#rst').textContent=NM[z+2];pd.querySelector('rect:last-child').style.fill=z>0?'#8df09a':z<0?'#ffb3a8':'#ffd166'};show(0);
+    /* apaïsat i amb botons: dos ritmes per banda i al mig aturar-se; aturat et pots tornar a moure. JA HI SÓC acaba */
+    const NM=['⏪<small>Enrere ràpid</small>','◀<small>Enrere</small>','⏸<small>Atura\'t</small>','▶<small>Endavant</small>','⏩<small>Endavant ràpid</small>'],CL=['#ff5a5f','#ff8a7a','#8d97a3','#58c76a','#2e9e4f'],SP=[0,d.tip,d.speed];
+    box.innerHTML=`<div class="lnd" style="grid-template-columns:repeat(5,1fr);grid-template-rows:auto 1fr auto;gap:8px"><b style="grid-column:1/-1;text-align:center;font:400 22px 'Lilita One';color:#1f2d3d">Atura't als ${d.target} metres</b>
+      ${NM.map((t,i)=>`<button data-z="${i-2}" style="background:${CL[i]};font-size:clamp(26px,9vmin,48px);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;opacity:.55"${d.wait?' disabled':''}>${t.replace('<small>','<small style="font:800 clamp(11px,3.4vmin,17px) Nunito,sans-serif;margin-top:6px">')}</button>`).join('')}
+      <button id="rend" style="grid-column:1/-1;background:#2ec4b6;min-height:16vmin;font-size:clamp(24px,8vmin,40px)"${d.wait?' disabled':''}>JA HI SÓC!</button><span>Gira el mòbil</span></div>`;
+    const bs=[...box.querySelectorAll('[data-z]')],show=z=>bs.forEach(b=>{const on=+b.dataset.z===z;b.style.opacity=on?1:.55;b.style.outline=on?'5px solid #1f2d3d':'none'});show(0);
     if(d.wait)return true;
-    let dist=0,v=0,z=0,sens=false,done=false,last=performance.now(),ls=0;const t0=last;
-    const set=k=>{if(k!==z){z=k;show(z);buzz(Math.abs(z)*12+8)}};
-    /* 10° → puntetes, 28° → trot; una mica de marge perquè no balli entre dues zones */
-    const off=tiltX(r=>{sens=true;const b=q('#tp2');if(b)b.hidden=true;const M=q('#rmb');if(M)M.style.transform=`rotate(${clamp(r*10,-70,70)}deg)`;const m=Math.abs(r),s=r<0?-1:1,w=s===Math.sign(z)?Math.abs(z):0;set(s*(m>(w===2?4:4.7)?2:m>(w>=1?1.2:1.8)?1:0)||0)});
-    setTimeout(()=>{const b=q('#tp2');if(b&&!sens){b.hidden=false;b.onclick=()=>askMotion(true)}},1500);
-    const fin=()=>{if(done)return;done=true;off();buzz(40);send('runend',Math.round(dist*10)/10);box.innerHTML='<h2>T\'has aturat!</h2><p>Mira la tele per veure on ets</p>'};q('#rend').onclick=fin;
-    const f=now=>{if(done)return;if(!live(pd)){off();return}const dt=Math.min(.1,(now-last)/1000);last=now;v+=(Math.sign(z)*SP[Math.abs(z)]-v)*Math.min(1,dt*8);if(Math.abs(v)<.05)v=0;dist=Math.max(0,dist+v*dt);if(now-ls>100){ls=now;send('dist',[Math.round(dist*10)/10,dist>0||v>0?Math.round(v*10)/10:0])}if(now-t0>d.secs*1000){fin();return}requestAnimationFrame(f)};requestAnimationFrame(f);return true}
+    let dist=0,v=0,z=0,done=false,last=performance.now(),ls=0;const t0=last;
+    bs.forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();z=+b.dataset.z;show(z);buzz(Math.abs(z)*12+8)}));
+    const fin=()=>{if(done)return;done=true;buzz(40);send('runend',Math.round(dist*10)/10);box.innerHTML='<h2>T\'has aturat!</h2><p>Mira la tele per veure on ets</p>'};q('#rend').onclick=fin;
+    const pd=q('#rend'),f=now=>{if(done)return;if(!live(pd))return;const dt=Math.min(.1,(now-last)/1000);last=now;v+=(Math.sign(z)*SP[Math.abs(z)]-v)*Math.min(1,dt*8);if(Math.abs(v)<.05)v=0;dist=Math.max(0,dist+v*dt);if(now-ls>100){ls=now;send('dist',[Math.round(dist*10)/10,dist>0||v>0?Math.round(v*10)/10:0])}if(now-t0>d.secs*1000){fin();return}requestAnimationFrame(f)};requestAnimationFrame(f);return true}
   if(d.g==='snap'){
     box.innerHTML=`<h2>Foto al drac!</h2><p>Només tens una foto: prem just quan passi</p><button id="snb" style="width:min(84vw,60vh);aspect-ratio:1;border-radius:50%;margin:10px auto;display:block;background:radial-gradient(circle,#fff 0 52%,#1f2d3d 53% 58%,#ff5a5f 59%);border:8px solid #1f2d3d;touch-action:manipulation;font:400 30px 'Lilita One';color:#1f2d3d">FOTO!</button>`;
     /* es mesura el retard de la connexió perquè la foto surti de l'instant del toc, no de quan arriba a la tele */
@@ -679,8 +676,8 @@ async function podium(ranked){
 }
 window.MG3D={init(a){A=a;return{cegues,salta,trilero,drac,rails,tren,punys,atura,memory}},podium,phone,joy,tiltX,askMotion,end,open,get P3(){return P3},
   HOW:{
-    cegues:{d:'tilt',t:['Inclina el mòbil a la dreta per avançar i a l\'esquerra per recular. Una mica: de puntetes. Molt: trotant.','Hi ha cartells fins als 30 metres. A partir d\'allà, a ull!','Quan creguis que has arribat als metres que et demanen, prem JA HI SÓC. Guanya qui s\'hi acosti més.']},
-    salta:{d:'tilt',t:['Saltes sol! Inclina el mòbil a esquerra i dreta per caure a les plataformes.','Els bolets et fan volar i els coets encara més. La fusta esquerdada es trenca!','Tens 40 segons. Guanya qui arribi més amunt.']},
+    cegues:{d:'run',t:['Posa el mòbil horitzontal. Botons per anar endavant i enrere, lent o ràpid, i al mig per aturar-te.','Hi ha cartells fins als 30 metres. A partir d\'allà, a ull!','Quan creguis que has arribat als metres que et demanen, prem JA HI SÓC. Guanya qui s\'hi acosti més.']},
+    salta:{d:'tilt',t:['Saltes sol! Aguanta el mòbil dret (vertical) i inclina\'l a esquerra i dreta per caure a les plataformes.','Els bolets et fan volar i els coets encara més. La fusta esquerdada es trenca!','Tens 40 segons. Guanya qui arribi més amunt.']},
     trilero:{d:'choice',t:['Cadascú té una bola amb la seva cara. Els gots les tapen.','Les mans barregen els gots: no perdis de vista la teva!','3 rondes, cada cop més ràpides: valen 1, 2 i 3 punts.']},
     drac:{d:'tap',t:['Tot està molt tranquil... fins que passa un drac volant a tota velocitat.','Prem el botó just quan passi. Només tens una foto!','Com més centrat surti el drac, més punts.']},
     punys:{d:'joy',t:['Gira el mòbil: joystick a l\'esquerra i puny a la dreta. El puny surt cap on mires.','PUNY! surt disparat i torna. Si toques algú per darrere, el fas fora de cop.','De cara només recula... però si és a prop de la vora, cau!']},

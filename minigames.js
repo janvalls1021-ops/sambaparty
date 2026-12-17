@@ -1827,7 +1827,7 @@ async function readyScreen(g,list){
   </div>`);
   let go,over=false;const done=new Promise(r=>go=r);
   const upd=()=>{if(over)return; /* un bot que es prepara tard no ha de tapar el joc */draw();const b=$('#rdGo');if(b)b.onclick=()=>go();if(list.every(p=>ready.has(p)||(!p.bot&&!p.online)))setTimeout(go,900)};
-  const land=['salta','rails','punys'].includes(g.id); /* es juguen amb el mòbil horitzontal: ja s'avisa aquí */
+  const land=['cegues','rails','punys'].includes(g.id); /* es juguen amb el mòbil horitzontal: ja s'avisa aquí */
   list.forEach(p=>mg(p,{g:'ready',name:g.name,how:h.t,land}));
   listen((p,d)=>{if(d.a==='ready'&&!ready.has(p)){ready.add(p);X.sfx('ready');mg(p,{g:'msg',msg:'Llest! Esperant els altres...',land});upd()}});
   list.filter(p=>p.bot).forEach(p=>setTimeout(()=>{if(!ready.has(p)){ready.add(p);upd()}},1200+Math.random()*2500));
