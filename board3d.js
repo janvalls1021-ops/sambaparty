@@ -315,23 +315,44 @@ function lump(r,col,rnd,stone){const m=new (T().Mesh)(lumpGeo(Math.floor(rnd()*4
 /* tronc corbat que s'eixampla a la base */
 function trunk(h,r,col,lean){const THREE=T(),g=new THREE.CylinderGeometry(r*.6,r,h,7,4),p=g.attributes.position;for(let i=0;i<p.count;i++){const t=p.getY(i)/h+.5,f=1+Math.pow(1-t,4)*.9;p.setXYZ(i,p.getX(i)*f+t*t*lean,p.getY(i)+h/2,p.getZ(i)*f)}g.computeVertexNormals();const m=new THREE.Mesh(g,M(col,{flatShading:true,roughness:.95}));m.castShadow=true;return m}
 function rock(x,z,rnd,col){const THREE=T(),g=new THREE.Group(),c=new THREE.Color(col||0x8d8f86);for(let i=0,n=2+Math.floor(rnd()*3);i<n;i++){const r=(i?1.2:2.6)+rnd()*1.8,m=lump(r,c.clone().multiplyScalar(.9+rnd()*.2).getHex(),rnd,true),a=rnd()*6.28;m.position.set(i?Math.cos(a)*3.2:0,r*.2,i?Math.sin(a)*3.2:0);m.scale.set(r*(1+rnd()*.4),r*(.75+rnd()*.4),r);g.add(m)}g.position.set(x,H(x,z),z);return g}
-function tiki(x,z,rnd){const THREE=T(),g=new THREE.Group();
-  for(const [px,pz] of[[-2.5,-2.5],[2.5,-2.5],[-2.5,2.5],[2.5,2.5]]){const p=new THREE.Mesh(new THREE.CylinderGeometry(.35,.4,5,6),M(0x8a5a2b));p.position.set(px,2.5,pz);g.add(p)}
-  const roof=new THREE.Mesh(new THREE.ConeGeometry(5.2,3.4,6),LP(0xd9b45a));roof.position.y=6.4;roof.castShadow=true;g.add(roof);
-  const bar=new THREE.Mesh(new THREE.BoxGeometry(5,1.4,1.2),M(0xa0612c));bar.position.set(0,.9,2.3);g.add(bar);
-  g.position.set(x,H(x,z),z);g.rotation.y=rnd()*6;return g}
-function sandcastle(x,z,rnd){const THREE=T(),g=new THREE.Group(),m=LP(0xe8c98a);const b=new THREE.Mesh(new THREE.BoxGeometry(4,1.6,4),m);b.position.y=.8;g.add(b);
-  for(const [px,pz] of[[-1.6,-1.6],[1.6,-1.6],[-1.6,1.6],[1.6,1.6]]){const t=new THREE.Mesh(new THREE.CylinderGeometry(.7,.8,3,6),m);t.position.set(px,1.5,pz);g.add(t);const c=new THREE.Mesh(new THREE.ConeGeometry(.8,1,6),m);c.position.set(px,3.5,pz);g.add(c)}
-  const f=new THREE.Mesh(new THREE.PlaneGeometry(1,.6),M(0xff5a5f,{side:THREE.DoubleSide}));f.position.set(1.6,4.3,1.6);g.add(f);g.position.set(x,H(x,z),z);g.rotation.y=rnd()*6;return g}
+function tiki(x,z,rnd){const THREE=T(),g=new THREE.Group(),{Part,loft,tube,ball,ring,block,tone}=Fig.kit,TAU=Math.PI*2,P=Part(),bam=(x,y,z)=>Math.abs(Math.sin(y*2.4))<.12?'#8a6a2a':'#c9a24e';
+  /* quatre pals de bambú una mica tortes */
+  for(const [px,pz] of[[-2.5,-2.5],[2.5,-2.5],[-2.5,2.5],[2.5,2.5]])P.add(tube([[px,0,pz,.38],[px+.1,2.5,pz-.06,.34],[px-.05,5.2,pz+.05,.32]],{seg:8}),bam);
+  /* teulada de palla amb serrell irregular i tres nivells */
+  const fr=(a)=>1+.05*Math.sin(a*23)+.03*Math.sin(a*37);
+  P.add(loft([[4.7,5.6,5.6],[5,5.8,5.8],[5.4,5,5],[6.8,3.2,3.2],[8.2,1.2,1.2],[8.7,.2,.2]],{seg:30,mod:fr}),(x,y)=>tone('#d9b45a',(y-4.7)*.05-.08+.06*Math.sin(Math.atan2(x,0.01+Math.abs(y))*40)));
+  P.add(ring(4.2,.14,30),'#a07a32',[0,6.2,0],{r:[Math.PI/2,0,0]});
+  /* barra de bambú amb taulell i tres cocos amb canyeta */
+  P.add(block(5.4,.35,1.6,.12),'#8a5a2b',[0,2.05,2.4]);for(let k=-2;k<=2;k++)P.add(tube([[k*1.1,0,2.9,.3],[k*1.1,1.9,2.9,.3]],{seg:8}),bam);
+  for(const k of[-1.6,0,1.5]){P.add(ball(12,10),'#6b4226',[k,2.6,2.3],{s:.42});P.add(tube([[k+.1,2.9,2.3,.04],[k+.25,3.5,2.2,.04]],{seg:4}),'#ff5a8a')}
+  /* torxes als costats */
+  for(const s of[-1,1]){P.add(tube([[s*3.6,0,3.4,.14],[s*3.6,3.6,3.4,.12]],{seg:6}),'#6b4226');P.add(ball(10,8),'#f0a02e',[s*3.6,3.95,3.4],{s:[.3,.45,.3]})}
+  g.add(P.mesh());g.position.set(x,H(x,z),z);g.rotation.y=rnd()*6;return g}
+function sandcastle(x,z,rnd){const THREE=T(),g=new THREE.Group(),{Part,loft,tube,ball,ring,block,tone}=Fig.kit,TAU=Math.PI*2,P=Part(),sd=(x,y,z)=>tone('#e8c98a',.06*Math.sin(x*5+z*4)-.04*(y<.5));
+  /* muralla amb merlets, quatre torres rodones amb cucurulla i la del mig més alta, amb bandera */
+  P.add(loft([[0,3,3],[1.4,2.8,2.8],[1.6,2.6,2.6]],{seg:4,sub:1}),sd,[0,0,0],{r:[0,Math.PI/4,0]});
+  for(let k=0;k<12;k++){const t=k/12*4,sd2=Math.floor(t),u=t-sd2,cs=[[-1.9,-1.9],[1.9,-1.9],[1.9,1.9],[-1.9,1.9]],A=cs[sd2],B=cs[(sd2+1)%4];P.add(block(.5,.5,.5,.1),sd,[A[0]+(B[0]-A[0])*u,1.8,A[1]+(B[1]-A[1])*u])}
+  for(const [px,pz] of[[-1.9,-1.9],[1.9,-1.9],[-1.9,1.9],[1.9,1.9]]){P.add(loft([[0,.85,.85],[2.6,.75,.75],[2.8,.88,.88],[3.1,.88,.88]],{seg:16}),sd,[px,0,pz]);P.add(loft([[3.1,.8,.8],[3.6,.55,.55],[4.4,.05,.05]],{seg:16}),sd,[px,0,pz])}
+  P.add(loft([[1.4,1.2,1.2],[3.8,1.05,1.05],[4.1,1.2,1.2]],{seg:18}),sd);P.add(loft([[4.1,1.1,1.1],[4.9,.7,.7],[5.8,.05,.05]],{seg:18}),sd);
+  P.add(block(.8,1.1,.3,.12),'#a8875a',[0,1.9,1.2]);P.add(tube([[0,5.6,0,.05],[0,7,0,.05]],{seg:4}),'#6b4226');P.add(tube([[0,6.9,0,.04],[.6,6.75,0,.22],[1.1,6.6,0,.04]],{seg:6,flat:.15}),'#ff5a5f');
+  /* galleda i pala */
+  P.add(loft([[0,.45,.45],[.9,.6,.6],[.95,.62,.62]],{seg:14}),'#2ec4b6',[3.6,0,1.4]);P.add(tube([[3,0,-2.6,.12],[4.2,.15,-2.2,.1]],{seg:5}),'#ffd23a');P.add(ball(10,6),'#ffd23a',[4.5,.12,-2.1],{s:[.45,.1,.35]});
+  g.add(P.mesh());g.position.set(x,H(x,z),z);g.rotation.y=rnd()*6;return g}
 function fern(x,z,rnd){const THREE=T(),g=new THREE.Group(),c=[0x2a9a4a,0x1f7a3c,0x3cb35c][Math.floor(rnd()*3)];
   for(let i=0;i<7;i++){const l=new THREE.Mesh(new THREE.ConeGeometry(.9,5.5,3,1),LP(c,{side:THREE.DoubleSide}));l.geometry.translate(0,2.75,0);l.scale.z=.25;l.rotation.z=1.05+rnd()*.3;l.rotation.y=i/7*Math.PI*2;const w=new THREE.Group();w.add(l);w.rotation.y=i/7*Math.PI*2;g.add(w)}
   g.position.set(x,H(x,z),z);g.scale.setScalar(.8+rnd()*.7);return g}
-function totem(x,z,rnd){const THREE=T(),g=new THREE.Group(),cols=[0x8a5a2b,0x6b4226,0xa0612c];
-  for(let i=0;i<3;i++){const b=new THREE.Mesh(new THREE.BoxGeometry(2.6,2.6,2.6),LP(cols[i]));b.position.y=1.3+i*2.6;b.castShadow=true;g.add(b);
-    for(const s of[-.55,.55]){const e=new THREE.Mesh(new THREE.BoxGeometry(.5,.5,.2),M(0xfff1cc));e.position.set(s,1.8+i*2.6,1.35);g.add(e)}
-    const mo=new THREE.Mesh(new THREE.BoxGeometry(1.4,.35,.2),M(0x1f2d3d));mo.position.set(0,.8+i*2.6,1.35);g.add(mo)}
-  const w=new THREE.Mesh(new THREE.BoxGeometry(6,.6,.8),LP(0x2ec4b6));w.position.y=7.4;g.add(w);
-  g.position.set(x,H(x,z),z);g.lookAt(VC.x,H(x,z),VC.z);return g}
+function totem(x,z,rnd){const THREE=T(),g=new THREE.Group(),{Part,loft,tube,ball,ring,block,tone}=Fig.kit,TAU=Math.PI*2,P=Part(),W=['#9a6233','#7c4a28','#b0733a'],D='#2a1a14';
+  /* tres caps tallats en un tronc: cada un amb ulls grossos, nas, boca de dents i un color de pintura */
+  const paint=['#2ec4b6','#e8434a','#ffd23a'];
+  for(let i=0;i<3;i++){const y=i*2.7;P.add(loft([[y,1.45,1.35],[y+.3,1.5,1.4],[y+1.4,1.4,1.32],[y+2.5,1.48,1.38],[y+2.7,1.4,1.3]],{seg:20}),W[i]);
+    P.add(ring(1.47,.12,24),paint[i],[0,y+2.55,0],{r:[Math.PI/2,0,0]});
+    for(const s of[-.55,.55]){P.add(ball(12,10),'#fff1cc',[s,y+1.85,1.28],{s:[.42,.42,.2]});P.add(ball(10,8),D,[s,y+1.85,1.43],{s:[.2,.22,.1]});P.add(tube([[s-.4*Math.sign(s)*-1,y+2.3,1.3,.08],[s,y+2.42,1.38,.1],[s+.45*Math.sign(s),y+2.25,1.3,.06]],{seg:6}),D)}
+    if(i===1)P.add(tube([[0,y+1.75,1.4,.22],[0,y+1.2,1.9,.28],[0,y+.95,1.55,.1]],{seg:10}),'#f0a02e');else P.add(ball(10,8),tone(W[i],-.15),[0,y+1.35,1.38],{s:[.26,.3,.25]});
+    P.add(loft([[0,.55,.2],[.2,.6,.22],[.42,.55,.2]],{seg:16}),D,[0,y+.55,1.32],{s:[1.3,1,1]});for(let t=-2;t<=2;t++)P.add(block(.18,.22,.1,.03),'#fff1cc',[t*.22,y+.86,1.58])}
+  /* ales pintades a dalt i un sol tallat al capdamunt */
+  for(const s of[-1,1])P.add(tube([[s*1.3,7.4,0,.5],[s*2.6,7.9,0,.45],[s*3.6,8.6,0,.15]],{seg:8,flat:.35}),'#2ec4b6');
+  P.add(loft([[8.1,1.3,1.2],[8.6,1.1,1],[9.2,.4,.4]],{seg:16}),'#ffd23a');
+  g.add(P.mesh());g.position.set(x,H(x,z),z);g.lookAt(VC.x,H(x,z),VC.z);return g}
 function ruin(x,z,rnd){const THREE=T(),g=new THREE.Group(),m=LP(0xa7a28e);
   for(let i=0;i<4;i++){const h=2+rnd()*7,c=new THREE.Mesh(new THREE.CylinderGeometry(.9,1,h,7),m);c.position.set((i%2)*6-3,h/2,Math.floor(i/2)*6-3);c.castShadow=true;g.add(c)}
   const lin=new THREE.Mesh(new THREE.BoxGeometry(8,1,2),m);lin.position.set(0,1,-3.5);lin.rotation.z=.25;g.add(lin);
@@ -344,13 +365,17 @@ function roundTree(x,z,rnd){const THREE=T(),g=new THREE.Group(),s=.85+rnd()*.6,l
 /* xiprer: fus alt i facetat */
 function pine(x,z,rnd){const THREE=T(),g=new THREE.Group(),s=.9+rnd()*.8;g.add(trunk(2.5,.5,0x6b4a30,0));const c=[0x2f7a4a,0x3a8a50,0x2a6d48][Math.floor(rnd()*3)];
   for(let i=0;i<3;i++){const b=lump(1,c,rnd);b.scale.set(2.1-i*.5,4.2-i*.5,2.1-i*.5);b.position.y=4.6+i*3;g.add(b)}g.position.set(x,H(x,z),z);g.scale.setScalar(s);return g}
-function mine(x,z,rnd){const THREE=T(),g=new THREE.Group();
-  const hill=new THREE.Mesh(new THREE.IcosahedronGeometry(9,2),LP(0x8e94a4));hill.scale.set(1,.75,.8);hill.position.y=2;hill.castShadow=true;g.add(hill);
-  const hole=new THREE.Mesh(new THREE.CircleGeometry(3.4,12,0,Math.PI),new THREE.MeshBasicMaterial({color:0x0b0b10}));hole.position.set(0,0,7.3);g.add(hole);
-  for(const s of[-1,1]){const p=new THREE.Mesh(new THREE.BoxGeometry(.7,5,.7),M(0x8a5a2b));p.position.set(s*3.6,2.5,7.4);g.add(p)}
-  const top=new THREE.Mesh(new THREE.BoxGeometry(8.4,.8,.9),M(0x8a5a2b));top.position.set(0,5,7.4);g.add(top);
-  const lamp=new THREE.Mesh(new THREE.SphereGeometry(.45,8,6),new THREE.MeshStandardMaterial({color:0xffd166,emissive:0xffb400,emissiveIntensity:2}));lamp.position.set(2.8,4.2,7.9);g.add(lamp);
-  for(const s of[-1,1]){const r=new THREE.Mesh(new THREE.BoxGeometry(.25,.2,10),M(0x6b6b6b));r.position.set(s*1.1,.15,11);g.add(r)}
+function mine(x,z,rnd){const THREE=T(),g=new THREE.Group(),{Part,loft,tube,ball,ring,block,tone}=Fig.kit,TAU=Math.PI*2,P=Part(),wd='#8a5a2b';
+  /* turó de roca amb boca de mina, bigues de fusta, fanal, vies i una vagoneta amb pedres */
+  const h=new THREE.IcosahedronGeometry(9,3),q=h.attributes.position;for(let i=0;i<q.count;i++){const v=new THREE.Vector3().fromBufferAttribute(q,i),k=1+.08*Math.sin(v.x*.9)+.06*Math.sin(v.z*1.3+v.y);q.setXYZ(i,v.x*k,v.y*k*.75,v.z*k*.8)}h.computeVertexNormals();
+  P.add(h,(x,y,z)=>y>5.5?'#6f9e4a':tone(Math.floor(y*.7)%2?'#8e94a4':'#7f8595',.04*Math.sin(x)),[0,2,0]);
+  P.add(loft([[0,3.4,3.4],[.1,3.4,3.4]],{seg:20}),'#0b0b10',[0,0,7.1],{r:[Math.PI/2,0,0],s:[1,1,1]});
+  for(const s of[-1,1])P.add(tube([[s*3.6,0,7.4,.4],[s*3.5,5.2,7.4,.36]],{seg:8}),wd);P.add(block(8.6,.8,.9,.2),wd,[0,5.1,7.4]);P.add(block(.6,.6,.5,.1),wd,[-2,4.4,7.6],{r:[0,0,.7]});P.add(block(.6,.6,.5,.1),wd,[2,4.4,7.6],{r:[0,0,-.7]});
+  for(const s of[-1,1])P.add(block(.3,.25,10,.08),'#7b7b80',[s*1.1,.15,11]);for(let k=0;k<6;k++)P.add(block(3.2,.2,.5,.08),'#6b4226',[0,.05,7.5+k*1.6]);
+  P.add(loft([[.5,1.3,.9],[1.9,1.6,1.1],[2,1.7,1.2]],{seg:4,sub:1}),'#5a5f6a',[0,0,13],{r:[0,Math.PI/4,0]});for(const [a,b] of[[-.5,.2],[.4,-.2],[0,.3]])P.add(ball(8,6),'#a7a9b4',[a,2,13+b],{s:.5});
+  for(const s of[-1,1])for(const t of[-1,1])P.add(ring(.35,.1,14),'#2a2a30',[s*1.05,.45,13+t*.6],{r:[0,Math.PI/2,0]});
+  g.add(P.mesh());
+  const lamp=new THREE.Mesh(new THREE.SphereGeometry(.45,12,10),new THREE.MeshStandardMaterial({color:0xffd166,emissive:0xffb400,emissiveIntensity:2}));lamp.position.set(2.8,4.2,7.9);g.add(lamp);
   g.position.set(x,H(x,z)-1,z);g.lookAt(VC.x,H(x,z)-1,VC.z);g.rotateY(Math.PI);return g}
 /* --- poblet: cases de colors, plaça amb font, parada de mercat i vilatans passejant --- */
 function house(x,z,rnd,face){const THREE=T(),g=new THREE.Group(),w=6.4+rnd()*2.6,d=6+rnd()*2.5,h=5.2+rnd()*2.6;
@@ -533,29 +558,47 @@ function flattenDecor(){const THREE=T();if(!DECOR)return;
   DECOR.children.filter(ch=>ch.userData.house).forEach(ch=>DECOR.remove(ch));
   {const by={},v=new THREE.Vector3();stat.forEach(o=>{v.setFromMatrixPosition(o.matrixWorld);(by[cellOf(v.x,v.z)]||=[]).push(o)});const inv=DECOR.matrixWorld.clone().invert();for(const k in by)mergeMeshes(by[k],inv).forEach(m=>DECOR.add(m))}
   keep.forEach(o=>{const mx=o.matrixWorld.clone();o.parent&&o.parent.remove(o);mx.premultiply(DECOR.matrixWorld.clone().invert());mx.decompose(o.position,o.quaternion,o.scale);DECOR.add(o)})}/* --- fites que es veuen de lluny i decorats més naturals --- */
-function lighthouse(x,z,rnd){const THREE=T(),g=new THREE.Group();
-  const base=new THREE.Mesh(new THREE.CylinderGeometry(7,8.5,3,12),M(0xa89a86,{roughness:.95}));base.position.y=1;g.add(base);
-  for(let k=0;k<5;k++){const r0=3.4-k*.28,r1=3.4-(k+1)*.28,s=new THREE.Mesh(new THREE.CylinderGeometry(r1,r0,5.4,20),M(k%2?0xff5a5f:0xfffdf6,{roughness:.6}));s.position.y=2.5+k*5.4+2.7;s.castShadow=true;g.add(s)}
-  const gal=new THREE.Mesh(new THREE.CylinderGeometry(3.4,3.4,.6,20),M(0x1f2d3d));gal.position.y=30.2;g.add(gal);
-  const lamp=new THREE.Mesh(new THREE.CylinderGeometry(1.9,1.9,3,14),new THREE.MeshStandardMaterial({color:0xfff1b0,emissive:0xffd166,emissiveIntensity:1.4,roughness:.2}));lamp.position.y=32;g.add(lamp);
-  const roof=new THREE.Mesh(new THREE.ConeGeometry(2.8,3.4,14),M(0xff5a5f));roof.position.y=35.2;roof.castShadow=true;g.add(roof);
+function lighthouse(x,z,rnd){const THREE=T(),g=new THREE.Group(),{Part,loft,tube,ball,ring,block,tone}=Fig.kit,TAU=Math.PI*2,P=Part(),D='#1f2d3d';
+  /* roca irregular on s'aguanta el far */
+  P.add(loft([[-1.5,8.8,8.4],[0,9,8.6],[1.5,8.2,7.8],[2.6,6.2,6],[3.2,4.2,4.2]],{seg:18,mod:a=>1+.08*Math.sin(a*5)+.05*Math.sin(a*11+1)}),(x,y)=>y>1.8?'#a59a86':'#8b816f');
+  /* torre en franges, una mica cònica, amb sòcol i cornisa */
+  P.add(loft([[2.6,4,4],[3.4,4,4],[3.6,3.65,3.65]],{seg:28}),'#e9e1cf');
+  for(let k=0;k<5;k++){const y0=3.6+k*5.3,y1=y0+5.3,r=y=>3.55-(y-3.6)*.04;P.add(loft([[y0,r(y0),r(y0)],[y1,r(y1),r(y1)]],{seg:28,sub:1}),k%2?'#e8434a':'#fffdf6')}
+  P.add(loft([[30,2.5,2.5],[30.4,3.7,3.7],[31,3.8,3.8],[31.2,3.5,3.5]],{seg:28}),D);
+  /* barana de la galeria */
+  P.add(ring(3.45,.1,40),D,[0,32.4,0],{r:[Math.PI/2,0,0]});for(let k=0;k<14;k++){const a=k/14*TAU;P.add(tube([[Math.cos(a)*3.45,31.1,Math.sin(a)*3.45,.09],[Math.cos(a)*3.45,32.4,Math.sin(a)*3.45,.09]],{seg:5}),D)}
+  /* marcs de la llanterna i cúpula vermella amb bola */
+  for(let k=0;k<6;k++){const a=k/6*TAU;P.add(tube([[Math.cos(a)*2,31.2,Math.sin(a)*2,.12],[Math.cos(a)*2,33.8,Math.sin(a)*2,.12]],{seg:5}),D)}
+  P.add(loft([[33.6,2.5,2.5],[33.9,2.6,2.6],[34.8,2.2,2.2],[35.8,1.3,1.3],[36.4,.35,.35],[36.5,.05,.05]],{seg:24}),'#e8434a');P.add(ball(12,10),'#ffd23a',[0,36.9,0],{s:.55});
+  /* porta i finestretes */
+  P.add(block(2,3.2,.6,.25),'#7a4a2a',[0,5.2,3.45]);P.add(loft([[0,1,1],[.2,1,1]],{seg:12}),'#7a4a2a',[0,6.8,3.3],{r:[Math.PI/2,0,0],s:[1,1,.6]});
+  for(const [y,a] of[[12,.3],[19,2.4],[25,-.5]])P.add(block(.9,1.4,.4,.15),D,[Math.sin(a)*(3.55-(y-3.6)*.04),y,Math.cos(a)*(3.55-(y-3.6)*.04)],{r:[0,a,0]});
+  g.add(P.mesh());
+  const lamp=new THREE.Mesh(new THREE.CylinderGeometry(1.9,1.9,2.6,20),new THREE.MeshStandardMaterial({color:0xfff1b0,emissive:0xffd166,emissiveIntensity:1.4,roughness:.2}));lamp.position.y=32.5;g.add(lamp);
   g.position.set(x,H(x,z),z);g.userData.glow=1;return g}
-function ruins(x,z,rnd){const THREE=T(),g=new THREE.Group(),st=M(0xa3a891,{roughness:.95}),moss=M(0x5f9a45,{roughness:.9});
-  const pl=new THREE.Mesh(new THREE.CylinderGeometry(15,16.5,2,8),st);pl.position.y=.6;pl.receiveShadow=true;g.add(pl);
-  for(let k=0;k<7;k++){const a=k/7*Math.PI*2,h=4+rnd()*11,c=new THREE.Mesh(new THREE.CylinderGeometry(1.2,1.4,h,10),st);c.position.set(Math.cos(a)*12,1.5+h/2,Math.sin(a)*12);c.castShadow=true;g.add(c);
-    if(rnd()<.6){const m=new THREE.Mesh(new THREE.SphereGeometry(1.5,8,5,0,Math.PI*2,0,1.2),moss);m.position.set(c.position.x,1.5+h,c.position.z);m.scale.y=.5;g.add(m)}}
-  const fc=new THREE.Mesh(new THREE.CylinderGeometry(1.2,1.4,10,10),st);fc.rotation.z=Math.PI/2;fc.rotation.y=.6;fc.position.set(4,2.6,9);g.add(fc);
-  /* gran cap de pedra adormit, mig colgat i amb molsa */
-  const hd=new THREE.Mesh(new THREE.SphereGeometry(7,20,14),st);hd.scale.set(1,1.15,.9);hd.position.set(0,6,0);hd.castShadow=true;g.add(hd);
-  const cap=new THREE.Mesh(new THREE.SphereGeometry(7.2,20,10,0,Math.PI*2,0,1),moss);cap.scale.set(1,1.15,.92);cap.position.set(0,6.4,0);g.add(cap);
-  const nose=new THREE.Mesh(new THREE.BoxGeometry(2,3.4,2.2),st);nose.position.set(0,6.2,6.1);g.add(nose);
-  for(const s of[-1,1]){const eye=new THREE.Mesh(new THREE.BoxGeometry(2.6,.45,.6),M(0x4a4d42));eye.position.set(s*2.6,8.4,6.1);eye.rotation.z=s*-.12;g.add(eye)}
-  const mouth=new THREE.Mesh(new THREE.BoxGeometry(3.4,.5,.6),M(0x4a4d42));mouth.position.set(0,3.6,6.1);g.add(mouth);
-  g.position.set(x,H(x,z)-.4,z);g.rotation.y=rnd()*6;return g}
-function stoneArch(x,z,rnd){const THREE=T(),g=new THREE.Group(),m=M(0x8d887f,{roughness:.9});
-  const ar=new THREE.Mesh(new THREE.TorusGeometry(13,3.2,10,24,Math.PI),m);ar.castShadow=true;g.add(ar);
-  for(const s of[-1,1]){const lg=new THREE.Mesh(new THREE.IcosahedronGeometry(4.5,1),m);lg.position.set(s*13,0,0);lg.scale.set(1,.8,1);g.add(lg)}
-  g.position.set(x,H(x,z),z);g.rotation.y=rnd()*6;return g}
+function ruins(x,z,rnd){const THREE=T(),g=new THREE.Group(),{Part,loft,tube,ball,ring,block,tone}=Fig.kit,TAU=Math.PI*2,P=Part(),st=(x,y,z)=>tone('#b3b39c',.06*Math.sin(x*1.7+z*1.3)+.05*Math.sin(y*2.1)),moss='#5f9a45';
+  /* plataforma de dos graons, rodona de vuit costats */
+  P.add(loft([[-.6,16.5,16.5],[.6,16.4,16.4],[.8,15.6,15.6],[1.6,15.4,15.4]],{seg:8,sub:1}),st,[0,0,0],{r:[0,Math.PI/8,0]});
+  /* columnes estriades, trencades a alçades diferents, amb capitell les que queden senceres */
+  const fl=a=>1+.07*Math.abs(Math.sin(a*6));
+  for(let k=0;k<7;k++){const a=k/7*TAU,h=4+rnd()*11,cx=Math.cos(a)*12,cz=Math.sin(a)*12;
+    P.add(block(3.4,.9,3.4,.25),st,[cx,2.05,cz]);P.add(loft([[2.4,1.35,1.35],[2.4+h*.5,1.22,1.22],[2.4+h,1.15,1.15]],{seg:20,mod:fl}),st,[cx,0,cz]);
+    if(h>11)P.add(block(3.2,.9,3.2,.25),st,[cx,2.9+h,cz]);else P.add(ball(10,6),moss,[cx,2.4+h,cz],{s:[1.3,.45,1.3]})}
+  P.add(tube([[-4.5,0,0,1.25],[4.5,0,0,1.15]],{seg:18}),st,[4,2.8,9],{r:[0,.6,0]});P.add(block(3,1,3,.25),st,[-7,2.1,-6],{r:[.2,.5,.15]});
+  /* cap de pedra adormit, mig colgat: front, galtes, nas, celles, ulls tancats i boca */
+  const hd=new THREE.SphereGeometry(7,28,20),p=hd.attributes.position;for(let i=0;i<p.count;i++){const y=p.getY(i)/7,zz=p.getZ(i)/7;p.setXYZ(i,p.getX(i)*(1-.14*Math.max(0,-y)),p.getY(i)*1.15,p.getZ(i)*(.9+.08*Math.max(0,zz)*(1-y*y)))}hd.computeVertexNormals();
+  P.add(hd,(x,y,z)=>y>4.2+Math.sin(x*1.3)*.8?moss:st(x,y,z),[0,6,0]);
+  P.add(tube([[0,9.4,6.2,.55],[0,7.4,6.9,.9],[0,5.8,7.3,1.15]],{seg:12}),st);
+  for(const s of[-1,1]){P.add(tube([[s*.9,9.6,6.1,.4],[s*2.6,10,5.5,.45],[s*4,9.5,4.6,.3]],{seg:8}),st);P.add(tube([[s*1.3,8.6,6.25,.14],[s*2.6,8.3,6,.16],[s*3.8,8.6,5.2,.12]],{seg:6}),'#5a5c4e')}
+  P.add(tube([[-2,4.3,6.3,.3],[0,4.6,6.6,.45],[2,4.3,6.3,.3]],{seg:8}),'#6d6f5e');
+  g.add(P.mesh());g.position.set(x,H(x,z)-.4,z);g.rotation.y=rnd()*6;return g}
+function stoneArch(x,z,rnd){const THREE=T(),g=new THREE.Group(),{Part,loft,tube,ball,ring,block,tone}=Fig.kit,TAU=Math.PI*2,P=Part(),rk=(x,y,z)=>tone(Math.floor(y*.9)%2?'#9a9184':'#8a8174',.05*Math.sin(x*.7+z));
+  /* arc natural de roca: gruix variable, més ample a les potes, amb estrats */
+  const pts=[];for(let i=0;i<=12;i++){const a=Math.PI*i/12,w=1-Math.sin(a);pts.push([Math.cos(a)*13,Math.sin(a)*13-1,0,2.6+1.6*w+.35*Math.sin(i*2.3)])}
+  P.add(tube(pts,{seg:14,sub:3}),rk);
+  for(const s of[-1,1]){const b=new THREE.IcosahedronGeometry(4.5,3),q=b.attributes.position;for(let i=0;i<q.count;i++){const v=new THREE.Vector3().fromBufferAttribute(q,i),k=1+.12*Math.sin(v.x*1.3+s)+.08*Math.sin(v.z*2.1+v.y);q.setXYZ(i,v.x*k,v.y*k*.75,v.z*k)}b.computeVertexNormals();P.add(b,rk,[s*13,-.5,0])}
+  P.add(ball(12,6),'#5f9a45',[0,14.2,0],{s:[3,.5,2.2]});P.add(ball(10,6),'#5f9a45',[-9,10.8,.4],{s:[2,.4,1.6],r:[0,0,.7]});
+  g.add(P.mesh());g.position.set(x,H(x,z),z);g.rotation.y=rnd()*6;return g}
 function lagoon(x,z,rnd){const THREE=T(),g=new THREE.Group(),y=H(x,z);
   const sd=new THREE.Mesh(new THREE.CircleGeometry(24,36),M(0xf1d9a0,{roughness:.95,polygonOffset:true,polygonOffsetFactor:-2}));sd.rotation.x=-Math.PI/2;sd.position.y=.25;g.add(sd);
   const wt=new THREE.Mesh(new THREE.CircleGeometry(18,36),new THREE.MeshStandardMaterial({color:0x4fd8e6,roughness:.08,metalness:.1,polygonOffset:true,polygonOffsetFactor:-4}));wt.rotation.x=-Math.PI/2;wt.position.y=.4;g.add(wt);
@@ -573,8 +616,12 @@ function grove(zone,fns,per,spread,under,coast){return(x,z,rnd)=>{const THREE=T(
   return g}}function deadTree(x,z,rnd){const THREE=T(),g=new THREE.Group(),m=LP(0x2a201e);const tr=new THREE.Mesh(new THREE.CylinderGeometry(.3,.7,7,5),m);tr.position.y=3.5;g.add(tr);
   for(let i=0;i<3;i++){const b=new THREE.Mesh(new THREE.CylinderGeometry(.15,.3,3.5,4),m);b.position.set(0,4.5+i*1.1,0);b.rotation.z=(i%2?1:-1)*(.7+rnd()*.4);b.rotation.y=rnd()*6;b.translateY(1.4);g.add(b)}
   g.position.set(x,H(x,z),z);g.rotation.y=rnd()*6;return g}
-function vent(x,z,rnd){const THREE=T(),g=new THREE.Group();const c=new THREE.Mesh(new THREE.ConeGeometry(3,2.4,7,1,true),LP(0x1e1416));c.position.y=1;g.add(c);
-  const l=new THREE.Mesh(new THREE.CircleGeometry(1.4,10),new THREE.MeshStandardMaterial({color:0xff6a00,emissive:0xff4500,emissiveIntensity:1.6}));l.rotation.x=-Math.PI/2;l.position.y=1.9;g.add(l);g.userData.glow=rnd()*6;g.userData.vent=rnd()*6;
+function vent(x,z,rnd){const THREE=T(),g=new THREE.Group(),{Part,loft,tube,ball,ring,block,tone}=Fig.kit,TAU=Math.PI*2,P=Part();
+  /* boca de fumarola: con de roca fosca amb vora esquerdada i brillantor de lava al fons */
+  P.add(loft([[0,3.4,3.4],[1,2.6,2.6],[2.2,1.7,1.7],[2.4,1.55,1.55],[2.3,1.3,1.3],[1.9,1.2,1.2]],{seg:18,mod:a=>1+.1*Math.sin(a*7)}),(x,y)=>y>2.1?'#3a2a26':tone('#2a1e1e',.04*Math.sin(x*3)));
+  for(let k=0;k<5;k++){const a=k/5*TAU+rnd();P.add(tube([[Math.cos(a)*2.9,.1,Math.sin(a)*2.9,.1],[Math.cos(a)*1.8,2.1,Math.sin(a)*1.8,.08]],{seg:4}),'#ff6a00')}
+  g.add(P.mesh());
+  const l=new THREE.Mesh(new THREE.CircleGeometry(1.25,16),new THREE.MeshStandardMaterial({color:0xff6a00,emissive:0xff4500,emissiveIntensity:1.6}));l.rotation.x=-Math.PI/2;l.position.y=2;g.add(l);g.userData.glow=rnd()*6;g.userData.vent=rnd()*6;
   g.position.set(x,H(x,z),z);return g}
 /* camí: cinta de terra amb vores de pedres, i ponts de fusta on el terra queda per sota */
 function road(){
@@ -625,7 +672,7 @@ function road(){
   {const pg2=new THREE.CylinderGeometry(.28,.32,1.6,6),pmi=new THREE.InstancedMesh(pg2,M(0x8a5a32),posts.length),d2=new THREE.Object3D();
     posts.forEach(([x,y,z],k)=>{d2.position.set(x,y+.4,z);d2.rotation.set(0,k,0);d2.updateMatrix();pmi.setMatrixAt(k,d2.matrix)});pmi.castShadow=true;g.add(pmi)}
   /* pedres de la vora */
-  const sg=new THREE.DodecahedronGeometry(.75,0),sm=new THREE.InstancedMesh(sg,new THREE.MeshStandardMaterial({flatShading:true,roughness:.8}),stones.length),d=new THREE.Object3D();
+  const sg=new THREE.IcosahedronGeometry(.75,2);{const q=sg.attributes.position;for(let i=0;i<q.count;i++){const x=q.getX(i),y=q.getY(i),z=q.getZ(i),k=1+.12*Math.sin(x*6+z*4)+.08*Math.sin(y*7);q.setXYZ(i,x*k,y*k,z*k)}sg.computeVertexNormals()}const sm=new THREE.InstancedMesh(sg,new THREE.MeshStandardMaterial({roughness:.8}),stones.length),d=new THREE.Object3D();
   stones.forEach(([x,y,z,sd],k)=>{const r=hash2(sd,3);d.position.set(x,y+.1,z);d.rotation.set(r*6,r*13,0);d.scale.set(1+r*.6,.6+r*.4,1);d.updateMatrix();sm.setMatrixAt(k,d.matrix);
     zoneMix(x,z,c,c2,2);c.lerp(c2.setHex(0xffffff),.25).multiplyScalar(.9+r*.25);sm.setColorAt(k,c)});sm.castShadow=true;g.add(sm);
   /* ponts */
@@ -1324,7 +1371,7 @@ window.Board3D={
     if(cam.mode==='orbitAt'){cam.oa+=dt*cam.os;cam.tpos.set(cam.oc.x+Math.cos(cam.oa)*cam.od,cam.oc.y+cam.oh,cam.oc.z+Math.sin(cam.oa)*cam.od);cam.tlook.set(cam.oc.x,cam.oc.y+6,cam.oc.z)}
     for(let i=parts.length-1;i>=0;i--){const q=parts[i];q.life-=dt;q.m.position.addScaledVector(q.v,dt);q.v.y-=q.g*dt;q.m.material.opacity=Math.max(0,q.life/q.l0);if(q.grow)q.m.scale.multiplyScalar(1+dt*q.grow);if(q.life<=0){root.remove(q.m);parts.splice(i,1)}}
     if(cam.mode==='over'){cam.orbit+=dt*.05;cam.tpos.set(Math.cos(cam.orbit)*560,340,Math.sin(cam.orbit)*470);cam.tlook.set(0,10,0)}
-    const k=1-Math.pow(.025,dt);cam.pos.lerp(cam.tpos,k);cam.look.lerp(cam.tlook,k);
+    /* glide: canvi de torn més lent i per damunt de l'illa */const gl=cam.glide&&performance.now()<cam.glide,k=1-Math.pow(gl?.3:.025,dt);if(gl)cam.pos.y+=Math.min(3,cam.pos.distanceTo(cam.tpos)*.02)*dt*20;cam.pos.lerp(cam.tpos,k);cam.look.lerp(cam.tlook,k);
     /* que la muntanya no tapi mai la càmera: si el terreny talla la línia de visió, la pugem */
     {let lift=0;if(cam.pos.x<1500&&HG){for(let s2=.25;s2<=1.001;s2+=.125){const x=cam.look.x+(cam.pos.x-cam.look.x)*s2,z=cam.look.z+(cam.pos.z-cam.look.z)*s2,y=cam.look.y+(cam.pos.y-cam.look.y)*s2,need=H(x,z)+6-y;if(need>0)lift=Math.max(lift,need/s2)}}
      cam.lift=(cam.lift||0)+(lift-(cam.lift||0))*Math.min(1,dt*5)}
@@ -2011,6 +2058,7 @@ window.Board3D={
     coins.forEach(c=>root.remove(c));g.scale.set(1,1,1)},
   async chestEnd(){const C=this._chest;if(!C)return;this._chest=null;await anim(260,k=>{const s=1-ease(k);C.g.scale.setScalar(Math.max(.001,s));C.beam.material.opacity=.55*s});root.remove(C.g)},
   focus(p,zoom){const P=PATH[p.pos];this.focusAt(P.x,P.y,P.z,zoom)},
+  glideTo(p){cam.glide=performance.now()+1600;this.focus(p)},
   focusTile(i,zoom){const P=PATH[i];this.focusAt(P.x,P.y,P.z,zoom)},
   overview(){if(this._world('main')){cam.pos.set(Math.cos(cam.orbit)*560,340,Math.sin(cam.orbit)*470);cam.look.set(0,10,0)}cam.mode='over'},
   setActive(p){active=p},
