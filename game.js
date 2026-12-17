@@ -421,7 +421,7 @@ async function reflex(list,title,color){
 }
 /* podi 3D a pantalla completa (mg3d.js) */
 async function podium(ranked){
-  $('#hMsg').style.visibility='hidden';await MG3D.podium(ranked);$('#hMsg').style.visibility='';
+  Sfx.jingle('classificacio');$('#hMsg').style.visibility='hidden';await MG3D.podium(ranked);$('#hMsg').style.visibility='';
 }
 
 /* ================= MOVIMENT ================= */
@@ -762,7 +762,7 @@ async function loop(){
   const rk=await waitAct(w,'pick',()=>Math.random()<.5?'princesa':'princep',25000);ui(w,'watch',{msg:'Mira la tele!'});
   say(w.name+' rescata '+(rk==='princep'?'el príncep':'la princesa')+'!','Cops a la porta i...');
   await Board3D.rescue(w,rk);
-  Sfx.play('win');pose(w,'win',0);G.players.filter(q=>q!==w).forEach(q=>pose(q,'sad',0));Board3D.victory(w);setTimeout(()=>Sfx.play('fanfare'),1200);
+  Sfx.track('victoria');Sfx.play('win');pose(w,'win',0);G.players.filter(q=>q!==w).forEach(q=>pose(q,'sad',0));Board3D.victory(w);setTimeout(()=>Sfx.play('fanfare'),1200);
   say(w.name+' guanya SambaParty!','Enhorabona!');
   await sleep(4500);
   center(`<div style="display:grid;justify-items:center"><div class="ban" style="background:#ffb400">${esc(w.name)} guanya!</div><div style="height:380px;margin-top:10px" class="jump">${figOf(w,'win').replace('class="fig"','class="fig" style="height:380px;width:auto"')}</div></div>`);
