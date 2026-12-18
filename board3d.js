@@ -187,7 +187,7 @@ function terrain(){
     const steep=sstep(.86,.6,ny);
     if(steep>0){zoneMix(x,z,cc,c3,2);cc.multiplyScalar(.95);c.lerp(cc,steep)}
     /* ombra a la base dels penya-segats */
-    {let up=0;for(const [dx,dz] of[[4,0],[-4,0],[0,4],[0,-4]])up=Math.max(up,H(x+dx,z+dz)-y);if(up>3)c.multiplyScalar(1-.3*sstep(3,12,up)*(1-steep))}
+    {let up=0;for(const [dx,dz] of[[4,0],[-4,0],[0,4],[0,-4]])up=Math.max(up,H(x+dx,z+dz)-y);if(up>3)c.multiplyScalar(1-.1*sstep(3,12,up)*(1-steep))}
     /* vores del camí: terra trepitjada */
     const rd=roadD(x,z);if(rd<7.5){zoneMix(x,z,cc,c3,3);cc.multiplyScalar(.85);c.lerp(cc,(1-sstep(5,7.5,rd))*.4*(1-steep))}
     /* forat de la liana */
@@ -218,12 +218,10 @@ function terrain(){
       /* roca: lloses planes, cadascuna amb el seu to i la seva inclinació, i esquerda fosca */
       float mx=max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b)),mn=min(diffuseColor.r,min(diffuseColor.g,diffuseColor.b));
       rk=(1.-smoothstep(.2,.36,(mx-mn)/max(mx,.001)))*step(1.,vWP.y);
-      if(rk>.01){vec2 w=(q+vWP.y*vec2(.8,.6)+2.5*vec2(n1,n2))/11.,ic=floor(w),fc=fract(w);float d1=9.,d2=9.;vec2 id=vec2(0.);
-        for(int a=-1;a<=1;a++)for(int b=-1;b<=1;b++){vec2 o=vec2(float(a),float(b)),ce=ic+o,pp=o+vec2(th(ce),th(ce+71.))-fc;float dd=dot(pp,pp);if(dd<d1){d2=d1;d1=dd;id=ce;}else if(dd<d2)d2=dd;}
-        float t1=th(id+13.),t2=th(id+37.);tilt=(vec3(t1,.5,t2)-.5)*1.15*rk;
-        diffuseColor.rgb*=mix(1.,(.9+.28*t1)*mix(.74,1.,smoothstep(.0,.09,sqrt(d2)-sqrt(d1))),rk);}}
+      /* roca: un sol to amb taques suaus, sense peces */
+      if(rk>.01)diffuseColor.rgb*=mix(1.,.94+.12*tn(q*.12+vWP.y*.08),rk);}
       float band=sin(vWP.y*.9+sin(vWP.x*.11)*1.2+sin(vWP.z*.09)*1.2);
-      diffuseColor.rgb*=mix(1.,.86+.08*band,stp); /* penya-segats: més foscos i amb capes suaus, sense esquerdes */
+      diffuseColor.rgb*=mix(1.,1.1+.04*band,stp); /* penya-segats: una mica més clars (reben menys llum) perquè lliguin amb la resta de la roca */
       diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*1.12,smoothstep(.86,.95,vWN.y)*(1.-smoothstep(.95,1.,vWN.y)));`).replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nnormal=normalize(normal+mat3(viewMatrix)*tilt);')};
   const tg=new THREE.Group();
   {const ix=g.index.array,out={},far=k=>{const x=pos.getX(k),z=pos.getZ(k);return Math.hypot(x,z)/coastR(Math.atan2(z,x))>1.12};for(let i=0;i<ix.length;i+=3)if(!far(ix[i])||!far(ix[i+1])||!far(ix[i+2]))(out[cellOf(pos.getX(ix[i]),pos.getZ(ix[i]))]||=[]).push(ix[i],ix[i+1],ix[i+2]);
@@ -798,7 +796,7 @@ function caveMesh(ti){if(!CAVEP)return null;const THREE=T(),V=(x,y,z)=>new THREE
   const zAt=(x,y)=>{const h=hole(x,y),k=1-ss(-1.6,.9,h);return bump(x,y)*(1-k)+(-DEP+Math.sin(x*.8+y)*.6)*k};
   const NX=64,NY=40,X0=-30,X1=30,Y0=-3,Y1=33,pos=[],col=[],idx=[],c=new THREE.Color(),R1=new THREE.Color(ZPAL[2][2]),LT=new THREE.Color(0xd6d1c6) /* la paret és vertical i rep menys llum: més clara perquè lligui amb la muntanya */,DK=new THREE.Color(0x120f0c);
   for(let j=0;j<=NY;j++)for(let i=0;i<=NX;i++){const x=X0+(X1-X0)*i/NX,y=Y0+(Y1-Y0)*j/NY,z=zAt(x,y);pos.push(x,y,z);
-    c.copy(R1).lerp(LT,.8);c.lerp(DK,Math.min(1,Math.max(0,-z-1.5)/(DEP-3)));col.push(c.r,c.g,c.b)}
+    c.copy(R1).lerp(LT,.8);c.lerp(DK,(1-ss(-1.6,.9,hole(x,y)))*Math.min(1,Math.max(0,-z-1.5)/(DEP-3))); /* només és fosc a dins del forat */col.push(c.r,c.g,c.b)}
   for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){const a=j*(NX+1)+i,b=a+1,d=a+NX+1,e=d+1;idx.push(a,b,d,b,e,d)}
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));geo.setIndex(idx);geo.computeVertexNormals();
   const face=new THREE.Mesh(geo,TERR_MAT||new THREE.MeshStandardMaterial({vertexColors:true,roughness:.93}));face.position.z=1;face.receiveShadow=true;g.add(face);
