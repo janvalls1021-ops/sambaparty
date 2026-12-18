@@ -73,8 +73,8 @@ input{font:800 18px Nunito,system-ui,sans-serif;width:100%;min-height:52px;paddi
 .join{text-align:center}
 .join h2{font-size:22px}
 .join .big{font-size:clamp(56px,8vw,84px);letter-spacing:.08em;color:var(--coral);margin:8px 0}
-#qr{display:grid;place-items:center;min-height:180px;margin:10px auto}
-#qr img,#qr canvas{border:8px solid #fff;border-radius:12px}
+#qr{display:grid;place-items:center;min-height:240px;margin:10px auto}
+#qr img,#qr canvas{border:18px solid #fff;border-radius:14px}
 #joinUrl{font-size:14px;overflow-wrap:anywhere;opacity:.8}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .slot{border-radius:22px;padding:14px 10px;text-align:center;background:rgba(255,255,255,.55);border:3px dashed rgba(11,60,93,.25);min-height:150px;display:grid;place-content:center;gap:6px}
@@ -179,21 +179,21 @@ input{font:800 18px Nunito,system-ui,sans-serif;width:100%;min-height:52px;paddi
 </section>
 
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
-<script src="net.js?v=1459"></script>
+<script src="net.js?v=1460"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="chars.js?v=1459"></script>
+<script src="chars.js?v=1460"></script>
 <script src="lib/three.min.js"></script>
-<script src="audio.js?v=1459"></script>
-<script src="figures.js?v=1459"></script>
-<script src="persona.js?v=1459"></script>
-<script src="scan.js?v=1459"></script>
-<script src="mii3d.js?v=1459"></script>
-<script src="show.js?v=1459"></script>
-<script src="board3d.js?v=1459"></script>
-<script src="ai.js?v=1459"></script>
-<script src="mg3d.js?v=1459"></script>
-<script src="minigames.js?v=1459"></script>
-<script src="game.js?v=1459"></script>
+<script src="audio.js?v=1460"></script>
+<script src="figures.js?v=1460"></script>
+<script src="persona.js?v=1460"></script>
+<script src="scan.js?v=1460"></script>
+<script src="mii3d.js?v=1460"></script>
+<script src="show.js?v=1460"></script>
+<script src="board3d.js?v=1460"></script>
+<script src="ai.js?v=1460"></script>
+<script src="mg3d.js?v=1460"></script>
+<script src="minigames.js?v=1460"></script>
+<script src="game.js?v=1460"></script>
 <script>
 /* GitHub Pages deixa la pàgina guardada uns minuts: si n'hi ha una de més nova, la baixem i recarreguem (un sol cop) */
 (function(){const cur=(document.querySelector('script[src*="game.js"]').src.match(/v=(\d+)/)||[])[1];
@@ -249,9 +249,9 @@ function startTV(){
       const url=location.origin+location.pathname+'?sala='+c;
       $('#joinUrl').textContent=url.replace(/^https?:\/\//,'');
       $('#qr').innerHTML='';
-      if(window.QRCode)new QRCode($('#qr'),{text:url,width:180,height:180});
+      if(window.QRCode)new QRCode($('#qr'),{text:url,width:240,height:240,correctLevel:QRCode.CorrectLevel.M});
       tvStatus('Esperant jugadors…');
-      if(PROVES&&window.QRCode){$('#pvQr').innerHTML='';new QRCode($('#pvQr'),{text:url,width:300,height:300});$('#pvCode').textContent=c}
+      if(PROVES&&window.QRCode){$('#pvQr').innerHTML='';new QRCode($('#pvQr'),{text:url,width:300,height:300,correctLevel:QRCode.CorrectLevel.M});$('#pvCode').textContent=c}
       /* mode prova: un mòbil virtual a la cantonada que entra sol; així es juga des del mateix ordinador */
       if(PROVA&&!$('#back')){const a=document.createElement('a');a.id='back';a.href='?proves';a.textContent='⬅ Tots els jocs';
         a.style.cssText='position:fixed;right:14px;top:14px;z-index:61;background:#fffdf6;color:#1f2d3d;text-decoration:none;font:400 20px "Lilita One",sans-serif;padding:8px 16px;border:4px solid #1f2d3d;border-radius:14px;box-shadow:0 4px 0 #1f2d3d';document.body.appendChild(a)}
