@@ -969,10 +969,8 @@ async function mentider(list){
 /* =============== MÉS O MENYS =============== */
 const MM=[
   {q:'Habitants',u:'hab.',it:[['Madrid',3400000],['Barcelona',1660000],['València',800000],['Bilbao',345000],['Girona',105000],['Lleida',143000],['Andorra la Vella',23000],['Palma',420000],['Sabadell',220000],['París',2100000],['Roma',2750000],['Londres',8900000],['Tòquio',14000000],['Vilafranca del Penedès',41000]]},
-  {q:'Alçada',u:'m',it:[['Everest',8849],['Aneto',3404],['Mont Blanc',4808],['Montserrat',1236],['Teide',3715],['Kilimanjaro',5895],['Pica d\'Estats',3143],['Montseny',1706],['Tibidabo',512],['Aconcagua',6961],['Mont Fuji',3776],['Mulhacén',3479]]},
-  {q:'Pes',u:'kg',it:[['Elefant africà',6000],['Hipopòtam',1500],['Girafa',1200],['Lleó',190],['Gat',4],['Ós polar',450],['Balena blava',150000],['Cavall',500],['Goril·la',160],['Rinoceront',2300],['Pingüí emperador',35],['Rata',0.3]]},
   {q:'Any',u:'',it:[['Arribada a la Lluna',1969],['Caiguda del mur de Berlín',1989],['Jocs de Barcelona',1992],['Primer iPhone',2007],['Revolució Francesa',1789],['Descobriment d\'Amèrica',1492],['Fi de la 2a Guerra Mundial',1945],['Naixement de Gaudí',1852],['Primer Mundial de futbol',1930],['Inici de WhatsApp',2009],['Titanic s\'enfonsa',1912],['Euro en monedes',2002]]},
-  {q:'Longitud',u:'km',it:[['Nil',6650],['Amazones',6400],['Ebre',910],['Danubi',2850],['Tàmesi',346],['Llobregat',170],['Sena',777],['Volga',3530],['Ter',208],['Rin',1230],['Tajo',1007],['Mississipí',3730]]},
+  {q:'Longitud',u:'km',it:[['Nil',6650],['Iangtsé',6300],['Ebre',910],['Danubi',2850],['Tàmesi',346],['Llobregat',170],['Sena',777],['Volga',3530],['Ter',208],['Rin',1230],['Tajo',1007],['Mississipí',3730]]},
 {q:'Velocitat màxima',u:'km/h',it:[['Guepard',110],['Lleó',80],['Cavall',70],['Usain Bolt',44],['Gat',48],['Elefant',40],['Cargol',0.05],['Tortuga',0.3],['Falcó pelegrí en picat',390],['Gallina',14],['Esquirol',20],['Dofí',55]]},
   {q:'Calories per 100 g',u:'kcal',it:[['Enciam',15],['Poma',52],['Plàtan',89],['Arròs bullit',130],['Pa',265],['Xocolata',546],['Oli d\'oliva',884],['Ou',155],['Patates fregides',312],['Fuet',450],['Iogurt natural',61],['Ametlles',579]]},
   {q:'Any de naixement',u:'',it:[['Leonardo da Vinci',1452],['Cervantes',1547],['Shakespeare',1564],['Mozart',1756],['Napoleó',1769],['Gaudí',1852],['Einstein',1879],['Picasso',1881],['Dalí',1904],['Freddie Mercury',1946],['Messi',1987],['Beethoven',1770]]}
@@ -1818,7 +1816,7 @@ const HOW={
   surf:{d:'tilt',t:['Gira el mòbil com un volant per moure el surfista. Dura 60 segons.','Esquiva roques, taurons i parets de roca. Tens 3 vides.','Punts: guanya qui aguanta més. Si aguanteu tots, qui té més vides.']},
   dibuixa:{d:'draw',t:['Cadascú dibuixa una vegada una paraula secreta al mòbil, i es veu a la tele.','Tries entre 3 paraules. Els altres escriuen què creuen que és: 40 segons (30 si sou 6 o més).','Punts: endevinar = de 20 a 100 segons la rapidesa. El dibuixant guanya 25 per cada persona que l\'endevina.']},
   mentider:{d:'type',t:['Tothom rep la mateixa paraula menys l\'impostor, que només té una pista difícil.','Cadascú escriu una paraula-pista (40 s) i després voteu qui és l\'impostor (25 s).','Punts: votar l\'impostor = 30. L\'impostor guanya 10 per cada vot que no rep, i 40 més si no és el més votat.']},
-  mesmenys:{d:'choice',t:['Surt una dada i una altra cosa del mateix tema sense el número.','Tria si en té MÉS o MENYS (10 segons). Si falles, quedes eliminat (si falleu tots, seguiu tots).','Punts: guanya qui encerta més seguides. Empat: qui ha respost més ràpid.']},
+  mesmenys:{d:'choice',t:['Surt una dada i una altra cosa del mateix tema sense el número.','Tria si en té MÉS o MENYS (10 segons). Si falles, quedes eliminat (si falleu tots, seguiu tots).','Guanya qui encerta més seguides. Si hi ha empat, es tira el dau.']},
   color:{d:'slider',t:['2 colors. Cada color surt a la tele 22 segons.','Mou les 3 barres del mòbil (to, intensitat, llum) fins que sigui igual i prem Enviar.','Punts: fins a 100 per color segons com s\'assembla. Si no envies, compta el que tinguis al final.']},
   bomba:{d:'choice',t:['Qui té la bomba rep preguntes de cert o fals.','Si l\'encertes, la bomba passa a un altre a l\'atzar. Si falles, la metxa es crema més de pressa. Els errors s\'acumulen tota la partida: al 3r error, t\'esclata!','Punts: qui té la bomba quan s\'acaba la metxa queda eliminat. Fins a 3 bombes; guanyen els supervivents.']},
   atura:{d:'stop',t:['1 ronda. La tele diu 3, 2, 1 i comenceu tots alhora.','Als 3 segons baixa la persiana i tapa el cronòmetre: compta mentalment i prem PARA al temps que demanen (un número sencer del 5 al 10).','Punts: fins a 100 segons com t\'hi acostes (perds 6 punts per cada dècima). +30 si l\'encertes a la centèsima.']},
@@ -2008,8 +2006,8 @@ MM.push(
 {q:"Any d'estrena",u:"",it:[["Titanic",1997],["Star Wars",1977],["El Rei Lleó",1994],["Shrek",2001],["Frozen",2013],["Toy Story",1995],["Harry Potter 3",2004],["Avatar",2009],["Jurassic Park",1993],["Barbie",2023],["Matrix",1999],["Coco",2017]]},
 {q:"Pes mitjà",u:"kg",it:[["Balena blava",150000],["Elefant africà",6000],["Hipopòtam",1500],["Girafa",1200],["Ós polar",450],["Lleó",190],["Humà",70],["Gos labrador",30],["Gat",4.5],["Gallina",2],["Hàmster",0.1],["Colibrí",0.003]]},
 {q:"Vida mitjana",u:"anys",it:[["Tortuga gegant",150],["Elefant",65],["Humà",80],["Cavall",28],["Gos",12],["Gat",15],["Conill",9],["Hàmster",2.5],["Papallona",0.1],["Lloro",50],["Balena de Groenlàndia",200],["Ratolí",2]]},
-{q:"Distància des de Barcelona",u:"km",it:[["Girona",103],["Lleida",160],["Tarragona",98],["Madrid",505],["París",830],["Londres",1140],["Roma",860],["Nova York",6160],["Tòquio",10400],["Sydney",17200],["Vilafranca",50],["Andorra",150]]},
-{q:"Graus de temperatura de fusió",u:"ºC",it:[["Gel",0],["Xocolata",34],["Mantega",35],["Plom",327],["Alumini",660],["Or",1064],["Ferro",1538],["Tungstè",3422],["Estany",232],["Cera d'espelma",60],["Plata",962],["Coure",1085]]}
+{q:"Distància en línia recta des de Barcelona",u:"km",it:[["Girona",85],["Lleida",132],["Madrid",505],["París",830],["Londres",1140],["Roma",860],["Nova York",6170],["Tòquio",10400],["Sydney",17200],["Vilafranca del Penedès",45],["Andorra la Vella",150]]},
+{q:"Graus de temperatura de fusió",u:"ºC",it:[["Gel",0],["Xocolata",34],["Plom",327],["Alumini",660],["Or",1064],["Ferro",1538],["Tungstè",3422],["Estany",232],["Cera d'espelma",60],["Plata",962],["Coure",1085]]}
 );
 LIAR.push(
 ["castell","palau",["torres","muralla","cavallers"],["rei","luxe","jardins"]],["dofí","tauró",["intel·ligent","salta","mar"],["dents","perill","mar"]],
@@ -2059,9 +2057,18 @@ CITY_H.push(['Kinshasa',-4.44,15.27],['Dakar',14.72,-17.47],['Caracas',10.48,-66
 MM.push(
   {q:'Superfície',u:'km²',it:[['Rússia',17098246],['Canadà',9984670],['Xina',9596960],['Brasil',8515767],['Austràlia',7692024],['Índia',3287263],['Argentina',2780400],['França',551695],['Espanya',505990],['Japó',377975],['Itàlia',302073],['Catalunya',32108],['Andorra',468],['Mònaco',2]]},
   {q:'Any de fundació',u:'',it:[['Coca-Cola',1886],['Nintendo',1889],['FC Barcelona',1899],['Real Madrid',1902],['Lego',1932],['McDonald\'s',1940],['Ikea',1943],['Nike',1964],['Microsoft',1975],['Apple',1976],['Amazon',1994],['Netflix',1997],['Google',1998],['Facebook',2004]]},
-  {q:'Dies d\'embaràs',u:'dies',it:[['Hàmster',16],['Ratolí',20],['Conill',31],['Gos',63],['Gat',65],['Porc',114],['Humà',280],['Vaca',283],['Balena blava',330],['Cavall',340],['Girafa',450],['Elefant',645]]},
+  {q:'Dies d\'embaràs',u:'dies',it:[['Hàmster',16],['Ratolí',20],['Conill',31],['Gos',63],['Porc',114],['Humà',280],['Cavall',340],['Girafa',450],['Elefant',645]]},
   {q:'Diàmetre',u:'km',it:[['Sol',1392700],['Júpiter',139820],['Saturn',116460],['Urà',50724],['Neptú',49244],['Terra',12742],['Venus',12104],['Mart',6779],['Mercuri',4879],['Lluna',3474],['Plutó',2377]]},
   {q:'Any de llançament',u:'',it:[['Pac-Man',1980],['Tetris',1984],['Super Mario Bros.',1985],['Game Boy',1989],['PlayStation',1994],['Pokémon Vermell i Verd',1996],['Xbox',2001],['Wii',2006],['Minecraft',2011],['GTA V',2013],['Nintendo Switch',2017],['Among Us',2018],['PlayStation 5',2020]]}
+);
+/* Més o menys: temes nous (desembre 2026) */
+MM.push(
+  {q:'Durada de la pel·lícula',u:'min',it:[['Titanic',194],['Avatar',162],['El rei lleó',88],['Toy Story',81],['Frozen',102],['Avengers: Endgame',181],['El retorn del rei',201],['Shrek',90],['Barbie',114],['Up',96],['Harry Potter i la pedra filosofal',152]]},
+  {q:'Alçada',u:'cm',it:[['Messi',170],['Pau Gasol',213],['Cristiano Ronaldo',187],['Usain Bolt',195],['Taylor Swift',180],['Danny DeVito',147],['Michael Jordan',198],['Shakira',157]]},
+  {q:'Nombre d\'episodis',u:'episodis',it:[['Friends',236],['Breaking Bad',62],['Joc de trons',73],['La casa de papel',41],['The Office',201],['The Big Bang Theory',279],['Doctor House',177],['El joc del calamar',22],['Mr. Bean',15]]},
+  {q:'Picor (escala Scoville)',u:'SHU',it:[['Pebrot dolç',0],['Pebrot de Padró',1000],['Jalapeño',5000],['Bitxo de caiena',40000],['Habanero',250000],['Carolina Reaper',1600000]]},
+  {q:'Any d\'invenció',u:'',it:[['Impremta',1440],['Màquina de vapor',1769],['Telèfon',1876],['Bombeta',1879],['Cotxe',1886],['Avió',1903],['Televisió',1927],['Bolígraf',1938],['Fregona',1956],['Chupa Chups',1958],['Telèfon mòbil',1973],['Web (www)',1989]]},
+  {q:'Pes',u:'g',it:[['Bitllet d\'euro',1],['Llapis',6],['Ou',60],['Mòbil',200],['Pilota de futbol',430],['Pilota de bàsquet',600],['Ampolla d\'aigua d\'1 litre',1000],['Portàtil',1500],['Bombona de butà plena',25000]]}
 );
 /* Pregunta difícil: [pregunta, 'correcta|incorrecta|incorrecta|incorrecta'] */
 QUIZ.push(
