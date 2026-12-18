@@ -14,7 +14,9 @@ const pose=(p,k,ms=2800)=>{if(window.Board3D&&Board3D.pose)Board3D.pose(p,k,ms)}
 /* ================= REGLES ================= */
 /* Y bruixa (et lliguen a la foguera: no tires la ronda següent) · S sortida · N normal · A +3 · R −3 · I intercanvi · D duel · C cofre · F cim */
 /* 3 zones de 20 caselles: platja, jungla i muntanya. X = camí estret vora el precipici */
-const LAYOUT='SNNANZNRNCNTINDNNJNC'+'NNYLNMNCNHNWNDNINCNN'+'ANCNXNNNENRCNNQNDNNF';
+/* sense cofre. Cada zona amb bons i dolents equilibrats; res de dolent just després de l'ogre;
+   el duel de la muntanya on s'hi cau de veritat (després de la cova tothom tira des del mateix lloc) */
+const LAYOUT='SNNANZNRNINTNNDNNJNN'+'NNYLNJNANHNWNDNINENN'+'ANINXNNDNENRNNQNNNNF';
 const N=LAYOUT.length, LAST=N-1, NEED=6;
 const TYPE={
   S:{fill:'#ffffff',side:'#c9d6dc',txt:''},N:{fill:'#fff3d1',side:'#d9b46a',txt:''},
@@ -22,7 +24,7 @@ const TYPE={
   R:{fill:'#ff8a5f',side:'#b8583a',txt:'−3'},J:{fill:'#ff5a5f',side:'#b8343a',txt:'−4'},M:{fill:'#d62839',side:'#8f1a26',txt:'−5'},
   Z:{fill:'#1f1f27',side:'#000000',txt:'LIMO'},W:{fill:'#8fd3ff',side:'#4a93c9',txt:'ARC'},P:{fill:'#b8864b',side:'#6b4a2e',txt:'PONT'},
   I:{fill:'#7b61ff',side:'#4c38b8',txt:'OVNI'},D:{fill:'#f77f00',side:'#b05a00',txt:'VS'},
-  C:{fill:'#ffb400',side:'#b07c00',txt:'?'},F:{fill:'#ffffff',side:'#c9d6dc',txt:''},
+  F:{fill:'#ffffff',side:'#c9d6dc',txt:''},
   L:{fill:'#3f9f50',side:'#25672f',txt:'LIANA'},O:{fill:'#19b5c9',side:'#0e7f9e',txt:'SURF'},B:{fill:'#a0612c',side:'#5e3d27',txt:'BARCA'},
   V:{fill:'#6b7a85',side:'#3d4254',txt:'VAGÓ'},G:{fill:'#e8452c',side:'#8f2a1a',txt:'GÈISER'},
   K:{fill:'#2e2424',side:'#120d0b',txt:'VOLCÀ'},X:{fill:'#6a3a28',side:'#3a1d12',txt:'PRECIPICI'},Q:{fill:'#6f9a44',side:'#3f5a24',txt:'OGRE'},T:{fill:'#c9a46a',side:'#7a5a3a',txt:'FERES'},Y:{fill:'#5b2a86',side:'#36184f',txt:'BRUIXA'}
@@ -222,11 +224,6 @@ function css(){
 .pips i{width:22px;height:22px;border-radius:50%;background:#1f2d3d;place-self:center}
 .dtot{font:400 70px "Lilita One",sans-serif;color:#fff;text-shadow:0 5px 0 rgba(0,0,0,.3);text-align:center;margin-top:20px;animation:banIn .4s}
 /* cofre */
-.chest{width:260px;animation:banIn .5s}
-.chest .lid{transform-box:fill-box;transform-origin:50% 100%;transition:transform .5s cubic-bezier(.3,1.6,.5,1)}
-.chest.open .lid{transform:translateY(-30px) rotate(-18deg)}
-.chest .rays{transform-box:fill-box;transform-origin:center;opacity:0;transition:opacity .4s}
-.chest.open .rays{opacity:1;animation:rot 6s linear infinite}@keyframes rot{to{transform:rotate(360deg)}}
 .card2{background:#fffdf6;border-radius:24px;padding:18px 28px;font:400 34px/1.1 "Lilita One",sans-serif;color:#0b3c5d;box-shadow:0 8px 0 rgba(0,0,0,.25);text-align:center;max-width:620px;animation:banIn .45s}
 /* duel */
 #pIntro{inset:0;z-index:7}#pIntro video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transform:scale(.5);transition:opacity .35s,transform .5s cubic-bezier(.2,.8,.2,1);pointer-events:none}#pIntro video.on{opacity:1;transform:none}#pIntro .fos{position:absolute;inset:0;background:#000}
@@ -526,18 +523,6 @@ async function flySwap(a,b){
   await Board3D.swap(a,b);
   drawRank(a);
 }
-function chestSVG(){
-  return `<svg class="chest" viewBox="0 0 260 230"><g class="rays">${[0,1,2,3,4,5,6,7].map(i=>`<path d="M130 120 L${130+Math.cos(i*Math.PI/4)*160} ${120+Math.sin(i*Math.PI/4)*160} L${130+Math.cos(i*Math.PI/4+0.2)*160} ${120+Math.sin(i*Math.PI/4+0.2)*160} Z" fill="#ffe066" opacity=".6"/>`).join('')}</g>
-  <rect x="40" y="110" width="180" height="100" rx="12" fill="#a0612c" stroke="#1f2d3d" stroke-width="6"/><rect x="40" y="140" width="180" height="16" fill="#ffb400" stroke="#1f2d3d" stroke-width="4"/><rect x="116" y="130" width="28" height="36" rx="6" fill="#ffd166" stroke="#1f2d3d" stroke-width="4"/>
-  <g class="lid"><path d="M36 112 Q36 56 130 56 Q224 56 224 112 Z" fill="#b8733a" stroke="#1f2d3d" stroke-width="6"/><rect x="118" y="56" width="24" height="56" fill="#ffb400" stroke="#1f2d3d" stroke-width="4"/></g></svg>`;
-}
-const CHESTS=[
-  {t:'Vent de cua! Avances 4',f:async p=>moveBy(p,Math.min(4,LAST-1-p.pos))},
-  {t:'Una onada t\'arrossega: retrocedeixes 4',f:async p=>{if(!p.pos)return say('Quina sort!','Ja ets a la sortida: no pots recular');await moveBy(p,-Math.min(4,p.pos))}},
-  {t:'Tornes a tirar!',f:async(p,rank)=>{const s=await throwDice(p,diceFor(rank),p.name+', torna a tirar!');await advance(p,s,rank);await arrived(p)}},
-  {t:'El que va primer retrocedeix 3',f:async p=>{const lead=[...G.players].filter(x=>x!==p&&x.pos<LAST&&!x.inV).sort((a,b)=>b.pos-a.pos)[0];if(lead&&lead.pos>0){say(lead.name+' retrocedeix 3!');await moveBy(lead,-Math.min(3,lead.pos))}else say('Ningú per davant','No recula ningú')}},
-  {t:'Tothom menys tu retrocedeix 2',f:async p=>{let n=0;for(const x of G.players)if(x!==p&&x.pos<LAST&&x.pos>0&&!x.inV){n++;say(x.name+' recula 2');await moveBy(x,-Math.min(2,x.pos))}if(!n)say('Ningú pot recular','Tots són a la sortida');setMe(p);camOn(p)}}
-];
 let FORCE=new URLSearchParams(location.search).get('force');
 async function resolve(p,rank){const b=p.pos;await resolveTile(p,rank);if(p.st&&!p.inV){const d=p.pos-b;if(d>0)p.st.fwd+=d;else p.st.back-=d}}
 async function resolveTile(p,rank){
@@ -632,14 +617,6 @@ async function resolveTile(p,rank){
     say('Bruixa!','Els vilatans de Samba vénen a buscar '+p.name+'...');Sfx.play('rumble');quip('bad');await sleep(900);
     await Board3D.witchHunt(p);p.burn=G.round+1;Sfx.play('bad');
     await banner(p.name+' a la foguera!','Jugarà el minijoc, però no podrà tirar a la propera ronda','#5b2a86',2600);
-  }
-  else if(t==='C'){
-    say('Cofre sorpresa!',p.name+' l\'obre...');
-    await Board3D.chest(p);
-    const ch=pickR(CHESTS);
-    center(`<div class="card2" style="animation:banIn .4s">${esc(ch.t)}</div>`);
-    await sleep(2000);center('');await Board3D.chestEnd();
-    await ch.f(p,rank);
   }
 }
 
