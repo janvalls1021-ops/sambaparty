@@ -677,7 +677,8 @@ async function loop(){
     let pickMg=forcedMg;
     if(!PRACT&&!forcedMg&&G.round>=5){
       const low=Math.min(...G.players.map(p=>p.pos)),cands=G.players.filter(p=>p.pos===low),lp=pickR(cands);
-      let pool=Minigames.GAMES.filter(o=>!G.played.has(o.id));if(pool.length<3)pool=[...Minigames.GAMES];
+      const ok=o=>G.players.length>=3||o.id!=='mentider'; /* l'impostor necessita 3 jugadors o més */
+      let pool=Minigames.GAMES.filter(o=>ok(o)&&!G.played.has(o.id));if(pool.length<3)pool=Minigames.GAMES.filter(ok);
       const opts=[...pool].sort(()=>Math.random()-.5).slice(0,3);
       center(`<div class="toy" style="padding:24px 30px;text-align:center;pointer-events:auto"><div class="ttl" style="font-size:44px">${esc(lp.name)} tria el minijoc!</div><div style="font-weight:800;margin:6px 0 16px">Va últim, així que escull al mòbil</div>${gameCards(opts)}</div>`);
       setMe(lp);ui(lp,'pick',{title:'Tria el minijoc!',opts:opts.map(o=>({id:o.id,name:(o.icon||'')+' '+o.name}))});
