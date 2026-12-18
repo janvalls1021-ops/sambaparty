@@ -438,10 +438,11 @@ async function stepTo(p,np){
   await Board3D.hop(p,np);
 }
 const GATES=GATE_AT.map((g,k)=>({g,k,need:5,open:false}));
-const gateBefore=np=>GATES.find(G=>!G.open&&G.g===np);
+/* el mini ogre només s'ha de guanyar un cop: qui ja l'ha guanyat hi passa sempre, encara que hagi reculat */
+const gateBefore=(np,p)=>GATES.find(G=>!G.open&&G.g===np&&!(p&&p.beatX&&LAYOUT[G.g]==='X'));
 /* avança sense creuar cap barrera tancada */
 /* els salts (trampolí, limo...) tampoc poden saltar-se la liana: s'aturen just abans */
-function capFwd(pos,n){let t=pos;for(let i=0;i<n&&t<LAST;i++){if(gateBefore(t+1)||(LAYOUT[t+1]==='L'&&LAYOUT[pos]!=='L'))break;t++}return t}
+function capFwd(pos,n,p){p=p||(ME&&ME.pos===pos?ME:null);let t=pos;for(let i=0;i<n&&t<LAST;i++){if(gateBefore(t+1,p)||(LAYOUT[t+1]==='L'&&LAYOUT[pos]!=='L'))break;t++}return t}
 async function zoneCheck(p){
   const z=ZONE_OF[p.pos];
   if(!seenZone.has(z)){seenZone.add(z);Sfx.play('zone');await banner(ZONES[z].name,p.name+' és el primer a arribar-hi',ZONES[z].color,1800)}
@@ -459,7 +460,7 @@ async function advance(p,steps,rank){
   setMe(p);camOn(p);await sleep(250);
   if(LAYOUT[p.pos]==='L')left=await liana(p,left); /* l'han fet tornar just a la liana: l'ha de tornar a fer */
   while(left>0&&p.pos<LAST){
-    const gt=gateBefore(p.pos+1);
+    const gt=gateBefore(p.pos+1,p);
     if(gt){left=await gateEvent(p,gt,left);if(left<0){drawRank(p);return 'blocked'}continue}
     await stepTo(p,p.pos+1);left--;
     if(LAYOUT[p.pos]==='L'){left=await liana(p,left)}
@@ -482,7 +483,7 @@ async function gateEvent(p,gt,left){
     center(`<div class="rps">${hand('✊','sh',p.color,p.name)}${hand('✊','sh r','#6f9a44','Mini ogre')}</div>`,true);Sfx.play('tick');await sleep(750);
     center(`<div class="rps">${hand(HANDS[v],r===1?'won':r===2?'lost':'',p.color,p.name,HNAMES[v])}${hand(HANDS[o],'r '+(r===2?'won':r===1?'lost':''),'#6f9a44','Mini ogre',HNAMES[o])}</div>`,true);Sfx.play(r===1?'good':r===2?'bad':'tick');await sleep(r?1300:850);center('');
     if(!r)continue;
-    if(r===1){quip('good');say('L\'has guanyat!',left>1?p.name+' passa i avança les '+(left-1)+' que li quedaven':p.name+' passa');await Board3D.cannonSulk(p);return Math.max(0,left-1)}
+    if(r===1){p.beatX=true;quip('good');say('L\'has guanyat!',left>1?p.name+' passa i avança les '+(left-1)+' que li quedaven':p.name+' passa');await Board3D.cannonSulk(p);return Math.max(0,left-1)}
     break;
   }
   say('FOC!',p.name+' surt disparat cap al volcà!');
@@ -552,7 +553,7 @@ async function resolveTile(p,rank){
     const o=others.find(c=>c.id===v)||others[0];
     center(`<div class="vs" style="animation:banIn .5s">${figOf(p)}<b>VS</b>${figOf(o)}</div>`);await sleep(2000);
     /* tria un minijoc 1 contra 1 entre 3 opcions */
-    let pool=Minigames.GAMES.filter(x=>['atura','cegues','salta','trilero','drac','rails','punys','tren'].includes(x.id)) /* curts i d'un contra un */;const opts=pool.sort(()=>Math.random()-.5).slice(0,3);
+    let pool=Minigames.GAMES.filter(x=>['atura','cegues','salta','trilero','drac','punys','tren'].includes(x.id)) /* curts i d'un contra un */;const opts=pool.sort(()=>Math.random()-.5).slice(0,3);
     center(`<div class="toy" style="padding:24px 30px;text-align:center;pointer-events:auto"><div class="ttl" style="font-size:42px">${esc(p.name)} tria el duel!</div><div style="font-weight:800;margin:6px 0 16px">Si ${esc(p.name)} guanya: +5 per a ell i −5 per a ${esc(o.name)}</div>${gameCards(opts)}</div>`);
     ui(p,'pick',{title:'Tria el minijoc del duel',opts:opts.map(x=>({id:x.id,name:(x.icon||'')+' '+x.name}))});
     const mv=await waitAct(p,'pick',()=>opts[0].id,25000);ui(p,'watch',{msg:'Mira la tele!'});center('');
