@@ -490,7 +490,6 @@ const EST=[
   ['En quin any es va fundar el FC Barcelona?',1899,'',2],
   ['Quants països té la Unió Europea?',27,'',1],
   ['Quants metres fa d\'alt l\'Everest?',8849,'m',1],
-  ['Quantes caselles té el tauler de SambaParty?',60,'',2],
 ['Quantes tecles té un piano?',88,'',2],
   ['Quants km hi ha per carretera de Barcelona a Madrid?',620,'km',2],
   ['Quants anys va durar la Guerra dels Cent Anys?',116,'anys',2],
@@ -515,7 +514,7 @@ const EST=[
   ['Quants grams de sucre porta una llauna de Coca-Cola?',35,'g',2],
   ['Quants metres fa el Tibidabo?',512,'m',2],
   ['En quin any es va fer el primer Mundial de futbol?',1930,'',2],
-  ['Quantes síl·labes té "electroencefalograma"?',8,'',1],
+  ['Quantes síl·labes té "electroencefalograma"?',9,'',1],
   ['En quin any va arribar Colom a Amèrica?',1492,'',1],
   ['Quants dies triga la Lluna a fer una volta a la Terra (aprox.)?',27,'dies',2],
   ['Quants km fa de llarg la Gran Muralla xinesa (aprox.)?',21000,'km',3],
@@ -540,7 +539,7 @@ async function calcula(list){
     ord.forEach(([p,v],i)=>pts.set(p,pts.get(p)+(Math.abs(v-ansV)===0?list.length+2:list.length-i)));
     X.sfx('good');mgAll(list,{g:'msg',msg:'Resposta: '+ansV});
     foot(list,p=>ord[0]&&p===ord[0][0]?'ok':'',p=>ans.has(p)?fmt(ans.get(p)):'—');if(ord[0]&&MG3D.P3)MG3D.P3.cheer([ord[0][0]]);
-    await table([{p:{name:'Resposta correcta',char:null,color:'#ffd166'},txt:String(ansV)+(unit?' '+unit:'')}].concat(ord.map(([p,v])=>({p,txt:String(v)}))),'Resposta: '+ansV,3400);
+    await table([{p:{name:'Resposta correcta',char:null,color:'#ffd166'},txt:String(ansV)+(unit?' '+unit:'')}].concat(ord.map(([p,v])=>{const d=v-ansV;return{p,txt:String(v)+(d?' ('+(d>0?'+':'−')+fmt(Math.abs(d))+')':' · exacte!')}})),'Resposta: '+ansV,3400);
   }
   const ranked=rankBy(list,p=>pts.get(p));ranked.forEach(p=>p.mgLabel=pts.get(p)+' pts');return ranked;
 }
@@ -1981,16 +1980,16 @@ TF.push(
 ["Els Pirineus separen Espanya i Itàlia",0],["La pizza hawaiana es va inventar a Hawaii",0],["El coco és una nou",0],["Una aranya és un insecte",0]
 );
 EST.push(
-["Quants km té la volta a la Terra per l'equador?",40075,"km",2],["Quants metres fa la Torre Eiffel?",330,"m",2],["En quin any va caure el mur de Berlín?",1989,"",1],
-["Quantes tecles té un piano?",88,"",2],["Quants països hi ha a la Unió Europea?",27,"",1],["Quants metres fa l'Everest?",8849,"m",1],
-["En quin any es va inaugurar el Camp Nou?",1957,"",3],["Quants habitants té Catalunya (milions)?",8,"milions",1],["Quants minuts dura un partit de futbol (sense afegit)?",90,"min",1],
-["Quants km hi ha de Barcelona a Madrid (carretera)?",620,"km",2],["A quants graus es congela l'aigua (ºF)?",32,"ºF",3],["Quants anys va viure Picasso?",91,"anys",2],
-["En quin any va començar la Primera Guerra Mundial?",1914,"",1],["Quants elements té la taula periòdica?",118,"",2],["Quantes cartes té una baralla de pòquer (sense jokers)?",52,"",1],
-["Quants metres fa la Pica d'Estats?",3143,"m",2],["En quin any es va descobrir Amèrica?",1492,"",1],["Quants cops batega un cor en repòs per minut (aprox.)?",70,"bpm",2],
-["Quants km fa una marató?",42.195,"km",1],["En quin any va néixer Gaudí?",1852,"",3],["Quants dies tarda la Lluna a fer la volta a la Terra (aprox.)?",27,"dies",2],
-["Quantes vegades ha guanyat el Barça la Champions?",5,"",2],["Quants litres de sang té un adult (aprox.)?",5,"l",1],["Quants anys té la Sagrada Família des de l'inici de l'obra (2026)?",144,"anys",2],
+["En quin any va caure el mur de Berlín?",1989,"",1],
+
+["En quin any es va inaugurar el Camp Nou?",1957,"",3],["Quants minuts dura un partit de futbol (sense afegit)?",90,"min",1],
+["A quants graus es congela l'aigua (ºF)?",32,"ºF",3],
+["En quin any va començar la Primera Guerra Mundial?",1914,"",1],["Quants elements té la taula periòdica?",118,"",2],
+["Quants metres fa la Pica d'Estats?",3143,"m",2],["Quants cops batega un cor en repòs per minut (aprox.)?",70,"bpm",2],
+
+["Quantes vegades ha guanyat el Barça la Champions?",5,"",2],["Quants anys té la Sagrada Família des de l'inici de l'obra (2026)?",144,"anys",2],
 ["Quants km té la costa de Catalunya (aprox.)?",580,"km",3],["Quantes comarques té Catalunya?",43,"",2],["Quants municipis té l'Alt Penedès?",27,"",3],
-["Quants grams de sucre té una llauna de cola de 33 cl (aprox.)?",35,"g",2],["A quina velocitat (km/h) pot anar un guepard?",110,"km/h",2],["Quants anys viu una tortuga gegant (aprox.)?",150,"anys",2],
+["Quants anys viu una tortuga gegant (aprox.)?",150,"anys",2],
 ["Quantes llengües oficials té Suïssa?",4,"",2],["Quants metres té de llarg una piscina olímpica?",50,"m",1],["Quantes persones caben al Camp Nou nou (aprox.)?",105000,"",2],
 ["Quants segons té un dia?",86400,"s",2],["En quin any es va crear Google?",1998,"",2],["Quants ulls té una aranya normalment?",8,"",2],
 ["Quantes estrelles té la bandera dels EUA?",50,"",1],["En quin any va morir Freddie Mercury?",1991,"",2],["Quants km/h va el TGV més ràpid en servei (aprox.)?",320,"km/h",2],
@@ -2127,7 +2126,7 @@ EST.push(
   ["En quin any es va fundar l'Espanyol?",1900,'',3],
   ["Quantes persones han caminat per la Lluna?",12,'',2],
   ["Quantes dents de llet té un nen?",20,'',2],
-  ["A quants graus és el zero absolut (aprox.)?",-273,'ºC',2],
+  ["Quants graus sota zero és el zero absolut (aprox.)?",273,'ºC',2],
   ["A quina velocitat cau en picat un falcó pelegrí (aprox.)?",390,'km/h',3],
   ["Quantes notes té l'escala (do, re, mi...)?",7,'',1],
   ["Quants jugadors té un equip de waterpolo a l'aigua?",7,'',2],
@@ -2137,7 +2136,7 @@ EST.push(
   ["Quants km fa de llarg l'Ebre?",910,'km',3],
   ["Quants cm fa el cèrcol d'una cistella de bàsquet?",45,'cm',3],
   ["En quin any es va construir el mur de Berlín?",1961,'',3],
-  ["Quants anys va regnar Isabel II del Regne Unit?",70,'',1],
+  ["Quants anys va regnar Elisabet II del Regne Unit?",70,'',1],
   ["Quants metres fa d'alt l'Empire State Building (sense antena)?",381,'m',3],
   ["Quants minuts dura un partit de bàsquet FIBA (sense pròrroga)?",40,'min',2],
   ["En quin any va morir Gaudí?",1926,'',3]
