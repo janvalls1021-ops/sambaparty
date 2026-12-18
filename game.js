@@ -22,12 +22,11 @@ const TYPE={
   S:{fill:'#ffffff',side:'#c9d6dc',txt:''},N:{fill:'#fff3d1',side:'#d9b46a',txt:''},
   A:{fill:'#2ec4b6',side:'#1b8a80',txt:'+3'},E:{fill:'#22b07d',side:'#167553',txt:'+4'},H:{fill:'#139a4c',side:'#0b6331',txt:'+5'},
   R:{fill:'#ff8a5f',side:'#b8583a',txt:'−3'},J:{fill:'#ff5a5f',side:'#b8343a',txt:'−4'},M:{fill:'#d62839',side:'#8f1a26',txt:'−5'},
-  Z:{fill:'#1f1f27',side:'#000000',txt:'LIMO'},W:{fill:'#8fd3ff',side:'#4a93c9',txt:'ARC'},P:{fill:'#b8864b',side:'#6b4a2e',txt:'PONT'},
+  Z:{fill:'#1f1f27',side:'#000000',txt:'LIMO'},W:{fill:'#8fd3ff',side:'#4a93c9',txt:'ARC'},
   I:{fill:'#7b61ff',side:'#4c38b8',txt:'OVNI'},D:{fill:'#f77f00',side:'#b05a00',txt:'VS'},
   F:{fill:'#ffffff',side:'#c9d6dc',txt:''},
-  L:{fill:'#3f9f50',side:'#25672f',txt:'LIANA'},O:{fill:'#19b5c9',side:'#0e7f9e',txt:'SURF'},B:{fill:'#a0612c',side:'#5e3d27',txt:'BARCA'},
-  V:{fill:'#6b7a85',side:'#3d4254',txt:'VAGÓ'},G:{fill:'#e8452c',side:'#8f2a1a',txt:'GÈISER'},
-  K:{fill:'#2e2424',side:'#120d0b',txt:'VOLCÀ'},X:{fill:'#6a3a28',side:'#3a1d12',txt:'PRECIPICI'},Q:{fill:'#6f9a44',side:'#3f5a24',txt:'OGRE'},T:{fill:'#c9a46a',side:'#7a5a3a',txt:'FERES'},Y:{fill:'#5b2a86',side:'#36184f',txt:'BRUIXA'}
+  L:{fill:'#3f9f50',side:'#25672f',txt:'LIANA'},
+  X:{fill:'#6a3a28',side:'#3a1d12',txt:'PRECIPICI'},Q:{fill:'#6f9a44',side:'#3f5a24',txt:'OGRE'},T:{fill:'#c9a46a',side:'#7a5a3a',txt:'FERES'},Y:{fill:'#5b2a86',side:'#36184f',txt:'BRUIXA'}
 };
 /* cada salt del tauler ha de caber sencer i acabar en una casella blanca, sense topar amb la liana, l'ogre ni el cim */
 [...LAYOUT].forEach((c,i)=>{const J={A:[3],E:[4],H:[5],R:[-3],J:[-4],M:[-5],Z:[10],W:[-10],T:[7,-7]}[c]||[];J.forEach(d=>console.assert(LAYOUT[i+d]==='N'&&!/[LXQ]/.test(d>0?LAYOUT.slice(i+1,i+d+1):''),'casella incoherent',i,c,d))});
@@ -537,12 +536,6 @@ async function resolveTile(p,rank){
     const to=capFwd(p.pos,10);quip('good');await Board3D.limo(p,to);pose(p,'win');drawRank(p);await zoneCheck(p)}
   else if(t==='W'){say('L\'arc de Sant Martí!','El follet del calder d\'or envia '+p.name+' 10 caselles enrere');Sfx.play('rumble');await sleep(400);
     quip('bad');await Board3D.slide(p,Math.max(0,p.pos-10));pose(p,'sit');Sfx.play('bad');drawRank(p)}
-  else if(t==='P'){
-    const on=G.players.filter(x=>!x.inV&&LAYOUT[x.pos]==='P');
-    if(on.length>=2){say('El pont es trenca!',on.map(x=>x.name).join(', ')+' cauen al riu');Sfx.play('crash');
-      const first=LAYOUT.indexOf('P');await Board3D.bridgeBreak(on,Math.max(0,first-3));Sfx.play('splash');drawRank(p)}
-    else{say('Pont penjant...','Si algú més hi cau mentre hi ets, el pont es trencarà!');Sfx.play('ready');await sleep(1800)}
-  }
   else if(t==='I'){
     const others=G.players.filter(x=>x!==p&&x.pos<LAST&&!x.inV);if(!others.length)return;
     const o=await faceDice(p,others);
@@ -570,41 +563,6 @@ async function resolveTile(p,rank){
     if(res[0]===p){await banner(p.name+' guanya el duel!','+5 per a '+p.name+' · −5 per a '+o.name,'#2ec4b6',1800);quip('good');
       if(p.pos<LAST)await moveBy(p,Math.min(5,LAST-1-p.pos));if(o.pos>0&&o.pos<LAST&&!o.inV)await moveBy(o,-Math.min(5,o.pos))}
     else{quip('bad');await banner(o.name+' aguanta!','El duel no té premi: ningú es mou','#8a99a8',1800)}
-  }
-  else if(t==='O'){
-    say(p.name+' agafa la taula de surf!','Treu 4 o més per pujar a l\'onada');await sleep(600);
-    const v=await rollDice(p,[6],p.name+': surf!','4 o més: l\'onada et porta 4 caselles endavant');
-    if(v>=4){Sfx.play('splash');say('Quina onada!',p.name+' avança surfejant');await flyTo(p,capFwd(p.pos,4),10)}
-    else{say('L\'onada no arriba...','Et quedes on ets');await sleep(1200)}
-  }
-  else if(t==='B'){
-    say(p.name+' puja a la barca!','Els ràpids són traïdors...');await sleep(600);
-    const v=await rollDice(p,[6],p.name+': navega pel riu!','1-2: el corrent t\'arrossega 5 enrere · 3-6: avances el que treguis');
-    if(v<=2){Sfx.play('splash');say('El corrent t\'arrossega!','5 caselles enrere');await flyTo(p,Math.max(0,p.pos-5),8);pose(p,'sad')}
-    else{say('Bona remada!',p.name+' avança '+v);await flyTo(p,capFwd(p.pos,v),8);pose(p,'win')}
-  }
-  else if(t==='V'){
-    say(p.name+' puja a la vagoneta!','Tria un túnel al mòbil: un et porta 3 endavant, l\'altre 3 enrere');
-    ui(p,'pick',{title:'Quin túnel tries?',opts:[{id:'e',name:'Túnel esquerre'},{id:'d',name:'Túnel dret'}]});
-    const ch=await waitAct(p,'pick',()=>Math.random()<.5?'e':'d');ui(p,'watch',{msg:'Mira la tele!'});
-    const good=Math.random()<.5?'e':'d';
-    await banner(ch==='e'?'Túnel esquerre':'Túnel dret','Avall que fa baixada!','#6b7a85',1400);
-    if(ch===good){Sfx.play('good');say('Túnel bo!',p.name+' avança 3');await flyTo(p,capFwd(p.pos,3),12);pose(p,'win')}
-    else{Sfx.play('bad');say('Carreró sense sortida!',p.name+' torna 3 enrere');await flyTo(p,Math.max(0,p.pos-3),12);pose(p,'sad')}
-  }
-  else if(t==='G'){
-    say('Guèiser de lava!','Treu 4 o més per sortir disparat endavant');await sleep(600);
-    const v=await rollDice(p,[6],p.name+': el guèiser rugeix!','1-3: et llança 4 enrere · 4-6: 3 endavant');
-    Sfx.play('rumble');await Board3D.geyser(p);
-    if(v>=4){say('Cap amunt!',p.name+' surt disparat 3 endavant');await flyTo(p,capFwd(p.pos,3),40);pose(p,'win')}
-    else{say('Massa calent!',p.name+' surt disparat 4 enrere');await flyTo(p,Math.max(0,p.pos-4),40);pose(p,'sit')}
-  }
-  else if(t==='K'){
-    Sfx.play('rumble');
-    await banner('Casella del volcà!','El canó et dispara dins el volcà: 9 caselles per sortir','#2e2424',2000);
-    p.inV={from:p.pos,step:0};
-    Sfx.play('crash');await Board3D.toVolcano(p);Sfx.play('splash');
-    say(p.name+' és dins el volcà!','Als propers torns, avança per les 9 caselles de dins per sortir');drawRank(p);await sleep(1800);
   }
   else if(t==='T'){
     say('Casella de les feres!','Àliga: 7 endavant · Tigre: 7 enrere');await sleep(800);
