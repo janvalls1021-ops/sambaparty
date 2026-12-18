@@ -435,21 +435,32 @@ async function quiz(list){
 /* =============== BANDERES =============== */
 /* [codi, nom, nivell, rivals que s'hi assemblen (opcional)] · imatges de flagcdn.com */
 const FLAGS=[
-  ['es','Espanya',1],['fr','França',1],['it','Itàlia',1],['de','Alemanya',1],['pt','Portugal',1],['gb','Regne Unit',1],['us','Estats Units',1],['br','Brasil',1],
-  ['jp','Japó',1],['ca','Canadà',1],['ar','Argentina',1],['mx','Mèxic',1],['cn','Xina',1],['ad','Andorra',1],['ch','Suïssa',1],['gr','Grècia',1],['se','Suècia',1],['kr','Corea del Sud',1],
-  ['nl','Països Baixos',2],['be','Bèlgica',2],['ie','Irlanda',2],['at','Àustria',2],['dk','Dinamarca',2],['no','Noruega',2],['fi','Finlàndia',2],['pl','Polònia',2],['ma','Marroc',2],
-  ['tr','Turquia',2],['in','Índia',2],['au','Austràlia',2],['za','Sud-àfrica',2],['co','Colòmbia',2],['cl','Xile',2],['eg','Egipte',2],['il','Israel',2],['ua','Ucraïna',2],['hr','Croàcia',2],['jm','Jamaica',2],
+  /* fàcils: banderes conegudes, però amb opcions que s'hi assemblen */
+  ['es','Espanya',1,['Andorra','Colòmbia','Portugal']],['fr','França',1,['Països Baixos','Itàlia','Rússia']],['it','Itàlia',1,['Irlanda','Mèxic','Hongria']],['de','Alemanya',1,['Bèlgica','Espanya','Àustria']],
+  ['pt','Portugal',1,['Espanya','Brasil','Itàlia']],['gb','Regne Unit',1,['Austràlia','Estats Units','Nova Zelanda']],['us','Estats Units',1,['Regne Unit','Libèria','Xile']],['br','Brasil',1,['Portugal','Colòmbia','Argentina']],
+  ['jp','Japó',1,['Corea del Sud','Bangladesh','Xina']],['ca','Canadà',1,['Suïssa','Perú','Àustria']],['ar','Argentina',1,['Uruguai','Grècia','Hondures']],['mx','Mèxic',1,['Itàlia','Irlanda','Hongria']],
+  ['cn','Xina',1,['Vietnam','Turquia','Japó']],['ch','Suïssa',1,['Dinamarca','Àustria','Canadà']],['gr','Grècia',1,['Uruguai','Argentina','Israel']],['se','Suècia',1,['Finlàndia','Noruega','Dinamarca']],
+  /* mitjanes: països menys vistos i opcions molt semblants */
+  ['nl','Països Baixos',2,['Luxemburg','França','Rússia']],['be','Bèlgica',2,['Alemanya','Romania','Txad']],['ie','Irlanda',2,['Costa d\'Ivori','Itàlia','Mèxic']],['at','Àustria',2,['Letònia','Líban','Polònia']],
+  ['dk','Dinamarca',2,['Suïssa','Noruega','Suècia']],['no','Noruega',2,['Islàndia','Dinamarca','Finlàndia']],['fi','Finlàndia',2,['Suècia','Islàndia','Grècia']],['pl','Polònia',2,['Indonèsia','Mònaco','Àustria']],
+  ['ma','Marroc',2,['Vietnam','Turquia','Tunísia']],['tr','Turquia',2,['Tunísia','Algèria','Vietnam']],['in','Índia',2,['Níger','Irlanda','Costa d\'Ivori']],['au','Austràlia',2,['Nova Zelanda','Regne Unit','Fiji']],
+  ['co','Colòmbia',2,['Equador','Veneçuela','Bolívia']],['cl','Xile',2,['Panamà','Cuba','Puerto Rico']],['ua','Ucraïna',2,['Suècia','Kazakhstan','Romania']],['hr','Croàcia',2,['Sèrbia','Eslovàquia','Eslovènia']],
+  ['hu','Hongria',2,['Itàlia','Bulgària','Iran']],['ru','Rússia',2,['Eslovènia','Eslovàquia','Sèrbia']],['cz','Txèquia',2,['Filipines','Eslovàquia','Polònia']],['cu','Cuba',2,['Puerto Rico','Xile','Grècia']],
+  /* molt difícils: països poc coneguts amb banderes gairebé idèntiques */
   ['td','Txad',3,['Romania','Andorra','Moldàvia']],['ro','Romania',3,['Txad','Andorra','Moldàvia']],['id','Indonèsia',3,['Mònaco','Polònia','Singapur']],['mc','Mònaco',3,['Indonèsia','Polònia','Singapur']],
-  ['ci','Costa d\'Ivori',3,['Irlanda','Itàlia','Níger']],['lu','Luxemburg',3,['Països Baixos','Paraguai','Croàcia']],['nz','Nova Zelanda',3,['Austràlia','Fiji','Tuvalu']],['si','Eslovènia',3,['Eslovàquia','Rússia','Sèrbia']],
-  ['sk','Eslovàquia',3,['Eslovènia','Rússia','Sèrbia']],['is','Islàndia',3,['Noruega','Finlàndia','Suècia']],['ve','Veneçuela',3,['Colòmbia','Equador','Bolívia']],['ec','Equador',3,['Colòmbia','Veneçuela','Bolívia']],
-  ['sn','Senegal',3,['Mali','Guinea','Camerun']],['ml','Mali',3,['Senegal','Guinea','Camerun']],['qa','Qatar',3,['Bahrain','Letònia','Iemen']],['lv','Letònia',3,['Àustria','Qatar','Líban']],['bo','Bolívia',3,['Ghana','Lituània','Etiòpia']],['ee','Estònia',3,['Letònia','Lituània','Botswana']]
+  ['ci','Costa d\'Ivori',3,['Irlanda','Níger','Itàlia']],['ne','Níger',3,['Índia','Costa d\'Ivori','Irlanda']],['lu','Luxemburg',3,['Països Baixos','Paraguai','Croàcia']],['nz','Nova Zelanda',3,['Austràlia','Fiji','Tuvalu']],
+  ['si','Eslovènia',3,['Eslovàquia','Rússia','Sèrbia']],['sk','Eslovàquia',3,['Eslovènia','Rússia','Sèrbia']],['ve','Veneçuela',3,['Colòmbia','Equador','Bolívia']],['ec','Equador',3,['Colòmbia','Veneçuela','Bolívia']],
+  ['sn','Senegal',3,['Mali','Guinea','Camerun']],['ml','Mali',3,['Senegal','Guinea','Camerun']],['gn','Guinea',3,['Mali','Senegal','Bolívia']],['qa','Qatar',3,['Bahrain','Letònia','Iemen']],['bh','Bahrain',3,['Qatar','Letònia','Iemen']],
+  ['ee','Estònia',3,['Letònia','Lituània','Botswana']],['lt','Lituània',3,['Bolívia','Ghana','Etiòpia']],['bo','Bolívia',3,['Ghana','Lituània','Guinea']],['md','Moldàvia',3,['Andorra','Romania','Txad']],
+  ['pe','Perú',3,['Canadà','Letònia','Àustria']],['sy','Síria',3,['Iraq','Iemen','Egipte']],['ye','Iemen',3,['Egipte','Síria','Iraq']],['kw','Kuwait',3,['Emirats Àrabs Units','Jordània','Palestina']],['ae','Emirats Àrabs Units',3,['Kuwait','Jordània','Sudan']],
+  ['tt','Trinitat i Tobago',3,['Namíbia','Tanzània','Saint Kitts i Nevis']],['tz','Tanzània',3,['Trinitat i Tobago','Namíbia','Saint Kitts i Nevis']],['bt','Bhutan',3,['Sri Lanka','Nepal','Brunei']],['sz','Eswatini',3,['Lesotho','Botswana','Kenya']]
 ];
 async function banderes(list){
   const pts=new Map(list.map(p=>[p,0])),qs=byLvl('flag',FLAGS,2),LV=['Fàcil','Mitjana','Difícil'],L=['A','B','C','D'],LC=['#ff5a5f','#ffb400','#2ec4b6','#3a86ff'];let n=0;
   for(const [cc,right,lv,like] of qs){
-    n++;const opts=shuffle([right,...(like||shuffle(FLAGS.filter(f=>f[2]===lv&&f[1]!==right)).slice(0,3).map(f=>f[1]))]);
+    n++;const opts=shuffle([right,...like]);
     info('Bandera '+n+' de 3 · '+LV[lv-1]);foot(list,null,p=>pts.get(p)+' pts');
-    body(`<div style="display:grid;gap:22px;justify-items:center;width:100%"><div class="big" style="font-size:clamp(28px,3.4vw,46px)">De quin país és aquesta bandera?</div><img src="https://flagcdn.com/w640/${cc}.png" alt="" style="height:min(34vh,330px);border-radius:14px;border:6px solid #fff;box-shadow:0 10px 0 rgba(0,0,0,.25)"><div class="qopts">${opts.map((x,i)=>`<div id="qo${i}"><b style="background:${LC[i]}">${L[i]}</b>${esc(x)}</div>`).join('')}</div></div>`);
+    body(`<div style="display:grid;gap:22px;justify-items:center;width:100%"><div class="big" style="font-size:clamp(28px,3.4vw,46px)">De quin país és aquesta bandera?</div><img src="https://flagcdn.com/w640/${cc}.png" alt="" style="height:min(24vh,240px);border-radius:12px;border:5px solid #fff;box-shadow:0 10px 0 rgba(0,0,0,.25)"><div class="qopts">${opts.map((x,i)=>`<div id="qo${i}"><b style="background:${LC[i]}">${L[i]}</b>${esc(x)}</div>`).join('')}</div></div>`);
     const ans=new Map(),t0=Date.now();
     mgAll(list,{g:'quiz',title:'De quin país és la bandera?',opts:opts.map((x,i)=>({id:String(i),name:x}))});
     listen((p,d)=>{if(d.a==='choice'&&!ans.has(p)){ans.set(p,{v:+d.v,t:Date.now()});mg(p,{g:'msg',msg:'Resposta enviada!'})}});
@@ -2222,7 +2233,7 @@ window.Minigames={
     let ranked;
     try{
       const r0=await Promise.race([readyScreen(g,list),skipP]);
-      const prop={quiz:'btn',mesmenys:'btn',bomba:'btn',calcula:'keys',mapa:'globe',color:'easel',dibuixa:'sign',mentider:'sign'}[g.id];
+      const prop={quiz:'btn',banderes:'btn',mesmenys:'btn',bomba:'btn',calcula:'keys',mapa:'globe',color:'easel',dibuixa:'sign',mentider:'sign'}[g.id];
       if(prop){$('#mg').classList.add('show');MG3D.open(list,{prop,ph:['dibuixa','mapa'].includes(g.id)?.27:.35})}else $('#mg').classList.remove('show');
       if(r0!=='skip')ranked=await Promise.race([g.run(list).catch(e=>{if(e===SKIP)return'skip';throw e}),skipP]);else ranked='skip';
     }finally{window.setTimeout=oT;window.setInterval=oI}
