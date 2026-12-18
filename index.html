@@ -178,22 +178,26 @@ input{font:800 18px Nunito,system-ui,sans-serif;width:100%;min-height:52px;paddi
   </div>
 </section>
 
-<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
-<script src="net.js?v=1460"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="chars.js?v=1460"></script>
+<script>/* si alguna cosa falla mentre el joc arrenca, ho diem a la pantalla en lloc de quedar-nos en blanc */
+(function(){const box=t=>{if(window.__ok)return;let b=document.getElementById('bootErr');if(!b){b=document.createElement('div');b.id='bootErr';b.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;z-index:99;background:#fffdf6;color:#1f2d3d;border:4px solid #1f2d3d;border-radius:16px;padding:12px 14px;font:700 15px/1.35 sans-serif;text-align:center';document.body.appendChild(b)}b.innerHTML=t+'<br><button onclick="location.reload()" style="margin-top:8px;font:800 16px sans-serif;padding:8px 18px;border-radius:12px;border:3px solid #1f2d3d;background:#ffd166">Torna-ho a provar</button>'};
+addEventListener('error',e=>{const s=e.target&&e.target.tagName==='SCRIPT'?e.target.src.split('/').pop().split('?')[0]:null;if(s)box('No s\'ha pogut carregar el joc ('+s+'). Revisa la connexió.');else if(e.message)box('El joc ha fallat en aquest mòbil: '+e.message)},true);
+setTimeout(()=>{if(!window.__ok)box('El joc està tardant molt a carregar. Si no avança, torna-ho a provar.')},25000)})();</script>
+<script src="lib/mqtt.min.js"></script>
+<script src="net.js?v=1461"></script>
+<script src="lib/qrcode.min.js"></script>
+<script src="chars.js?v=1461"></script>
 <script src="lib/three.min.js"></script>
-<script src="audio.js?v=1460"></script>
-<script src="figures.js?v=1460"></script>
-<script src="persona.js?v=1460"></script>
-<script src="scan.js?v=1460"></script>
-<script src="mii3d.js?v=1460"></script>
-<script src="show.js?v=1460"></script>
-<script src="board3d.js?v=1460"></script>
-<script src="ai.js?v=1460"></script>
-<script src="mg3d.js?v=1460"></script>
-<script src="minigames.js?v=1460"></script>
-<script src="game.js?v=1460"></script>
+<script src="audio.js?v=1461"></script>
+<script src="figures.js?v=1461"></script>
+<script src="persona.js?v=1461"></script>
+<script src="scan.js?v=1461"></script>
+<script src="mii3d.js?v=1461"></script>
+<script src="show.js?v=1461"></script>
+<script src="board3d.js?v=1461"></script>
+<script src="ai.js?v=1461"></script>
+<script src="mg3d.js?v=1461"></script>
+<script src="minigames.js?v=1461"></script>
+<script src="game.js?v=1461"></script>
 <script>
 /* GitHub Pages deixa la pàgina guardada uns minuts: si n'hi ha una de més nova, la baixem i recarreguem (un sol cop) */
 (function(){const cur=(document.querySelector('script[src*="game.js"]').src.match(/v=(\d+)/)||[])[1];
@@ -562,7 +566,7 @@ function showProves(){
   startTV();pvPlayers();
 }
 if(new URLSearchParams(location.search).has('proves'))showProves();
-else if(sala)startPhone(sala);else if(!matchMedia('(pointer:coarse)').matches)startTV();else show('home');
+else if(sala)startPhone(sala);else if(!matchMedia('(pointer:coarse)').matches)startTV();else show('home');window.__ok=true;{const b=document.getElementById('bootErr');if(b)b.remove()}
 }
 </script>
 </body>
