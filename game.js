@@ -748,17 +748,18 @@ async function presenterIntro(){
   const B=Board3D,TALL=17.5,GUIO=[
     [0,'Benvinguts a…',()=>{B.showDins('pilot');B.showTalk(1)}],
     [1.04,'+ SAMBAPARTY!',()=>Sfx.play('teló')],
-    [2.6,'L\'objectiu és ben fàcil:',()=>B.showDins('amfi')],
-    [4.47,'+ arribar el primer a dalt de tot de l\'illa.',()=>{B.showFora('cim',2300);Sfx.play('whoosh')}],
-    [6.93,'Abans de cada tirada, juguem un minijoc…',()=>{vid.play().catch(()=>{});vid.classList.add('on');B.showDins('pantalla')}], /* els minijocs, a pantalla completa */
+    [2.6,'L\'objectiu és ben fàcil:',()=>{B.showFora('illa',1950);Sfx.play('whoosh')}],
+    [4.47,'+ arribar el primer a dalt de tot de l\'illa.',()=>{B.showFora('cim',2500);Sfx.play('whoosh')}],
+    [6.93,'Abans de cada tirada,',()=>{B.showDau();setTimeout(()=>Sfx.play('roll'),330)}], /* el Tronc tira el dau a l'illa */
+    [8.05,'+ juguem un minijoc…',()=>{vid.currentTime=0;vid.play().catch(()=>{});vid.classList.add('on')}], /* Salta amunt, Cursa a cegues i Cops de puny, a pantalla completa */
     [9.58,'i segons com quedeu,',()=>{}],
-    [10.96,'+ us tocaran millors o pitjors daus.',()=>{vid.classList.remove('on');B.showDins('podi');Sfx.play('roll')}],
-    [13.4,'Molta sort a tothom!',()=>B.showDins('amfi')],
-    [14.89,'Amor,',()=>{B.showFesta();Sfx.play('teló')}],
+    [10.96,'+ us tocaran millors o pitjors daus.',()=>{}],
+    [13.4,'Molta sort a tothom!',()=>{vid.classList.remove('on');B.showDins('pilot')}],
+    [14.89,'Amor,',()=>{salt=B.showSalt()}], /* salten de l'avió */
     [15.5,'+ pau i llibertat.',()=>{}],
-    [16.87,'Som-hi!',()=>{salt=B.showSalt()}]];
+    [16.87,'Som-hi!',()=>{}]];
   const ov=document.createElement('div');ov.id='pIntro';ov.className='hud';ov.style.pointerEvents='auto';
-  ov.innerHTML=`<video src="jocs.mp4?v=2" muted playsinline preload="auto"></video><i class="fos"></i><div class="sub"></div><button id="skipIntro">Saltar</button>`;board().appendChild(ov);
+  ov.innerHTML=`<video src="jocs.mp4?v=3" muted playsinline preload="auto"></video><i class="fos"></i><div class="sub"></div><button id="skipIntro">Saltar</button>`;board().appendChild(ov);
   const fos=ov.querySelector('.fos'),vid=ov.querySelector('video'),sub=ov.querySelector('.sub'),negre=async(on,ms)=>{fos.style.transition=`opacity ${ms}ms`;fos.style.opacity=on?1:0;await sleep(ms)};
   $('#hMsg').style.visibility='hidden';const hud=['#hRank','#hRoundW','#hZoneW'].map(q=>$(q)).filter(Boolean);
   let done=false,res,salt=null;const fin=new Promise(r=>res=r);

@@ -82,7 +82,7 @@ function make(env){const THREE=T(),G=()=>new THREE.Group(),g=G(),C3=c=>new THREE
     H.add(tube(fist?[[-s*.09,-.1,.02,.045],[-s*.13,-.17,.09,.046],[-s*.06,-.22,.165,.042],[0,-.23,.17,.02]]:[[-s*.08,-.08,.01,.045],[-s*.17,-.16,.03,.046],[-s*.225,-.25,.05,.038],[-s*.235,-.28,.055,.014]],{seg:12,sub:5}),WH);
     put(A,'vellut',u);put(B,'vellut',f);put(C,'roba',f);put(O,'or',f);put(H,'roba',h);return{s,u,f,h}});
   {const m=G(),P=Part(),O=Part();P.add(loft([[-.34,.035,.035],[-.32,.045,.045],[.1,.058,.058],[.16,.07,.07]],{seg:22}),'#0b0c12');O.add(ring(.078,.016,28),GD,[0,.17,0],{r:[Math.PI/2,0,0]});O.add(ring(.05,.01,24),GD,[0,-.3,0],{r:[Math.PI/2,0,0]});O.add(ball(24,18),'#ffcf6a',[0,.25,0],{s:[.1,.108,.1]});for(const y of[.2,.25,.3])O.add(ring(Math.sqrt(1-((y-.25)/.108)**2)*.1,.006,28),'#8a6420',[0,y,0],{r:[Math.PI/2,0,0]});
-    put(P,'lluent',m);put(O,'or',m);m.rotation.z=Math.PI/2;m.position.set(0,-.27,.075);arms[0].h.add(m)}
+    put(P,'lluent',m);put(O,'or',m);m.rotation.z=Math.PI/2;m.position.set(0,-.27,.075);arms[0].h.add(m);var mic=m}
 
   /* dos ossos: la mà va al punt que li diem i el colze es doblega sol */
   const V3=(x,y,z)=>new THREE.Vector3(x,y,z),Q=()=>new THREE.Quaternion(),D=V3(0,-1,0),v=V3(),e=V3(),w=V3(),pole=V3(),q1=Q(),q2=Q(),mx=new THREE.Matrix4(),ux=V3(),uy=V3(),uz=V3();
@@ -94,14 +94,14 @@ function make(env){const THREE=T(),G=()=>new THREE.Group(),g=G(),C3=c=>new THREE
   /* gestos de la mà lliure: [lloc, palmell, dits] */
   const GS={repos:[V3(.82,2.02,.22),V3(-.6,0,.5),V3(.15,-1,.25)],obert:[V3(1.28,2.75,.6),V3(-.1,.75,.65),V3(.8,.25,.5)],ample:[V3(1.45,3.35,.3),V3(0,.2,1),V3(.75,.65,.1)],explica:[V3(.72,2.6,.82),V3(-.45,.8,.3),V3(.15,.25,1)],barret:[V3(.86,4.72,.4),V3(-.8,-.2,-.3),V3(-.55,.5,-.1)],volant:[V3(.46,2.56,.95),V3(-.5,-.85,0),V3(0,-.2,1)]};
   const cur=GS.repos.map(a=>a.clone()),M1=V3(.35,-.1,-1),M2=V3(.95,.22,-.1);let ges='repos',next=0,mo=0,gi=0;
-  const me={g,legs,talk:0,smile:0,gesture:null,tip:0,bow:0,
+  const me={g,legs,hat,head:hd,mic,both:0,talk:0,smile:0,gesture:null,tip:0,bow:0,
     update(t,dt){
       if(me.tip)ges='barret';else if(me.gesture)ges=me.gesture;else if(!me.talk)ges='repos';else if(t>next){ges=['obert','explica','ample','explica'][gi++%4];next=t+.75+.35*Math.abs(Math.sin(gi*7))}
       const k=1-Math.exp(-dt*8);GS[ges].forEach((a,i)=>cur[i].lerp(a,k));
       const n=Math.sin(t*5.2)*.5+Math.sin(t*3.1+1)*.5,br=Math.sin(t*1.9)*.012,tk=me.talk;
       tor.rotation.set(me.bow*.2+tk*.02*n,Math.sin(t*1.1)*.05+tk*.05*Math.sin(t*2.1),Math.sin(t*.9)*.018);tor.position.y=1.95+br;
       hp.rotation.set(me.bow*.1+tk*(.05*n-.03),Math.sin(t*.8)*.1+tk*.07*Math.sin(t*2.7),tk*.05*Math.sin(t*1.7)-me.bow*.08);
-      reach(arms[1],cur[0].x,cur[0].y+tk*n*.06+br,cur[0].z,cur[1],cur[2]);reach(arms[0],-.46,3.0+br+(tk?0:-.28),.66,M1,M2);
+      reach(arms[1],cur[0].x,cur[0].y+tk*n*.06+br,cur[0].z,cur[1],cur[2]);if(me.both)reach(arms[0],-.46,2.56+br,.95,V3(.5,-.85,0),V3(0,-.2,1));else reach(arms[0],-.46,3.0+br+(tk?0:-.28),.66,M1,M2);
       const h=ss(.35,1,me.tip);hat.position.set(h*.2,.78+h*.36,-.05+h*.02);hat.scale.setScalar(1.12);hat.rotation.set(-.13+h*.1,0,-.07-h*.3);
       /* la boca segueix el ritme de la veu */
       const op=tk?cl(.42+.4*Math.sin(t*21)+.35*Math.sin(t*13.3+1)+.15*Math.sin(t*34),.04,1):me.smile?.55:0;mo+=(op-mo)*Math.min(1,dt*26);const b=Math.round(mo*7);mouths.forEach((m,i)=>m.visible=i===b);
@@ -122,12 +122,18 @@ const HS=3.15; /* escala del presentador a la cabina */
 function plane(){const THREE=T(),g=new THREE.Group(),P=Part(),Gl=Part(),RED='#e8484f',CR='#fff6e2',NV='#27384f',OR='#ffb52e',X=-Math.PI/2;
   /* fuselatge: crema a dalt, franja vermella i panxa taronja */
   P.add(tube([[0,2.4,-27,.45],[0,2.2,-24,1.9],[0,1.2,-15,4.6],[0,.2,-4,6.5],[0,0,8,6.9],[0,-.2,16,6.4],[0,-.6,21,5],[0,-1,24.4,3.1],[0,-1.1,26.3,1.3],[0,-1.1,26.8,.2]],{seg:48,sub:10}),(x,y,z)=>y>1.4?CR:y>.5?RED:y>.1?CR:OR);
-  /* ales de punta arrodonida, amb els extrems vermells */
-  P.add(extr([[-35,-7.4],[-34.6,-8.7],[-33,-9.2],[0,-12],[33,-9.2],[34.6,-8.7],[35,-7.4],[34.6,-5.4],[33,-4.8],[0,-1.5],[-33,-4.8],[-34.6,-5.4]],.5,.35),(x)=>Math.abs(x)>29?RED:CR,[0,4.5,0],{r:[X,0,0]});
-  P.add(extr([[-12,-1.5],[-11.6,-3],[-10,-3.5],[0,-6.5],[10,-3.5],[11.6,-3],[12,-1.5],[10,-.4],[0,.5],[-10,-.4]],.35,.25),(x)=>Math.abs(x)>9?RED:CR,[0,2.8,-27.5],{r:[X,0,0]});
-  P.add(extr([[-4,0],[5,0],[7.6,9.6],[7.2,10.9],[5.8,11.3],[3.2,11]],.5,.3),(x,y)=>y>8.4?OR:RED,[0,3.1,-22],{r:[0,Math.PI/2,0]});
-  /* motors: góndola blava amb anell taronja */
-  for(const s of[-1,1]){const x=s*14;P.add(tube([[x,3.6,-3,.4],[x,3.7,1,1.9],[x,3.7,8,2.25],[x,3.6,11.6,2],[x,3.5,12.5,1.3]],{seg:28,sub:6}),NV);P.add(ring(1.98,.28,36),OR,[x,3.6,11.7]);P.add(tube([[x,3.7,-4,.2],[x,3.75,-3,.4],[x,3.75,-1,.35]],{seg:10}),'#8c9bab')}
+  /* ales amb perfil (gruixudes al mig, primes a la punta), una mica de diedre i els extrems vermells */
+  const wing=(pts,f,col)=>P.add(tube(pts,{seg:28,sub:10,flat:f}),col),mir=a=>[...a.slice().reverse().map(([x,y,z,r])=>[-x,y,z,r]),...a.slice(1)];
+  wing(mir([[0,4.6,6.8,.78],[-12,4.85,6.9,.64],[-24,5.15,7,.47],[-32,5.35,7.05,.34],[-34.8,5.4,7.1,.22],[-35.5,5.42,7.1,.04]]),6.8,x=>Math.abs(x)>29?RED:CR);
+  wing(mir([[0,2.9,-24.4,.48],[-6,2.95,-24.8,.36],[-10.4,3,-25.2,.25],[-12,3,-25.3,.14],[-12.4,3,-25.3,.03]]),7.4,x=>Math.abs(x)>9?RED:CR);
+  /* deriva corbada amb la punta taronja i una estrella a cada banda */
+  P.add(tube([[0,1.8,-22.6,.62],[0,5,-24.2,.55],[0,9,-26.1,.42],[0,12.4,-27.6,.3],[0,14.1,-28.3,.16],[0,14.6,-28.5,.03]],{seg:24,sub:10,flat:7.8}),(x,y)=>y>11.6?OR:RED);
+  for(const s of[-1,1])P.add(extr(star(1.25),.12,.06),CR,[s*.52,8,-25.6],{r:[0,s*Math.PI/2,0]});
+  /* motors: góndola blava amb anell taronja i tub d'escapament */
+  for(const s of[-1,1]){const x=s*14;P.add(tube([[x,3.9,-4.5,.3],[x,3.75,-2,1.5],[x,3.7,2,2.05],[x,3.7,8,2.3],[x,3.6,11.4,2.05],[x,3.5,12.5,1.35]],{seg:36,sub:8}),NV);P.add(ring(2.02,.3,40),OR,[x,3.6,11.6]);P.add(tube([[x+s*1.6,2.3,2,.32],[x+s*1.9,2,-1,.34],[x+s*2,1.9,-2.4,.3]],{seg:12}),'#8c9bab')}
+  /* tren d'aterratge fix: rodes grosses de dibuix animat i la roda de cua */
+  for(const s of[-1,1]){P.add(tube([[s*3,-4.6,7.2,.42],[s*4.6,-6.6,7.6,.36],[s*5.2,-7.6,7.8,.3]],{seg:10}),NV);P.add(tube([[s*4.4,-7.8,7.8,.62],[s*6,-7.8,7.8,.62]],{seg:10}),'#cfd8e3');P.add(ring(1.15,.62,28),'#20232b',[s*5.2,-7.8,7.8],{r:[0,Math.PI/2,0]});P.add(ball(16,12),OR,[s*5.2,-7.8,7.8],{s:[.82,.62,.62]})}
+  P.add(tube([[0,-.6,-21.5,.2],[0,-2.4,-22.2,.18]],{seg:8}),NV);P.add(ring(.45,.25,20),'#20232b',[0,-2.6,-22.3],{r:[0,Math.PI/2,0]});
   /* finestres i parabrisa de vidre fosc */
   for(const s of[-1,1])for(let k=0;k<7;k++){const z=13-k*4,r=z>8?6.75:6.6;Gl.add(ball(16,12),'#1d3550',[s*Math.sqrt(r*r-4.4),2.2,z],{s:[.35,1.05,.8]})}
   Gl.add(ball(36,18),'#1d3550',[0,1.6,20.6],{s:[3.9,2.3,3.7],r:[-.3,0,0]});P.add(tube([[-3.6,2.6,22.4,.14],[0,3.9,21.8,.16],[3.6,2.6,22.4,.14]],{seg:8}),CR);P.add(tube([[0,4,21.3,.14],[0,2.6,23.9,.14]],{seg:8}),CR);
@@ -174,6 +180,13 @@ function makeShow(R,players,dieGeo,dieMat,vid){const THREE=T(),S=new THREE.Scene
   /* --- presentador als comandaments i jugadors --- */
   const host=make(env);host.g.scale.setScalar(HS);host.g.position.set(0,-1.9,24);host.legs.forEach(m=>m.visible=false);host.gesture='volant';
   {const L=Part();for(const s of[-1,1]){L.add(tube([[s*.24,2.0,-.15,.27],[s*.25,2.0,.5,.25],[s*.26,1.95,1.0,.21]],{seg:16}),'#15172a');L.add(tube([[s*.26,1.95,1.0,.2],[s*.27,1.4,1.08,.17],[s*.27,.85,1.0,.15]],{seg:14}),'#15172a');L.add(ball(14,10),'#0c0d16',[s*.27,.72,1.2],{s:[.16,.12,.3]})}host.g.add(L.mesh())}
+  /* als comandaments: sense barret ni micròfon, amb els cascos de pilot i les dues mans al volant */
+  host.hat.visible=host.mic.visible=false;host.both=1;
+  {const P=Part(),D='#2b2f3a',G2='#4a5160',O='#ffb52e';P.add(tube([[-.86,.2,-.02,.055],[-.78,.78,-.04,.065],[-.42,1.12,-.05,.07],[0,1.2,-.05,.07],[.42,1.12,-.05,.07],[.78,.78,-.04,.065],[.86,.2,-.02,.055]],{seg:12,flat:.55}),D);
+    P.add(tube([[-.3,1.13,-.05,.075],[0,1.21,-.05,.08],[.3,1.13,-.05,.075]],{seg:12,flat:.6}),'#6b4a35');
+    for(const s of[-1,1]){P.add(ball(24,16),G2,[s*.9,-.02,0],{s:[.17,.31,.27]});P.add(ring(.24,.07,28),'#1a1c22',[s*.8,-.02,0],{r:[0,Math.PI/2,0],s:[1,1.15,1]});P.add(ball(16,12),O,[s*1.05,-.02,0],{s:[.03,.13,.11]})}
+    P.add(tube([[-.98,-.12,.12,.028],[-.95,-.38,.42,.028],[-.72,-.52,.68,.026],[-.38,-.5,.78,.024]],{seg:8}),D);P.add(ball(14,10),'#15171d',[-.32,-.5,.8],{s:[.085,.07,.07]});
+    const m=P.mesh();m.material=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.45,metalness:.1});host.head.add(m)}
   host.g.traverse(o=>{if(o.isMesh)o.castShadow=true});st.add(host.g);
   const home=players.map(p=>p.g.parent),n=players.length,seats=players.map((p,i)=>{const s=i%2?1:-1,v=new THREE.Vector3(s*12.2,0,ZS(Math.min(2,i>>1)));st.add(p.g);p.sh.visible=false;p.spr.face=-s*.75;p.spr.material.map='sit';p.g.position.copy(v);return v});
   const dice=[],s={S,C,host,t:0};let sh='pilot',u0=0,pod=null;

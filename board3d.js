@@ -1211,14 +1211,6 @@ function royalMesh(kind){const R=Fig.royal(kind);R.g.scale.setScalar(3.5);return
 let SHOW=null;
 
 /* ---------- API ---------- */
-/* paracaigudes d'ala: calaixos inflats del color del jugador i blancs, corbat cap avall a les puntes, amb cordes fins a les espatlles */
-function chute(col){const THREE=T(),g=new THREE.Group(),A=new THREE.Color(col),B=new THREE.Color(0xfff6e2),E=A.clone().multiplyScalar(.55),NU=72,NV=24,CELL=9,R=13,TH=.85,p=[],c=[],ix=[];
-  const at=(u,v)=>{const th=u*TH,cc=(1-Math.cos(v*Math.PI*2))/2,up=v<.5,w=Math.abs(Math.sin(u*CELL*Math.PI/2+Math.PI/2)),t=(up?1.5*(.55+.45*w):-.35)*Math.sqrt(cc)*(1-cc)*2.2,r=R+t;return[Math.sin(th)*r,8+Math.cos(th)*r,3.6-cc*7.2]};
-  for(let j=0;j<=NV;j++)for(let i=0;i<=NU;i++){const u=i/NU*2-1,v=j/NV;p.push(...at(u,v));const k=Math.floor((u+1)/2*CELL),cc=(1-Math.cos(v*Math.PI*2))/2;(cc<.05?E:k%2?B:A).toArray(c,c.length)}
-  for(let j=0;j<NV;j++)for(let i=0;i<NU;i++){const a=j*(NU+1)+i,b=a+1,d=a+NU+1,e=d+1;ix.push(a,d,b,b,d,e)}
-  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(p,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(c,3));geo.setIndex(ix);geo.computeVertexNormals();
-  const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.55}));m.castShadow=true;g.add(m);
-  const L=[];for(let i=0;i<=8;i++){const u=i/4-1;for(const v of[.47,.3]){const q=at(u,v);q[1]-=.9;L.push(...q,u<0?-.9:.9,8.2,0)}}const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(L,3));g.add(new THREE.LineSegments(lg,new THREE.LineBasicMaterial({color:0x27384f})));return g}
 window.Board3D={
   ready:false,
   /* resolució: la de la pantalla (fins a 2×); si l'ordinador no pot, baixa a poc a poc però mai fins a veure's borrós */
@@ -1833,22 +1825,26 @@ window.Board3D={
     cam.shake=.6;if(window.Sfx)Sfx.play('land');this.place();
   },
   /* inici a la platja: la càmera arriba des del mar i els jugadors salten a la sortida */
-  /* la partida comença saltant de l'avió: surten per la porta, obren el paracaigudes i aterren a la sortida */
+  /* la partida comença saltant de l'avió: surten per la porta i cauen sense paracaigudes fins a la sortida */
   async startCine(){
     const THREE=T(),S0=PATH[0],o=new THREE.Vector2(S0.x,S0.z).normalize(),V=(d,h,w)=>new THREE.Vector3(S0.x+o.x*d-o.y*w,h,S0.z+o.y*d+o.x*w),pl=this._avio(),a=V(230,168,0),b=V(95,160,0),n=players.length,pas=Math.min(.34,1.7/n),D1=700+n*pas*1000+900;
-    await this.cine(1);cam.mode='follow';pl.banner.visible=false;players.forEach(q=>{q.g.visible=q.sh.visible=q.ring.visible=false;this.pose(q,'win')});
+    this.cine(1,false);cam.mode='follow';pl.banner.visible=false;players.forEach(q=>{q.g.visible=q.sh.visible=q.ring.visible=false;this.pose(q,'win')});
     /* la porta queda al costat de la càmera */
     const out=new THREE.Vector3(),J=players.map(()=>null);let fet=0;
     await anim(D1,k=>{const t=k*D1/1000;this._volar(a,b,k,t);pl.g.updateMatrixWorld(true);const g=pl.g.position;out.set(-1,0,0).applyQuaternion(pl.g.quaternion);
       players.forEach((q,i)=>{const u=t-.55-i*pas;if(u<0)return;if(!J[i]){J[i]=pl.door.clone().applyMatrix4(pl.g.matrixWorld);q.g.visible=true;Sfx&&Sfx.play(i%2?'hop':'whoosh')}const w=J[i];q.g.position.set(w.x+out.x*(4+16*u)-o.x*22*u,w.y-3+10*u-26*u*u,w.z+out.z*(4+16*u)-o.y*22*u);q.spr.material.rotation=u*5.5*(i%2?1:-1)});
       const e=ease(k);cam.pos.set(g.x+out.x*(74-8*e)-o.x*(22-14*e),g.y+4-10*e,g.z+out.z*(74-8*e)-o.y*(22-14*e));cam.look.set(g.x+out.x*8*e,g.y-4-14*e,g.z+out.z*8*e);cam.tpos.copy(cam.pos);cam.tlook.copy(cam.look)});
     pl.g.visible=false;
-    /* paracaigudes oberts, gronxant-se fins a la casella */
-    const X=players.map((q,i)=>{const c=chute(q._c.color||q.color),s=this.slot(q),r=i/n*Math.PI*2;q.spr.material.rotation=0;q.g.rotation.set(0,0,0);q.g.add(c);return{q,c,s,dx:Math.cos(r)*(16+n*2),dz:Math.sin(r)*(16+n*2),t0:i*.3,T:3.5,ok:0}}),D2=(3.5+(n-1)*.3+.9)*1000;
-    await anim(D2,k=>{const t=k*D2/1000;X.forEach((x,i)=>{const u=Math.max(0,Math.min(1,(t+.9-x.t0)/(x.T+.9))),h=92*Math.pow(1-u,1.25),w=1-u,sw=Math.sin(t*2.1+i*1.7);x.q.g.position.set(x.s.x+x.dx*w,x.s.y+h,x.s.z+x.dz*w);x.q.g.rotation.z=sw*.16*Math.min(1,w*5);const e=Math.min(1,(t+.1)/.35);x.c.scale.set(e,e,e);
-        if(u>=1){if(!x.ok){x.ok=t;this.burst(x.s.x,x.s.y+.5,x.s.z,{n:12,col:0xf2d08c});cam.shake=.15;x.q.sh.visible=true;Sfx&&Sfx.play('land')}const z=Math.min(1,(t-x.ok)/.5);x.c.scale.set(1+z*.3,Math.max(.02,1-z),1+z*.3);x.c.position.y=-z*1;if(z>=1)x.c.visible=false}});
-      const e=ease(Math.min(1,t/3.6));cam.pos.set(S0.x+o.x*(118-60*e)+o.y*18*(1-e),S0.y+16+10*e,S0.z+o.y*(118-60*e)-o.x*18*(1-e));cam.look.set(S0.x,S0.y+58-50*e,S0.z);cam.tpos.copy(cam.pos);cam.tlook.copy(cam.look)});
-    X.forEach(x=>{x.q.g.remove(x.c);x.c.traverse(m=>{if(m.isMesh){m.geometry.dispose();m.material.dispose()}})});players.forEach(q=>{q.ring.visible=true;this.pose(q,'')});await sleep(300);this.place();await this.cine(0);
+    /* caiguda lliure, sense paracaigudes: donen voltes amb braços i cames enlaire i aterren de peus a la sortida de cop */
+    const T2=1.45,X=players.map((q,i)=>{const s=this.slot(q),r=i/n*Math.PI*2;q.g.rotation.set(0,0,0);this.pose(q,'');q.spr.air=1;return{q,s,dx:Math.cos(r)*(12+n*2),dz:Math.sin(r)*(12+n*2),t0:i*.2,ok:0,sp:(i%2?1:-1)*(2.6+i*.4)}}),D2=(T2+(n-1)*.2+1.2)*1000;
+    await anim(D2,k=>{const t=k*D2/1000;X.forEach(x=>{const q=x.q,u=Math.max(0,Math.min(1,(t-x.t0)/T2)),w=1-u;
+        if(u<1){q.g.position.set(x.s.x+x.dx*w,x.s.y+150*(1-u*u),x.s.z+x.dz*w);q.spr.material.rotation=x.sp*w*w*Math.PI;return}
+        if(!x.ok){x.ok=t;q.spr.air=0;q.spr.material.rotation=0;q.g.position.set(x.s.x,x.s.y,x.s.z);this.burst(x.s.x,x.s.y+.5,x.s.z,{n:18,col:0xf2d08c,speed:11,g:8,size:1,life:.6});this._wave(x.s.x,x.s.y+.4,x.s.z,0xffffff,7,260);cam.shake=.55;q.sh.visible=true;Sfx&&Sfx.play('land')}
+        const z=Math.min(1,(t-x.ok)/.45),b=Math.sin(z*Math.PI)*(1-z*.5);q.g.scale.set(1+.35*b,1-.42*b,1+.35*b);if(z>=1&&q.spr.material.map!=='win')this.pose(q,'win')});
+      /* la càmera cau amb ells (al costat del grup) i a l'últim moment es queda a terra per veure el cop */
+      const c=new THREE.Vector3();X.forEach(x=>c.add(x.q.g.position));c.divideScalar(n);const e=ease(Math.max(0,Math.min(1,(t-T2*.6)/(T2*.6))));
+      cam.pos.set(c.x+o.x*40,c.y+8,c.z+o.y*40).lerp(new THREE.Vector3(S0.x+o.x*56,S0.y+24,S0.z+o.y*56),e);cam.look.copy(c).lerp(new THREE.Vector3(S0.x,S0.y+8,S0.z),e);cam.tpos.copy(cam.pos);cam.tlook.copy(cam.look)});
+    X.forEach(x=>{x.q.g.scale.set(1,1,1);x.q.spr.air=0});players.forEach(q=>{q.ring.visible=true;this.pose(q,'')});await sleep(200);this.place();await this.cine(0);
   },
   /* LIANA: la liana (de física, es corba) ve cap al jugador, salta i s'hi agafa, gran gronxada sobre l'avenc vista de costat.
      ok=true: es deixa anar i vola fins a 'to'. ok=false: li rellisca la mà, cau a la foscor i s'enfila fins a 'to' */
@@ -2073,18 +2069,28 @@ window.Board3D={
     this.place();
   },
   /* intro a l'avió: plans de dins (la cabina, show.js) i de fora (volant cap a l'illa) */
-  showOn(vid){SHOW=Show.make(R,players,()=>this._dieGeo(),(v,k)=>this._dieMat(v,k),vid);SHOW.on=true;SHOW.frame(.001,C.aspect);SHOW.on=false;this.cine(1);this._avio()},
+  showOn(vid){SHOW=Show.make(R,players,()=>this._dieGeo(),(v,k)=>this._dieMat(v,k),vid);SHOW.on=true;SHOW.frame(.001,C.aspect);SHOW.on=false;this.cine(1,false);this._avio()},
   _avio(){if(!this._pl){const p=this._pl=Show.plane();root.add(p.g);p.g.traverse(o=>o.castShadow=false)}this._pl.g.visible=true;return this._pl},
   _volar(a,b,k,t){const p=this._pl;p.g.position.lerpVectors(a,b,k);p.g.lookAt(b.x+(b.x-a.x),p.g.position.y,b.z+(b.z-a.z));p.g.rotateZ(Math.sin(t*1.6)*.05);p.g.position.y+=Math.sin(t*2.2)*.8;p.update(t)},
   showFora(q,ms){const s=SHOW;if(!s)return;s.on=false;cam.mode='follow';const V=(x,y,z)=>new (T().Vector3)(x,y,z),S0=PATH[0],l=Math.hypot(S0.x,S0.z)||1,ox=S0.x/l,oz=S0.z/l,L=PATH[PATH.length-1],f=CASTLE?CASTLE.f:{x:1,z:0},at=(d,h,w)=>V(S0.x+ox*d-oz*(w||0),h,S0.z+oz*d+ox*(w||0));
     /* [avió: d'on a on] i càmera i mirada respecte de l'avió (o fixes) */
-    const D={nom:{a:at(640,112),b:at(520,108),c:()=>[at(-12,12,-112),at(30,9,-98)],m:()=>[at(34,0),at(40,0)],rel:1},
+    const D={nom:{a:at(330,104,150),b:at(330,100,-30),c:()=>[at(88,26,-72),at(76,15,-40)],m:()=>[at(-40,-8,12),at(-40,-10,4)],rel:1},
       illa:{a:at(400,120),b:at(285,104),hide:1,c:()=>[V(ox*560-oz*260,210,oz*560+ox*260),V(ox*300+oz*330,120,oz*300-ox*330)],m:()=>[V(0,0,0),V(0,10,0)]},
       cim:WALL&&CASTLE?{a:at(900,120),b:at(890,120),hide:1,arc:30,hold:.3,c:()=>{const o=WALL.ogre.g.position,d=WALL.d,k=CASTLE.g.position;return[V(o.x-d.x*58+d.z*24,o.y+20,o.z-d.z*58-d.x*24),V(k.x+f.x*95+f.z*30,k.y+48,k.z+f.z*95-f.x*30)]},m:()=>{const o=WALL.ogre.g.position,k=CASTLE.g.position;return[V(o.x,o.y+12,o.z),V(k.x,k.y+20,k.z)]}}:{a:V(L.x-f.x*50+f.z*95,L.y+50,L.z-f.z*50-f.x*95),b:V(L.x-f.x*50-f.z*70,L.y+56,L.z-f.z*50+f.x*70),c:()=>[V(L.x+f.x*84+f.z*34,L.y+12,L.z+f.z*84-f.x*34),V(L.x+f.x*66+f.z*16,L.y+13,L.z+f.z*66-f.x*16)],m:()=>[V(L.x,L.y+20,L.z),V(L.x,L.y+21,L.z)]}}[q];
     this._pl.banner.visible=q==='nom';this._pl.g.visible=!D.hide;const c=D.c(),m=D.m(),z=at(0,0),id=s.pla=(s.pla||0)+1,t0=performance.now();anim(ms,k=>{if(SHOW!==s||s.on||s.pla!==id)return;this._volar(D.a,D.b,k,(performance.now()-t0)/1000);const h=D.hold?Math.max(0,(k-D.hold)/(1-D.hold)):k,e=D.hold?h*h*(3-2*h):k*(2-k);cam.pos.lerpVectors(c[0],c[1],e);cam.pos.y+=Math.sin(e*Math.PI)*(D.arc||0);cam.look.lerpVectors(m[0],m[1],e);if(D.rel){const g=this._pl.g.position;cam.pos.sub(z).add(g);cam.look.sub(z).add(g)}cam.tpos.copy(cam.pos);cam.tlook.copy(cam.look)})},
+  /* "Abans de cada tirada": el Tronc (sense disfressa) tira el dau a la sortida de l'illa i surt un 6 */
+  showDau(){const s=SHOW;if(!s)return;const THREE=T(),V=(x,y,z)=>new THREE.Vector3(x,y,z),S0=PATH[0],o=V(S0.x,0,S0.z).normalize(),w=V(-o.z,0,o.x),id=s.pla=(s.pla||0)+1;s.on=false;cam.mode='follow';this._pl.g.visible=false;
+    if(!this._tr){const m=this._tr=Mii3D.make({face:'tronc',look:'normal',color:'#2ec4b6'});m.root.traverse(q=>{if(q.isMesh)q.castShadow=true});root.add(m.root);
+      const d=this._td=new THREE.Mesh(this._dieGeo(),[3,4,6,1,2,5].map(v=>this._dieMat(v,'w')));d.scale.setScalar(.5);d.castShadow=true;root.add(d)}
+    const tr=this._tr,td=this._td,P0=V(S0.x,S0.y,S0.z),A=P0.clone().addScaledVector(o,1.5),B2=P0.clone().addScaledVector(o,9).addScaledVector(w,-1.5),b=1.25,L=(a,c,k)=>a+(c-a)*k,cl=x=>Math.max(0,Math.min(1,x)),ss=(a,c,x)=>{x=cl((x-a)/(c-a));return x*x*(3-2*x)};
+    tr.root.position.copy(P0);tr.root.visible=td.visible=true;tr.spr.material.map='';delete tr.spr.face;
+    anim(2600,k=>{if(SHOW!==s||s.on||s.pla!==id)return;const u=k*2.6,q=cl((u-.33)/.7),e=1-(1-q)**3,c=1-(1-Math.min(1,u/1.3))**3;
+      tr.spr.act=u<.25?{kind:'press',side:1,w:ss(0,.25,u),h:0}:u<.55?{kind:'press',side:1,w:1,h:ss(.25,.36,u)}:null;if(u>.95&&!tr.spr.material.map)tr.spr.material.map='win';
+      td.visible=u>.33;const y=q<.45?L(8.2,b,q/.45)+Math.sin(q/.45*Math.PI)*4.5:q<.75?b+Math.sin((q-.45)/.3*Math.PI)*2.2:b+Math.sin((q-.75)/.25*Math.PI)*.6;td.position.copy(A).lerp(B2,e);td.position.y=S0.y+y;td.rotation.set((1-e)*11,.45+(1-e)*7,(1-e)*5);
+      cam.pos.copy(P0).addScaledVector(o,L(34,24,c)).addScaledVector(w,L(10,7,c));cam.pos.y=S0.y+L(14,9,c);cam.look.set(S0.x+o.x*3,S0.y+5,S0.z+o.z*3);cam.tpos.copy(cam.pos);cam.tlook.copy(cam.look);tr.update(C,u)})},
   showDins(q){const s=SHOW;if(!s)return;s.on=true;s.shot(q)},
   showTalk(v){if(SHOW)SHOW.host.talk=v},
-  showOff(salt){const s=SHOW;if(!s)return;SHOW=null;s.end();this._pl.g.visible=false;players.forEach(p=>this.pose(p,''));if(!salt){this.place();this.cine(0)}},
+  showOff(salt){const s=SHOW;if(!s)return;SHOW=null;s.end();if(this._tr){root.remove(this._tr.root,this._td);this._tr=null}this._pl.g.visible=false;players.forEach(p=>this.pose(p,''));if(!salt){this.place();this.cine(0)}},
   /* "Us estimo!": la intro acaba amb tothom saltant de l'avió */
   showSalt(){this.showOff(1);return this.startCine()},
   /* "guanya!": focs damunt del castell */
