@@ -523,13 +523,23 @@ let DECOR=null;
 /* el color va dins el model (colors per vèrtex): així cada grup queda en una sola peça per tipus de material */
 function matKey(m){return[Math.round(m.roughness*3),m.metalness,m.side,m.flatShading,m.emissive.getHex(),m.emissiveIntensity,!!m.polygonOffset].join('|')}
 const MERGED_MATS=new Map();
+/* rendiment: el mar i el gronxar de les palmeres els calcula la targeta gràfica (abans el processador movia milers de punts cada fotograma) */
+const OCEAN_T={value:0},SWAY_T={value:0};
+function oceanWaves(m){m.onBeforeCompile=sh=>{sh.uniforms.oT=OCEAN_T;sh.vertexShader='uniform float oT;\n'+sh.vertexShader
+  .replace('#include <beginnormal_vertex>','float wa=position.x*.05+oT*1.2,wb=position.z*.06+oT,wc=(position.x+position.z)*.11+oT*2.1;vec3 objectNormal=normalize(vec3(-(.03*cos(wa)+.0198*cos(wc)),1.,-(-.03*sin(wb)+.0198*cos(wc))));')
+  .replace('#include <begin_vertex>','vec3 transformed=vec3(position);transformed.y+=sin(wa)*.6+cos(wb)*.5+sin(wc)*.18;')};return m}
+function swayMat(m){m.onBeforeCompile=sh=>{sh.uniforms.sT=SWAY_T;sh.vertexShader='uniform float sT;attribute vec4 sw;attribute vec3 sax;\nvec3 swr(vec3 r,float a){return r*cos(a)+cross(sax,r)*sin(a)+sax*dot(sax,r)*(1.-cos(a));}\n'+sh.vertexShader
+  .replace('#include <beginnormal_vertex>','float sa=dot(sax,sax)>0.?sin(sT*1.3+sw.w)*.03:0.;vec3 objectNormal=swr(normal,sa);')
+  .replace('#include <begin_vertex>','vec3 transformed=sw.xyz+swr(position-sw.xyz,sa);')};m.customProgramCacheKey=()=>'sway';return m}
 function mergeMeshes(list,inv){const THREE=T(),by=new Map();
-  for(const o of list){const m=o.material;const k=matKey(m);if(!by.has(k))by.set(k,{m,p:[],n:[],c:[]});const e=by.get(k);
+  for(const o of list){const m=o.material;const k=matKey(m);if(!by.has(k))by.set(k,{m,p:[],n:[],c:[],s:[]});const e=by.get(k);e.s.push(o.userData._sw||null);
     let g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();g.deleteAttribute('uv');if(!g.attributes.normal)g.computeVertexNormals();
     const mx=o.matrixWorld.clone();if(inv)mx.premultiply(inv);g.applyMatrix4(mx);e.p.push(g.attributes.position.array);e.n.push(g.attributes.normal.array);e.c.push([m.color,g.attributes.color&&g.attributes.color.array]);g.dispose()}
   const out=[];for(const e of by.values()){const L=e.p.reduce((s,a)=>s+a.length,0),P=new Float32Array(L),N=new Float32Array(L);const CA=new Float32Array(L);let off=0;e.p.forEach((a,i)=>{P.set(a,off);N.set(e.n[i],off);const [cl,vc]=e.c[i];for(let j=0;j<a.length;j+=3){CA[off+j]=cl.r*(vc?vc[j]:1);CA[off+j+1]=cl.g*(vc?vc[j+1]:1);CA[off+j+2]=cl.b*(vc?vc[j+2]:1)}off+=a.length});
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));g.setAttribute('color',new THREE.BufferAttribute(CA,3));g.computeBoundingSphere();
-    const k=matKey(e.m);if(!MERGED_MATS.has(k)){const m=e.m;MERGED_MATS.set(k,new THREE.MeshStandardMaterial({vertexColors:true,roughness:m.roughness,metalness:m.metalness,side:m.side,flatShading:m.flatShading,emissive:m.emissive,emissiveIntensity:m.emissiveIntensity,polygonOffset:m.polygonOffset,polygonOffsetFactor:m.polygonOffsetFactor}))}
+    /* peces que es gronxen (palmeres): cada vèrtex sap on és la seva base, l'eix i la fase, i el gronxa la targeta gràfica */
+    const sw=e.s.some(Boolean);if(sw){const n=L/3,SW=new Float32Array(n*4),AX=new Float32Array(n*3);let v=0;e.p.forEach((a,i)=>{const q=e.s[i]||[0,0,0,0,0,0,0];for(let j=0;j<a.length/3;j++,v++){SW.set(q.slice(0,4),v*4);AX.set(q.slice(4,7),v*3)}});g.setAttribute('sw',new THREE.BufferAttribute(SW,4));g.setAttribute('sax',new THREE.BufferAttribute(AX,3))}
+    const k=matKey(e.m)+(sw?'|sway':'');if(!MERGED_MATS.has(k)){const m=e.m;MERGED_MATS.set(k,(sw?swayMat:x=>x)(new THREE.MeshStandardMaterial({vertexColors:true,roughness:m.roughness,metalness:m.metalness,side:m.side,flatShading:m.flatShading,emissive:m.emissive,emissiveIntensity:m.emissiveIntensity,polygonOffset:m.polygonOffset,polygonOffsetFactor:m.polygonOffsetFactor})))}
     const mesh=new THREE.Mesh(g,MERGED_MATS.get(k));mesh.castShadow=true;mesh.receiveShadow=true;out.push(mesh)}
   return out}
 const OCC=[],SLIDE=[];
@@ -540,6 +550,11 @@ function flattenDecor(){const THREE=T();if(!DECOR)return;
   const ok=o=>o.isMesh&&!o.isInstancedMesh&&!o.material.map&&!o.material.transparent&&!Array.isArray(o.material);
   const hasUD=o=>{let r=false;o.traverse(q=>{for(const k in q.userData){r=true;break}});return r};
   const stat=[],keep=[];
+  /* palmeres: totes les d'una zona en una sola peça; el gronxar el fa la targeta gràfica (swayMat) */
+  {const sws=[];DECOR.traverse(o=>{if(o.userData.sway!==undefined&&!o.userData.villager)sws.push(o)});const by={},v=new THREE.Vector3(),ax=new THREE.Vector3();
+    for(const o of sws){o.rotation.z=0;o.updateMatrixWorld(true);v.setFromMatrixPosition(o.matrixWorld);ax.setFromMatrixColumn(o.matrixWorld,2).normalize();const d=[v.x,v.y,v.z,o.userData.sway,ax.x,ax.y,ax.z];
+      o.traverse(q=>{if(ok(q)){q.userData._sw=d;(by[cellOf(v.x,v.z)]||=[]).push(q)}else if(q.isMesh||q.isInstancedMesh)keep.push(q)});o.parent.remove(o)}
+    const inv=DECOR.matrixWorld.clone().invert();for(const k in by)mergeMeshes(by[k],inv).forEach(m=>DECOR.add(m))}
   /* grup animat (o amb fills animats, com un bosquet de palmeres): cada grup animat s'ajunta dins el seu propi espai */
   const own=o=>{for(const k in o.userData)return true;return false};
   const mergeIn=ch=>{if(ch.userData.villager)return;const kids=[];
@@ -1232,7 +1247,7 @@ window.Board3D={
     for(const m of[terrain(),grass()]){m.userData.noRay=1;root.add(m)}
     const og=new THREE.PlaneGeometry(2600,2600,110,110);og.rotateX(-Math.PI/2);
     {const op=og.attributes.position,oc=new Float32Array(op.count*4),c1=new THREE.Color(0x35c9c4),c2=new THREE.Color(0x0f6fb8),cx=new THREE.Color();for(let i=0;i<op.count;i++){const x=op.getX(i),z=op.getZ(i),r=Math.hypot(x,z)/coastR(Math.atan2(z,x));cx.copy(c1).lerp(c2,sstep(1,1.9,r));oc[i*4]=cx.r;oc[i*4+1]=cx.g;oc[i*4+2]=cx.b;oc[i*4+3]=x*x>401*401||z*z>401*401?1:.72+.28*sstep(.98,1.07,r)}og.setAttribute('color',new THREE.BufferAttribute(oc,4));og.userData.base=Float32Array.from(op.array)}
-    ocean=new THREE.Mesh(og,new THREE.MeshStandardMaterial({vertexColors:true,transparent:true,roughness:.16,metalness:0}));ocean.position.y=-.4;ocean.userData.noRay=1;root.add(ocean);
+    ocean=new THREE.Mesh(og,oceanWaves(new THREE.MeshStandardMaterial({vertexColors:true,transparent:true,roughness:.16,metalness:0})));ocean.position.y=-.4;ocean.userData.noRay=1;root.add(ocean);
     root.add(coastFoam());{const hz=horizon();hz.userData.noRay=1;root.add(hz)}
     root.add(boat());
     root.add(road());root.add(volcanoTop());if(this._wallI)root.add(wallMesh(this._wallI));{const cm=caveMesh(layout.indexOf('X')+1);if(cm)root.add(cm)}{const tm=trapMesh();if(tm)root.add(tm)}{const rv=riverMesh();if(rv)root.add(rv)}{const pm=pitMesh();if(pm)root.add(pm)}
@@ -1280,9 +1295,8 @@ window.Board3D={
   _frame(){if(this.paused)return;
     const dt=Math.min(.05,clock.getDelta()),t=clock.elapsedTime,fs=performance.now();
     if(SHOW&&SHOW.on){SHOW.frame(dt,C.aspect);return}
-    const p=ocean.geometry.attributes.position;
-    if(!this._q||this._q.lvl<2||this._fr%2===0)for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i);p.setY(i,Math.sin(x*.05+t*1.2)*.6+Math.cos(z*.06+t)*.5+Math.sin((x+z)*.11+t*2.1)*.18)}
-    p.needsUpdate=true;this._fr=(this._fr||0)+1;if(this._fr%3===0)ocean.geometry.computeVertexNormals();
+    OCEAN_T.value=t;this._fr=(this._fr||0)+1; /* les onades les mou la targeta gràfica (oceanWaves) */
+    SWAY_T.value=t;
     fallTexs.forEach(f=>f.offset.y+=dt*1.8);
     /* llista d'objectes animats: es refà cada segon en lloc de recórrer tota l'escena cada fotograma */
     if(!this._animObjs||this._fr%60===1){const L=[];root.traverse(o=>{const u=o.userData;for(const k in u){L.push(o);break}});this._animObjs=L}
