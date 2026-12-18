@@ -81,10 +81,6 @@ function buildPath(n,zoneStarts,gateIdx){
   const LY=window.__LAYOUT||'';
   const li=LY.indexOf('L');
   if(li>=0&&li<n-1)PIT={x:(out[li].x+out[li+1].x)/2,z:(out[li].z+out[li+1].z)/2,y:(hpAt(out[li].t)+hpAt(out[li+1].t))/2,a:out[li],b:out[li+1]};
-  /* riu: neix terra endins, passa sota el pont penjant i baixa fins al mar */
-  const pi=LY.indexOf('P')+1;
-  if(pi>0){const B=out[pi],dl=Math.hypot(B.x,B.z),dx=B.x/dl,dz=B.z/dl,a0=Math.atan2(B.z,B.x);RIVER=[];
-    for(let s2=-60;s2<=coastR(a0)+40-dl;s2+=3){const w=Math.sin(s2*.03)*10+Math.sin(s2*.08+1)*3;RIVER.push([B.x+dx*s2-dz*w,B.z+dz*s2+dx*w])}}
   HG=new Float32Array(GN*GN);PG=new Float32Array(GN*GN);DG=new Float32Array(GN*GN).fill(99);WG=new Float32Array(GN*GN).fill(99);LG=new Float32Array(GN*GN);
   const TG=new Float32Array(GN*GN).fill(-1);
   /* distància al camí (estampant cercles al voltant de cada punt) */
@@ -163,7 +159,7 @@ function fallTex(){const t=canvasTex(64,256,(g,w,h)=>{const gr=g.createLinearGra
 
 /* ---------- Escena ---------- */
 let R,S,C,clock,root,players=[],ocean,sky,fallTexs=[],smokes=[],clouds=[],active=null,gates=[],anims=[];
-const parts=[],tileMeshes=[],bridgeParts=[];let LAYOUT_TYPES='';
+const parts=[],tileMeshes=[];let LAYOUT_TYPES='';
 const cam={shake:0,oa:0,os:.3,od:60,oh:30,oc:null,pos:null,look:null,tpos:null,tlook:null,orbit:0,mode:'over'};
 /* pisos: platja, jungla, riu, coves, volcà */
 const GROUND=[0xf4d48c,0x2f7d3a,0x86d36b,0x4f5566,0x2e2424];
@@ -1134,42 +1130,13 @@ function specialMesh(type,i){
   /* el decorat va al costat del camí (perpendicular), mai a sobre de cap casella */
   const THREE=T(),P=PATH[i],Q=PATH[Math.min(PATH.length-1,i+1)],O=PATH[Math.max(0,i-1)],out=new THREE.Vector2(-(Q.z-O.z),Q.x-O.x).normalize();if(out.x*(P.x-VC.x)+out.y*(P.z-VC.z)<0)out.multiplyScalar(-1);const sx=P.x+out.x*11,sz=P.z+out.y*11,g=new THREE.Group();
   if(type==='L'){ /* res: l'arbre gegant i la liana són al forat (pitMesh) */
-  }else if(type==='O'){ /* taula de surf */
-    const b=new THREE.Mesh(new THREE.CapsuleGeometry(.9,6,4,8),M(0x2ec4b6));b.position.y=4;b.rotation.z=.25;b.castShadow=true;g.add(b);
-    const s=new THREE.Mesh(new THREE.BoxGeometry(.25,.25,5.5),M(0xffffff));s.position.set(0,4,.9);s.rotation.z=.25;g.add(s);
-    g.position.set(sx,H(sx,sz),sz);
-  }else if(type==='B'){ /* barca de troncs en un llac */
-    const lk=new THREE.Mesh(new THREE.CylinderGeometry(7,7,.3,16),new THREE.MeshStandardMaterial({color:0x2fbfd6,roughness:.1}));lk.position.y=.2;g.add(lk);
-    for(let k=0;k<5;k++){const lg=new THREE.Mesh(new THREE.CylinderGeometry(.5,.5,6,6),M(0xa0612c));lg.rotation.x=Math.PI/2;lg.position.set(-2+k,.8,0);lg.castShadow=true;g.add(lg)}
-    g.position.set(sx,H(sx,sz),sz);g.userData.bob=true;
-  }else if(type==='V'){ /* vagoneta minera */
-    for(const s of[-1.2,1.2]){const r=new THREE.Mesh(new THREE.BoxGeometry(.3,.3,14),M(0x6b6b6b));r.position.set(s,.3,0);g.add(r)}
-    const cart=new THREE.Mesh(new THREE.BoxGeometry(3.6,2.4,4.6),M(0x7a5a3a));cart.position.y=1.8;cart.castShadow=true;g.add(cart);
-    const ore=new THREE.Mesh(new THREE.IcosahedronGeometry(1.2,0),new THREE.MeshStandardMaterial({color:0xffd166,emissive:0xffb400,emissiveIntensity:.6,flatShading:true}));ore.position.y=3.2;g.add(ore);
-    g.position.set(sx,H(sx,sz),sz);g.lookAt(P.x,H(sx,sz),P.z);
-  }else if(type==='K'){ /* canó que dispara al volcà */
-    const base=new THREE.Mesh(new THREE.BoxGeometry(4,1.6,5),M(0x6b4226));base.position.y=.8;g.add(base);
-    const tube=new THREE.Mesh(new THREE.CylinderGeometry(1.2,1.6,7,10),M(0x1f2d3d,{roughness:.4,metalness:.4}));tube.rotation.x=-Math.PI/3;tube.position.set(0,3,-1);g.add(tube);
-    for(const s of[-1,1]){const w=new THREE.Mesh(new THREE.CylinderGeometry(1.6,1.6,.6,12),M(0x8a5a2b));w.rotation.z=Math.PI/2;w.position.set(s*2.3,1.2,1);g.add(w)}
-    g.position.set(sx,H(sx,sz),sz);g.lookAt(VC.x,H(sx,sz),VC.z);g.rotateY(Math.PI);
   }else if(type==='T'){ /* niu d'àliga amb dos ous i una ploma */
     const nest=new THREE.Mesh(new THREE.TorusGeometry(2.2,.9,8,16),M(0x8a5a2b,{roughness:.95}));nest.rotation.x=-Math.PI/2;nest.position.y=.8;g.add(nest);
     for(const [x,z] of[[-.6,.2],[.7,-.3]]){const e=new THREE.Mesh(new THREE.SphereGeometry(.9,12,10),M(0xf6efe0));e.scale.y=1.25;e.position.set(x,1.2,z);g.add(e)}
     const fe=new THREE.Mesh(new THREE.ConeGeometry(.45,3.2,6),M(0x5a3a22));fe.position.set(2.4,1.6,1);fe.rotation.z=-.9;g.add(fe);
     g.position.set(sx,H(sx,sz),sz);
-  }else if(type==='P'){ /* pont penjant: taulons fins a la casella següent, postes i cordes */
-    const Q=PATH[Math.min(PATH.length-1,i+1)],dx=Q.x-P.x,dz=Q.z-P.z,len=Math.hypot(dx,dz),wk=new THREE.Group();
-    for(let k=Math.ceil(5.6/1.6);k<Math.floor((len-5.6)/1.6);k++){const pl=new THREE.Mesh(new THREE.BoxGeometry(1.3,.35,7),M(k%2?0x9c6b3a:0xb8864b));pl.position.set(0,.6,0);pl.rotation.y=(Math.random()-.5)*.08;const w=new THREE.Group();w.add(pl);w.position.set(-(k+.5)*1.6,0,0);wk.add(w)}
-    wk.position.set(P.x,P.y-.2,P.z);wk.rotation.y=Math.atan2(-dz,dx)+Math.PI;root.add(wk);bridgeParts.push(wk);
-    for(const s2 of[-1,1]){const po=new THREE.Mesh(new THREE.CylinderGeometry(.45,.5,6,6),M(0x6b4226));po.position.set(0,3,s2*5.6);po.castShadow=true;g.add(po)}
-    const r1=new THREE.Mesh(new THREE.TorusGeometry(5.6,.15,4,12,Math.PI),M(0xc8a165));r1.rotation.y=Math.PI/2;r1.position.y=5.2;r1.scale.y=.25;g.add(r1);
-    {const Q2=PATH[Math.min(PATH.length-1,i+1)];g.position.set(P.x,P.y,P.z);g.lookAt(P.x-(Q2.z-P.z),P.y,P.z+(Q2.x-P.x))}
   }else if(type==='Z'){ /* limusina aparcada */
     const lm=limoMesh();lm.scale.setScalar(.8);g.add(lm);g.position.set(sx,H(sx,sz),sz);g.lookAt(P.x,H(sx,sz),P.z);g.rotateY(Math.PI/2);
-  }else if(type==='G'){ /* guèiser de lava */
-    const v=new THREE.Mesh(new THREE.ConeGeometry(4,4,8,1,true),M(0x2e2424));v.position.y=2;g.add(v);
-    const glow=new THREE.Mesh(new THREE.CylinderGeometry(1.6,1.6,.3,10),new THREE.MeshStandardMaterial({color:0xff6a00,emissive:0xff4500,emissiveIntensity:1.6}));glow.position.y=3.9;g.add(glow);g.userData.glow=1;
-    g.position.set(sx,H(sx,sz),sz);
   }
   return g;
 }
@@ -1997,21 +1964,6 @@ window.Board3D={
     await anim(500,k=>{p.g.position.lerpVectors(d,c,ease(k));p.g.position.y+=Math.sin(k*Math.PI)*7;p.spr.material.rotation=-k*Math.PI*2});p.spr.material.rotation=0;delete p.spr.face;anim(900,k=>S.fade(1-k)).then(()=>arc.visible=false);
     this.place();if(window.Sfx)Sfx.play('land');this._pop(String(to-from0),c.x,c.y+13,c.z,{col:'#ff5a5f',size:8,ms:900});this.focus(p,.85);
   },
-  async bridgeBreak(victims,to){
-    const THREE=T(),idx=[];PATH.forEach((q,i)=>{if(LAYOUT_TYPES&&LAYOUT_TYPES[i]==='P')idx.push(i)});
-    await this.cine(1);
-    const c=PATH[idx[1]||idx[0]];this.focusAt(c.x,c.y,c.z,.7);cam.pos.copy(cam.tpos);cam.look.copy(cam.tlook);await sleep(700);
-    cam.shake=.8;await sleep(500);cam.shake=1.4;
-    const planks=[];idx.forEach(i=>{const t=tileMeshes[i];if(t){planks.push(t)}});const wk0=bridgeParts.map(w=>w.position.y);
-    victims.forEach(v=>v.userData0=v.g.position.clone());
-    await anim(1300,k=>{bridgeParts.forEach((w,j)=>{w.position.y=wk0[j]-k*k*45;w.rotation.z=k*(j%2?.8:-.8)});planks.forEach((t,j)=>{t.position.y=PATH[idx[j]].y-.4-k*k*40;t.rotation.z=k*(j%2?1:-1)});victims.forEach(v=>{v.g.position.y=v.userData0.y-k*k*40;v.spr.material.rotation=k*4})});
-    await this.splash(c.x,c.y-30,c.z);
-    victims.forEach(v=>{v.pos=to;v.spr.material.rotation=0});this.place();this.focusTile(to,.8);
-    await sleep(600);
-    planks.forEach((t,j)=>{t.position.y=PATH[idx[j]].y-.4;t.rotation.z=0;t.scale.setScalar(.01)});bridgeParts.forEach((w,j)=>{w.position.y=wk0[j];w.rotation.z=0;w.scale.setScalar(.01)});
-    await anim(600,k=>{planks.forEach(t=>t.scale.setScalar(.01+ease(k)*.99));bridgeParts.forEach(w=>w.scale.setScalar(.01+ease(k)*.99))});
-    await this.cine(0);
-  },
   async cine(on,bars=true){if(!this._bars){const mk=t=>{const d=document.createElement('div');d.style.cssText=`position:absolute;left:0;right:0;${t}:0;height:0;background:#000;transition:height .45s cubic-bezier(.4,0,.2,1);pointer-events:none;z-index:3`;this._c.querySelector('canvas').after(d);return d};this._bars=[mk('top'),mk('bottom')]}this._bars.forEach(b=>b.style.height=on&&bars?'11%':'0');['#hRank','#hRoundW','#hZoneW'].forEach(q=>{const e=document.querySelector(q);if(e){e.style.transition='opacity .3s';e.style.opacity=on?0:1}});const hm=document.querySelector('#hMsg');if(hm)hm.style.opacity=on?0:'';await sleep(460)},
   async fade(on){if(this._fade){this._fade.style.opacity=on?1:0;await sleep(520)}},
   /* angle d'elevació lliure d'obstacles (tobogan, arbres, cases); es recorda per lloc perquè el raig és car */
@@ -2120,9 +2072,6 @@ window.Board3D={
     victims.forEach(v=>{v.spr.material.rotation=0;v.pos=Math.max(0,v.pos-back)});
     this.place();
   },
-  async geyser(p){await this.cine(1);await this._geyser(p);await this.cine(0)},
-  async _geyser(p){const THREE=T(),P=PATH[p.pos],col=new THREE.Mesh(new THREE.CylinderGeometry(2,3,1,10),new THREE.MeshStandardMaterial({color:0xff7a1a,emissive:0xff4500,emissiveIntensity:1.5,transparent:true}));col.position.set(P.x,P.y,P.z);root.add(col);
-    await anim(700,k=>{col.scale.y=1+k*40;col.position.y=P.y+k*20;col.material.opacity=1-k*.3});setTimeout(()=>root.remove(col),900)},
   /* intro a l'avió: plans de dins (la cabina, show.js) i de fora (volant cap a l'illa) */
   showOn(vid){SHOW=Show.make(R,players,()=>this._dieGeo(),(v,k)=>this._dieMat(v,k),vid);SHOW.on=true;SHOW.frame(.001,C.aspect);SHOW.on=false;this.cine(1);this._avio()},
   _avio(){if(!this._pl){const p=this._pl=Show.plane();root.add(p.g);p.g.traverse(o=>o.castShadow=false)}this._pl.g.visible=true;return this._pl},
