@@ -2204,7 +2204,8 @@ window.Minigames={
     X=ctx;
     /* a l'atzar entre els jocs que encara no han sortit en aquesta partida; quan s'han jugat tots, torna a començar */
     const played=ctx.played||new Set();
-    let pool=GAMES.filter(g=>!played.has(g.id));if(!pool.length){played.clear();pool=GAMES.filter(g=>!last.includes(g.id))}
+    const ok=g=>list.length>=3||g.id!=='mentider'; /* l'impostor necessita 3 jugadors o més */
+    let pool=GAMES.filter(g=>ok(g)&&!played.has(g.id));if(!pool.length){played.clear();pool=GAMES.filter(g=>ok(g)&&!last.includes(g.id))}
     const g=forced?GAMES.find(x=>x.id===forced)||GAMES[0]:pool[Math.floor(Math.random()*pool.length)];
     if(!ctx.duel)played.add(g.id);
     last=[g.id,...last].slice(0,2);
