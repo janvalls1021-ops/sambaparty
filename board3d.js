@@ -935,12 +935,29 @@ function tileMesh(p,i,info){
   /* estil joguina: base de vora arrodonida, tapa plana amb la icona i un anell blanc */
   const prof=[[0,-.9],[r*1.07,-.9],[r*1.07,.2],[r*1.04,.62],[r*.97,.9],[0,.9]].map(([x,y])=>new THREE.Vector2(x,y));
   const m=new THREE.Mesh(new THREE.LatheGeometry(prof,40),M(info.side,{roughness:.6}));
-  const top=new THREE.Mesh(new THREE.CircleGeometry(r*.97,40),new THREE.MeshStandardMaterial({map:tileTex(info.label,info.fill),roughness:.6}));top.rotation.x=-Math.PI/2;top.position.y=.91;top.receiveShadow=true;m.add(top);
+  const top=new THREE.Mesh(new THREE.CircleGeometry(r*.97,40),new THREE.MeshStandardMaterial({map:tileTex(info.label,info.fill),roughness:.6}));top.rotation.x=-Math.PI/2;top.position.y=.91;top.receiveShadow=true;top.userData.tkey=info.label+'|'+info.fill;m.add(top);
   m.position.set(p.x,p.y-.4,p.z);m.castShadow=true;m.receiveShadow=true;m.rotation.y=Math.atan2(p.z,-p.x);
   const rim=new THREE.Mesh(new THREE.TorusGeometry(r*.97,.3,6,36),M(0xffffff,{roughness:.4}));rim.rotation.x=Math.PI/2;rim.position.y=.92;rim.updateMatrix();
   /* base i anell en una sola malla */
   const q=new THREE.Mesh(m.geometry,m.material),one=mergeMeshes([q,Object.assign(rim,{matrixWorld:rim.matrix.clone()})])[0];one.position.copy(m.position);one.rotation.copy(m.rotation);one.add(top);return one;
 }
+/* rendiment: totes les caselles en poques peces (les bases en una, i les tapes en una per cada dibuix).
+   El bot en trepitjar-ne una el fa la targeta gràfica: cada vèrtex sap el centre i el número de la seva casella */
+const TILE_SQ={id:{value:-1},s:{value:0}};
+function tileSquash(m){m.onBeforeCompile=sh=>{sh.uniforms.tsId=TILE_SQ.id;sh.uniforms.tsS=TILE_SQ.s;sh.vertexShader='uniform float tsId,tsS;attribute vec4 tc;\n'+sh.vertexShader
+  .replace('#include <begin_vertex>','#include <begin_vertex>\nif(abs(tc.w-tsId)<.5){vec3 r=transformed-tc.xyz;r.xz*=1.+tsS*.08;r.y*=1.-tsS*.22;transformed=tc.xyz+r;transformed.y-=tsS*.5;}')};m.customProgramCacheKey=()=>'tile';return m}
+function mergeTiles(list){const THREE=T(),out=new THREE.Group(),by=new Map();
+  for(const tm of list){tm.updateMatrixWorld(true);const c=tm.position,id=tm.userData.tid;
+    tm.traverse(o=>{if(!o.isMesh)return;const k=o.userData.tkey||'base';if(!by.has(k))by.set(k,{o,p:[],n:[],c:[],u:[],t:[]});const e=by.get(k);
+      const g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();g.applyMatrix4(o.matrixWorld);const n=g.attributes.position.count;
+      e.p.push(g.attributes.position.array);e.n.push(g.attributes.normal.array);if(g.attributes.color)e.c.push(g.attributes.color.array);if(g.attributes.uv)e.u.push(g.attributes.uv.array);
+      const t=new Float32Array(n*4);for(let j=0;j<n;j++)t.set([c.x,c.y,c.z,id],j*4);e.t.push(t);g.dispose()})}
+  const cat=(L,sz)=>{const a=new Float32Array(L.reduce((s,x)=>s+x.length,0));let o=0;L.forEach(x=>{a.set(x,o);o+=x.length});return new THREE.BufferAttribute(a,sz)};
+  for(const [k,e] of by){const g=new THREE.BufferGeometry();g.setAttribute('position',cat(e.p,3));g.setAttribute('normal',cat(e.n,3));g.setAttribute('tc',cat(e.t,4));
+    if(e.c.length===e.p.length)g.setAttribute('color',cat(e.c,3));if(e.u.length===e.p.length)g.setAttribute('uv',cat(e.u,2));g.computeBoundingSphere();
+    const m0=e.o.material,mat=tileSquash(k==='base'?new THREE.MeshStandardMaterial({vertexColors:true,roughness:m0.roughness,metalness:m0.metalness}):new THREE.MeshStandardMaterial({map:m0.map,roughness:m0.roughness}));
+    const mesh=new THREE.Mesh(g,mat);mesh.receiveShadow=true;mesh.castShadow=k==='base';out.add(mesh)}
+  return out}
 const GATE_STYLE=[
   {post:0x8a5a2b,door:0xa0612c,ball:0x8d8f86,name:'fusta'},
   {post:0x4f8f2f,door:0x7cbf3a,ball:0x6b4226,name:'bambú'},
@@ -1196,7 +1213,7 @@ let SHOW=null;
 
 /* ---------- API ---------- */
 window.Board3D={
-  ready:false,
+  ready:false,_tsq:TILE_SQ, /* per a proves: el bot de les caselles */
   /* resolució: la de la pantalla (fins a 2×); si l'ordinador no pot, baixa a poc a poc però mai fins a veure's borrós */
   pr(){const b=Math.min(2,devicePixelRatio||1);return Math.max(Math.min(b,.85),b*[1,.84,.7,.58][this._q?this._q.lvl:0])},
   async init(container,list,layout,typeInfo,zoneStarts,gateIdx){
@@ -1220,7 +1237,7 @@ window.Board3D={
     root.add(coastFoam());{const hz=horizon();hz.userData.noRay=1;root.add(hz)}
     root.add(boat());
     root.add(road());root.add(volcanoTop());if(this._wallI)root.add(wallMesh(this._wallI));{const cm=caveMesh(layout.indexOf('X')+1);if(cm)root.add(cm)}{const tm=trapMesh();if(tm)root.add(tm)}{const pm=pitMesh();if(pm)root.add(pm)}
-    LAYOUT_TYPES=layout;layout.split('').forEach((ty,i)=>{if(ty!=='F'){const tm=tileMesh(PATH[i],i,typeInfo[ty]);tileMeshes[i]=tm;root.add(tm)}});
+    LAYOUT_TYPES=layout;{const tl=[];layout.split('').forEach((ty,i)=>{if(ty!=='F'){const tm=tileMesh(PATH[i],i,typeInfo[ty]);tm.userData.tid=i;tileMeshes[i]=tm;tl.push(tm)}});root.add(mergeTiles(tl))}
     {const vw=volcanoWorld();vw.visible=false;this._volW=vw;root.add(vw)} /* l'interior del volcà (i les seves 4 llums) només hi és quan s'hi entra: si no, la gràfica calcula aquestes llums a tota l'illa */
     const fd=document.createElement('div');fd.style.cssText='position:absolute;inset:0;background:#000;opacity:0;transition:opacity .5s ease-in-out;pointer-events:none;z-index:2';container.querySelector('canvas').after(fd);this._fade=fd;
     layout.split('').forEach((ty,i)=>{if(ty==='W')root.add(rainbow(i,Math.max(0,i-10)));else if('OBVGKTPZ'.includes(ty))root.add(specialMesh(ty,i))});
@@ -1966,7 +1983,7 @@ window.Board3D={
       const f=Math.min(1,(k-.16)/.66),e=f*f*(3-2*f)*.35+f*.65;p.g.position.set(a.x+(b.x-a.x)*e,a.y+(b.y-a.y)*e+4*f*(1-f)*up,a.z+(b.z-a.z)*e);s.air=Math.sin(Math.min(1,f*1.15)*Math.PI);
       sq(k>.82?1-Math.sin((k-.82)/.18*Math.PI)*.18:1+.13*Math.sin(f*Math.PI*2)*(f<.5?1:.4))});
     s.air=0;sq(1);this.burst(b.x,b.y,b.z,{n:5,col:0xf3e3bd,speed:6,up:1,g:6,size:.6,life:.45,grow:1});
-    {const tm=tileMeshes[to];if(tm){const y0=tm.userData.y0===undefined?tm.userData.y0=tm.position.y:tm.userData.y0;anim(320,k=>{const s=Math.sin(k*Math.PI);tm.scale.set(1+s*.08,1-s*.22,1+s*.08);tm.position.y=y0-s*.5}).then(()=>{tm.scale.set(1,1,1);tm.position.y=y0})}} /* la casella rebota en trepitjar-la */
+    if(tileMeshes[to]){TILE_SQ.id.value=to;anim(320,k=>{if(TILE_SQ.id.value===to)TILE_SQ.s.value=Math.sin(k*Math.PI)}).then(()=>{if(TILE_SQ.id.value===to)TILE_SQ.s.value=0})} /* la casella rebota en trepitjar-la */
     players.forEach(q=>{if(q!==p&&q.pos===p.pos&&!q.inV){const s=this.slot(q);q.g.position.set(s.x,s.y,s.z)}});
   },
   /* vol llarg (liana, guèiser, surf...) */
