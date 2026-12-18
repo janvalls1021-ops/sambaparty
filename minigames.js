@@ -776,12 +776,19 @@ const WORD1=['abella','aranya','arc de sant martí','arpa','aspiradora','astrona
 async function dibuixa(list){
   const pts=new Map(list.map(p=>[p,0])),order=shuffle(list);let n=0;
   for(const dr of order){
-    n++;const botDraw=dr.bot?DRAW[Math.floor(Math.random()*DRAW.length)]:null;const word=botDraw?botDraw.w[0]:fresh('words1',WORD1,1)[0];
+    n++;const botDraw=dr.bot?DRAW[Math.floor(Math.random()*DRAW.length)]:null;let word=botDraw?botDraw.w[0]:null;
+    if(!word){ /* el dibuixant tria entre 3 paraules (10 s; si no tria, la primera) */
+      const ops=fresh('words1',WORD1,3);let ch=null;if(MG3D.P3)MG3D.P3.painter(dr);info('Ronda '+n+' de '+order.length);
+      body(`<div class="big" style="font-size:clamp(34px,4vw,56px)">${esc(dr.name)} tria què dibuixarà... ✏️</div>`);
+      list.filter(p=>p!==dr).forEach(p=>mg(p,{g:'msg',msg:dr.name+' està triant què dibuixarà ✏️'}));
+      mg(dr,{g:'choice',title:'Tria què vols dibuixar',opts:ops.map((w,i)=>({id:String(i),name:w}))});
+      listen((p,d)=>{if(p===dr&&d.a==='choice'&&ops[+d.v])ch=ops[+d.v]});
+      const tc=Date.now();while(!ch&&Date.now()-tc<10000)await sleep(150);stop();word=ch||ops[0]}
     if(MG3D.P3)MG3D.P3.painter(dr);info('Ronda '+n+' de '+order.length+' · dibuixa '+dr.name+'! Els altres, endevineu');foot(list,p=>p===dr?'ok':'',p=>pts.get(p)+' pts');
     body(`<div style="display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:10px;width:100%"><canvas id="dc" width="900" height="600" style="width:min(720px,100%);aspect-ratio:3/2;background:#fffdf6;border-radius:24px;box-shadow:0 10px 0 rgba(0,0,0,.3)"></canvas></div>`);
     const c=$('#dc'),g=c.getContext('2d');g.lineCap='round';g.lineJoin='round';
     let last=null;
-    const got=new Map(),t0=Date.now(),D=list.length>=6?40000:50000;
+    const got=new Map(),t0=Date.now(),D=list.length>=6?30000:40000;
     /* pista: quantes lletres té, i cada 10 s se'n destapa una */
     const shown=new Set();const hintEl=document.createElement('div');hintEl.style.cssText="position:fixed;right:7.5vw;top:9vh;z-index:5;background:#fff;border-radius:16px;padding:10px 14px;box-shadow:0 5px 0 rgba(0,0,0,.2);font:400 22px 'Lilita One',sans-serif;letter-spacing:.25em;color:#1f2d3d;white-space:nowrap";
     const drawHint=()=>{hintEl.textContent=[...word].map((ch,i)=>ch===' '?'\u00a0':shown.has(i)?ch.toUpperCase():'_').join('')};drawHint();$('#mg').appendChild(hintEl);
@@ -1809,7 +1816,7 @@ const HOW={
   quiz:{d:'choice',t:['3 preguntes de cultura general amb 4 respostes: una fàcil, una mitjana i una difícil. Tens 12 segons.','Tria la bona al mòbil.','Punts: encertar = 50 punts + fins a 50 més si respons ràpid. Fallar = 0.']},
   calcula:{d:'type',t:['3 preguntes amb resposta numèrica: una fàcil, una mitjana i una difícil. Tens 18 segons.','Escriu el número al mòbil.','Punts: a cada pregunta, qui s\'hi acosta més en guanya més. Si l\'encertes exacte, extra.']},
   surf:{d:'tilt',t:['Gira el mòbil com un volant per moure el surfista. Dura 60 segons.','Esquiva roques, taurons i parets de roca. Tens 3 vides.','Punts: guanya qui aguanta més. Si aguanteu tots, qui té més vides.']},
-  dibuixa:{d:'draw',t:['Cadascú dibuixa una vegada una paraula secreta al mòbil, i es veu a la tele.','Els altres escriuen què creuen que és. Tenen 50 segons.','Punts: endevinar = de 20 a 100 segons la rapidesa. El dibuixant guanya 25 per cada persona que l\'endevina.']},
+  dibuixa:{d:'draw',t:['Cadascú dibuixa una vegada una paraula secreta al mòbil, i es veu a la tele.','Tries entre 3 paraules. Els altres escriuen què creuen que és: 40 segons (30 si sou 6 o més).','Punts: endevinar = de 20 a 100 segons la rapidesa. El dibuixant guanya 25 per cada persona que l\'endevina.']},
   mentider:{d:'type',t:['Tothom rep la mateixa paraula menys l\'impostor, que només té una pista difícil.','Cadascú escriu una paraula-pista (40 s) i després voteu qui és l\'impostor (25 s).','Punts: votar l\'impostor = 30. L\'impostor guanya 10 per cada vot que no rep, i 40 més si no és el més votat.']},
   mesmenys:{d:'choice',t:['Surt una dada i una altra cosa del mateix tema sense el número.','Tria si en té MÉS o MENYS (10 segons). Si falles, quedes eliminat (si falleu tots, seguiu tots).','Punts: guanya qui encerta més seguides. Empat: qui ha respost més ràpid.']},
   color:{d:'slider',t:['2 colors. Cada color surt a la tele 22 segons.','Mou les 3 barres del mòbil (to, intensitat, llum) fins que sigui igual i prem Enviar.','Punts: fins a 100 per color segons com s\'assembla. Si no envies, compta el que tinguis al final.']},
