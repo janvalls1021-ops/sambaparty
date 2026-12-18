@@ -221,6 +221,7 @@ function css(){
 /* daus 3D */
 .pips{width:76%;height:76%;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr)}
 .pips i{width:22px;height:22px;border-radius:50%;background:#1f2d3d;place-self:center}
+.hSteps{position:absolute;left:50%;top:84px;transform:translateX(-50%);font:400 84px "Lilita One",sans-serif;color:#fff;text-shadow:0 5px 0 rgba(0,0,0,.35);pointer-events:none;z-index:2}.hSteps.pop{animation:banIn .25s}
 .dtot{font:400 70px "Lilita One",sans-serif;color:#fff;text-shadow:0 5px 0 rgba(0,0,0,.3);text-align:center;margin-top:20px;animation:banIn .4s}
 /* cofre */
 .card2{background:#fffdf6;border-radius:24px;padding:18px 28px;font:400 34px/1.1 "Lilita One",sans-serif;color:#0b3c5d;box-shadow:0 8px 0 rgba(0,0,0,.25);text-align:center;max-width:620px;animation:banIn .45s}
@@ -334,7 +335,7 @@ async function rollDice(p,dice,title,sub){
   const vals=dice.map(s=>rnd(s));
   await Board3D.diceHit(B,vals);Sfx.play('land');
   const sum=vals.reduce((a,b)=>a+b,0);
-  center(`<div><div class="dtot">${dice.length>1?vals.join(' + ')+' = ':''}${sum}</div></div>`);
+  center(`<div><div class="dtot">${sum}</div></div>`);
   ui(p,'rolled',{vals,dice});
   await sleep(1300);center('');Board3D.diceHide(B);
   if(p.inV)Board3D.focusVolcano();else camOn(p);
@@ -457,17 +458,19 @@ async function moveBy(p,steps){
 }
 async function flyTo(p,target,h){Sfx.play('whoosh');await Board3D.fly(p,target,h||22,1300);drawRank(p);await zoneCheck(p)}
 /* moviment amb daus: les barreres aturen i la liana s'activa en passar-hi */
+/* compte enrere de les caselles que falten, a dalt de la pantalla */
+function stepsHud(n){let e=$('#hSteps');if(!e){e=document.createElement('div');e.id='hSteps';e.className='hud hSteps';board().appendChild(e)}e.style.display=n>0?'':'none';if(n>0&&e.textContent!==String(n)){e.textContent=n;e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop')}}
 async function advance(p,steps,rank){
   let left=Math.min(steps,LAST-p.pos);
-  setMe(p);camOn(p);await sleep(250);
+  setMe(p);camOn(p);stepsHud(left);await sleep(250);
   if(LAYOUT[p.pos]==='L')left=await liana(p,left); /* l'han fet tornar just a la liana: l'ha de tornar a fer */
   while(left>0&&p.pos<LAST){
     const gt=gateBefore(p.pos+1,p);
-    if(gt){left=await gateEvent(p,gt,left);if(left<0){drawRank(p);return 'blocked'}continue}
-    await stepTo(p,p.pos+1);left--;
-    if(LAYOUT[p.pos]==='L'){left=await liana(p,left)}
+    if(gt){stepsHud(0);left=await gateEvent(p,gt,left);if(left<0){drawRank(p);return 'blocked'}stepsHud(left);continue}
+    await stepTo(p,p.pos+1);left--;stepsHud(left);
+    if(LAYOUT[p.pos]==='L'){stepsHud(0);left=await liana(p,left);stepsHud(left)}
   }
-  drawRank(p);await zoneCheck(p);
+  stepsHud(0);drawRank(p);await zoneCheck(p);
 }
 /* camí estret vora el precipici: un mini ogre amb un canó et repta a pedra, paper o tisores; si perds, et dispara i caus dins el volcà */
 const HANDS=['🪨','📄','✂️'],HNAMES=['Pedra','Paper','Tisores'];
