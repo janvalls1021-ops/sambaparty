@@ -1804,7 +1804,7 @@ async function dieOff(grp,pos,again){
 }
 /* =============== instruccions i exemples animats =============== */
 const HOW={
-  memory:{d:'choice',t:['Per torns. Al mòbil tens les cartes a la mateixa posició que a la tele: toca\'n 2.','Si fan parella te les quedes i tornes a tirar; si no, passa el torn. Tens 7 s per triar.','10 parelles i sense límit de temps: guanya qui en tingui més al final.']},
+  memory:{d:'choice',t:['Per torns. Al mòbil tens les cartes a la mateixa posició que a la tele: toca\'n 2.','Si fan parella te les quedes i tornes a tirar; si no, passa el torn. Tens 7 s per triar.','Guanya qui tingui més parelles (8 si sou 2, 10 si sou més). Si hi ha empat, es tira el dau.']},
   duel:{d:'tap',t:['Hi ha un gos al mig i tothom té una corda lligada al gos. Toca el botó del mòbil tan ràpid com puguis durant 10 segons per estirar-lo cap a tu.','Qui tingui el gos més a prop quan s\'acabi el temps, se l\'emporta!','Punts: per ordre de qui té el gos més a prop.']},
   banderes:{d:'choice',t:['3 banderes: una de fàcil, una de mitjana i una d\'impossible. Tens 12 segons (l\'última, només 7).','Tria el país al mòbil.','Punts: encertar = 50 punts + fins a 50 més si respons ràpid.']},
   quiz:{d:'choice',t:['3 preguntes de cultura general amb 4 respostes: una fàcil, una mitjana i una difícil. Tens 12 segons.','Tria la bona al mòbil.','Punts: encertar = 50 punts + fins a 50 més si respons ràpid. Fallar = 0.']},
@@ -2257,7 +2257,7 @@ window.Minigames={
     const L=box.querySelector('.opts');L.querySelectorAll('button').forEach(b=>b.onclick=()=>{L.classList.add('sent');L.querySelectorAll('.me').forEach(x=>x.classList.remove('me'));b.classList.add('me');try{navigator.vibrate(25)}catch(e){}pick(b.dataset.id)})},
   phone(d,send,box){
     css();box.classList.add('mgp');if(MG3D.phone(d,send,box))return;
-    if(d.g==='mem'){box.innerHTML=`<h2>Tria 2 cartes 🃏</h2><p>Mateixa posició que a la tele</p><div class="fill" style="display:grid;grid-template-columns:repeat(5,1fr);grid-auto-rows:1fr;gap:8px">${Array.from({length:d.n},(_,i)=>`<button data-i="${i}" ${d.done[i]?'disabled style="opacity:.35;min-height:0;padding:0;font-size:34px;background:#fff"':'style="background:#e63946;min-height:0;padding:0"'}>${d.done[i]||''}</button>`).join('')}</div>`;
+    if(d.g==='mem'){box.innerHTML=`<h2>Tria 2 cartes 🃏</h2><p>Mateixa posició que a la tele</p><div class="fill" style="display:grid;grid-template-columns:repeat(${d.cols||5},1fr);grid-auto-rows:1fr;gap:8px">${Array.from({length:d.n},(_,i)=>`<button data-i="${i}" ${d.done[i]?'disabled style="opacity:.35;min-height:0;padding:0;font-size:34px;background:#fff"':'style="background:#e63946;min-height:0;padding:0"'}>${d.done[i]||''}</button>`).join('')}</div>`;
       box.querySelectorAll('button[data-i]').forEach(b=>b.onclick=()=>{send('pick',+b.dataset.i);b.disabled=true;b.style.opacity=.4});return}
     if(d.g==='msg'){const h=`<h2 style="font-size:34px;line-height:1.15">${esc(d.msg)}</h2>`;box.innerHTML=d.land?`<div class="lnd" style="display:grid;place-items:center;grid-template-columns:1fr">${h}<span>📱↻ Gira el mòbil</span></div>`:h;return}
     if(d.g==='die'){box.innerHTML=`<h2>Empat! 🎲</h2><p>Tira el dau per desempatar</p><button class="big fill" id="dieB" style="background:#7b61ff">🎲 TIRA!</button>`;$('#dieB').addEventListener('pointerdown',e=>{e.preventDefault();send('roll',1);try{navigator.vibrate(40)}catch(z){}box.innerHTML='<h2>🎲</h2><p>Mira la tele!</p>'});return}
