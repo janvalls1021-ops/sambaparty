@@ -62,7 +62,7 @@ function css(){
 #mg.intro{background:repeating-conic-gradient(from 0deg at 50% 45%,rgba(255,255,255,.08) 0 10deg,transparent 10deg 20deg),radial-gradient(circle at 50% 40%,#5fd0ff,#1c6fd6)!important}
 #mg .icard{position:relative;width:min(1100px,96%);background:#fff8e8;border:4px solid #1f2d3d;border-radius:26px;box-shadow:0 8px 0 rgba(31,45,61,.35);padding:64px 30px 26px;color:#1f2d3d;display:grid;gap:20px;justify-items:center;margin-top:30px}
 #mg .iban{position:absolute;left:50%;top:-44px;transform:translateX(-50%) rotate(-2deg);white-space:nowrap;font:400 clamp(40px,4.6vw,64px) "Lilita One",sans-serif;color:#fff;paint-order:stroke fill;-webkit-text-stroke:8px #1f2d3d;background:#ffc93c;border:4px solid #1f2d3d;border-radius:20px;padding:2px 40px;box-shadow:0 7px 0 rgba(31,45,61,.35)}
-#mg .irow{display:flex;gap:16px;align-items:stretch;width:100%}
+#mg .irow{display:grid;grid-template-columns:1.4fr 1fr;gap:18px;align-items:stretch;width:100%}#mg .ivid{position:relative;aspect-ratio:16/9;border:4px solid #1f2d3d;border-radius:18px;overflow:hidden;background:#1c6fd6;box-shadow:0 5px 0 rgba(31,45,61,.3);display:grid;place-items:center}#mg .ivid video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}#mg .irules{display:flex;flex-direction:column;gap:12px}#mg .irules .irule{display:flex;align-items:center;gap:12px}#mg .irules .irule b{flex:none;margin:0}
 #mg .irule{flex:1;background:#fff;border:4px solid #1f2d3d;border-radius:18px;box-shadow:0 5px 0 rgba(31,45,61,.3);padding:14px;font:800 clamp(15px,1.4vw,20px) Nunito;text-align:left}
 #mg .irule b{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:#ff5a5f;color:#fff;border:3px solid #1f2d3d;font:400 22px "Lilita One";margin-bottom:8px}
 #mg .iplayers{display:flex;gap:18px;flex-wrap:wrap;justify-content:center}
@@ -1867,12 +1867,16 @@ async function readyScreen(g,list){
   if(!$('#demoCss')){const st=document.createElement('style');st.id='demoCss';st.textContent=DEMO_CSS;document.head.appendChild(st)}
   const ready=new Set();
   $('#mg').classList.add('intro');
-  const draw=()=>body(`<div class="icard">
+  const pl=()=>list.map(p=>`<div class="ipl"><span class="ihd" style="background:${p.color}">${charOf(p)?`<img src="${charOf(p).round}" alt="" style="width:100%;height:100%;display:block">`:esc(p.name[0])}</span><span class="itag ${ready.has(p)?'ok':''}">${ready.has(p)?'LLEST ✓':esc(p.name)}</span></div>`).join('');
+  /* a l'esquerra el vídeo del joc (si no hi és, l'exemple animat), a la dreta com es juga; es dibuixa un cop perquè el vídeo no torni a començar */
+  body(`<div class="icard">
     <div class="iban">${esc(g.name)}!</div>
-    <div class="irow"><div class="demo">${demoHTML(h.d)}</div>${h.t.map((x,i)=>`<div class="irule"><b>${i+1}</b>${esc(x)}</div>`).join('')}</div>
-    <div class="iplayers">${list.map(p=>{const fi=figImg(p);return `<div class="ipl"><span class="ihd" style="background:${p.color}">${charOf(p)?`<img src="${charOf(p).round}" alt="" style="width:100%;height:100%;display:block">`:esc(p.name[0])}</span><span class="itag ${ready.has(p)?'ok':''}">${ready.has(p)?'LLEST ✓':esc(p.name)}</span></div>`}).join('')}</div>
+    <div class="irow"><div class="ivid"><div class="demo">${demoHTML(h.d)}</div><video src="mgv/${g.id}.mp4?v=1" autoplay muted loop playsinline></video></div><div class="irules">${h.t.map((x,i)=>`<div class="irule"><b>${i+1}</b>${esc(x)}</div>`).join('')}</div></div>
+    <div class="iplayers">${pl()}</div>
     <button id="rdGo" class="ibtn">Començar igualment</button>
   </div>`);
+  const v=$('#mg .ivid video');if(v)v.onerror=()=>v.remove();
+  const draw=()=>{const e=$('#mg .iplayers');if(e)e.innerHTML=pl()};
   let go,over=false;const done=new Promise(r=>go=r);
   const upd=()=>{if(over)return; /* un bot que es prepara tard no ha de tapar el joc */draw();const b=$('#rdGo');if(b)b.onclick=()=>go();if(list.every(p=>ready.has(p)||(!p.bot&&!p.online)))setTimeout(go,900)};
   const land=['cegues','punys'].includes(g.id); /* es juguen amb el mòbil horitzontal: ja s'avisa aquí */
