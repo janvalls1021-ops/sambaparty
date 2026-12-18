@@ -1829,7 +1829,7 @@ async function readyScreen(g,list){
   </div>`);
   let go,over=false;const done=new Promise(r=>go=r);
   const upd=()=>{if(over)return; /* un bot que es prepara tard no ha de tapar el joc */draw();const b=$('#rdGo');if(b)b.onclick=()=>go();if(list.every(p=>ready.has(p)||(!p.bot&&!p.online)))setTimeout(go,900)};
-  const land=['cegues','rails','punys'].includes(g.id); /* es juguen amb el mòbil horitzontal: ja s'avisa aquí */
+  const land=['cegues','punys'].includes(g.id); /* es juguen amb el mòbil horitzontal: ja s'avisa aquí */
   list.forEach(p=>mg(p,{g:'ready',name:g.name,how:h.t,land}));
   listen((p,d)=>{if(d.a==='ready'&&!ready.has(p)){ready.add(p);X.sfx('ready');mg(p,{g:'msg',msg:'Llest! Esperant els altres...',land});upd()}});
   list.filter(p=>p.bot).forEach(p=>setTimeout(()=>{if(!ready.has(p)){ready.add(p);upd()}},1200+Math.random()*2500));
@@ -2014,7 +2014,6 @@ const GAMES=[
   {id:'salta',icon:'🦘',name:'Salta amunt',desc:'Salta de plataforma en plataforma fins al cel',color:'#3a86ff',run:J3.salta},
   {id:'trilero',icon:'🥤',name:'On és la bola?',desc:'Segueix la teva bola sota els gots',color:'#d92f45',run:J3.trilero},
   {id:'drac',icon:'🐉',name:'Foto al drac',desc:'Fes la foto just quan passi el drac',color:'#2fae8f',run:J3.drac},
-  {id:'rails',icon:'🎯',name:'Duel als rails',desc:'Dispara per darrere i fes-los sortir volant',color:'#d9772b',run:J3.rails},
   {id:'punys',icon:'🥊',name:'Cops de puny',desc:'Pica\'ls per darrere i fes-los caure del cel',color:'#e8484f',run:J3.punys},
   {id:'tren',icon:'🚂',name:'El tren ple',desc:'Compta quants passatgers hi van',color:'#e8484f',run:J3.tren},
   {id:'mapa',icon:'🌍',name:'On és?',desc:'Marca la ciutat al mapa del món',color:'#19b5c9',run:mapa}

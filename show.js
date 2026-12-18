@@ -11,7 +11,7 @@ function studioEnv(R){const THREE=T(),s=new THREE.Scene(),p=new THREE.PMREMGener
   const t=p.fromScene(s,.03).texture;p.dispose();return t}
 
 /* ================= EL PRESENTADOR ================= */
-const HC=4.14,RX=.56,RY=.69,RZ=.58; /* centre i radis del cap */
+const HC=4.14; /* centre del cap */
 const ROWS=[[1.74,.5,.37],[1.95,.49,.355],[2.25,.435,.32],[2.6,.5,.355],[2.92,.575,.385],[3.1,.56,.35],[3.24,.42,.28],[3.34,.2,.19]];
 const prof=(y,q)=>{let i=0;while(i<ROWS.length-2&&y>ROWS[i+1][0])i++;const a=ROWS[i],b=ROWS[i+1],r=cl((y-a[0])/(b[0]-a[0]),0,1);return a[q]+(b[q]-a[q])*(ss(0,1,r)+r)/2};
 const SE=2.4,chest=(x,y)=>prof(y,2)*Math.pow(Math.max(0,1-Math.pow(Math.min(1,Math.abs(x)/prof(y,1)),SE)),1/SE);
@@ -20,18 +20,6 @@ function grid(nu,nv,f,flip){const THREE=T(),p=[],ix=[];for(let j=0;j<=nv;j++)for
 const cloth=(y0,y1,a,b,off)=>grid(10,26,(u,v)=>{const y=y0+(y1-y0)*v,x=a(v)+(b(v)-a(v))*u;return[x,y,chest(x,y)+off*(.35+Math.sin(Math.PI*u)*.65)]});
 const extr=(pts,d,bev,holes)=>{const THREE=T(),V=q=>new THREE.Vector2(...q),s=new THREE.Shape(pts.map(V));(holes||[]).forEach(h=>s.holes.push(new THREE.Path(h.map(V))));const g=new THREE.ExtrudeGeometry(s,{depth:d,bevelEnabled:!!bev,bevelThickness:bev,bevelSize:bev,bevelSegments:4,curveSegments:10});g.translate(0,0,-d/2);return g};
 const star=(r,k)=>Array.from({length:10},(_,i)=>{const a=Math.PI/2+i*Math.PI/5,q=i%2?r*(k||.45):r;return[Math.cos(a)*q,Math.sin(a)*q]});
-/* vidre d'ulleres: rectangle arrodonit més ample de dalt */
-const lens=(w,h,s,g)=>Array.from({length:40},(_,i)=>{const a=i/40*TAU,c=Math.cos(a),q=Math.sin(a),e=.5,x=Math.sign(c)*Math.abs(c)**e*(w+g),y=Math.sign(q)*Math.abs(q)**e*(h+g);return[x*(1+.12*y/h),y+(y<0?-.015:.02*s*x/w)]});
-const ga=(x,y,a,b,sx,sy)=>Math.exp(-(((x-a)/sx)**2)-(((y-b)/sy)**2));
-/* cara esculpida: mandíbula, pòmuls, conques, celles, barbeta i nas en una sola superfície */
-function skinAt(x,y,z){const f=ss(.1,.6,z),m=(y<0?1-.3*Math.pow(-y,2.1):1)*(1+.05*Math.exp(-(((y+.28)/.25)**2)));
-  const Z=z*(y<0?1-.1*y*y:1)+f*(-.05*(ga(x,y,.38,.1,.2,.14)+ga(x,y,-.38,.1,.2,.14))+.035*Math.exp(-(((y-.33)/.1)**2))*ss(.75,.4,Math.abs(x))+.05*(ga(x,y,.48,-.22,.2,.18)+ga(x,y,-.48,-.22,.2,.18))+.1*ga(x,y,0,-.9,.26,.16)+.035*ga(x,y,0,-.5,.34,.13)
-    +.13*ga(x,y,0,.02,.075,.2)+.25*ga(x,y,0,-.17,.1,.085)+.1*(ga(x,y,.115,-.2,.055,.055)+ga(x,y,-.115,-.2,.055,.055)));
-  return[x*m*RX,y*RY,Z*RZ,m]}
-function faceGeo(a,b){const g=new (T().SphereGeometry)(1,a,b),p=g.attributes.position;for(let i=0;i<p.count;i++){const q=skinAt(p.getX(i),p.getY(i),p.getZ(i));p.setXYZ(i,q[0],q[1],q[2])}g.computeVertexNormals();return g}
-/* punt de la cara que queda just al davant de (x,y) */
-const at=(x,y,d)=>{const v=cl(y/RY,-1,1),u=x/RX/skinAt(0,v,0)[3];return[x,y,skinAt(u,v,Math.sqrt(Math.max(0,1-u*u-v*v)))[2]+(d||0)]};
-
 function make(env){const THREE=T(),G=()=>new THREE.Group(),g=G(),C3=c=>new THREE.Color(c);
   const MT={vellut:phys({roughness:.78,sheen:1,sheenRoughness:.35,sheenColor:C3(0x5a648f)}),seti:phys({roughness:.3,sheen:.5,clearcoat:.35,clearcoatRoughness:.3}),roba:phys({roughness:.82}),pell:phys({roughness:.52,sheen:.35,sheenRoughness:.5,sheenColor:C3(0xff9a7a)}),cabell:phys({roughness:.62,specularIntensity:.22}),lluent:phys({roughness:.08,clearcoat:1,clearcoatRoughness:.04}),or:phys({roughness:.22,metalness:1})};
   for(const k in MT){MT[k].side=THREE.DoubleSide;if(env){MT[k].envMap=env;MT[k].envMapIntensity=k==='or'||k==='lluent'?1.1:.45}}
@@ -65,36 +53,18 @@ function make(env){const THREE=T(),G=()=>new THREE.Group(),g=G(),C3=c=>new THREE
     O.add(ball(16,12),GD,[0,2.27,chest(0,2.27)+.015],{s:[.032,.032,.018]});O.add(extr(star(.06),.015,.008),GD,[.34,2.95,chest(.34,2.95)+.03],{r:[-.1,.5,0]});
     put(J,'vellut',body);put(S,'roba',body);put(L,'seti',body);put(R,'seti',body);put(O,'or',body)}
 
-  /* ---- cap ---- */
+  /* ---- cap: el mateix estil rodó que els jugadors (Fig.kit.head), ulls grossos, tupè i somriure ---- */
   const hp=G();hp.position.y=3.42;body.add(hp);const hd=G();hd.position.y=HC-3.42;hp.add(hd);
-  {const P=Part(),c0=C3(SK),c1=C3('#ee8467'),c=C3(0);
-    P.add(faceGeo(150,110),(x,y,z)=>{const u=x/RX,v=y/RY,f=z>.1?1:0;return c.copy(c0).lerp(c1,f*cl(.5*(ga(u,v,.55,-.26,.2,.16)+ga(u,v,-.55,-.26,.2,.16))+.3*ga(u,v,0,-.17,.12,.08),0,1))});
-    P.add(tube([[0,-.95,-.03,.2],[0,-.75,-.04,.185],[0,-.5,-.05,.21]],{seg:22}),tone(SK,-.06));
-    for(const s of[-1,1]){P.add(tube([[s*.54,.1,-.04,.03],[s*.6,.17,-.07,.052],[s*.645,.08,-.09,.058],[s*.625,-.06,-.07,.048],[s*.565,-.15,-.03,.035]],{seg:14,sub:6}),SK);P.add(ball(18,14),tone(SK,-.12),[s*.575,.01,-.06],{s:[.04,.13,.07]});
-      P.add(ball(10,8),tone(SK,-.35),at(s*.05,-.185,-.004),{s:[.02,.011,.015],flat:1})}
-    put(P,'pell',hd)}
-  /* boca: vuit obertures, de somriure tancat a ben oberta */
-  const mouths=[];for(let m=0;m<8;m++){const o=m/7,q=G(),A=Part(),B=Part(),W=.17-.02*o,y0=-.335,up=x=>y0+.045*(x/W)**2,dn=x=>up(x)-(.012+.15*o)*Math.pow(Math.max(0,1-(x/W)**2),.6);
-    if(m){A.add(grid(18,6,(u,v)=>{const x=(u*2-1)*W;return at(x,up(x)+(dn(x)-up(x))*v,.006)}),'#4a0f18',undefined,{flat:1});
-      A.add(grid(18,3,(u,v)=>{const x=(u*2-1)*W*.9,h=Math.min(.05,(up(x)-dn(x))*.55);return at(x,up(x)-h*v,.014)}),'#ffffff',undefined,{flat:1});
-      if(m>3)A.add(grid(12,4,(u,v)=>{const x=(u*2-1)*W*.55,t=Math.sin(Math.PI*u)*.04*o;return at(x,dn(x)+.008+t*(1-v),.011)},1),'#e2606b',undefined,{flat:1})}
-    const X=[-1,-.7,-.35,0,.35,.7,1],lip=(f,r,d)=>X.map((k,i)=>[...at(k*W,f(k*W)+d*(i%6?1:0),.004),r*[.3,.75,1,1.05,1,.75,.3][i]]);
-    B.add(tube(lip(up,.018,.006),{seg:10,sub:5}),'#c9655a');B.add(tube(lip(dn,.023,-.008),{seg:10,sub:5}),'#d67468');
-    if(m)put(A,'roba',q);put(B,'pell',q);q.visible=!m;hd.add(q);mouths.push(q)}
-  /* celles i ulleres */
-  const brows=[-1,1].map(s=>{const b=G(),P=Part();P.add(tube([[...at(s*.1,.215,.012),.02],[...at(s*.2,.262,.018),.036],[...at(s*.31,.258,.014),.03],[...at(s*.4,.2,.006),.006]],{seg:12,sub:6,flat:.6}),'#4c2813');put(P,'cabell',b);hd.add(b);return b});
-  {const P=Part(),Q=Part(),z=at(.2,.07)[2]+.075;for(const s of[-1,1]){const r={r:[0,s*.2,0]},p=[s*.222,.075,z-.005];P.add(extr(lens(.165,.11,s,.026),.03,.01,[lens(.165,.11,s,-.012)]),'#08090c',p,r);Q.add(extr(lens(.165,.11,s,-.008),.012,.004),'#141a2c',p,r);
-      P.add(tube([[s*.4,.12,z-.04,.02],[s*.55,.12,z-.25,.02],[s*.6,.1,-.02,.02],[s*.6,.02,-.14,.022]],{seg:8,flat:.7}),'#08090c');Q.add(ball(8,6),'#d8dcea',[s*.375,.155,z],{s:[.014,.008,.008]})}
-    P.add(tube([[-.065,.1,z+.02,.016],[0,.122,z+.032,.018],[.065,.1,z+.02,.016]],{seg:10}),'#08090c');put(P,'lluent',hd);put(Q,'lluent',hd)}
-  /* cabell: casquet i flocs despentinats, com el de sempre */
-  {const P=Part(),hc=(x,y)=>y>.1?tone(HR,.06):y<-.2?tone(HR,-.14):HR;
-    P.add(grid(48,14,(u,v)=>{const a=u*TAU,c=Math.sin(a),lim=c>.25?.95+.2*(1-c):1.1+.9*ss(.2,-.5,c),th=.02+lim*v,r=1.05+.02*Math.sin(a*9);return[Math.cos(a)*Math.sin(th)*RX*r,Math.cos(th)*RY*r,Math.sin(a)*Math.sin(th)*RZ*r-.01]},1),hc);
-    const rnd=k=>{const q=Math.sin(k*127.1)*43758.5;return q-Math.floor(q)},TN=[HR,tone(HR,.04),tone(HR,-.1),tone(HR,.07)];
-    for(let r=0;r<3;r++)for(let i=0;i<15-r;i++){const k=r*20+i,a=(i-(14-r)/2)*.17+(rnd(k)-.5)*.08,x=Math.sin(a),z=Math.cos(a),sw=(rnd(k+9)-.35)*.17,len=.17+.1*rnd(k+3)+r*.03,top=.43+r*.02,ed=Math.abs(a)>.95?.1:0;
-      P.add(tube([[x*.44,top,z*.46,.04],[x*.57+sw*.2,top-.1,z*.585,.075],[x*.6+sw*.6,top-.1-len*.55,z*.635,.062],[x*.585+sw*1.2,top-.13-len-ed,z*.625+.015,.008]],{seg:10,sub:6,flat:.6}),TN[Math.floor(rnd(k+5)*4)])}
-    for(const s of[-1,1])for(let i=0;i<7;i++){const z=.3-i*.1,h=i<2?.0:.1-i*.05;P.add(tube([[s*.5,.36,z*.8,.05],[s*.575,.24,z,.062],[s*(.585-.006*i),h+.08,z+.02,.042],[s*.565,h-.02,z+.04,.006]],{seg:9,sub:5,flat:.55}),i%2?HR:tone(HR,.09))}
-    for(let i=0;i<13;i++){const a=Math.PI+(i-6)*.2,x=Math.sin(a),z=Math.cos(a);P.add(tube([[x*.5,.3,z*.5,.1],[x*.6,-.05,z*.63,.12],[x*.54,-.27,z*.6,.07],[x*.5+.03*(i%3-1),-.42,z*.55,.01]],{seg:9,sub:5,flat:.6}),i%2?HR:tone(HR,-.08))}
-    put(P,'cabell',hd)}
+  {const P=Part(),HYF=3.98;K.head(P,{skin:SK,eye:'#3b2414',hair:HR,brow:HR});K.hair(P,'tupe',HR);
+    P.add(tube([[0,HYF-1.05,0,.2],[0,HYF-.8,0,.22]],{seg:16}),tone(SK,-.06));
+    const m=put(P,'pell',hd);m.position.y=-HYF}
+  /* boca per parlar: tancada (el somriure del cap) i set obertures cada cop més grans */
+  const mouths=[G()];for(let m=1;m<8;m++){const o=m/7,q=G(),A=Part();
+    A.add(ball(18,12),'#5a1520',[0,-.385,.655],{s:[.2-.03*o,.035+.1*o,.06],flat:1});A.add(ball(12,8),'#ffffff',[0,-.37+.06*o,.69],{s:[.15,.025,.03],flat:1});
+    if(m>3)A.add(ball(12,8),'#e2606b',[0,-.42-.05*o,.69],{s:[.1,.035,.03],flat:1});
+    put(A,'roba',q);q.visible=false;hd.add(q);mouths.push(q)}
+  hd.add(mouths[0]);
+  const brows=[G(),G()];brows.forEach(b=>hd.add(b));
   /* barret de copa amb la cinta vermella i l'estrella */
   const hat=G();hd.add(hat);
   {const P=Part(),S=Part(),O=Part(),pf=[[.4,.02],[.85,.0],[.885,.018],[.885,.04],[.85,.055],[.56,.055],[.535,.09],[.522,.25],[.53,.46],[.565,.68],[.56,.715],[.52,.73],[.3,.73],[.001,.73]],m=pf.length-1;
@@ -132,7 +102,7 @@ function make(env){const THREE=T(),G=()=>new THREE.Group(),g=G(),C3=c=>new THREE
       tor.rotation.set(me.bow*.2+tk*.02*n,Math.sin(t*1.1)*.05+tk*.05*Math.sin(t*2.1),Math.sin(t*.9)*.018);tor.position.y=1.95+br;
       hp.rotation.set(me.bow*.1+tk*(.05*n-.03),Math.sin(t*.8)*.1+tk*.07*Math.sin(t*2.7),tk*.05*Math.sin(t*1.7)-me.bow*.08);
       reach(arms[1],cur[0].x,cur[0].y+tk*n*.06+br,cur[0].z,cur[1],cur[2]);reach(arms[0],-.46,3.0+br+(tk?0:-.28),.66,M1,M2);
-      const h=ss(.35,1,me.tip);hat.position.set(h*.2,.43+h*.36,-.03+h*.02);hat.rotation.set(-.13+h*.1,0,-.07-h*.3);
+      const h=ss(.35,1,me.tip);hat.position.set(h*.2,.78+h*.36,-.05+h*.02);hat.scale.setScalar(1.12);hat.rotation.set(-.13+h*.1,0,-.07-h*.3);
       /* la boca segueix el ritme de la veu */
       const op=tk?cl(.42+.4*Math.sin(t*21)+.35*Math.sin(t*13.3+1)+.15*Math.sin(t*34),.04,1):me.smile?.55:0;mo+=(op-mo)*Math.min(1,dt*26);const b=Math.round(mo*7);mouths.forEach((m,i)=>m.visible=i===b);
       brows.forEach((q,i)=>{q.position.y=.018*tk*(1+Math.sin(t*2.9+i*.6))+me.tip*.03})},
@@ -143,7 +113,7 @@ function make(env){const THREE=T(),G=()=>new THREE.Group(),g=G(),C3=c=>new THREE
 let PH=null;
 function photo(){if(PH)return PH;const THREE=T(),R=new THREE.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});R.setSize(520,760,false);R.toneMapping=THREE.NeutralToneMapping;const S=new THREE.Scene(),C=new THREE.PerspectiveCamera(20,520/760,.1,60),env=studioEnv(R),h=make(env);
   S.add(new THREE.HemisphereLight(0xdfeaff,0xe6c49a,1.5));const a=new THREE.DirectionalLight(0xfff0d6,2.6);a.position.set(3,5,6);S.add(a);const b=new THREE.DirectionalLight(0xbfd8ff,2);b.position.set(-4,3,-4);S.add(b);
-  h.gesture='obert';h.smile=1;h.update(0,9);S.add(h.g);C.position.set(.15,4.1,11);C.lookAt(.15,3.75,0);R.render(S,C);PH=R.domElement.toDataURL('image/png');h.dispose();env.dispose();R.dispose();R.forceContextLoss();return PH}
+  h.gesture='obert';h.smile=1;h.update(0,9);S.add(h.g);C.position.set(.15,4.2,12.5);C.lookAt(.15,3.9,0);R.render(S,C);PH=R.domElement.toDataURL('image/png');h.dispose();env.dispose();R.dispose();R.forceContextLoss();return PH}
 window.Host={make,photo,studioEnv};
 
 /* ================= L'AVIÓ ================= */
@@ -209,8 +179,8 @@ function makeShow(R,players,dieGeo,dieMat,vid){const THREE=T(),S=new THREE.Scene
   const dice=[],s={S,C,host,t:0};let sh='pilot',u0=0,pod=null;
   const P=(a,b,k)=>a+(b-a)*k,eo=k=>1-(1-k)**3;
   /* plans: [posició, mirada, camp de visió] segons els segons que fa que dura */
-  const SH={pilot:u=>{const k=eo(cl(u/2.2,0,1));return[[P(9.5,6.5,k),P(12.6,12,k),P(34,33.4,k)],[P(-1,-.5,k),P(9,9.4,k),24],46]}, /* de cara, als comandaments, des del costat del parabrisa */
-    amfi:u=>{const k=eo(cl(u/1.2,0,1));return[[P(3.5,2.5,k),P(12,11.4,k),P(34.6,33.8,k)],[P(-1,-.3,k),P(9.2,9.6,k),P(22,23,k)],50]},
+  const SH={pilot:u=>{const k=eo(cl(u/2.2,0,1));return[[P(9.5,6.5,k),P(13.2,12.8,k),P(35.5,35,k)],[P(-1,-.5,k),P(10,10.4,k),24],46]}, /* de cara, als comandaments, des del costat del parabrisa */
+    amfi:u=>{const k=eo(cl(u/1.2,0,1));return[[P(3.5,2.5,k),P(12.8,12.4,k),P(37,36.2,k)],[P(-1,-.3,k),P(10.4,10.8,k),P(22,23,k)],50]},
     pantalla:u=>{const k=eo(cl(u/1.5,0,1));return[[0,P(13,15.2,k),P(-4,-21,k)],[0,15.2,-39],38]},
     podi:u=>{const k=eo(cl(u/1.8,0,1));return[[P(-4,0,k),P(11,12,k),P(4,0,k)],[0,8.5,-30],40]}};
   const drop=(k,v,x,z,y,o)=>{const m=add(dieGeo(),[1,2,v,v,v,1].map(q=>dieMat(q,k)));m.castShadow=true;m.scale.setScalar(o.s);m.visible=false;dice.push({m,t0:s.t+(o.w||0),x,z,h:y+2.5*o.s,a:o.a||0,q:o.q||.85})},clean=()=>dice.splice(0).forEach(d=>st.remove(d.m));
