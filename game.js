@@ -343,6 +343,8 @@ async function rollDice(p,dice,title,sub){
 /* tirada d'un torn, igual al camí, dins el volcà o amb un cofre: amb dobles pots tornar a tirar, però si repeteix el número s'anul·la tot (torna 0). enough: si ja n'hi ha prou, no cal preguntar */
 async function throwDice(p,dice,title,sub,enough=1e9){
   const s=await rollDice(p,dice,title,sub),[a,b]=p.lastVals;
+  /* la veu només surt amb la tirada més alta o més baixa possible (tots els daus al màxim, o tot uns) */
+  if(p.lastVals.every((v,i)=>v===dice[i])){quip('good');pose(p,'win',2200)}else if(p.lastVals.every(v=>v===1)){quip('bad');pose(p,'sad',2200)}
   if(dice.length!==2||a!==b||s>=enough)return s;
   if(p.st)p.st.dob++;
   Sfx.play('good');say('Dobles de '+a+'!',p.name+', vols tirar un altre dau? Si surt un '+a+', ho perds tot');
@@ -352,7 +354,7 @@ async function throwDice(p,dice,title,sub,enough=1e9){
   if(v!=='si')return s;
   const t=await rollDice(p,[6],p.name+' s\'hi arrisca!','Qualsevol número menys el '+a);
   if(t!==a){Sfx.play('good');return s+t}
-  Sfx.play('bad');quip('bad');pose(p,'sad',2400);await banner('Un altre '+a+'!','Tirada anul·lada: no avances res','#8a99a8',1800);return 0;
+  Sfx.play('bad');pose(p,'sad',2400);await banner('Un altre '+a+'!','Tirada anul·lada: no avances res','#8a99a8',1800);return 0;
 }
 /* dau de cares per a l'intercanvi */
 async function faceDice(p,cands){
@@ -483,11 +485,11 @@ async function gateEvent(p,gt,left){
     center(`<div class="rps">${hand('✊','sh',p.color,p.name)}${hand('✊','sh r','#6f9a44','Mini ogre')}</div>`,true);Sfx.play('tick');await sleep(750);
     center(`<div class="rps">${hand(HANDS[v],r===1?'won':r===2?'lost':'',p.color,p.name,HNAMES[v])}${hand(HANDS[o],'r '+(r===2?'won':r===1?'lost':''),'#6f9a44','Mini ogre',HNAMES[o])}</div>`,true);Sfx.play(r===1?'good':r===2?'bad':'tick');await sleep(r?1300:850);center('');
     if(!r)continue;
-    if(r===1){p.beatX=true;quip('good');say('L\'has guanyat!',left>1?p.name+' passa i avança les '+(left-1)+' que li quedaven':p.name+' passa');await Board3D.cannonSulk(p);return Math.max(0,left-1)}
+    if(r===1){p.beatX=true;say('L\'has guanyat!',left>1?p.name+' passa i avança les '+(left-1)+' que li quedaven':p.name+' passa');await Board3D.cannonSulk(p);return Math.max(0,left-1)}
     break;
   }
   say('FOC!',p.name+' surt disparat cap al volcà!');
-  quip('bad');p.inV={from:gt.g,step:0};if(p.st)p.st.vol++;await Board3D.ledgeFall(p);pose(p,'sit');Sfx.play('splash');drawRank(p);
+  p.inV={from:gt.g,step:0};if(p.st)p.st.vol++;await Board3D.ledgeFall(p);pose(p,'sit');Sfx.play('splash');drawRank(p);
   await banner('Dins el volcà!','Als propers torns, avança per les 9 caselles de dins per sortir','#2e2424',2000);
   return -1;
 }
@@ -497,9 +499,9 @@ async function wallEvent(p,gt,left){
   await stepTo(p,gt.g);drawRank(p);Sfx.play('rumble');
   await banner('L\'ogre del congost!','Treu un '+gt.need+' o més per passar. Si falles... l\'ogre et perseguirà!','#3f5a24',2000);
   const v=await rollDice(p,[6],p.name+': treu un '+gt.need+' o més!','Si no, l\'ogre et persegueix muntanya avall');
-  if(v>=gt.need){Sfx.play('fanfare');quip('good');say(p.name+' s\'encara a l\'ogre!','Cops de puny i... puntada voladora!');await Board3D.wallBreak(p);gt.open=true;pose(p,'win'); /* l'ogre, derrotat, se'n va al seu tron: el pas queda obert per a tothom */await banner('L\'ogre, derrotat!','Se\'n va trist al seu tron: el pas queda obert per a tothom','#6f9a44',1800);return Math.max(0,left-1)}
+  if(v>=gt.need){Sfx.play('fanfare');say(p.name+' s\'encara a l\'ogre!','Cops de puny i... puntada voladora!');await Board3D.wallBreak(p);gt.open=true;pose(p,'win'); /* l'ogre, derrotat, se'n va al seu tron: el pas queda obert per a tothom */await banner('L\'ogre, derrotat!','Se\'n va trist al seu tron: el pas queda obert per a tothom','#6f9a44',1800);return Math.max(0,left-1)}
   const victims=G.players.filter(q=>!q.inV&&q.pos>=WALL_FROM&&q.pos<=gt.g);
-  say('L\'ogre s\'enfada!',victims.length>1?'Persegueix tothom qui és al camí!':'Corre muntanya avall!');Sfx.play('crash');quip('bad');
+  say('L\'ogre s\'enfada!',victims.length>1?'Persegueix tothom qui és al camí!':'Corre muntanya avall!');Sfx.play('crash');
   await Board3D.wallBoulder(victims,WALL_FROM);victims.forEach(q=>pose(q,'sit',3200));
   gt.need=Math.max(2,gt.need-1);Board3D.wallNum(gt.need);drawRank(p);
   await banner('Ara només cal un '+gt.need+'!','L\'ogre es cansa una mica cada cop que algú falla','#6f9a44',1900);
@@ -511,12 +513,12 @@ async function liana(p,left){
   const v=await rollDice(p,[6],p.name+': salta amb la liana!','Menys de 3: caus al forat i perds la resta · 3 o més: dau + el que et quedava');
   if(v<3){
     say('Ai! '+p.name+' rellisca...',left?'Cau al forat i perd les '+left+' caselles que li quedaven':'Cau al forat');
-    Sfx.play('whoosh');setTimeout(()=>Sfx.play('crash'),2600);setTimeout(()=>quip('bad'),2800);await Board3D.lianaSwing(p,false,capFwd(p.pos,1));pose(p,'sit');drawRank(p);return 0; /* caure té càstig: es perden els passos que quedaven */
+    Sfx.play('whoosh');setTimeout(()=>Sfx.play('crash'),2600);await Board3D.lianaSwing(p,false,capFwd(p.pos,1));pose(p,'sit');drawRank(p);return 0; /* caure té càstig: es perden els passos que quedaven */
   }
   /* la liana el llança el que diu el dau; després camina, una a una, les caselles que li quedaven */
   const target=capFwd(p.pos,v);
   say('La liana el propulsa '+(target-p.pos)+' caselles!',left?'Després camina les '+left+' que li quedaven':'');
-  Sfx.play('whoosh');quip('good');await Board3D.lianaSwing(p,true,target);pose(p,'win');drawRank(p);await zoneCheck(p);return left;
+  Sfx.play('whoosh');await Board3D.lianaSwing(p,true,target);pose(p,'win');drawRank(p);await zoneCheck(p);return left;
 }
 async function flySwap(a,b){
   Sfx.play('swap');
@@ -532,7 +534,7 @@ async function resolveTile(p,rank){
   if(PLUS[t]){const n=PLUS[t];say('Trampolí!',p.name+' rebota '+n+' caselles endavant');Sfx.play('good');await sleep(600);
     const to=capFwd(p.pos,Math.min(n,LAST-1-p.pos));Sfx.play('whoosh');await Board3D.trampoline(p,to,n);pose(p,'win');drawRank(p);await zoneCheck(p)}
   else if(MINUS[t]){const n=MINUS[t];say('Compte, un goril·la!',p.name+' rep una puntada: '+n+' enrere');Sfx.play('rumble');
-    quip('bad');await Board3D.gorilla(p,Math.max(0,p.pos-n));pose(p,'sit');Sfx.play('bad');drawRank(p)}
+    await Board3D.gorilla(p,Math.max(0,p.pos-n));pose(p,'sit');Sfx.play('bad');drawRank(p)}
   else if(t==='Z'){say('Limusina!',p.name+' puja al cotxe: 10 caselles endavant');Sfx.play('fanfare');await sleep(500);
     const to=capFwd(p.pos,10);quip('good');await Board3D.limo(p,to);pose(p,'win');drawRank(p);await zoneCheck(p)}
   else if(t==='W'){say('L\'arc de Sant Martí!','El follet del calder d\'or envia '+p.name+' 10 caselles enrere');Sfx.play('rumble');await sleep(400);
@@ -561,19 +563,19 @@ async function resolveTile(p,rank){
     const res=await Minigames.play([p,o],{ui,sfx:n=>Sfx.play(n),duel:true},(opts.find(x=>x.id===mv)||opts[0]).id);
     Sfx.music(true);
     if(res[0].st)res[0].st.duel++;
-    if(res[0]===p){await banner(p.name+' guanya el duel!','+5 per a '+p.name+' · −5 per a '+o.name,'#2ec4b6',1800);quip('good');
+    if(res[0]===p){await banner(p.name+' guanya el duel!','+5 per a '+p.name+' · −5 per a '+o.name,'#2ec4b6',1800);
       if(p.pos<LAST)await moveBy(p,Math.min(5,LAST-1-p.pos));if(o.pos>0&&o.pos<LAST&&!o.inV)await moveBy(o,-Math.min(5,o.pos))}
-    else{quip('bad');await banner(o.name+' aguanta!','El duel no té premi: ningú es mou','#8a99a8',1800)}
+    else{await banner(o.name+' aguanta!','El duel no té premi: ningú es mou','#8a99a8',1800)}
   }
   else if(t==='T'){
     say('Casella de les feres!','Àliga: 7 endavant · Tigre: 7 enrere');await sleep(800);
     const kind=await dinoDice(p);
-    if(kind==='ptero'){Sfx.play('whoosh');quip('good');say('Una àliga s\'emporta '+p.name+'!','7 caselles endavant');await Board3D.eagle(p,capFwd(p.pos,7));pose(p,'win');drawRank(p);await zoneCheck(p)}
-    else{Sfx.play('rumble');quip('bad');say('GRRRR! Un tigre de Bengala!',p.name+' fuig 7 caselles enrere');await Board3D.tiger(p,Math.max(0,p.pos-7));pose(p,'sad');drawRank(p)}
+    if(kind==='ptero'){Sfx.play('whoosh');say('Una àliga s\'emporta '+p.name+'!','7 caselles endavant');await Board3D.eagle(p,capFwd(p.pos,7));pose(p,'win');drawRank(p);await zoneCheck(p)}
+    else{Sfx.play('rumble');say('GRRRR! Un tigre de Bengala!',p.name+' fuig 7 caselles enrere');await Board3D.tiger(p,Math.max(0,p.pos-7));pose(p,'sad');drawRank(p)}
   }
   else if(t==='Y'){
     if(LAYOUT[p.pos]!=='Y'||G.players.some(x=>x!==p&&x.burn)){say('Bruixa!','La foguera ja està ocupada: avui t\'escapes');await sleep(1800);return}
-    say('Bruixa!','Els vilatans de Samba vénen a buscar '+p.name+'...');Sfx.play('rumble');quip('bad');await sleep(900);
+    say('Bruixa!','Els vilatans de Samba vénen a buscar '+p.name+'...');Sfx.play('rumble');await sleep(900);
     await Board3D.witchHunt(p);p.burn=G.round+1;Sfx.play('bad');
     await banner(p.name+' a la foguera!','Jugarà el minijoc, però no podrà tirar a la propera ronda','#5b2a86',2600);
   }
@@ -649,7 +651,6 @@ async function turn(p,rank){
   }
   const s=await throwDice(p,dice);
   if(!s){say(p.name+' no es mou','Tirada anul·lada');await sleep(1200);return}
-  if(s===1||(dice.length===1&&s<=1)){quip('bad');pose(p,'sad',2200)}else if(s>=11||(dice.length===1&&s===6)){quip('good');pose(p,'win',2200)}
   say(p.name+' avança '+Math.min(s,LAST-p.pos),'');
   if(await advance(p,s,rank)==='blocked'){await sleep(500);return}
   if(await arrived(p))return;
