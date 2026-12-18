@@ -1824,7 +1824,7 @@ const HOW={
   mapa:{d:'map',t:['3 ciutats del món (fàcil, mitjana i difícil), 25 segons cadascuna.','Fes zoom al mapa del mòbil (dos dits o + i −), toca on creguis que és i confirma.','Punts: fins a 100 per ciutat. 0 km = 100 punts, a 2.500 km o més = 0.']}
 };
 
-const J3=MG3D.init({body,loop,sleep,mg,mgAll,listen,stop,shuffle,esc,headHTML,charOf,rng,sfx:n=>X.sfx(n)});Object.assign(HOW,MG3D.HOW);
+const J3=MG3D.init({body,loop,sleep,mg,mgAll,listen,stop,shuffle,esc,headHTML,charOf,rng,sfx:n=>X&&X.sfx(n)});Object.assign(HOW,MG3D.HOW);
 const DEMO_CSS=`.demo{position:relative;width:300px;height:300px;border-radius:28px;background:rgba(0,0,0,.25);overflow:hidden;flex:none}
 .demo .ph{position:absolute;left:50%;top:50%;width:150px;height:250px;margin:-125px 0 0 -75px;border-radius:24px;background:#1f2d3d;border:6px solid #0b1a26;box-shadow:0 8px 0 rgba(0,0,0,.25)}
 .demo .sc{position:absolute;inset:10px;border-radius:14px;background:#f7f3ea;overflow:hidden}

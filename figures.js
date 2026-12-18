@@ -3,6 +3,17 @@
    articulació: cos, braços i cames. Ho fan servir els vilatans, el príncep, la princesa i el cos dels Miis. */
 (function(){
 const T=()=>window.THREE;
+/* llum de vora càlida (com Whisker Bay): els personatges i les coses es retallen del fons. Una sola vegada, per a tots els materials amb llum */
+{const C=T()&&T().ShaderChunk;if(C&&!C.lights_fragment_end.includes('rimF'))C.lights_fragment_end+=`
+#ifndef FLAT_SHADED
+{float rimF=pow(1.-saturate(dot(normal,geometryViewDir)),3.),rimL=1.;
+#if NUM_DIR_LIGHTS>0
+rimL=smoothstep(-.45,.6,dot(normal,directionalLights[0].direction));
+#endif
+rimF*=1.-smoothstep(.45,.9,dot(normal,normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz)));
+reflectedLight.directDiffuse+=vec3(1.,.9,.74)*rimF*rimL*.4;}
+#endif
+`}
 const TAU=Math.PI*2;
 let MAT=null;
 const mat=()=>MAT||(MAT=new (T().MeshStandardMaterial)({vertexColors:true,roughness:.72}));
