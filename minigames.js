@@ -432,6 +432,38 @@ async function quiz(list){
   const ranked=rankBy(list,p=>pts.get(p));ranked.forEach(p=>p.mgLabel=pts.get(p)+' pts');return ranked;
 }
 
+/* =============== BANDERES =============== */
+/* [codi, nom, nivell, rivals que s'hi assemblen (opcional)] · imatges de flagcdn.com */
+const FLAGS=[
+  ['es','Espanya',1],['fr','França',1],['it','Itàlia',1],['de','Alemanya',1],['pt','Portugal',1],['gb','Regne Unit',1],['us','Estats Units',1],['br','Brasil',1],
+  ['jp','Japó',1],['ca','Canadà',1],['ar','Argentina',1],['mx','Mèxic',1],['cn','Xina',1],['ad','Andorra',1],['ch','Suïssa',1],['gr','Grècia',1],['se','Suècia',1],['kr','Corea del Sud',1],
+  ['nl','Països Baixos',2],['be','Bèlgica',2],['ie','Irlanda',2],['at','Àustria',2],['dk','Dinamarca',2],['no','Noruega',2],['fi','Finlàndia',2],['pl','Polònia',2],['ma','Marroc',2],
+  ['tr','Turquia',2],['in','Índia',2],['au','Austràlia',2],['za','Sud-àfrica',2],['co','Colòmbia',2],['cl','Xile',2],['eg','Egipte',2],['il','Israel',2],['ua','Ucraïna',2],['hr','Croàcia',2],['jm','Jamaica',2],
+  ['td','Txad',3,['Romania','Andorra','Moldàvia']],['ro','Romania',3,['Txad','Andorra','Moldàvia']],['id','Indonèsia',3,['Mònaco','Polònia','Singapur']],['mc','Mònaco',3,['Indonèsia','Polònia','Singapur']],
+  ['ci','Costa d\'Ivori',3,['Irlanda','Itàlia','Níger']],['lu','Luxemburg',3,['Països Baixos','Paraguai','Croàcia']],['nz','Nova Zelanda',3,['Austràlia','Fiji','Tuvalu']],['si','Eslovènia',3,['Eslovàquia','Rússia','Sèrbia']],
+  ['sk','Eslovàquia',3,['Eslovènia','Rússia','Sèrbia']],['is','Islàndia',3,['Noruega','Finlàndia','Suècia']],['ve','Veneçuela',3,['Colòmbia','Equador','Bolívia']],['ec','Equador',3,['Colòmbia','Veneçuela','Bolívia']],
+  ['sn','Senegal',3,['Mali','Guinea','Camerun']],['ml','Mali',3,['Senegal','Guinea','Camerun']],['qa','Qatar',3,['Bahrain','Letònia','Iemen']],['lv','Letònia',3,['Àustria','Qatar','Líban']],['bo','Bolívia',3,['Ghana','Lituània','Etiòpia']],['ee','Estònia',3,['Letònia','Lituània','Botswana']]
+];
+async function banderes(list){
+  const pts=new Map(list.map(p=>[p,0])),qs=byLvl('flag',FLAGS,2),LV=['Fàcil','Mitjana','Difícil'],L=['A','B','C','D'],LC=['#ff5a5f','#ffb400','#2ec4b6','#3a86ff'];let n=0;
+  for(const [cc,right,lv,like] of qs){
+    n++;const opts=shuffle([right,...(like||shuffle(FLAGS.filter(f=>f[2]===lv&&f[1]!==right)).slice(0,3).map(f=>f[1]))]);
+    info('Bandera '+n+' de 3 · '+LV[lv-1]);foot(list,null,p=>pts.get(p)+' pts');
+    body(`<div style="display:grid;gap:22px;justify-items:center;width:100%"><div class="big" style="font-size:clamp(28px,3.4vw,46px)">De quin país és aquesta bandera?</div><img src="https://flagcdn.com/w640/${cc}.png" alt="" style="height:min(34vh,330px);border-radius:14px;border:6px solid #fff;box-shadow:0 10px 0 rgba(0,0,0,.25)"><div class="qopts">${opts.map((x,i)=>`<div id="qo${i}"><b style="background:${LC[i]}">${L[i]}</b>${esc(x)}</div>`).join('')}</div></div>`);
+    const ans=new Map(),t0=Date.now();
+    mgAll(list,{g:'quiz',title:'De quin país és la bandera?',opts:opts.map((x,i)=>({id:String(i),name:x}))});
+    listen((p,d)=>{if(d.a==='choice'&&!ans.has(p)){ans.set(p,{v:+d.v,t:Date.now()});mg(p,{g:'msg',msg:'Resposta enviada!'})}});
+    list.filter(p=>p.bot).forEach(p=>setTimeout(()=>{if(!ans.has(p))hit(p),ans.set(p,{v:Math.random()<[.85,.65,.45][lv-1]?opts.indexOf(right):Math.floor(Math.random()*4),t:Date.now()})},1500+Math.random()*6000));
+    await timerBar(12000,()=>ans.size>=list.length);stop();
+    const ri=opts.indexOf(right);$('#qo'+ri).classList.add('ok');$('#qo'+ri).parentNode.classList.add('rev');
+    const got=[];list.forEach(p=>{const a=ans.get(p);if(a&&a.v===ri){pts.set(p,pts.get(p)+50+Math.max(0,50-Math.round((a.t-t0)/240)));got.push(p)}});
+    foot(list,p=>got.includes(p)?'ok':(ans.has(p)?'bad':''),p=>pts.get(p)+' pts');if(MG3D.P3)MG3D.P3.cheer(got);X.sfx(got.length?'good':'bad');
+    mgAll(list,{g:'msg',msg:'Era '+right});
+    await sleep(2600);
+  }
+  const ranked=rankBy(list,p=>pts.get(p));ranked.forEach(p=>p.mgLabel=pts.get(p)+' pts');return ranked;
+}
+
 /* =============== 6. CALCULA =============== */
 const EST=[
   ['En quin any es van fer els Jocs Olímpics de Barcelona?',1992,'',1],
@@ -929,9 +961,9 @@ const MM=[
 const fmt=v=>v>=10000?Math.round(v).toLocaleString('ca-ES'):String(v);
 async function mesmenys(list){
   const set=fresh('mm',MM,1)[0],pool=shuffle(set.it),seq=[pool.pop()];
-  /* al principi les diferències són molt grans i cada ronda són més petites */
+  /* les tres primeres rondes, diferències grans; a partir de la quarta, cada cop més ajustades */
   const lv=v=>Math.log(Math.max(1e-9,Math.abs(+v)||1e-9));
-  for(let i=0;i<10&&pool.length;i++){const tgt=i<4?1.8*Math.pow(.6,i):.02 /* a partir de la cinquena, frec a frec */,c=lv(seq[seq.length-1][1]);let bi=-1,bd=1e9;
+  for(let i=0;i<10&&pool.length;i++){const tgt=i<3?[2,1.6,1.2][i]:.4*Math.pow(.55,i-3) /* tres rondes fàcils i després cada cop més ajustat */,c=lv(seq[seq.length-1][1]);let bi=-1,bd=1e9;
     pool.forEach((it,k)=>{if(+it[1]===+seq[seq.length-1][1])return;const d=Math.abs(Math.abs(lv(it[1])-c)-tgt);if(d<bd){bd=d;bi=k}});if(bi<0)break;seq.push(pool.splice(bi,1)[0])}
   const alive=new Set(list),surv=new Map(list.map(p=>[p,0])),spd=new Map(list.map(p=>[p,0]));
   let cur=seq[0];
@@ -1761,8 +1793,9 @@ async function dieOff(grp,pos,again){
 const HOW={
   memory:{d:'choice',t:['Per torns. Al mòbil tens les cartes a la mateixa posició que a la tele: toca\'n 2.','Si fan parella te les quedes i tornes a tirar; si no, passa el torn. Tens 7 s per triar.','10 parelles i sense límit de temps: guanya qui en tingui més al final.']},
   duel:{d:'tap',t:['Hi ha un gos al mig i tothom té una corda lligada al gos. Toca el botó del mòbil tan ràpid com puguis durant 10 segons per estirar-lo cap a tu.','Qui tingui el gos més a prop quan s\'acabi el temps, se l\'emporta!','Punts: per ordre de qui té el gos més a prop.']},
-  quiz:{d:'choice',t:['3 preguntes difícils de cultura general amb 4 respostes. Tens 12 segons.','Tria la bona al mòbil.','Punts: encertar = 50 punts + fins a 50 més si respons ràpid. Fallar = 0.']},
-  calcula:{d:'type',t:['3 preguntes amb resposta numèrica. Tens 18 segons.','Escriu el número al mòbil.','Punts: a cada pregunta, qui s\'hi acosta més en guanya més. Si l\'encertes exacte, extra.']},
+  banderes:{d:'choice',t:['3 banderes: una de fàcil, una de mitjana i una de difícil. Tens 12 segons.','Tria el país al mòbil.','Punts: encertar = 50 punts + fins a 50 més si respons ràpid.']},
+  quiz:{d:'choice',t:['3 preguntes de cultura general amb 4 respostes: una fàcil, una mitjana i una difícil. Tens 12 segons.','Tria la bona al mòbil.','Punts: encertar = 50 punts + fins a 50 més si respons ràpid. Fallar = 0.']},
+  calcula:{d:'type',t:['3 preguntes amb resposta numèrica: una fàcil, una mitjana i una difícil. Tens 18 segons.','Escriu el número al mòbil.','Punts: a cada pregunta, qui s\'hi acosta més en guanya més. Si l\'encertes exacte, extra.']},
   surf:{d:'tilt',t:['Gira el mòbil com un volant per moure el surfista. Dura 60 segons.','Esquiva roques, taurons i parets de roca. Tens 3 vides.','Punts: guanya qui aguanta més. Si aguanteu tots, qui té més vides.']},
   dibuixa:{d:'draw',t:['Cadascú dibuixa una vegada una paraula secreta al mòbil, i es veu a la tele.','Els altres escriuen què creuen que és. Tenen 50 segons.','Punts: endevinar = de 20 a 100 segons la rapidesa. El dibuixant guanya 25 per cada persona que l\'endevina.']},
   mentider:{d:'type',t:['Tothom rep la mateixa paraula menys l\'impostor, que només té una pista difícil.','Cadascú escriu una paraula-pista (40 s) i després voteu qui és l\'impostor (25 s).','Punts: votar l\'impostor = 30. L\'impostor guanya 10 per cada vot que no rep, i 40 més si no és el més votat.']},
@@ -1775,7 +1808,7 @@ const HOW={
   bolos:{d:'tap',t:['El teu Mii és la bola de bitlles! Tens 2 tirades per tombar les 10 bitlles.','Al mòbil: primer toca per fixar la direcció i després per fixar la força.','Punts: 1 per bitlla. STRIKE (totes a la primera) +10, SPARE (totes a la segona) +5.']},
   focs:{d:'choice',t:['Joc de sort! Tria un coet al mòbil (cada un és diferent).','Tots s\'enlairen amb el vostre color i es van apagant un a un.','L\'últim que queda encès explota amb la teva cara i guanya. El primer que s\'apaga queda últim.']},
   liana:{d:'tap',t:['Per torns. Tens 15 segons per balancejar-te: quan la fletxa de la tele digui PUJA, aixeca el mòbil; quan digui BAIXA, abaixa\'l.','Com millor segueixis el ritme, més velocitat agafes. Prem SALTA quan vulguis (millor quan vas endavant i ràpid).','Guanya qui arribi més lluny.']},
-  mapa:{d:'map',t:['3 ciutats del món, 25 segons cadascuna.','Fes zoom al mapa del mòbil (dos dits o + i −), toca on creguis que és i confirma.','Punts: fins a 100 per ciutat. 0 km = 100 punts, a 2.500 km o més = 0.']}
+  mapa:{d:'map',t:['3 ciutats del món (fàcil, mitjana i difícil), 25 segons cadascuna.','Fes zoom al mapa del mòbil (dos dits o + i −), toca on creguis que és i confirma.','Punts: fins a 100 per ciutat. 0 km = 100 punts, a 2.500 km o més = 0.']}
 };
 
 const J3=MG3D.init({body,loop,sleep,mg,mgAll,listen,stop,shuffle,esc,headHTML,charOf,rng,sfx:n=>X.sfx(n)});Object.assign(HOW,MG3D.HOW);
@@ -2002,7 +2035,7 @@ WORDS.push("eclipse solar","ressaca","efecte papallona","déjà-vu","gravetat ze
 
 const GAMES=[
   {id:'memory',icon:'🃏',name:'Memory',desc:'Troba les parelles: si encertes, tornes a tirar',color:'#e63946',run:J3.memory},
-  {id:'quiz',icon:'❓',name:'Pregunta difícil',desc:'Cultura general per a cracks',color:'#2ec4b6',run:quiz},
+  {id:'quiz',icon:'❓',name:'Preguntes',desc:'Cultura general: fàcil, mitjana i difícil',color:'#2ec4b6',run:quiz},
   {id:'calcula',icon:'🧮',name:'Calcula',desc:'Qui s\'acosta més al número guanya',color:'#ffb400',run:calcula},
   {id:'dibuixa',icon:'🎨',name:'Dibuixa tu',desc:'Un dibuixa al mòbil i els altres endevinen',color:'#ff8fab',run:dibuixa},
   {id:'mentider',icon:'🕵️',name:'L\'impostor',desc:'Tots teniu la paraula menys l\'impostor, que només té una pista',color:'#8338ec',run:mentider},
@@ -2016,6 +2049,7 @@ const GAMES=[
   {id:'drac',icon:'🐉',name:'Foto al drac',desc:'Fes la foto just quan passi el drac',color:'#2fae8f',run:J3.drac},
   {id:'punys',icon:'🥊',name:'Cops de puny',desc:'Pica\'ls per darrere i fes-los caure del cel',color:'#e8484f',run:J3.punys},
   {id:'tren',icon:'🚂',name:'El tren ple',desc:'Compta quants passatgers hi van',color:'#e8484f',run:J3.tren},
+  {id:'banderes',icon:'🏳️',name:'Banderes',desc:'Endevina de quin país és la bandera',color:'#3a86ff',run:banderes},
   {id:'mapa',icon:'🌍',name:'On és?',desc:'Marca la ciutat al mapa del món',color:'#19b5c9',run:mapa}
 ];
 /* =============== MÉS REPERTORI (desembre 2026) =============== */
