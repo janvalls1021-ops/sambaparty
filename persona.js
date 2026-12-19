@@ -4,7 +4,7 @@
 (function(){
 const T=()=>window.THREE,K=Fig.kit,{loft,tube,Part,ball,ring,tone,mix,block,cap,arm,leg,hand,person,head,hair,gmat,smooth}=K,TAU=Math.PI*2;
 const FACES=[['foto','La teva foto'],['guineu','Guineu'],['anec','Ànec'],['iaia','Iaia Magdalena'],['ninja','Ninja'],['castor','Pereira'],['pesols','Pèsols'],['gripau','Gripau'],['tronc','Tronc'],['pressec','Préssec'],['caca','Caca'],['peix','Peix']].map(([id,name])=>({id,name}));
-const SKINS=[['normal','Xandall'],['esquiador','Esquiador'],['granger','Granger'],['estilos','Amb estil'],['cavaller','Cavaller'],['rei','Rei'],['gilaba','Gilaba'],['catala','Català']].map(([id,name])=>({id,name}));
+const SKINS=[['normal','Xandall'],['esquiador','Esquiador'],['granger','Granger'],['estilos','Amb estil'],['cavaller','Cavaller'],['rei','Rei'],['gilaba','Halal'],['catala','Català']].map(([id,name])=>({id,name}));
 const HIP=.52,SH=1.02,CHIN=1.12;
 
 /* ================= CARES =================
@@ -106,14 +106,14 @@ pesols(){const g=G(),V='#4f9e2e',P=Part(),LG='#9bd34a',E=G();
   const THREE=T(),q=THREE.MathUtils,half=(k,c,flip)=>{const s=new THREE.SphereGeometry(1,40,36,Math.PI-.42,Math.PI+.84),p=s.attributes.position;for(let i=0;i<p.count;i++){const y=p.getY(i),r=Math.sqrt(Math.max(0,1-y*y))||1e-3,f=(1-y*y*y*y)**.62/r;p.setXYZ(i,p.getX(i)*f*.78*k,y*1.78*k,p.getZ(i)*f*.6*k)}s.computeVertexNormals();if(flip){const ix=s.index.array;for(let i=0;i<ix.length;i+=3){const t=ix[i];ix[i]=ix[i+1];ix[i+1]=t}const n=s.attributes.normal;for(let i=0;i<n.count;i++)n.setXYZ(i,-n.getX(i),-n.getY(i),-n.getZ(i))}P.add(s,c)};
   half(1,(x,y)=>mix(V,'#6cbb3c',.5+.5*Math.sin(x*9)));half(.94,'#c4e88a',true);
   for(const s of[-1,1])P.add(tube(Array.from({length:13},(_,k)=>{const y=Math.cos(k/12*Math.PI),r=(1-y**4)**.62,a=-.42;return[s*Math.cos(a)*.78*r,y*1.78,-Math.sin(a)*.6*r,.065*(k%12?1:.4)]}),{seg:8}),'#7cc844');
-  P.add(tube([[0,1.7,0,.1],[.04,1.95,-.04,.07],[.2,2.12,-.02,.06]],{seg:8}),V);P.add(tube(Array.from({length:12},(_,k)=>{const a=k*.75,r=.26-k*.018;return[.34+Math.cos(a)*r-.2,2.12+Math.sin(a)*r+.06,k*.012,.03]}),{seg:6}),'#6cbb3c');for(const a of[-.6,.5,1.6])P.add(tube([[0,1.74,0,.07],[Math.sin(a)*.26,1.72,Math.cos(a)*.26,.12],[Math.sin(a)*.5,1.5,Math.cos(a)*.5,.01]],{seg:8,flat:.3}),'#6cbb3c');P.add(tube([[0,-1.72,0,.07],[-.05,-1.88,.06,.01]],{seg:6}),V);
+  const SP=Part();SP.add(tube([[0,1.7,0,.1],[.04,1.95,-.04,.07],[.2,2.12,-.02,.06]],{seg:8}),V);SP.add(tube(Array.from({length:12},(_,k)=>{const a=k*.75,r=.26-k*.018;return[.34+Math.cos(a)*r-.2,2.12+Math.sin(a)*r+.06,k*.012,.03]}),{seg:6}),'#6cbb3c');for(const a of[-.6,.5,1.6])P.add(tube([[0,1.74,0,.07],[Math.sin(a)*.26,1.72,Math.cos(a)*.26,.12],[Math.sin(a)*.5,1.5,Math.cos(a)*.5,.01]],{seg:8,flat:.3}),'#6cbb3c');P.add(tube([[0,-1.72,0,.07],[-.05,-1.88,.06,.01]],{seg:6}),V);
   const ys=[1.02,.0,-1.02],M={normal:G(),happy:G(),sad:G()},Br=[];
   ys.forEach((y,i)=>{const r=[.53,.6,.53][i];P.add(ball(26,20),i===1?LG:tone(LG,.08),[0,y,.22],{s:r});const at=(x,v,d)=>{const X=x*.62,Y=v*.62;return[X,y+Y,.22+Math.sqrt(Math.max(0,r*r-X*X-Y*Y))+(d||0)*.7]};
     for(const s of[-1,1])P.add(ball(10,8),'#7fb83a',at(s*.52,-.2,-.02),{s:[.085,.05,.03],r:[0,s*.6,0],flat:1});
     const e=Part();for(const s of[-1,1]){const a=at(s*.28,.14,-.01);e.add(ball(14,10),'#ffffff',a,{s:[.115,.15,.06],flat:1});e.add(ball(12,10),'#1c2a12',[a[0]-s*.015,a[1],a[2]+.035],{s:[.07,.1,.045],flat:1});e.add(ball(6,5),'#ffffff',[a[0]+.025,a[1]+.05,a[2]+.08],{s:.025,flat:1})}E.add(piv(e,[0,y+.087,0],E));
     const m=mouths(g,at,-.3,[.26,.34,.24][i],'#35601a',{noTeeth:1});for(const k in m){m[k].visible=true;M[k].add(m[k])}Br.push(...brows(g,at,.56,.28,'#4f8a26',.04,[.1,-.1,.2][i]))});
-  g.add(P.mesh());g.add(E);for(const k in M){g.add(M[k]);M[k].visible=k==='normal'}
-  return{g,skin:LG,glove:LG,blink:E.children,brows:Br,mouths:M,hat:{y:1.0,s:.64},bottom:1.72,s:.385}},
+  const stem=SP.mesh();g.add(P.mesh(),stem);g.add(E);for(const k in M){g.add(M[k]);M[k].visible=k==='normal'}
+  return{g,skin:LG,glove:LG,blink:E.children,brows:Br,mouths:M,stem,hat:{y:1.0,s:.64},bottom:1.72,s:.385}},
 
 /* gripau: cap ample i aplanat, ulls grossos a dalt de tot, boca d'orella a orella */
 gripau(){const g=G(),P=Part(),V='#5fae3c',Y='#e3ec9a',D='#2f6b22',at=sz(1.14,.8,.92);
@@ -121,7 +121,7 @@ gripau(){const g=G(),P=Part(),V='#5fae3c',Y='#e3ec9a',D='#2f6b22',at=sz(1.14,.8,
   const E=(x,y,d)=>{const dx=Math.abs(x)-.46,dy=y-.6;return[x,y,.4+Math.sqrt(Math.max(0,.13-dx*dx-dy*dy))+(d||0)]};
   for(const s of[-1,1]){P.add(ball(20,16),V,[s*.46,.6,.4],{s:.36});P.add(ball(8,6),'#2a3a18',at(s*.16,-.02,.0),{s:[.035,.025,.02],flat:1})}
   blush(P,at,.7,-.2,'#f39a8a');g.add(P.mesh());
-  return{g,skin:V,glove:V,eyes:eyes(g,E,.6,.46,{w:.22,h:.24,iris:'#e0b02a',turn:.25,lid:D}),brows:brows(g,E,.92,.46,D,.045,-.08),mouths:mouths(g,at,-.36,.62,'#2a4a1a',{noTeeth:1}),hat:{y:.12,s:1.08}}},
+  return{g,skin:V,glove:V,eyes:eyes(g,E,.6,.46,{w:.22,h:.24,iris:'#e0b02a',turn:.25,lid:D}),brows:brows(g,E,.92,.46,D,.045,-.08),mouths:mouths(g,at,-.36,.62,'#2a4a1a',{noTeeth:1}),hat:{y:.12,s:1.08,big:{gilaba:{y:.42,s:1.3},cavaller:{y:.4,s:1.25}}}}},
 
 /* tronc: un cilindre d'escorça amb el tall de dalt, anells i una branqueta amb fulla */
 tronc(){const g=G(),P=Part(),B='#7a5232',W='#e8c58a',q=ball(36,28),p=q.attributes.position;
@@ -328,7 +328,8 @@ function pet(k){const THREE=T(),g=G(),P=Part(),legs=[],L=(x,z,h,r,c,hf)=>{const 
    head(ch) torna el cap amb el mentó a l'origen; build(ch) tot el personatge */
 function makeHead(ch,dress){const f=(FACE[ch.face]||FACE.huma)(ch),wear=f.wear=dress?dress(f):null,g=G(),s=f.s||.5,b=f.bottom||.96;f.g.scale.setScalar(s);f.g.position.y=b*s;g.add(f.g);
   if(f.fringe&&wear&&wear.covers)f.fringe.visible=false;if(f.wear2&&wear)f.wear2(wear);
-  if(wear)for(const [fn,mt] of[[wear.hat],[wear.hatMetal,1]])if(fn){const P=Part();fn(P);const m=P.mesh();if(mt)m.material=gmat();m.scale.setScalar(f.hat.s);m.position.y=f.hat.y;f.g.add(m)}
+  if(f.stem&&wear&&(wear.hat||wear.hatMetal))f.stem.visible=false;const H=(f.hat.big||{})[ch.look]||f.hat;
+  if(wear)for(const [fn,mt] of[[wear.hat],[wear.hatMetal,1]])if(fn){const P=Part();fn(P);const m=P.mesh();if(mt)m.material=gmat();m.scale.setScalar(H.s);m.position.y=H.y;f.g.add(m)}
   /* llàgrimes */
   const t=Part(),[ey,ex]=f.eyesAt||[.0,.4];for(const q of[-1,1])t.add(tube([[0,.16,0,.005],[0,.04,0,.05],[0,-.04,0,.065],[0,-.1,0,.02]],{seg:8}),'#6fc8ff',[q*(ex+.12),ey-.22,1.0],{flat:1});const tm=t.mesh();tm.visible=false;tm.castShadow=false;f.g.add(tm);f.tears=tm;f.root=g;f.top=(b+(f.up||(f.bottom?2:1.1)))*s;return f}
 window.Persona={FACES,SKINS,HIP,SH,CHIN,WEAR,makeHead,pet,faceOf:ch=>FACE[ch.face]||FACE.huma,person};
