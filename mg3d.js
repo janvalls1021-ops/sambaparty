@@ -234,7 +234,7 @@ async function drac(list){
     const tc=.28,dir=pick([-1,1]),hw=Math.tan(C.fov*Math.PI/360)*15*C.aspect,L=hw+5.2,v=L/tc,dy=rnd(-.8,1.2),place=t=>{const x=-L+v*t;dr.visible=t>=0&&x<L+6;dr.position.set(x*dir,5+dy+Math.sin(t*3)*.4,2);dr.rotation.y=dir>0?0:Math.PI;dr.rotation.z=.06;dr.w.forEach(w=>w.rotation.x=w.s*(.75+Math.sin(t*26)*.55));return x};
     const snap=new Map();let t0=null,go=rnd(3.5,11),el0=0,bt=Math.random()<.75?rnd(1,go-1.5):99;
     A.mgAll(list,{g:'snap'});const off=title(st,`<small>Quan passi el drac... dispara!</small>`);await play(2300,dt=>{calm(dt);st.render()});off();
-    const shoot=(p,at)=>{if(snap.has(p))return;snap.set(p,at);A.sfx('ready');const f=st.add('<div class="flash"></div>');setTimeout(()=>f.remove(),400)};
+    const shoot=(p,at)=>{if(snap.has(p))return;snap.set(p,at);A.sfx('foto');const f=st.add('<div class="flash"></div>');setTimeout(()=>f.remove(),400)};
     A.listen((p,d)=>{if(d.a==='ping')A.mg(p,{g:'pong',v:d.v});if(d.a==='snap'&&pts.has(p))shoot(p,performance.now()-clamp(+d.v||0,0,400))});
     await play(60000,(dt,el)=>{calm(dt);const s=el/1000;if(s>bt&&s<bt+2.4){bird.visible=true;bird.position.set(lerp(-14,14,(s-bt)/2.4),8+Math.sin(s*9)*.3,0);bird.rotation.x=Math.sin(s*16)*.35}else bird.visible=false;
       if(s>=go&&t0==null){t0=performance.now();A.sfx('rumble');list.filter(p=>p.bot).forEach(p=>{const w=tc*1000+rnd(-.35,.65)*260;setTimeout(()=>shoot(p,t0+w),Math.max(30,w))})}
@@ -298,7 +298,7 @@ async function punys(list){
     for(let i=0;i<al.length;i++)for(let k=0;k<i;k++){const a=al[i],b=al[k];if(a.out||b.out)continue;const dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz)||.01;if(d<1.5){const m=(1.5-d)/2/d;for(const[c,s]of[[a,-1],[b,1]]){const r0=Math.hypot(c.x,c.z);c.x+=dx*m*s;c.z+=dz*m*s;const r=Math.hypot(c.x,c.z),L=Math.max(R-.35,r0);if(r>L){c.x*=L/r;c.z*=L/r}}}}
     /* el puny només pica mentre surt */
     al.forEach(c=>{if(c.out||c.pu<=DUR*.6)return;const dx=Math.sin(c.yaw),dz=Math.cos(c.yaw),q=1+ext(c)*REACH;al.forEach(b=>{if(b===c||b.out||c.hit.has(b))return;const u=(b.x-c.x)*dx+(b.z-c.z)*dz,w=Math.abs((b.x-c.x)*dz-(b.z-c.z)*dx);if(u<0||u>q+.6||w>.95)return;c.hit.add(b);
-        if(Math.sin(b.yaw)*dx+Math.cos(b.yaw)*dz>.35)eject(b,c);else{b.kx=dx*9.5;b.kz=dz*9.5;b.by=c;b.byT=tt;b.pu=0;shake=.18;A.sfx('land');puff(b.x-dx*.6,1.4,b.z-dz*.6,'#ffffff',9);A.mg(b.p,{g:'buzz'})}})});
+        if(Math.sin(b.yaw)*dx+Math.cos(b.yaw)*dz>.35)eject(b,c);else{b.kx=dx*9.5;b.kz=dz*9.5;b.by=c;b.byT=tt;b.pu=0;shake=.18;A.sfx('cop');puff(b.x-dx*.6,1.4,b.z-dz*.6,'#ffffff',9);A.mg(b.p,{g:'buzz'})}})});
     for(let i=fx.length-1;i>=0;i--){const f=fx[i];f.l-=dt;f.m.position.addScaledVector(f.v,dt);if(f.g!==0)f.v.y-=16*dt;if(f.l<=0){S.remove(f.m);fx.splice(i,1)}}};
   const draw=dt=>{shake=Math.max(0,shake-dt);cl.forEach((c,i)=>c.position.x+=Math.sin(tt*.3+i)*dt*.25);cs.forEach(c=>{if(!c.out){c.g.position.set(c.x,0,c.z);c.g.rotation.set(-Math.min(.35,Math.hypot(c.kx,c.kz)*.04),c.yaw,0);c.a.step(dt,c.v||0);c.a.pose(c.cheer>0?'win':'');const e=ext(c),z=.85+e*REACH;c.gl.position.set(0,1.25,z);c.gl.scale.setScalar(1+e*.35);c.sp.position.set(0,1.25,.35);c.sp.scale.z=Math.max(.05,z-.75);c.sp.visible=e>.03}else c.a.m.anim(tt,0)});
     const k=Math.tan(C.fov*Math.PI/360),D=Math.max((RD+1.5)/k/C.aspect,(RD+1)*.94/k);C.position.set(Math.sin(tt*61)*shake*.5,D*.74+Math.sin(tt*47)*shake*.5,D*.78);C.lookAt(0,0,.2);st.render()};
