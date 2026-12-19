@@ -95,7 +95,9 @@ window.Sfx={
   play(n,k){if(!on||!ac()||!FX[n])return;try{FX[n](ctx.currentTime+.01,k)}catch(e){}},
   toggle(){on=!on;if(ac())master.gain.value=on?.8:0;if(window.__bgm){if(on&&musicOn!==false)window.__bgm.play().catch(()=>{});else window.__bgm.pause()}return on},
   /* true: música del tauler; false: la del minijoc */
-  music(v){track(v?'tauler':'minijoc')},
+  music(v){track(v?'tauler':null)},
+  /* música de cada minijoc, quan comença a jugar-se: el drac en silenci; els de reflexos, la d'acció; els de pensar, la de calma */
+  mg(id){track(id==='drac'?null:['salta','cegues','punys','atura','bomba','trilero'].includes(id)?'minijoc-accio':'minijoc-calma')},
   duck(v){const a=window.__bgm;if(a&&!a.paused)fadeBgm(v?curV*.35:curV,null,300)}
 };
 })();
