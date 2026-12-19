@@ -262,9 +262,9 @@ body.ingame button{border:4px solid #1f2d3d;box-shadow:inset 0 -7px 0 rgba(0,0,0
 body.ingame button:active{transform:translateY(4px);box-shadow:inset 0 -5px 0 rgba(0,0,0,.18),0 2px 0 #1f2d3d}
 .ttl{font-family:"Lilita One",sans-serif;color:#fff;paint-order:stroke fill;-webkit-text-stroke:7px #1f2d3d;text-shadow:0 5px 0 rgba(31,45,61,.35)}
 /* tele: estil clar minimalista (targetes blanques, sense vores gruixudes, color només als detalls) */
-#hRank .rk,#hRound,#hMute,#hMsg,.pr,.bdg,#quip .qb,#hCenter .toy:not(button),.card2,.hSteps,#hCenter .dtot{background:#fff!important;border:0!important;box-shadow:0 4px 0 rgba(0,0,0,.12),0 10px 24px rgba(0,0,0,.1)!important;color:#1f2d3d}
+#hRank .rk,#hRound,#hMute,#hMsg,.pr,.bdg,#quip .qb,#hCenter .toy:not(button),.card2,#hCenter .dtot{background:#fff!important;border:0!important;box-shadow:0 4px 0 rgba(0,0,0,.12),0 10px 24px rgba(0,0,0,.1)!important;color:#1f2d3d}
 #hRank .rk.now{box-shadow:0 0 0 3px #ff5a5f,0 4px 0 rgba(0,0,0,.12)!important}
-#hRank .ps{border:0;border-radius:50%;color:#fff}#hRank .rk:nth-child(n+4) .ps{background:#a3afbb!important}#hRank .hc,#hMsg .hm,.pr .hc,.bdg .hc{border:3px solid #fff!important;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+#hRank .ps{border:0;border-radius:50%;color:#fff}#hRank .rk:nth-child(n+4) .ps{background:#a3afbb!important}#hRank .lf{display:block;font:800 13px Nunito,sans-serif;color:#8a96a3;margin-top:2px}#hRank .hc,#hMsg .hm,.pr .hc,.bdg .hc{border:3px solid #fff!important;box-shadow:0 2px 6px rgba(0,0,0,.2)}
 #hZoneW .ttl{-webkit-text-stroke:0;text-shadow:none;border-radius:99px!important;font-size:22px;padding:5px 16px}
 #hZone{border:0!important;text-shadow:0 2px 0 rgba(0,0,0,.2)!important;box-shadow:0 4px 0 rgba(0,0,0,.12)!important}
 #hRound{color:#1f2d3d}#hRound::before{content:'';display:inline-block;width:10px;height:10px;border-radius:50%;background:#ff5a5f;margin-right:8px;vertical-align:2px}
@@ -274,7 +274,7 @@ body.ingame button:active{transform:translateY(4px);box-shadow:inset 0 -5px 0 rg
 #hCenter .ban::after{content:'';position:absolute;left:50%;bottom:0;width:90px;height:8px;margin-left:-45px;border-radius:9px;background:var(--c,#ffd166)}
 #hCenter .ban small{opacity:1;margin-top:4px;text-shadow:0 2px 8px rgba(0,0,0,.6)}
 #hCenter .dtot{display:inline-grid;place-items:center;min-width:130px;height:130px;padding:0 24px;border-radius:34px;text-shadow:none}
-.hSteps{color:#1f2d3d;text-shadow:none;font-size:60px;border-radius:26px;padding:0 24px}
+.hSteps{text-shadow:0 4px 0 rgba(0,0,0,.25),0 8px 24px rgba(0,0,0,.3)}.hSteps.pop{animation:stepPop .22s}@keyframes stepPop{from{transform:translateX(-50%) scale(1.3)}to{transform:translateX(-50%)}}
 #hCenter .ttl,.vs b,.hnd em{-webkit-text-stroke:0;text-shadow:0 3px 0 rgba(0,0,0,.22),0 6px 20px rgba(0,0,0,.25)}
 #hCenter .toy .ttl{color:#1f2d3d;text-shadow:none}#bdg.cols{display:grid;gap:8px;align-items:start}#bdg.cols>div{display:grid;gap:6px;padding:0 4px}#bdg.cols .bdg{gap:8px;padding:6px 10px 6px 6px}#bdg.cols .med{width:44px;height:44px;font-size:24px;flex:none}#bdg.cols b{font-size:15px;line-height:1.1}#bdg.cols small{font-size:12px}#hCenter .toy .toy>div:first-child{border-bottom:0!important}.hnd span{border-color:#fff!important}
 .bdg .med{border:0;box-shadow:inset 0 -6px 0 rgba(0,0,0,.15),0 4px 10px rgba(0,0,0,.2)}/* mentre es juga, el mòbil és un comandament: la capçalera és una tira fina i els botons omplen la pantalla */
@@ -337,7 +337,7 @@ function headCirc(p,cls){const c=charOf(p);return `<span class="${cls}" style="b
 function drawRank(cur){
   const el=$('#hRank');if(!el)return;
   const list=[...G.players].sort((a,b)=>b.pos-a.pos);const BG=['#ffc93c','#d9dde6','#e7a46a'];
-  el.innerHTML=list.map((p,i)=>`<div class="rk toy ${p===cur?'now':''}"><span class="ps" style="background:${BG[i]||'#fff'}">${i+1}</span>${headCirc(p,'hc')}<span class="nm">${esc(p.name)}${p.inV?' 🌋':p.pos===LAST?' 🏰':''}<span class="bar"><i style="width:${Math.round(100*p.pos/LAST)}%;background:${p.color||'#3a86ff'}"></i></span></span></div>`).join('');
+  el.innerHTML=list.map((p,i)=>`<div class="rk toy ${p===cur?'now':''}"><span class="ps" style="background:${BG[i]||'#fff'}">${i+1}</span>${headCirc(p,'hc')}<span class="nm">${esc(p.name)}${p.inV?' 🌋':p.pos===LAST?' 🏰':''}<small class="lf">${p.pos>=LAST?'Ha arribat!':(LAST-p.pos)+(LAST-p.pos===1?' casella':' caselles')}</small></span></div>`).join('');
 }
 
 /* ================= DAUS 3D ================= */
@@ -465,7 +465,7 @@ const gateBefore=(np,p)=>GATES.find(G=>!G.open&&G.g===np&&!(p&&p.beatX&&LAYOUT[G
 function capFwd(pos,n,p){p=p||(ME&&ME.pos===pos?ME:null);let t=pos;for(let i=0;i<n&&t<LAST;i++){if(gateBefore(t+1,p)||(LAYOUT[t+1]==='L'&&LAYOUT[pos]!=='L'))break;t++}return t}
 async function zoneCheck(p){
   const z=ZONE_OF[p.pos];
-  if(!seenZone.has(z)){seenZone.add(z);Sfx.play('zone');await banner(ZONES[z].name,p.name+' és el primer a arribar-hi',ZONES[z].color,1800)}
+  seenZone.add(z); /* ja no s'anuncia l'arribada a cada zona */
 }
 async function moveBy(p,steps){
   setMe(p);camOn(p);await sleep(250);
@@ -484,7 +484,7 @@ async function advance(p,steps,rank){
   while(left>0&&p.pos<LAST){
     const gt=gateBefore(p.pos+1,p);
     if(gt){stepsHud(0);left=await gateEvent(p,gt,left);if(left<0){drawRank(p);return 'blocked'}stepsHud(left);continue}
-    await stepTo(p,p.pos+1);left--;stepsHud(left);
+    const hp=stepTo(p,p.pos+1);await sleep(410);left--;stepsHud(left);await hp; /* el número baixa just quan toca terra */
     if(LAYOUT[p.pos]==='L'){stepsHud(0);left=await liana(p,left);stepsHud(left)}
   }
   stepsHud(0);drawRank(p);await zoneCheck(p);
@@ -495,15 +495,15 @@ async function gateEvent(p,gt,left){
   if(LAYOUT[gt.g]==='Q')return wallEvent(p,gt,left);
   await stepTo(p,gt.g);drawRank(p);
   Sfx.play('rumble');Board3D.cannonCam(p);
-  await banner('L\'ogre del canó!','Guanya\'l a pedra, paper o tisores... o et dispararà al volcà!','#6a3a28',1600);
+  await banner('El baby ogre!','Guanya\'l a pedra, paper o tisores... o et dispararà al volcà!','#6a3a28',1600);
   for(let first=true;;first=false){
-    say(first?p.name+', tria al mòbil!':'Empat! Una altra!','Pedra, paper o tisores contra el mini ogre');
-    ui(p,'pick',{title:first?'Guanya el mini ogre!':'Empat! Torna a triar',opts:HANDS.map((h,i)=>({id:String(i),name:h+' '+HNAMES[i]}))});
+    say(first?p.name+', tria al mòbil!':'Empat! Una altra!','Pedra, paper o tisores contra el baby ogre');
+    ui(p,'pick',{title:first?'Guanya el baby ogre!':'Empat! Torna a triar',opts:HANDS.map((h,i)=>({id:String(i),name:h+' '+HNAMES[i]}))});
     const v=+await waitAct(p,'pick',()=>rnd(3)-1,12000),o=rnd(3)-1,r=(v-o+3)%3; /* 0 empat · 1 guanya · 2 perd */
     ui(p,'watch',{msg:'Mira la tele!'});
     const hand=(h,cls,col,nm,mv)=>`<div class="hnd ${cls}"><span style="background:${col}">${h}</span>${mv?`<em>${mv}</em>`:''}<b class="ttl">${esc(nm)}</b></div>`;
-    center(`<div class="rps">${hand('✊','sh',p.color,p.name)}${hand('✊','sh r','#6f9a44','Mini ogre')}</div>`,true);Sfx.play('tick');await sleep(750);
-    center(`<div class="rps">${hand(HANDS[v],r===1?'won':r===2?'lost':'',p.color,p.name,HNAMES[v])}${hand(HANDS[o],'r '+(r===2?'won':r===1?'lost':''),'#6f9a44','Mini ogre',HNAMES[o])}</div>`,true);Sfx.play(r===1?'good':r===2?'bad':'tick');await sleep(r?1300:850);center('');
+    center(`<div class="rps">${hand('✊','sh',p.color,p.name)}${hand('✊','sh r','#6f9a44','Baby ogre')}</div>`,true);Sfx.play('tick');await sleep(750);
+    center(`<div class="rps">${hand(HANDS[v],r===1?'won':r===2?'lost':'',p.color,p.name,HNAMES[v])}${hand(HANDS[o],'r '+(r===2?'won':r===1?'lost':''),'#6f9a44','Baby ogre',HNAMES[o])}</div>`,true);Sfx.play(r===1?'good':r===2?'bad':'tick');await sleep(r?1300:850);center('');
     if(!r)continue;
     if(r===1){p.beatX=true;say('L\'has guanyat!',left>1?p.name+' passa i avança les '+(left-1)+' que li quedaven':p.name+' passa');await Board3D.cannonSulk(p);return Math.max(0,left-1)}
     break;
@@ -517,9 +517,9 @@ async function gateEvent(p,gt,left){
 const WALL_FROM=LAYOUT.indexOf('X')+1;
 async function wallEvent(p,gt,left){
   await stepTo(p,gt.g);drawRank(p);Sfx.play('rumble');
-  await banner('L\'ogre del congost!','Treu un '+gt.need+' o més per passar. Si falles... l\'ogre et perseguirà!','#3f5a24',2000);
+  await banner('L\'ogre sogre!','Treu un '+gt.need+' o més per passar. Si falles... l\'ogre et perseguirà!','#3f5a24',2000);
   const v=await rollDice(p,[6],p.name+': treu un '+gt.need+' o més!','Si no, l\'ogre et persegueix muntanya avall');
-  if(v>=gt.need){Sfx.play('fanfare');say(p.name+' s\'encara a l\'ogre!','Cops de puny i... puntada voladora!');await Board3D.wallBreak(p);gt.open=true;pose(p,'win'); /* l'ogre, derrotat, se'n va al seu tron: el pas queda obert per a tothom */await banner('L\'ogre, derrotat!','Se\'n va trist al seu tron: el pas queda obert per a tothom','#6f9a44',1800);return Math.max(0,left-1)}
+  if(v>=gt.need){Sfx.play('fanfare');say(p.name+' s\'encara a l\'ogre sogre!','Cops de puny i... puntada voladora!');await Board3D.wallBreak(p);gt.open=true;pose(p,'win'); /* l'ogre, derrotat, se'n va al seu tron: el pas queda obert per a tothom */await banner('L\'ogre, derrotat!','Se\'n va trist al seu tron: el pas queda obert per a tothom','#6f9a44',1800);return Math.max(0,left-1)}
   const victims=G.players.filter(q=>!q.inV&&q.pos>=WALL_FROM&&q.pos<=gt.g);
   say('L\'ogre s\'enfada!',victims.length>1?'Persegueix tothom qui és al camí!':'Corre muntanya avall!');Sfx.play('crash');
   await Board3D.wallBoulder(victims,WALL_FROM);victims.forEach(q=>pose(q,'sit',3200));
@@ -612,7 +612,7 @@ async function intro(){
     <div style="display:flex;justify-content:center;gap:10px;margin:6px 0 10px;flex-wrap:wrap">${G.players.map(p=>`<div style="text-align:center"><div id="rf-${p.id}" style="height:150px;opacity:.45;transition:opacity .3s,transform .3s">${figOf(p).replace('class="fig"','class="fig" style="height:150px;width:auto"')}</div><div id="rs-${p.id}" style="font:400 17px 'Lilita One';color:#8a99a8">esperant...</div></div>`).join('')}</div>
     <div style="display:grid;gap:8px">
       <div>🎮 Cada ronda hi ha una prova al mòbil: com millor quedes, millors daus.</div>
-      <div>✊ Al camí estret, guanya el mini ogre a pedra, paper o tisores... o et dispararà dins el volcà.</div>
+      <div>✊ Al camí estret, guanya el baby ogre a pedra, paper o tisores... o et dispararà dins el volcà.</div>
       <div>🏰 Arriba al cim i tira un dau: amb un 6 guanyes. Si no, cada ronda ho tornes a provar (6 o més).</div>
     </div>
     <div style="text-align:center;margin-top:16px"><div id="rdy" style="font:400 22px 'Lilita One';color:#1f2d3d;margin-bottom:8px">Premeu "Estic llest!" al mòbil</div><button id="goStart" disabled style="min-height:64px;font-size:26px;padding:0 48px;opacity:.5">Començar!</button><div><a id="goAny" href="#" style="font-size:14px;color:#8a99a8">començar sense esperar</a></div></div>
