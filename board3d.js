@@ -1175,7 +1175,6 @@ function volcanoWorld(){
   g.add(P.mesh());g.children[g.children.length-1].castShadow=false;
   const lt=canvasTex(64,256,(c,w,h)=>{const gr=c.createLinearGradient(0,0,w,0);gr.addColorStop(0,'#ff4a0a');gr.addColorStop(.5,'#ffe27a');gr.addColorStop(1,'#ff4a0a');c.fillStyle=gr;c.fillRect(0,0,w,h);for(let i=0;i<26;i++){c.fillStyle=i%2?'rgba(190,40,0,.45)':'rgba(255,250,190,.5)';c.beginPath();c.ellipse(Math.random()*w,Math.random()*h,3+Math.random()*4,12+Math.random()*16,0,0,7);c.fill()}});
   lt.wrapS=lt.wrapT=THREE.RepeatWrapping;fallTexs.push(lt);g.children.forEach(o=>{if(o.userData.fall){o.material.map=lt;delete o.userData.fall}});
-  for(let k=0;k<4;k++){const a=k/4*TAU+.9,f=new THREE.Mesh(new THREE.PlaneGeometry(10+k%2*5,112),new THREE.MeshBasicMaterial({map:lt,side:THREE.DoubleSide}));f.position.set(Math.cos(a)*93,55,Math.sin(a)*93);f.lookAt(0,54,0);g.add(f)}
   /* cristalls que brillen: el contrapunt fred */
   for(let k=0;k<15;k++){const a=rnd()*TAU,hi=k%3===0,d=hi?99:80+rnd()*14,y=hi?26+rnd()*40:0,col=[0x35e0ff,0xb36bff,0xff5fb0][k%3],m=new THREE.MeshStandardMaterial({color:col,emissive:col,emissiveIntensity:.75,roughness:.15,flatShading:true});const cl=new THREE.Group();
     for(let j=0;j<5;j++){const h=7+rnd()*9,c=new THREE.Mesh(new THREE.CylinderGeometry(.1,1.5,h,6),m);c.position.set((j-2)*1.9,h/2-1,(j%2)*1.8);c.rotation.z=(2-j)*.2;cl.add(c)}cl.position.set(Math.cos(a)*d,y,Math.sin(a)*d);if(hi)cl.rotation.set(Math.sin(a)*-.9,0,Math.cos(a)*.9);g.add(cl)}
