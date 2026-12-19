@@ -4,7 +4,7 @@
 'use strict';
 /* músiques en fitxers a audio/: tauler, minijoc i victoria (en bucle) i entrada i classificacio (curtes).
    Si un fitxer no hi és, sona la cançó d'abans (music.mp3) al tauler i res als minijocs. VOL: volum de cada peça */
-const BGV=.01,VOL={menu:.25,tauler:.25,minijoc:.25,victoria:.35,entrada:.45,classificacio:.45},AU={};let curV=BGV,want=null;
+const BGV=.01,VOL={menu:.25,tauler:.25,minijoc:.25,'minijoc-calma1':.2,'minijoc-calma2':.2,'minijoc-accio':.2,victoria:.35,entrada:.45,classificacio:.45},AU={};let curV=BGV,want=null;
 function fade(a,to,done,ms){if(!a)return;clearInterval(a._ft);const from=a.volume,t0=performance.now(),d=ms||1500;a._ft=setInterval(()=>{const k=Math.min(1,(performance.now()-t0)/d);a.volume=Math.max(0,Math.min(1,from+(to-from)*k));if(k>=1){clearInterval(a._ft);if(done)done()}},40)}
 const fadeBgm=(to,done,ms)=>fade(window.__bgm,to,done,ms);
 /* carrega una sola vegada; cb(null) si el fitxer no existeix */
@@ -97,7 +97,7 @@ window.Sfx={
   /* true: música del tauler; false: la del minijoc */
   music(v){track(v?'tauler':null)},
   /* música de cada minijoc, quan comença a jugar-se: el drac en silenci; els de reflexos, la d'acció; els de pensar, la de calma */
-  mg(id){track(id==='drac'?null:['salta','cegues','punys','atura','bomba','trilero'].includes(id)?'minijoc-accio':'minijoc-calma')},
+  mg(id){track(id==='drac'?null:['salta','cegues','punys','atura','bomba','trilero'].includes(id)?'minijoc-accio':'minijoc-calma'+(1+Math.floor(Math.random()*2)))}, /* calma: una de les dues cançons, a l'atzar */
   duck(v){const a=window.__bgm;if(a&&!a.paused)fadeBgm(v?curV*.35:curV,null,300)}
 };
 })();
