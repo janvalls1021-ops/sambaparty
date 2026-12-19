@@ -83,6 +83,8 @@ function scheduleBar(t){
 }
 function tick(){if(!ctx||!musicOn)return;while(nextT<ctx.currentTime+1.5)nextT+=scheduleBarWrap(nextT)}
 function scheduleBarWrap(t){const g=mus;return scheduleBar(t)}
+/* el navegador no deixa sonar música fins que algú toca la pantalla: al primer toc (o tecla), si la música està parada, la torna a engegar */
+['pointerdown','keydown'].forEach(t=>document.addEventListener(t,()=>{const a=window.__bgm;if(a&&a.paused&&on&&musicOn!==false)a.play().then(()=>fade(a,curV)).catch(()=>{})},true));
 window.Sfx={
   /* música de fons a l'illa: la cançó, fluixeta i en bucle */
   start(){ac();track('tauler')},
