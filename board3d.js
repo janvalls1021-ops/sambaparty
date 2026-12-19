@@ -1147,10 +1147,10 @@ function lavaTex(){const n=256,K=34,s=[];let r=7;const rn=()=>{r=(r*16807)%21474
   const t=canvasTex(n,n,g=>{const d=g.createImageData(n,n);for(let y=0;y<n;y++)for(let x=0;x<n;x++){let a=1e9,b=1e9;for(const [u,v] of s){let dx=Math.abs(x-u),dy=Math.abs(y-v);dx=Math.min(dx,n-dx);dy=Math.min(dy,n-dy);const q=dx*dx+dy*dy;if(q<a){b=a;a=q}else if(q<b)b=q}
       const e=Math.min(1,(Math.sqrt(b)-Math.sqrt(a))/17),k=(y*n+x)*4,q=e*e*(3-2*e);d.data[k]=255-75*q;d.data[k+1]=215-138*q;d.data[k+2]=80-46*q;d.data[k+3]=255}g.putImageData(d,0,0)});
   t.wrapS=t.wrapT=T().RepeatWrapping;return t}
-function vTileTex(i){return canvasTex(256,256,(g,w,h)=>{const gr=g.createRadialGradient(128,128,10,128,128,130);gr.addColorStop(0,i===8?'#2ec4b6':'#6b4a55');gr.addColorStop(1,i===8?'#12675f':'#33232f');g.fillStyle=gr;g.fillRect(0,0,w,h);
-  g.lineCap=g.lineJoin='round';g.shadowColor=i===8?'#bffff6':'#ff7a1a';g.shadowBlur=16;g.strokeStyle=i===8?'#eafffb':'#ffc04a';g.lineWidth=7;g.beginPath();g.arc(128,128,98,0,7);g.stroke();
+function vTileTex(i){const G=i===3||i===8;return canvasTex(256,256,(g,w,h)=>{const gr=g.createRadialGradient(128,128,10,128,128,130);gr.addColorStop(0,G?'#2ec4b6':'#6b4a55');gr.addColorStop(1,G?'#12675f':'#33232f');g.fillStyle=gr;g.fillRect(0,0,w,h);
+  g.lineCap=g.lineJoin='round';g.shadowColor=G?'#bffff6':'#ff7a1a';g.shadowBlur=16;g.strokeStyle=G?'#eafffb':'#ffc04a';g.lineWidth=7;g.beginPath();g.arc(128,128,98,0,7);g.stroke();
   for(let k=0;k<12;k++){const a=k/12*Math.PI*2;g.beginPath();g.moveTo(128+Math.cos(a)*108,128+Math.sin(a)*108);g.lineTo(128+Math.cos(a)*118,128+Math.sin(a)*118);g.stroke()}
-  if(i===8){g.lineWidth=20;g.beginPath();g.moveTo(80,134);g.lineTo(128,82);g.lineTo(176,134);g.moveTo(128,86);g.lineTo(128,182);g.stroke()}
+  if(G){g.lineWidth=20;g.beginPath();g.moveTo(80,134);g.lineTo(128,82);g.lineTo(176,134);g.moveTo(128,86);g.lineTo(128,182);g.stroke()}
   else{g.font='bold 120px "Lilita One", Arial Black, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#ffd166';g.fillText(String(i+1),128,136)}})}
 function volcanoWorld(){
   const THREE=T(),g=new THREE.Group(),{Part,loft,tube,ball,block,tone,mix,smooth}=Fig.kit,TAU=Math.PI*2;let sd=31;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};
@@ -1186,7 +1186,8 @@ function volcanoWorld(){
   const Q=Part(),M6=new THREE.CylinderGeometry(1,1,1,6);
   for(let i=0;i<9;i++){const a=Math.PI*.8+i*.6,r=48,x=Math.cos(a)*r,z=Math.sin(a)*r,y=6+i*3.2;
     Q.add(M6,'#4a3648',[x,y/2-1.5,z],{s:[5.2,y+3,5.2],r:[0,a,0]});Q.add(M6,'#6b5068',[x,y,z],{s:[6.6,1.8,6.6],r:[0,a,0]});for(let k=0;k<4;k++){const b=a+k*1.7+i,h=y*(.35+.16*k);Q.add(M6,k%2?'#5b3f4c':'#3d2c3e',[x+Math.cos(b)*5,h/2-1,z+Math.sin(b)*5],{s:[2.4,h+2,2.4],r:[0,b,0]})}
-    if(i<8)for(const f of[.38,.62]){const b=a+.6*f,yy=y+3.2*f-1.4;Q.add(ball(8,6),'#6b5068',[Math.cos(b)*r,yy,Math.sin(b)*r],{s:[1.5,.7,1.3]})}
+    if(i===2||i===3){const b=a+.3,yy=y+1.6;Q.add(M6,'#4a3648',[Math.cos(b)*r,yy/2-1.5,Math.sin(b)*r],{s:[3.4,yy+2,3.4],r:[0,b,0]});Q.add(M6,'#6b5068',[Math.cos(b)*r,yy,Math.sin(b)*r],{s:[4.2,1.2,4.2],r:[0,b,0]})} /* miniplataformes al voltant de la sortida verda del mig: no compten a la tirada */
+    else if(i<8)for(const f of[.38,.62]){const b=a+.6*f,yy=y+3.2*f-1.4;Q.add(ball(8,6),'#6b5068',[Math.cos(b)*r,yy,Math.sin(b)*r],{s:[1.5,.7,1.3]})}
     const t=new THREE.Mesh(new THREE.CircleGeometry(5.6,32),new THREE.MeshBasicMaterial({map:vTileTex(i)}));t.rotation.x=-Math.PI/2;t.rotation.z=Math.PI/2-a;t.position.set(x,y+.95,z);g.add(t);VTILES.push({x:VI.x+x,y:y+1,z:VI.z+z,a})}
   g.add(Q.mesh());
   {const L=VTILES[8],ray=new THREE.Mesh(new THREE.CylinderGeometry(9,6,118,24,1,true),new THREE.MeshBasicMaterial({color:0xfff0c0,transparent:true,opacity:.1,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));ray.position.set(L.x-VI.x,L.y+58,L.z-VI.z);g.add(ray);

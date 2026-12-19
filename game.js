@@ -502,8 +502,10 @@ async function gateEvent(p,gt,left){
     const v=+await waitAct(p,'pick',()=>rnd(3)-1,12000),o=rnd(3)-1,r=(v-o+3)%3; /* 0 empat · 1 guanya · 2 perd */
     ui(p,'watch',{msg:'Mira la tele!'});
     const hand=(h,cls,col,nm,mv)=>`<div class="hnd ${cls}"><span style="background:${col}">${h}</span>${mv?`<em>${mv}</em>`:''}<b class="ttl">${esc(nm)}</b></div>`;
-    center(`<div class="rps">${hand('✊','sh',p.color,p.name)}${hand('✊','sh r','#6f9a44','Baby ogre')}</div>`,true);Sfx.play('tick');await sleep(750);
-    center(`<div class="rps">${hand(HANDS[v],r===1?'won':r===2?'lost':'',p.color,p.name,HNAMES[v])}${hand(HANDS[o],'r '+(r===2?'won':r===1?'lost':''),'#6f9a44','Baby ogre',HNAMES[o])}</div>`,true);Sfx.play(r===1?'good':r===2?'bad':'tick');await sleep(r?1300:850);center('');
+    /* «pedra... paper... tisores!» i després es queda prou estona per veure què ha tret cadascú i qui guanya */
+    const rpsTxt=(t,bg)=>`<div style="font:400 min(6vw,60px) 'Lilita One';color:#fff;background:${bg};border:5px solid #1f2d3d;border-radius:22px;padding:2px 36px;box-shadow:0 6px 0 rgba(0,0,0,.3)">${t}</div>`;
+    for(const w of['Pedra...','Paper...','Tisores!']){center(`<div style="display:grid;justify-items:center;gap:22px"><div class="rps">${hand('✊','sh',p.color,p.name)}${hand('✊','sh r','#6f9a44','Baby ogre')}</div>${rpsTxt(w,'#3a86ff')}</div>`,true);Sfx.play('tick');await sleep(480)}
+    center(`<div style="display:grid;justify-items:center;gap:22px"><div class="rps">${hand(HANDS[v],r===1?'won':r===2?'lost':'',p.color,p.name,HNAMES[v])}${hand(HANDS[o],'r '+(r===2?'won':r===1?'lost':''),'#6f9a44','Baby ogre',HNAMES[o])}</div>${rpsTxt(r===1?HNAMES[v]+' guanya '+HNAMES[o].toLowerCase()+'!':r===2?HNAMES[o]+' guanya '+HNAMES[v].toLowerCase()+'!':'Empat!',r===1?'#2ec4b6':r===2?'#ff5a5f':'#8a99a8')}</div>`,true);Sfx.play(r===1?'good':r===2?'bad':'tick');await sleep(r?3200:2200);center('');
     if(!r)continue;
     if(r===1){p.beatX=true;say('L\'has guanyat!',left>1?p.name+' passa i avança les '+(left-1)+' que li quedaven':p.name+' passa');await Board3D.cannonSulk(p);return Math.max(0,left-1)}
     break;
@@ -654,12 +656,12 @@ async function turn(p,rank){
   const dice=diceFor(rank);
   if(p.inV){
     Board3D.focusVolcano();
-    const s=await throwDice(p,dice,p.name+' és dins el volcà!','Cal arribar a la sortida (9)');
+    const s=await throwDice(p,dice,p.name+' és dins el volcà!','Cal caure en una casella verda (la 4 o la 9)');
     Board3D.focusVolcano();
     const total=p.inV.step+s;
     await Board3D.vHop(p,Math.min(8,total));
-    if(total>=9){
-      const left=total-9;
+    if(total>=8||total===3){
+      const left=Math.max(0,total-8);
       await banner('Surts del volcà!',left?'Et queden '+left+' caselles per avançar':'Tornes a la casella on eres','#ff5a1f',1800);
       Sfx.play('whoosh');await Board3D.fromVolcano(p);drawRank(p);
       if(left>0&&await advance(p,left,rank)!=='blocked'&&!await arrived(p))await resolve(p,rank)
