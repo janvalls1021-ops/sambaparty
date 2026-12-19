@@ -266,31 +266,34 @@ async function punys(list){
     const nm=tag(p.name,{bg:col,col:'#fff',h:.8});nm.position.y=3.8;g.add(nm);
     const o={p,a,g,gl,sp,nm,rg,ar,x:Math.cos(h)*RD*.7,z:Math.sin(h)*RD*.7,kx:0,kz:0,jx:0,jz:0,y:0,vy:0,pu:0,hits:0,pts:0,out:false,hit:new Set()};o.yaw=Math.atan2(-o.x,-o.z);return o}),of=new Map(cs.map(c=>[c.p,c]));
   const fm={},fx=[],bg=kit.ball(10,8),puff=(x,y,z,c,k)=>{for(let i=0;i<k;i++){const m=new THREE.Mesh(bg,fm[c]||(fm[c]=new THREE.MeshBasicMaterial({color:c})));m.userData.keep=1;m.position.set(x,y,z);m.scale.setScalar(rnd(.1,.26));S.add(m);fx.push({m,v:new THREE.Vector3(rnd(-4,4),rnd(2,7),rnd(-4,4)),l:rnd(.3,.7)})}};
-  st.add(`<div class="scb">${cs.map((c,i)=>`<div class="pill" id="py${i}">${A.headHTML(c.p,36)}<span>0</span></div>`).join('')}</div>`);
-  const hud=()=>cs.forEach((c,i)=>{const e=$('#py'+i);if(e){e.lastElementChild.textContent=c.pts;e.style.opacity=c.out?.35:1}});
-  const DUR=.62,REACH=3.7;let run=false,tt=0,shake=0;
+  st.add(`<div class="scb">${cs.map((c,i)=>`<div class="pill" id="py${i}">${A.headHTML(c.p,36)}<span></span></div>`).join('')}</div>`);
+  const hud=()=>cs.forEach((c,i)=>{const e=$('#py'+i);if(e){e.lastElementChild.textContent=c.out?'fora':'';e.style.opacity=c.out?.35:1}});
+  const DUR=.62,REACH=3.7,RMIN=2.4;let run=false,tt=0,shake=0,rt=0,R=RD,zone=null,zR=0,warned=false; /* rt: segons de joc; als 20 s el camp comença a fer-se petit */
   const ext=c=>{const k=1-c.pu/DUR;return c.pu<=0?0:k<.3?ease(k/.3):1-ease((k-.3)/.7)};
   const punch=c=>{if(!run||c.out||c.pu>0||c.wait>0)return;c.pu=DUR;c.wait=.85;c.hit.clear();A.sfx('whoosh')};
   const gone=(c,b)=>{c.out=true;c.tOut=tt;c.nm.visible=c.rg.visible=c.ar.visible=c.gl.visible=c.sp.visible=false;c.a.pose('tied');if(b){b.hits++;b.pts++;b.cheer=1.2}A.mg(c.p,{g:'buzz'});A.mg(c.p,{g:'msg',msg:'T\'han fet fora! Mira la tele'});hud()};
-  const eject=(c,b)=>{gone(c,b);shake=.5;A.sfx('crash');puff(c.x,1.6,c.z,'#ffd166',18);puff(c.x,1.4,c.z,'#ff5a5f',12);const t=tag('FORA!',{bg:'#ff5a5f',col:'#fff',h:1.5});t.position.set(c.x,4.4,c.z);S.add(t);fx.push({m:t,v:new THREE.Vector3(0,1.6,0),l:1.2,g:0});
-    const p0=c.g.position.clone(),s=c.x<0?-1:1;c.fly={k:0,s,c:new THREE.CatmullRomCurve3([p0,p0.clone().lerp(C.position,.34).add(new THREE.Vector3(0,4,-3)),p0.clone().lerp(C.position,.72).add(new THREE.Vector3(s*2,1.5,-2)),p0.clone().lerp(C.position,.86).add(new THREE.Vector3(s*5,-14,3))])}};
-  const step=dt=>{tt+=dt;const al=cs.filter(c=>!c.out);
+  const eject=(c,b)=>{gone(c,b);shake=.5;A.sfx('crash');puff(c.x,1.6,c.z,'#ffd166',18);puff(c.x,1.4,c.z,'#ff5a5f',12);    const p0=c.g.position.clone(),s=c.x<0?-1:1;c.fly={k:0,s,c:new THREE.CatmullRomCurve3([p0,p0.clone().lerp(C.position,.34).add(new THREE.Vector3(0,4,-3)),p0.clone().lerp(C.position,.72).add(new THREE.Vector3(s*2,1.5,-2)),p0.clone().lerp(C.position,.86).add(new THREE.Vector3(s*5,-14,3))])}};
+  const shrink=dt=>{if(!run)return;rt+=dt;R=RD-(RD-RMIN)*clamp((rt-20)/28,0,1);
+    if(rt>=20&&!warned){warned=true;A.sfx('ready');const o=title(st,'<small>El camp es fa petit!</small>');setTimeout(o,1800)}
+    if(R<RD-.01&&Math.abs(R-zR)>.04){zR=R;if(zone){S.remove(zone);zone.geometry.dispose()}else zone=null;
+      zone=new THREE.Mesh(new THREE.RingGeometry(R,RD+.45,72),zone?zone.material:new THREE.MeshBasicMaterial({color:'#4a0b14',transparent:true,opacity:.75,depthWrite:false}));zone.rotation.x=-Math.PI/2;zone.position.y=.13;zone.userData.keep=1;S.add(zone)}};
+  const step=dt=>{tt+=dt;shrink(dt);const al=cs.filter(c=>!c.out);
     cs.forEach(c=>{c.cheer=Math.max(0,(c.cheer||0)-dt);
       if(c.out){if(c.fly){c.fly.k+=dt/1.7;if(c.fly.k<1)c.fly.c.getPoint(c.fly.k,c.g.position);else c.g.visible=false;c.g.rotation.x-=dt*5.5;c.g.rotation.z+=dt*2.2*c.fly.s}
         else{c.vy-=22*dt;c.y+=c.vy*dt;c.x+=c.kx*dt;c.z+=c.kz*dt;c.g.position.set(c.x,c.y,c.z);c.g.rotation.x-=dt*4;if(c.y<-32)c.g.visible=false}return}
       c.pu=Math.max(0,c.pu-dt);c.wait=Math.max(0,(c.wait||0)-dt);
       if(run&&c.p.bot){c.th=(c.th||rnd(.3,.8))-dt;const o=al.filter(b=>b!==c).sort((a,b)=>Math.hypot(a.x-c.x,a.z-c.z)-Math.hypot(b.x-c.x,b.z-c.z))[0];
-        if(o&&c.th<=0){c.th=rnd(.18,.4);const bx=o.x-Math.sin(o.yaw)*2.4-c.x,bz=o.z-Math.cos(o.yaw)*2.4-c.z,dx=o.x-c.x,dz=o.z-c.z,d=Math.hypot(dx,dz)||1,bd=Math.hypot(bx,bz)||1,behind=bd<1.5||Math.random()<.25;let gx=behind?dx/d:bx/bd,gz=behind?dz/d:bz/bd;if(Math.random()<.2){const w=rnd(0,TAU);gx=Math.cos(w);gz=Math.sin(w);c.th=.5}const r=Math.hypot(c.x,c.z);if(r>RD*.78){gx-=c.x/r*.8;gz-=c.z/r*.8}c.jx=gx*.9;c.jz=gz*.9;
+        if(o&&c.th<=0){c.th=rnd(.18,.4);const bx=o.x-Math.sin(o.yaw)*2.4-c.x,bz=o.z-Math.cos(o.yaw)*2.4-c.z,dx=o.x-c.x,dz=o.z-c.z,d=Math.hypot(dx,dz)||1,bd=Math.hypot(bx,bz)||1,behind=bd<1.5||Math.random()<.25;let gx=behind?dx/d:bx/bd,gz=behind?dz/d:bz/bd;if(Math.random()<.2){const w=rnd(0,TAU);gx=Math.cos(w);gz=Math.sin(w);c.th=.5}const r=Math.hypot(c.x,c.z);if(r>R*.7){gx-=c.x/r*.8;gz-=c.z/r*.8}c.jx=gx*.9;c.jz=gz*.9;
           if(d<REACH+.4&&(Math.sin(c.yaw)*dx+Math.cos(c.yaw)*dz)/d>.82&&Math.random()<.6)punch(c)}}
       const j=run?Math.min(1,Math.hypot(c.jx,c.jz)):0,mv=j>.15&&c.pu<=0?j:0,kn=Math.hypot(c.kx,c.kz);
       if(mv){const w=Math.atan2(c.jx,c.jz);c.yaw+=Math.atan2(Math.sin(w-c.yaw),Math.cos(w-c.yaw))*Math.min(1,dt*11)}
       const sp=kn>2?0:5.2*mv,r0=Math.hypot(c.x,c.z);c.x+=(j?c.jx/Math.hypot(c.jx,c.jz):0)*sp*dt;c.z+=(j?c.jz/Math.hypot(c.jx,c.jz):0)*sp*dt;
       /* caminant no es cau mai: només t'hi poden empènyer */
-      const r1=Math.hypot(c.x,c.z),lim=Math.max(RD-.35,r0);if(r1>lim){c.x*=lim/r1;c.z*=lim/r1}
+      const r1=Math.hypot(c.x,c.z),lim=Math.max(R-.35,r0);if(r1>lim){c.x*=lim/r1;c.z*=lim/r1}
       c.x+=c.kx*dt;c.z+=c.kz*dt;const f=Math.exp(-4.2*dt);c.kx*=f;c.kz*=f;c.v=sp;
-      if(Math.hypot(c.x,c.z)>RD+.25){const b=c.by&&!c.by.out&&tt-c.byT<2?c.by:null;const l=Math.hypot(c.kx,c.kz)||1;c.kx=c.kx/l*5;c.kz=c.kz/l*5;c.vy=4;gone(c,b);A.sfx('bad')}});
+      if(Math.hypot(c.x,c.z)>R+.25){const b=c.by&&!c.by.out&&tt-c.byT<2?c.by:null;const rr=Math.hypot(c.x,c.z)||1,l=Math.hypot(c.kx,c.kz);if(l>.5){c.kx=c.kx/l*5;c.kz=c.kz/l*5}else{c.kx=c.x/rr*4;c.kz=c.z/rr*4}c.vy=4;gone(c,b);A.sfx('bad')}});
     /* els cossos no es travessen */
-    for(let i=0;i<al.length;i++)for(let k=0;k<i;k++){const a=al[i],b=al[k];if(a.out||b.out)continue;const dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz)||.01;if(d<1.5){const m=(1.5-d)/2/d;for(const[c,s]of[[a,-1],[b,1]]){const r0=Math.hypot(c.x,c.z);c.x+=dx*m*s;c.z+=dz*m*s;const r=Math.hypot(c.x,c.z),L=Math.max(RD-.35,r0);if(r>L){c.x*=L/r;c.z*=L/r}}}}
+    for(let i=0;i<al.length;i++)for(let k=0;k<i;k++){const a=al[i],b=al[k];if(a.out||b.out)continue;const dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz)||.01;if(d<1.5){const m=(1.5-d)/2/d;for(const[c,s]of[[a,-1],[b,1]]){const r0=Math.hypot(c.x,c.z);c.x+=dx*m*s;c.z+=dz*m*s;const r=Math.hypot(c.x,c.z),L=Math.max(R-.35,r0);if(r>L){c.x*=L/r;c.z*=L/r}}}}
     /* el puny només pica mentre surt */
     al.forEach(c=>{if(c.out||c.pu<=DUR*.6)return;const dx=Math.sin(c.yaw),dz=Math.cos(c.yaw),q=1+ext(c)*REACH;al.forEach(b=>{if(b===c||b.out||c.hit.has(b))return;const u=(b.x-c.x)*dx+(b.z-c.z)*dz,w=Math.abs((b.x-c.x)*dz-(b.z-c.z)*dx);if(u<0||u>q+.6||w>.95)return;c.hit.add(b);
         if(Math.sin(b.yaw)*dx+Math.cos(b.yaw)*dz>.35)eject(b,c);else{b.kx=dx*9.5;b.kz=dz*9.5;b.by=c;b.byT=tt;b.pu=0;shake=.18;A.sfx('land');puff(b.x-dx*.6,1.4,b.z-dz*.6,'#ffffff',9);A.mg(b.p,{g:'buzz'})}})});
@@ -300,9 +303,11 @@ async function punys(list){
   const tick=dt=>{step(dt);draw(dt)},SEC=60,clk=clock(st);list.forEach(p=>A.mg(p,{g:'punys'}));hud();
   A.listen((p,d)=>{const c=of.get(p);if(!c)return;if(d.a==='mv'&&Array.isArray(d.v)){c.jx=clamp(+d.v[0]||0,-1,1);c.jz=clamp(+d.v[1]||0,-1,1)}if(d.a==='fire')punch(c)});
   await count(st,tick);run=true;await play(SEC*1000,(dt,el)=>{tick(dt);clk(SEC-el/1000);return cs.filter(c=>!c.out).length>1});run=false;
-  const al=cs.filter(c=>!c.out);al.forEach(c=>{c.pts+=al.length===1?2:1;c.cheer=9});hud();A.stop();A.mgAll(al.map(c=>c.p),{g:'msg',msg:al.length===1?'Has guanyat! +2':'Has aguantat! +1'});await play(900,tick);A.sfx('good');
+  const al=cs.filter(c=>!c.out);al.forEach(c=>{c.cheer=9});hud();A.stop();A.mgAll(al.map(c=>c.p),{g:'msg',msg:al.length===1?'Has guanyat!':'Has aguantat!'});await play(900,tick);A.sfx('good');
   const off=title(st,`<small>${al.length===1?A.esc(al[0].p.name)+' és l\'últim que queda!':'Temps! Han aguantat '+al.length}</small>`);await play(2000,tick);off();
-  const ord=[...cs].sort((a,b)=>b.pts-a.pts);ord.forEach(c=>c.p.mgLabel=c.pts+' punts');await results(st,ord.map(c=>({p:c.p,txt:c.pts+(c.pts===1?' punt':' punts')})),3600,tick);return ord.map(c=>c.p)}
+  /* classificació per ordre d'eliminació: primer els que queden drets, després qui ha caigut més tard */
+  const ord=[...cs].sort((a,b)=>(a.out?a.tOut:1e9)>(b.out?b.tOut:1e9)?-1:(a.out?a.tOut:1e9)<(b.out?b.tOut:1e9)?1:0);
+  const nth=n=>n+(['','r','n','r','t'][n]||'è');ord.forEach((c,i)=>c.p.mgLabel=c.out?nth(i+1)+' lloc':(al.length===1?'Guanyador':'Dret'));await results(st,ord.map((c,i)=>({p:c.p,txt:c.out?nth(i+1)+' lloc':(al.length===1?'Guanyador!':'Dret')})),3600,tick);return ord.map(c=>c.p)}
 
 /* =============== EL TREN =============== */
 async function tren(list){
@@ -474,7 +479,7 @@ async function memory(list){
     const t=msg||'Torn de '+p.name;if(pill.textContent!==t)pill.textContent=t;pill.style.background=msg?'#ffd166':'#fff8e8';fx.step(dt);const H=Math.max(12.5,17.5*st.H/st.W),D=H/2/Math.tan(C.fov*Math.PI/360);C.position.set(0,H/2-.1,D);C.lookAt(0,H/2-.75,0);st.render()};
   const rest=()=>cards.map((c,i)=>i).filter(i=>!cards[i].by);
   while(cards.some(c=>!c.by)){const p=list[cur],s=of.get(p),picks=[],free=()=>rest().filter(i=>!picks.includes(i));left.textContent='Queden '+rest().length/2;s.a.pose('');
-    list.forEach(q=>A.mg(q,q===p?{g:'mem',n:N,cols:COLS,done:cards.map(c=>c.by?c.f:'')}:{g:'msg',msg:'Torn de '+p.name+' 🃏'}));
+    list.forEach(q=>A.mg(q,q===p?{g:'mem',n:N,cols:COLS,done:cards.map(c=>c.by?c.f:'')}:{g:'msg',msg:'Torn de '+p.name+' 🃏',land:1}));
     A.listen((q,d)=>{if(q===p&&d.a==='pick'){const i=+d.v;if(Number.isInteger(i)&&i>=0&&i<N&&!cards[i].by&&!picks.includes(i)&&picks.length<2)picks.push(i)}});
     for(let k=0;k<2;k++){
       if(p.bot){/* el bot recorda algunes cartes vistes */const kn=[...seen].filter(([i])=>!cards[i].by&&!picks.includes(i));let c=null;
@@ -599,6 +604,6 @@ window.MG3D={init(a){A=a;return{cegues,salta,trilero,drac,tren,punys,atura,memor
     salta:{d:'tilt',t:['Saltes sol! Aguanta el mòbil dret (vertical) i inclina\'l a esquerra i dreta per caure a les plataformes.','Els bolets et fan volar i els coets encara més. La fusta esquerdada es trenca!','Tens 40 segons. Guanya qui arribi més amunt.']},
     trilero:{d:'choice',t:['Cadascú té una bola amb la seva cara. Els gots les tapen.','Les mans barregen els gots: no perdis de vista la teva!','3 rondes, cada cop més ràpides: valen 1, 2 i 3 punts.']},
     drac:{d:'tap',t:['Tot està molt tranquil... fins que passa un drac volant a tota velocitat.','Prem el botó just quan passi. Només tens una foto!','Com més centrat surti el drac, més punts.']},
-    punys:{d:'joy',t:['Gira el mòbil: joystick a l\'esquerra i puny a la dreta. El puny surt cap on mires.','PUNY! surt disparat i torna. Si toques algú per darrere, el fas fora de cop.','De cara només recula... però si és a prop de la vora, cau!']},
+    punys:{d:'joy',t:['Gira el mòbil: joystick a l\'esquerra i puny a la dreta. El puny surt cap on mires.','PUNY! surt disparat i torna. Si toques algú per darrere, el fas fora de cop.','De cara només recula, però a la vora cau. Als 20 s el camp es fa petit: guanya l\'últim que quedi dret.']},
     tren:{d:'tap',t:['Passa un tren llarg ple de personatges. Compta\'ls!','Després, posa el número al mòbil. Compte: alguns canvien de finestra!','Un sol tren: exacte són 100 punts, per un 60 i per dos 30.']}}};
 })();
