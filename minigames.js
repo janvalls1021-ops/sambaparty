@@ -2047,7 +2047,7 @@ const GAMES=[
   {id:'punys',icon:'🥊',name:'Cops de puny',desc:'Pica\'ls per darrere i fes-los caure del cel',color:'#e8484f',run:J3.punys},
   {id:'tren',icon:'🚂',name:'El tren ple',desc:'Compta quants passatgers hi van',color:'#e8484f',run:J3.tren},
   {id:'banderes',icon:'🏳️',name:'Banderes',desc:'Endevina de quin país és la bandera',color:'#3a86ff',run:banderes},
-  {id:'mapa',icon:'🌍',name:'On és?',desc:'Marca la ciutat al mapa del món',color:'#19b5c9',run:mapa}
+  {id:'mapa',icon:'🌍',name:'GeoGuesser',desc:'Marca la ciutat al mapa del món',color:'#19b5c9',run:mapa}
 ];
 /* =============== MÉS REPERTORI (desembre 2026) =============== */
 /* On és?: més ciutats de cada nivell, repartides per tot el món */
