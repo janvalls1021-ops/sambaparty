@@ -319,7 +319,7 @@ function penguin(a){const f=a.m.head;if(!f||!f.g)return;const THREE=T(),kit=K(),
   P.add(cone(.17,.42,10),'#ff9f1c',[0,.74,1.12],{r:[Math.PI/2,0,0]});
   const m=P.mesh();m.scale.setScalar(h.s);m.position.y=h.y;f.g.add(m)}
 async function gel(list){
-  const THREE=T(),kit=K(),n=list.length,HS=1.38,SQ=Math.sqrt(3),R0=n<=2?2:n<=4?3:4,RM=n<=2?4:n<=4?5:6,st=stage({shadow:RM*2.6+6,sky:'#1d3b6e',fog:[80,260],fov:36,sun:[-12,32,18]}),{S,C}=st;
+  const THREE=T(),kit=K(),n=list.length,HS=1.38,SQ=Math.sqrt(3),R0=n<=2?3:n<=4?4:5,RM=n<=2?5:n<=4?6:7,st=stage({shadow:RM*2.6+6,sky:'#1d3b6e',fog:[80,260],fov:36,sun:[-12,32,18]}),{S,C}=st;
   /* ---- cel de vespre polar: degradat, estrelles i aurora ---- */
   {const sk=new THREE.Mesh(new THREE.SphereGeometry(320,32,16),new THREE.MeshBasicMaterial({side:THREE.BackSide,fog:false,depthWrite:false,map:canvasTex(8,256,(g,w,h)=>{const q=g.createLinearGradient(0,0,0,h);q.addColorStop(0,'#0b1a3d');q.addColorStop(.38,'#1f3f7a');q.addColorStop(.5,'#6b6fb3');q.addColorStop(.56,'#f2a6b8');q.addColorStop(.62,'#9cc9ee');q.addColorStop(1,'#9cc9ee');g.fillStyle=q;g.fillRect(0,0,w,h)})}));sk.userData.keep=0;S.add(sk);
     const sp=[];for(let i=0;i<500;i++){const a=rnd(0,TAU),e=rnd(.12,1.4);sp.push(Math.cos(a)*Math.cos(e)*300,Math.sin(e)*300,Math.sin(a)*Math.cos(e)*300)}const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));S.add(new THREE.Points(sg,new THREE.PointsMaterial({color:'#ffffff',size:2,sizeAttenuation:false,fog:false,transparent:true,opacity:.85})))}
@@ -368,7 +368,7 @@ async function gel(list){
     return{p,a,g,rg,nm,x:t0.x,z:t0.z,y:0,vy:0,jx:0,jz:0,yaw:Math.atan2(-t0.x,-t0.z),air:false,out:false,tile:t0,still:0,sk:rnd(.75,.95)}}),of=new Map(cs.map(c=>[c.p,c]));
   st.add(`<div class="scb">${cs.map((c,i)=>`<div class="pill" id="py${i}">${A.headHTML(c.p,36)}<span></span></div>`).join('')}</div>`);
   const hud=()=>cs.forEach((c,i)=>{const e=$('#py'+i);if(e){e.lastElementChild.textContent=c.out?'fora':'';e.style.opacity=c.out?.35:1}});
-  const SP=4.6,G=24,JV=8;let run=false,tt=0,rt=0,warned=false,auto=0,cheer=0;
+  const SP=3.6,G=24,JV=9;let run=false,tt=0,rt=0,warned=false,auto=0,cheer=0; /* salt: 0,75 s d'aire i uns 3,6 m de llarg */
   const jump=c=>{if(!run||c.out||c.air)return;c.air=true;c.vy=JV;A.sfx('hop')};
   const fall=c=>{if(c.out)return;c.out=true;c.tOut=tt;c.air=true;c.nm.visible=c.rg.visible=false;cheer=1.6;A.sfx('bad');A.mg(c.p,{g:'buzz'});A.mg(c.p,{g:'msg',msg:'Has caigut a l\'aigua! Mira la tele'});hud()};
   /* el camí fins al bloc no pot tenir un forat més llarg que un salt */
@@ -390,7 +390,7 @@ async function gel(list){
       if(c.out){c.vy-=G*dt;c.y+=c.vy*dt;if(c.y<-1.3&&!c.spl){c.spl=1;puff(c.x,-1.2,c.z,'#ffffff',16,4);puff(c.x,-1.2,c.z,'#7fd3f7',12,4);ripple(c.x,c.z)}if(c.y<-5)c.g.visible=false;return}
       if(run&&c.p.bot)think(c,dt);
       const j=run?Math.min(1,Math.hypot(c.jx,c.jz)):0;c.v=0;
-      if(j>.1){const w=Math.atan2(c.jx,c.jz),L=Math.hypot(c.jx,c.jz);c.yaw+=Math.atan2(Math.sin(w-c.yaw),Math.cos(w-c.yaw))*Math.min(1,dt*16);c.v=SP*j*(c.air?1.1:1);
+      if(j>.1){const w=Math.atan2(c.jx,c.jz),L=Math.hypot(c.jx,c.jz);c.yaw+=Math.atan2(Math.sin(w-c.yaw),Math.cos(w-c.yaw))*Math.min(1,dt*16);c.v=SP*j*(c.air?1.35:1);
         /* caminant, la vora del floc fa de paret (només es cau pels forats); saltant, no */
         const nx=c.x+c.jx/L*c.v*dt,nz=c.z+c.jz/L*c.v*dt;{const nt=at(nx,nz);if(c.p.bot&&!c.air&&nt&&nt.s>=3&&Math.random()<.97)jump(c)}if(c.air||at(nx,nz))[c.x,c.z]=[nx,nz];else if(at(nx,c.z))c.x=nx;else if(at(c.x,nz))c.z=nz}
       if(c.air){c.vy-=G*dt;c.y+=c.vy*dt;if(c.y<=0){const t=at(c.x,c.z);if(solid(t)&&c.y>-.4){c.y=0;c.vy=0;c.air=false;c.tile=t;c.still=0;hit(t)}else if(c.y<-.4)fall(c)}}
