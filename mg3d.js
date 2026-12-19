@@ -92,7 +92,7 @@ async function cegues(list){
       a.vx=(a.vx||0)+((a.done?0:a.sp)-(a.vx||0))*Math.min(1,dt*8);a.x+=a.vx*dt;a.x+=(a.d-a.x)*Math.min(1,dt*(a.done?9:2.2));const u=Math.abs(a.vx),tp=u>.25&&u<2.4;a.yw=(a.yw??.95)+((a.vx<-.2?-.95:.95)-(a.yw??.95))*Math.min(1,dt*8);a.g.rotation.y=a.yw;a.step(dt,u);if(tp)a.ph+=dt*.5;a.g.position.y+=((tp?.14:0)-a.g.position.y)*Math.min(1,dt*8); /* de puntetes: passes curtes i enlairat */a.g.position.x=a.x*U});
     act.forEach((a,i)=>{act.forEach(b=>b.g.visible=b===a);const c=cell(i),asp=c[2]*st.W/(c[3]*st.H),X=a.x*U+1.5,D=asp<1.2?9:7.4;C.position.set(X+1.6,2.9,a.z+D);C.lookAt(X,1.75,a.z-1);st.view(...c)})};
   /* la distància a fer queda sempre a dalt de la tele */
-  st.add(`<div class="pill" style="left:50%;bottom:14px;transform:translateX(-50%);z-index:3;font-size:30px;padding:6px 22px;background:#ffd166">🎯 Atura't als ${Tg} m</div>`);
+  st.add(`<div class="pill" style="left:50%;bottom:14px;transform:translateX(-50%);z-index:3;font-size:30px;padding:6px 22px;background:#ffd166">${Tg} m</div>`);
   const off=title(st,`Atura't als ${Tg} metres<small>Amb els botons del mòbil: endavant, enrere o aturar-se</small>`);
   A.mgAll(list,{g:'run',target:Tg,speed:VM,tip:TIP,secs:45,wait:1});await play(3400,draw);off();await count(st,draw);
   A.mgAll(list,{g:'run',target:Tg,speed:VM,tip:TIP,secs:45});
