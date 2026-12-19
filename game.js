@@ -12,16 +12,16 @@ const figOf=(p,pose)=>{const c=charOf(p);return charSVG(c||{name:p.name,color:p.
 const pose=(p,k,ms=2800)=>{if(window.Board3D&&Board3D.pose)Board3D.pose(p,k,ms)};
 
 /* ================= REGLES ================= */
-/* Y bruixa (et lliguen a la foguera: no tires la ronda següent) · S sortida · N normal · A +3 · R −3 · I intercanvi · D duel · C cofre · F cim */
+/* Y bruixa (et lliguen a la foguera: no tires la ronda següent) · S sortida · N normal · A +3 · R −3 · K −6 · I intercanvi · D duel · C cofre · F cim */
 /* 3 zones de 20 caselles: platja, jungla i muntanya. X = camí estret vora el precipici */
 /* sense cofre. Cada zona amb bons i dolents equilibrats; res de dolent just després de l'ogre;
    el duel de la muntanya on s'hi cau de veritat (després de la cova tothom tira des del mateix lloc) */
-const LAYOUT='SNNANZNRNINTNNDNNJNN'+'NNYLNJNANHNWNDNINENN'+'ANINXNNDNENRNNQNNNNF';
+const LAYOUT='SNNANZNRNINTNNDNNJNN'+'NNYLNJNANHNWNDNINENN'+'ANINXNNDNENRNNQNNIKF'; /* abans del cim: OVNI i −6 */
 const N=LAYOUT.length, LAST=N-1, NEED=6;
 const TYPE={
   S:{fill:'#ffffff',side:'#c9d6dc',txt:''},N:{fill:'#fff3d1',side:'#d9b46a',txt:''},
   A:{fill:'#2ec4b6',side:'#1b8a80',txt:'+3'},E:{fill:'#22b07d',side:'#167553',txt:'+4'},H:{fill:'#139a4c',side:'#0b6331',txt:'+5'},
-  R:{fill:'#ff8a5f',side:'#b8583a',txt:'−3'},J:{fill:'#ff5a5f',side:'#b8343a',txt:'−4'},M:{fill:'#d62839',side:'#8f1a26',txt:'−5'},
+  R:{fill:'#ff8a5f',side:'#b8583a',txt:'−3'},J:{fill:'#ff5a5f',side:'#b8343a',txt:'−4'},M:{fill:'#d62839',side:'#8f1a26',txt:'−5'},K:{fill:'#9e1525',side:'#5e0b15',txt:'−6'},
   Z:{fill:'#1f1f27',side:'#000000',txt:'LIMO'},W:{fill:'#8fd3ff',side:'#4a93c9',txt:'ARC'},
   I:{fill:'#7b61ff',side:'#4c38b8',txt:'OVNI'},D:{fill:'#f77f00',side:'#b05a00',txt:'VS'},
   F:{fill:'#ffffff',side:'#c9d6dc',txt:''},
@@ -29,7 +29,7 @@ const TYPE={
   X:{fill:'#6a3a28',side:'#3a1d12',txt:'PRECIPICI'},Q:{fill:'#6f9a44',side:'#3f5a24',txt:'OGRE'},T:{fill:'#c9a46a',side:'#7a5a3a',txt:'FERES'},Y:{fill:'#5b2a86',side:'#36184f',txt:'BRUIXA'}
 };
 /* cada salt del tauler ha de caber sencer i acabar en una casella blanca, sense topar amb la liana, l'ogre ni el cim */
-[...LAYOUT].forEach((c,i)=>{const J={A:[3],E:[4],H:[5],R:[-3],J:[-4],M:[-5],Z:[10],W:[-10],T:[7,-7]}[c]||[];J.forEach(d=>console.assert(LAYOUT[i+d]==='N'&&!/[LXQ]/.test(d>0?LAYOUT.slice(i+1,i+d+1):''),'casella incoherent',i,c,d))});
+[...LAYOUT].forEach((c,i)=>{const J={A:[3],E:[4],H:[5],R:[-3],J:[-4],M:[-5],K:[-6],Z:[10],W:[-10],T:[7,-7]}[c]||[];J.forEach(d=>console.assert(LAYOUT[i+d]==='N'&&!/[LXQ]/.test(d>0?LAYOUT.slice(i+1,i+d+1):''),'casella incoherent',i,c,d))});
 function diceFor(rank){return rank===0?[6,6]:rank===1?[6,3]:rank===2?[6,2]:[6]}
 const diceTxt=d=>d.map(x=>'d'+x).join(' + ');
 const ZONES=[
@@ -554,7 +554,7 @@ async function resolve(p,rank){const b=p.pos;await resolveTile(p,rank);if(p.st&&
 async function resolveTile(p,rank){
   let t=LAYOUT[p.pos];if(FORCE){t=FORCE;FORCE=null}
   if(t!=='N'&&!p.inV){camOn(p,1.3);await sleep(500)} /* acostament curt a la casella especial */
-  const PLUS={A:3,E:4,H:5},MINUS={R:3,J:4,M:5};
+  const PLUS={A:3,E:4,H:5},MINUS={R:3,J:4,M:5,K:6};
   if(PLUS[t]){const n=PLUS[t];say('Trampolí!',p.name+' rebota '+n+' caselles endavant');Sfx.play('good');await sleep(600);
     const to=capFwd(p.pos,Math.min(n,LAST-1-p.pos));Sfx.play('whoosh');await Board3D.trampoline(p,to,n);pose(p,'win');drawRank(p);await zoneCheck(p)}
   else if(MINUS[t]){const n=MINUS[t];say('Compte, un goril·la!',p.name+' rep una puntada: '+n+' enrere');Sfx.play('rumble');
