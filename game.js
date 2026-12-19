@@ -264,7 +264,7 @@ body.ingame button:active{transform:translateY(4px);box-shadow:inset 0 -5px 0 rg
 /* tele: estil clar minimalista (targetes blanques, sense vores gruixudes, color només als detalls) */
 #hRank .rk,#hRound,#hMute,#hMsg,.pr,.bdg,#quip .qb,#hCenter .toy:not(button),.card2,.hSteps,#hCenter .dtot{background:#fff!important;border:0!important;box-shadow:0 4px 0 rgba(0,0,0,.12),0 10px 24px rgba(0,0,0,.1)!important;color:#1f2d3d}
 #hRank .rk.now{box-shadow:0 0 0 3px #ff5a5f,0 4px 0 rgba(0,0,0,.12)!important}
-#hRank .ps{border:0;border-radius:50%;color:#fff}#hRank .rk:nth-child(n+4) .ps{background:#a3afbb!important}#hRank .hc,#hMsg .hm{border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+#hRank .ps{border:0;border-radius:50%;color:#fff}#hRank .rk:nth-child(n+4) .ps{background:#a3afbb!important}#hRank .hc,#hMsg .hm,.pr .hc,.bdg .hc{border:3px solid #fff!important;box-shadow:0 2px 6px rgba(0,0,0,.2)}
 #hZoneW .ttl{-webkit-text-stroke:0;text-shadow:none;border-radius:99px!important;font-size:22px;padding:5px 16px}
 #hZone{border:0!important;text-shadow:0 2px 0 rgba(0,0,0,.2)!important;box-shadow:0 4px 0 rgba(0,0,0,.12)!important}
 #hRound{color:#1f2d3d}#hRound::before{content:'';display:inline-block;width:10px;height:10px;border-radius:50%;background:#ff5a5f;margin-right:8px;vertical-align:2px}
@@ -276,7 +276,7 @@ body.ingame button:active{transform:translateY(4px);box-shadow:inset 0 -5px 0 rg
 #hCenter .dtot{display:inline-grid;place-items:center;min-width:130px;height:130px;padding:0 24px;border-radius:34px;text-shadow:none}
 .hSteps{color:#1f2d3d;text-shadow:none;font-size:60px;border-radius:26px;padding:0 24px}
 #hCenter .ttl,.vs b,.hnd em{-webkit-text-stroke:0;text-shadow:0 3px 0 rgba(0,0,0,.22),0 6px 20px rgba(0,0,0,.25)}
-#hCenter .toy .ttl{color:#1f2d3d;text-shadow:none}.hnd span{border-color:#fff!important}
+#hCenter .toy .ttl{color:#1f2d3d;text-shadow:none}#hCenter .toy .toy>div:first-child{border-bottom:0!important}.hnd span{border-color:#fff!important}
 .bdg .med{border:0;box-shadow:inset 0 -6px 0 rgba(0,0,0,.15),0 4px 10px rgba(0,0,0,.2)}/* mentre es juga, el mòbil és un comandament: la capçalera és una tira fina i els botons omplen la pantalla */
 html:has(body.playing){overflow:hidden;overscroll-behavior:none}
 body.playing{overflow:hidden;padding:0!important;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
