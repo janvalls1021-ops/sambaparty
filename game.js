@@ -773,20 +773,22 @@ async function presenterIntro(){
     [2.6,'L\'objectiu és ben fàcil:',()=>{B.showFora('illa',1950);Sfx.play('whoosh')}],
     [4.47,'+ arribar el primer a dalt de tot de l\'illa.',()=>{B.showFora('cim',2500);Sfx.play('whoosh')}],
     [6.93,'Abans de cada tirada,',()=>{B.showDau();setTimeout(()=>Sfx.play('roll'),330)}], /* el Tronc tira el dau a l'illa */
-    [8.05,'+ juguem un minijoc…',()=>{vid.currentTime=0;vid.play().catch(()=>{});vid.classList.add('on')}], /* Salta amunt, Cursa a cegues i Cops de puny, a pantalla completa */
+    [8.05,'+ juguem un minijoc…',()=>{vid.currentTime=0;vid.play().catch(()=>{});vid.classList.add('on');setTimeout(()=>{if(vid.classList.contains('on'))B.paused=true},400)}], /* el 3D de darrere es para: si no, el vídeo va a batzegades */ /* Salta amunt, Cursa a cegues i Cops de puny, a pantalla completa */
     [9.58,'i segons com quedeu,',()=>{}],
     [10.96,'+ us tocaran millors o pitjors daus.',()=>{}],
-    [13.4,'Molta sort a tothom!',()=>{vid.classList.remove('on');B.showDins('pilot')}],
-    [14.89,'Amor,',()=>{salt=B.showSalt()}], /* salten de l'avió */
+    [13.4,'Molta sort a tothom!',()=>{B.showDins('pilot')}], /* el vídeo (6,6 s) es queda fins al salt */
+    [14.89,'Amor,',()=>{vid.classList.remove('on');B.paused=false;salt=B.showSalt()}], /* salten de l'avió */
     [15.5,'+ pau i llibertat.',()=>{}],
     [16.87,'Som-hi!',()=>{}]];
   const ov=document.createElement('div');ov.id='pIntro';ov.className='hud';ov.style.pointerEvents='auto';
-  ov.innerHTML=`<video src="jocs.mp4?v=3" muted playsinline preload="auto"></video><i class="fos"></i><div class="sub"></div><button id="skipIntro">Saltar</button>`;board().appendChild(ov);
+  ov.innerHTML=`<video muted playsinline preload="auto"></video><i class="fos"></i><div class="sub"></div><button id="skipIntro">Saltar</button>`;board().appendChild(ov);
+  {const v=ov.querySelector('video'),u='jocs.mp4?v=4';fetch(u).then(r=>r.ok?r.blob():Promise.reject()).then(b=>{v.src=URL.createObjectURL(b)}).catch(()=>{v.src=u})} /* sencer a la memòria abans de sortir: si no, s'encalla carregant */
+  ov.querySelector('video').onended=e=>{e.target.classList.remove('on');Board3D.paused=false}; /* en acabar, torna l'avió just abans del salt */
   const fos=ov.querySelector('.fos'),vid=ov.querySelector('video'),sub=ov.querySelector('.sub'),negre=async(on,ms)=>{fos.style.transition=`opacity ${ms}ms`;fos.style.opacity=on?1:0;await sleep(ms)};
   $('#hMsg').style.visibility='hidden';const hud=['#hRank','#hRoundW','#hZoneW'].map(q=>$(q)).filter(Boolean);
   let done=false,res,salt=null;const fin=new Promise(r=>res=r);
   const au=new Audio('audio/gala.mp3');au.preload='auto';
-  const end=()=>{if(done)return;done=true;try{au.pause()}catch(e){}ov.remove();$('#hMsg').style.visibility='';if(!salt){Board3D.showOff();overview();hud.forEach(e=>e.style.opacity=1)}res()}; /* amb el salt en marxa, el marcador torna quan acaba */
+  const end=()=>{if(done)return;done=true;B.paused=false;try{au.pause()}catch(e){}ov.remove();$('#hMsg').style.visibility='';if(!salt){Board3D.showOff();overview();hud.forEach(e=>e.style.opacity=1)}res()}; /* amb el salt en marxa, el marcador torna quan acaba */
   $('#skipIntro').onclick=end;window.__skipIntro=end;
   await sleep(60);await document.fonts.load('60px "Lilita One"').catch(()=>{});if(done)return;
   B.showOn(vid);B.showFora('nom',4200);Sfx.play('whoosh');await negre(0,600);await sleep(2200);if(done)return; /* primer, l'avió per fora */
