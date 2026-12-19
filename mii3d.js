@@ -7,7 +7,7 @@
 const T=()=>window.THREE;
 const W0=17*368/1160,H0=17,S0=5.4; /* mida del sprite antic · escala del personatge al món del tauler */
 
-function make(ch){
+function make(ch,raw){
   const THREE=T(),PS=Persona,G=()=>new THREE.Group();
   /* root (gira en horitzontal) → lift (salts) → sq (aixafar des dels peus) → piv (girs, pel mig del cos) → body */
   const root=G(),lift=G(),sq=G(),pv=G(),body=G();root.add(lift);lift.add(sq);sq.add(pv);pv.add(body);
@@ -71,7 +71,21 @@ function make(ch){
       if(!p.w||p.w.distanceTo(_v)>70)p.w=_v.clone();const px=p.w.x,pz=p.w.z;p.w.lerp(_v,1-Math.exp(-dt*(4.5-i*.8)));p.w.y=_v.y+(p.w.y-_v.y)*.6;
       const mx=p.w.x-px,mz=p.w.z-pz,sp=Math.hypot(mx,mz)/dt;p.mv=Math.min(1,sp/8);const want=sp>2.5?Math.atan2(mx,mz):yaw+[.5,-.5,.2][i];p.y=p.y===undefined?want:p.y+Math.atan2(Math.sin(want-p.y),Math.cos(want-p.y))*Math.min(1,dt*7);
       p.g.position.copy(p.w);root.worldToLocal(p.g.position);p.g.position.y+=Math.abs(Math.sin(t*16+i))*.05*p.mv;p.g.rotation.y=p.y-yaw-turn})}}
+  /* menys peces per dibuixar: totes les peces d'un mateix material van en una sola malla, i cada peça segueix el seu lloc de sempre com si fos un os */
+  if(!raw)bake(root,new Set([f.tears,...Object.values(f.mouths||{})]));
   return{root,spr,update,anim,head:f,get wide(){return mate?.36:pets.length?.06:0}}}
+function bake(root,skip){const THREE=T(),by=new Map();root.updateMatrixWorld(true);
+  const shown=o=>{for(;o;o=o.parent)if(!o.visible)return false;return true};
+  root.traverse(o=>{const m=o.material,g=o.geometry;if(!o.isMesh||o.isSkinnedMesh||o.isInstancedMesh||skip.has(o)||o.children.length||Array.isArray(m)||!m.vertexColors||m.map||m.transparent||!g.index||Object.keys(g.attributes).join()!=='position,normal,color'||!shown(o))return;
+    const k=m.uuid+(o.castShadow?1:0)+(o.receiveShadow?1:0);if(!by.has(k))by.set(k,[]);by.get(k).push(o)});
+  for(const L of by.values()){if(L.length<2)continue;let nv=0,ni=0;L.forEach(o=>{nv+=o.geometry.attributes.position.count;ni+=o.geometry.index.count});
+    const P=new Float32Array(nv*3),N=new Float32Array(nv*3),C=new Float32Array(nv*3),I=new Uint32Array(ni),SI=new Uint16Array(nv*4),SW=new Float32Array(nv*4),bones=[];let v=0,i=0;
+    L.forEach((o,b)=>{const g=o.geometry,n=g.attributes.position.count,x=g.index.array;P.set(g.attributes.position.array,v*3);N.set(g.attributes.normal.array,v*3);C.set(g.attributes.color.array,v*3);
+      for(let j=0;j<x.length;j++)I[i+j]=x[j]+v;for(let j=0;j<n;j++){SI[(v+j)*4]=b;SW[(v+j)*4]=1}v+=n;i+=x.length;g.dispose();
+      /* al lloc de la peça hi queda un punt buit amb la mateixa posició: és el seu os */
+      const q=new THREE.Object3D(),p=o.parent;q.position.copy(o.position);q.quaternion.copy(o.quaternion);q.scale.copy(o.scale);p.children[p.children.indexOf(o)]=q;q.parent=p;o.parent=null;bones.push(q)});
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));g.setAttribute('color',new THREE.BufferAttribute(C,3));g.setAttribute('skinIndex',new THREE.BufferAttribute(SI,4));g.setAttribute('skinWeight',new THREE.BufferAttribute(SW,4));g.setIndex(new THREE.BufferAttribute(I,1));
+    const m=new THREE.SkinnedMesh(g,L[0].material);m.castShadow=L[0].castShadow;m.receiveShadow=L[0].receiveShadow;m.frustumCulled=false;root.add(m);m.bind(new THREE.Skeleton(bones,bones.map(()=>new THREE.Matrix4())),new THREE.Matrix4())}}
 
 /* ---------- estudi de fotos: un llenç petit a part, amb la mateixa llum que l'illa ---------- */
 function studio(canvas,w,h){const THREE=T(),R=new THREE.WebGLRenderer({canvas:canvas||document.createElement('canvas'),alpha:true,antialias:true,preserveDrawingBuffer:!canvas});R.setSize(w,h,false);R.toneMapping=THREE.NeutralToneMapping;
@@ -82,7 +96,7 @@ const keyOf=ch=>[ch.face,ch.look,ch.color,ch.photoIm?(ch.photoIm._k=ch.photoIm._
 function shot(ch,pose,mode){mode=mode||'body';const k=keyOf(ch)+'|'+(pose||'')+'|'+mode;if(SHOTS[k])return SHOTS[k];
   if(mode==='round')return SHOTS[k]=disc(ch,pose);
   const THREE=T(),[w,h]=mode==='head'?[440,440]:mode==='full'?[960,1160]:[600,1160];if(!ST)ST=studio(null,w,h);const{R,S,C}=ST;R.setSize(w,h,false);C.aspect=w/h;C.updateProjectionMatrix(); /* sense això, les figures sortien allargades */
-  const m=make(ch);m.spr.material.map=pose||'';m.root.scale.setScalar(1);m.anim(.35,0);S.add(m.root);
+  const m=make(ch,1);m.spr.material.map=pose||'';m.root.scale.setScalar(1);m.anim(.35,0);S.add(m.root);
   if(mode==='head'){const H=m.head,c=Persona.CHIN+H.top*.5;m.root.traverse(o=>{if(o.isMesh)o.visible=false});H.root.traverse(o=>{if(o.isMesh)o.visible=true});const mo=H.mouths;if(mo)for(const q in mo)mo[q].visible=q===(pose==='win'?'happy':pose==='sad'?'sad':'normal');H.tears.visible=pose==='sad';C.position.set(0,c+.12,H.top*.62/Math.tan(.157)+.6);C.lookAt(0,c,0)}
   else{if(mode==='body')m.root.children.slice(1).forEach(o=>o.visible=false);const x=mode==='full'?m.wide:0;m.root.rotation.y=.0;/* peus a 254/290, com la figura de sempre */const H=2.94,y=H*.5-(290-284)/290*H;C.position.set(x,y+.35,H/2/Math.tan(.157));C.lookAt(x,y,0)}
   R.render(S,C);const u=R.domElement.toDataURL('image/png');S.remove(m.root);m.root.traverse(o=>{if(o.isMesh)o.geometry.dispose()});return SHOTS[k]=u}
