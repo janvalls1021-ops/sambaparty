@@ -1093,7 +1093,7 @@ async function bomba(list){
     let lt=0;while(!boom&&Date.now()-t0<fuse){const left=fuse-(Date.now()-t0),k=Math.max(0,left/fuse*100),f=$('#fuse'),sp=$('#spark');if(f)f.style.width=k+'%';if(MG3D.P3)MG3D.P3.fuse(k/100);if(sp){sp.style.left=`calc(${k}% - 16px)`;sp.style.transform=`scale(${1+Math.random()*.5}) rotate(${Math.random()*40-20}deg)`}
       const iv=left<5000?250:left<10000?450:800;if(Date.now()-lt>=iv){X.sfx('tick');lt=Date.now()}await sleep(60)}
     stop();const why=boom?'3 errors':'';boom=true;cur=null;
-    X.sfx('crash');const loser=holder;if(MG3D.P3)MG3D.P3.boom(loser);alive.splice(alive.indexOf(loser),1);out.push(loser);
+    X.sfx('explosio');const loser=holder;if(MG3D.P3)MG3D.P3.boom(loser);alive.splice(alive.indexOf(loser),1);out.push(loser);
     body(`<div style="display:grid;gap:14px;justify-items:center"><div style="font-size:170px;line-height:1">💥</div><div style="display:flex;align-items:center;gap:14px;font:400 44px 'Lilita One'">${headHTML(loser,90)}<span>BOOM! ${esc(loser.name)} eliminat${why?' ('+why+')':''}</span></div></div>`);
     foot(list,p=>out.includes(p)?'out':'',p=>good.get(p)+' encerts');
     list.forEach(p=>mg(p,{g:'msg',msg:p===loser?'💥 BOOM! T\'ha esclatat':'💥 BOOM! Ha esclatat a '+loser.name}));
