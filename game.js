@@ -648,8 +648,8 @@ async function arrived(p){
   await topRoll(p,[6]);return true;
 }
 async function turn(p,rank){
-  drawRank(p);setMe(p);if(window.Board3D&&Board3D.ready&&!p.inV)Board3D.glideTo(p);else camOn(p);
-  await sleep(1300);
+  drawRank(p);setMe(p);let gl=null;if(window.Board3D&&Board3D.ready&&!p.inV)gl=Board3D.glideTo(p);else camOn(p);
+  await sleep(1300);if(gl){await gl;await sleep(400)} /* primer s'enfoca bé el personatge, després els daus */
   /* bruixa: si encara és a la foguera, aquesta ronda no tira; després l'alliberen */
   if(p.burn){const still=LAYOUT[p.pos]==='Y';const due=p.burn<=G.round;
     if(!still){p.burn=null;await Board3D.witchFree(p,true)}

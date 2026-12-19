@@ -1975,7 +1975,8 @@ window.Board3D={
     return c[k]=.9},
   focusAt(x,y,z,zoom,dist){const sw=this._world('main');const THREE=T(),out=new THREE.Vector2(x,z);const d=out.length()<5?new THREE.Vector2(0,1):out.normalize();const zz=zoom||1,D=dist||40;cam.mode='follow';const el=this._clearEl(x,y,z,d,D/zz);cam.tpos.set(x+d.x*D*Math.cos(el)*1.2/zz,y+D*Math.sin(el)*1.2/zz,z+d.y*D*Math.cos(el)*1.2/zz);cam.tlook.set(x,y+9,z);if(sw){cam.pos.copy(cam.tpos);cam.look.copy(cam.tlook)}},
   focus(p,zoom){const P=PATH[p.pos];this.focusAt(P.x,P.y,P.z,zoom)},
-  glideTo(p){cam.glide=performance.now()+1600;this.focus(p)},
+  /* canvi de torn: vola fins al personatge i no torna fins que la càmera hi ha arribat */
+  glideTo(p){cam.glide=performance.now()+1600;this.focus(p);return (async()=>{const t0=performance.now();while(performance.now()-t0<3000&&cam.pos.distanceTo(cam.tpos)>4)await frame()})()},
   focusTile(i,zoom){const P=PATH[i];this.focusAt(P.x,P.y,P.z,zoom)},
   overview(){if(this._world('main')){cam.pos.set(Math.cos(cam.orbit)*560,340,Math.sin(cam.orbit)*470);cam.look.set(0,10,0)}cam.mode='over'},
   setActive(p){active=p},
