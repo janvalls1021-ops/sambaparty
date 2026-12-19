@@ -9,9 +9,7 @@ function fade(a,to,done,ms){if(!a)return;clearInterval(a._ft);const from=a.volum
 const fadeBgm=(to,done,ms)=>fade(window.__bgm,to,done,ms);
 /* carrega una sola vegada; cb(null) si el fitxer no existeix */
 function get(n,cb){if(n in AU){const v=AU[n];if(v&&v.then)v.then(cb);else cb(v);return}
-  AU[n]=ownURL(n).then(u=>new Promise(r=>{const a=new Audio(u||'audio/'+n+'.mp3');a.preload='auto';a.addEventListener('canplaythrough',()=>r(a),{once:true});a.addEventListener('error',()=>r(null),{once:true});a.load()})).then(a=>AU[n]=a);AU[n].then(cb)}
-/* música pròpia: una cançó triada a la sala es guarda només en aquest navegador (no es puja a la web) */
-const OWN='sp-musica',ownURL=n=>(window.caches?caches.open(OWN).then(c=>c.match('/own/'+n)).then(r=>r?r.blob().then(b=>URL.createObjectURL(b)):null).catch(()=>null):Promise.resolve(null));
+  AU[n]=new Promise(r=>{const a=new Audio('audio/'+n+'.mp3');a.preload='auto';a.addEventListener('canplaythrough',()=>r(a),{once:true});a.addEventListener('error',()=>r(null),{once:true});a.load()}).then(a=>AU[n]=a);AU[n].then(cb)}
 function track(n){if(n==='tauler')n='menu'; /* de moment, a l'illa sona la mateixa cançó del menú */
   want=n;if(!n){const o=window.__bgm;if(o)fade(o,0,()=>o.pause(),900);window.__bgm=null;return} /* track(null): silenci */
   get(n,a=>{if(want!==n)return;let el=a,v=VOL[n];
@@ -98,9 +96,6 @@ window.Sfx={
   toggle(){on=!on;if(ac())master.gain.value=on?.8:0;if(window.__bgm){if(on&&musicOn!==false)window.__bgm.play().catch(()=>{});else window.__bgm.pause()}return on},
   /* true: música del tauler; false: la del minijoc */
   music(v){track(v?'tauler':'minijoc')},
-  /* desa (file) o treu (null) la cançó pròpia de 'minijoc'; hasOwn(n) diu si n'hi ha */
-  own(n,file){return caches.open(OWN).then(c=>file?c.put('/own/'+n,new Response(file,{headers:{'Content-Type':file.type||'audio/mpeg'}})):c.delete('/own/'+n)).then(()=>{delete AU[n]})},
-  hasOwn(n){return ownURL(n).then(u=>!!u)},
   duck(v){const a=window.__bgm;if(a&&!a.paused)fadeBgm(v?curV*.35:curV,null,300)}
 };
 })();
