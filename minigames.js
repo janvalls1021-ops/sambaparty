@@ -114,7 +114,8 @@ const hit=p=>{if(MG3D.P3)MG3D.P3.hit(p)};
 const info=t=>{$('#mgInfo').textContent=t};
 let lastFoot=null;
 function foot(list,cls,extra){lastFoot=[list,cls,extra];if(MG3D.P3)return MG3D.P3.foot(list,cls,extra);$('#mgFoot').innerHTML=list.map(p=>{const cl=cls?cls(p):'',fi=figImg(p,cl==='ok'?'win':cl==='bad'?'sad':'');return `<span class="chip ${cls?cls(p):''}">${fi?`<img class="fg" src="${fi.src}" alt="">`:''}<span class="hd">${headHTML(p,30)}</span><span class="desk">${esc(p.name)}${extra?' · '+esc(extra(p)):''}</span></span>`}).join('')}
-async function countdown(){for(const n of['3','2','1']){body(`<div class="big">${n}</div>`);X.sfx('tick');await sleep(700)}body(`<div class="big">Som-hi!</div>`);X.sfx('go');await sleep(500)}
+/* compte enrere al ritme del so (audio/fx/compte.mp3): 2, 1 i Som-hi! al tercer pip */
+async function countdown(){X.sfx('compte');for(const n of['2','1']){body(`<div class="big">${n}</div>`);await sleep(930)}body(`<div class="big">Som-hi!</div>`);await sleep(500)}
 async function timerBar(ms,stopIf){
   const t0=Date.now();if(!$('#mgTimer'))$('#mgBody').insertAdjacentHTML('beforeend','<div class="timer" id="mgTimer" style="position:absolute;bottom:0"><i style="width:100%"></i></div>');
   if(!$('#mgSecs'))$('#mgBody').insertAdjacentHTML('beforeend','<div id="mgSecs" style="position:absolute;right:6px;bottom:14px;font:400 44px \'Lilita One\';color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.3)"></div>');
@@ -1127,7 +1128,7 @@ const wide=h=>{const e=$('#mgBody');return Math.round(h*clamp((e.clientWidth||16
 let CK=1;
 function canvasBody(w,h){CK=clamp(($('#mgBody').clientHeight||h)*Math.min(2,devicePixelRatio||1)/h,1,2.6);body(`<canvas id="mgCv" width="${Math.round(w*CK)}" height="${Math.round(h*CK)}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain"></canvas>`);const g=$('#mgCv').getContext('2d');g.scale(CK,CK);return g}
 function offCv(w,h){const c=document.createElement('canvas');c.width=Math.round(w*CK);c.height=Math.round(h*CK);c.getContext('2d').scale(CK,CK);return c}
-async function cvCountdown(drawBg){for(const n of['3','2','1','Som-hi!']){X.sfx(n==='Som-hi!'?'go':'tick');const t0=performance.now();while(performance.now()-t0<(n==='Som-hi!'?500:700)){const g=drawBg();g.save();g.fillStyle='rgba(0,0,0,.25)';const W=g.canvas.width/CK,H=g.canvas.height/CK;g.fillRect(0,0,W,H);label(g,n,W/2,H/2-50,90);g.restore();await nextFrame()}}}
+async function cvCountdown(drawBg){X.sfx('compte');for(const n of['2','1','Som-hi!']){const t0=performance.now();while(performance.now()-t0<(n==='Som-hi!'?500:930)){const g=drawBg();g.save();g.fillStyle='rgba(0,0,0,.25)';const W=g.canvas.width/CK,H=g.canvas.height/CK;g.fillRect(0,0,W,H);label(g,n,W/2,H/2-50,90);g.restore();await nextFrame()}}}
 
 /* ---------- control de moviment 2D (inclinació o joystick) ---------- */
 function botSteer(me,tx,ty,skill){const dx=tx-me.x,dy=ty-me.y,d=Math.hypot(dx,dy)||1;return[dx/d*skill,dy/d*skill]}
@@ -1419,8 +1420,8 @@ async function duel(list){
   info('Estireu el gos cap a vosaltres! Toqueu el botó del mòbil tan ràpid com pugueu');
   mgAll(list,{g:'duel',vs:'el gos'});
   listen((p,d)=>{if(d.a==='tap'&&+d.v>0&&t0&&!end&&st.has(p)){const v=Math.min(+d.v,6);const s2=st.get(p);s2.taps+=v;s2.pull=Math.min(1.5,s2.pull+.25*v)}});
-  for(const c of['3','2','1']){X.sfx('tick');const tc=performance.now();while(performance.now()-tc<700){draw(performance.now());label(g,c,W/2,60,110,'#fff');await nextFrame()}}
-  X.sfx('go');t0=performance.now();let last=t0;
+  X.sfx('compte');for(const c of['2','1']){const tc=performance.now();while(performance.now()-tc<930){draw(performance.now());label(g,c,W/2,60,110,'#fff');await nextFrame()}}
+  t0=performance.now();let last=t0;
   const bots=list.filter(p=>p.bot).map(p=>({p,rate:5+Math.random()*4}));
   while(performance.now()-t0<DUR){const now=performance.now(),dt=Math.min(.05,(now-last)/1000);last=now;
     bots.forEach(b=>{if(Math.random()<b.rate*dt){const s2=st.get(b.p);s2.taps++;s2.pull=Math.min(1.5,s2.pull+.25)}});
@@ -1495,7 +1496,7 @@ async function focs(list){
       const sw=o.on?Math.sin(now/260+o.x)*6:0;o.sx=o.x+sw;g.save();g.translate(o.x+sw,o.y);g.rotate(sw*.012);rocketShape(g,o.r,0,0,o.p.color,o.on?1+Math.sin(now/90+o.x)*.15:0);g.restore();
       drawHead(g,o.p,o.x+sw,o.y+34,34);if(o.place)label(g,o.place+'è',o.x,o.y+56,20,'#ff8a8a')})};
   /* compte enrere i enlairament */
-  for(const c of ['3','2','1']){const tc=performance.now();X.sfx('tick');while(performance.now()-tc<600){draw();label(g,c,W/2,H/2-80,120,'#ffd166');await nextFrame()}}
+  X.sfx('compte');for(const c of ['2','1']){const tc=performance.now();while(performance.now()-tc<930){draw();label(g,c,W/2,H/2-80,120,'#ffd166');await nextFrame()}}
   X.sfx('whoosh');
   await anim2(2400,k=>{const e=1-Math.pow(1-k,3);spd=k*700;R.forEach(o=>o.y=H-60+(o.ty-(H-60))*e);draw()});
   /* s'apaguen d'un en un: el primer que s'apaga queda últim */

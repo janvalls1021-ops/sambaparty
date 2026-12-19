@@ -85,6 +85,11 @@ function tick(){if(!ctx||!musicOn)return;while(nextT<ctx.currentTime+1.5)nextT+=
 function scheduleBarWrap(t){const g=mus;return scheduleBar(t)}
 /* el navegador no deixa sonar música fins que algú toca la pantalla: al primer toc (o tecla), si la música està parada, la torna a engegar */
 ['pointerdown','keydown'].forEach(t=>document.addEventListener(t,()=>{const a=window.__bgm;if(a&&a.paused&&on&&musicOn!==false)a.play().then(()=>fade(a,curV)).catch(()=>{})},true));
+/* efectes en fitxer (audio/fx/): [fitxer, volum]. Al tauler, el dau; als minijocs, encert i error en lloc de les campanetes */
+const FILE={roll:['dau',.9],compte:['compte',.5]},MGF={good:['encert',.9],bad:['error',.6]},FF={};
+function ffGet(f){return FF[f]||(FF[f]=Object.assign(new Audio('audio/fx/'+f+'.mp3'),{preload:'auto'}))}
+['dau','compte','encert','error'].forEach(ffGet);
+function ff(e){if(!on)return;const a=ffGet(e[0]);a.currentTime=0;a.volume=e[1];a.play().catch(()=>{})}
 window.Sfx={
   /* música de fons a l'illa: la cançó, fluixeta i en bucle */
   start(){ac();track('tauler')},
@@ -92,7 +97,9 @@ window.Sfx={
   track,
   /* peça curta per damunt de la música, que s'abaixa mentre sona: 'entrada' o 'classificacio' */
   jingle(n){if(!on)return;get(n,a=>{if(!a)return;a.loop=false;a.currentTime=0;a.volume=VOL[n];Sfx.duck(true);a.onended=()=>Sfx.duck(false);a.play().catch(()=>Sfx.duck(false))})},
-  play(n,k){if(!on||!ac()||!FX[n])return;try{FX[n](ctx.currentTime+.01,k)}catch(e){}},
+  play(n,k){if(FILE[n])return ff(FILE[n]);if(!on||!ac()||!FX[n])return;try{FX[n](ctx.currentTime+.01,k)}catch(e){}},
+  /* so d'un minijoc: encert/error en fitxer, la resta com sempre */
+  mgPlay(n,k){if(MGF[n])return ff(MGF[n]);Sfx.play(n,k)},
   toggle(){on=!on;if(ac())master.gain.value=on?.8:0;if(window.__bgm){if(on&&musicOn!==false)window.__bgm.play().catch(()=>{});else window.__bgm.pause()}return on},
   /* true: música del tauler; false: la del minijoc */
   music(v){track(v?'tauler':null)},

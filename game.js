@@ -584,7 +584,7 @@ async function resolveTile(p,rank){
     ui(p,'pick',{title:'Tria el minijoc del duel',opts:opts.map(x=>({id:x.id,name:(x.icon||'')+' '+x.name}))});
     const mv=await waitAct(p,'pick',()=>opts[0].id,25000);ui(p,'watch',{msg:'Mira la tele!'});center('');
     Sfx.music(false);
-    const res=await Minigames.play([p,o],{ui,sfx:n=>Sfx.play(n),duel:true},(opts.find(x=>x.id===mv)||opts[0]).id);
+    const res=await Minigames.play([p,o],{ui,sfx:n=>Sfx.mgPlay(n),duel:true},(opts.find(x=>x.id===mv)||opts[0]).id);
     Sfx.music(true);
     if(res[0].st)res[0].st.duel++;
     if(res[0]===p){await banner(p.name+' guanya el duel!','+5 per a '+p.name+' · −5 per a '+o.name,'#2ec4b6',1800);
@@ -708,7 +708,7 @@ async function loop(){
       center(`<div class="ban" style="background:#ffc93c">${esc((opts.find(o=>o.id===pickMg)||opts[0]).name)}!</div>`);await sleep(1600);center('');setMe(null);
     }
     Sfx.music(false); /* la cançó només sona a l'illa */
-    const ranked=await Minigames.play(G.players,{ui,sfx:n=>Sfx.play(n),practice:!!PRACT,played:G.played},pickMg);
+    const ranked=await Minigames.play(G.players,{ui,sfx:n=>Sfx.mgPlay(n),practice:!!PRACT,played:G.played},pickMg);
     Sfx.music(true);
     if(PRACT){$('#hMsg').style.visibility='';ranked.forEach((p,i)=>{p.dice=diceFor(i)});ranked.forEach((p,i)=>ui(p,'watch',{msg:(i+1)+'è lloc · ve la següent prova!'}));await podiumRow(ranked);continue}
     $('#hMsg').style.visibility='';
@@ -885,7 +885,7 @@ window.Game={
     let el=$('#game');if(!el){el=document.createElement('section');el.id='game';document.body.appendChild(el)}
     el.style.display='';el.innerHTML='<div id="board" style="height:100vh"><div class="hud" id="hCenter"></div><div class="hud" id="hMsg" style="visibility:hidden"></div></div>';
     Sfx.start();Sfx.music(false);
-    const ranked=await Minigames.play(players,{ui,sfx:n=>Sfx.play(n),practice:true},id);
+    const ranked=await Minigames.play(players,{ui,sfx:n=>Sfx.mgPlay(n),practice:true},id);
     if(!ranked.every(p=>p.mgLabel==='—'))await podium(ranked); /* si s'ha sortit del joc, res de podi */
     players.forEach(p=>ui(p,'watch',{msg:'Tria un altre joc a la tele 🎮'}));
     el.style.display='none';el.innerHTML='';
