@@ -262,7 +262,7 @@ body.ingame button{border:4px solid #1f2d3d;box-shadow:inset 0 -7px 0 rgba(0,0,0
 body.ingame button:active{transform:translateY(4px);box-shadow:inset 0 -5px 0 rgba(0,0,0,.18),0 2px 0 #1f2d3d}
 .ttl{font-family:"Lilita One",sans-serif;color:#fff;paint-order:stroke fill;-webkit-text-stroke:7px #1f2d3d;text-shadow:0 5px 0 rgba(31,45,61,.35)}
 /* tele: estil clar minimalista (targetes blanques, sense vores gruixudes, color només als detalls) */
-#hRank .rk,#hRound,#hMute,#hMsg,.pr,.bdg,#quip .qb,#hCenter .toy:not(button),.card2,#hCenter .dtot{background:#fff!important;border:0!important;box-shadow:0 4px 0 rgba(0,0,0,.12),0 10px 24px rgba(0,0,0,.1)!important;color:#1f2d3d}
+#hRank .rk,#hRound,#hMute,#hMsg,.pr,.bdg,#quip .qb,#hCenter .toy:not(button),.card2,.dtot-x{background:#fff!important;border:0!important;box-shadow:0 4px 0 rgba(0,0,0,.12),0 10px 24px rgba(0,0,0,.1)!important;color:#1f2d3d}
 #hRank .rk.now{box-shadow:0 0 0 3px #ff5a5f,0 4px 0 rgba(0,0,0,.12)!important}
 #hRank .ps{border:0;border-radius:50%;color:#fff}#hRank .rk:nth-child(n+4) .ps{background:#a3afbb!important}#hRank .lf{display:block;font:800 13px Nunito,sans-serif;color:#8a96a3;margin-top:2px}#hRank .hc,#hMsg .hm,.pr .hc,.bdg .hc{border:3px solid #fff!important;box-shadow:0 2px 6px rgba(0,0,0,.2)}
 #hZoneW .ttl{-webkit-text-stroke:0;text-shadow:none;border-radius:99px!important;font-size:22px;padding:5px 16px}
@@ -273,10 +273,10 @@ body.ingame button:active{transform:translateY(4px);box-shadow:inset 0 -5px 0 rg
 #hCenter .ban{background:transparent!important;border:0;box-shadow:none;-webkit-text-stroke:0;color:#fff;text-shadow:0 4px 0 rgba(0,0,0,.22),0 8px 28px rgba(0,0,0,.3);padding:0 20px 22px;position:relative;text-align:center}
 #hCenter .ban::after{content:'';position:absolute;left:50%;bottom:0;width:90px;height:8px;margin-left:-45px;border-radius:9px;background:var(--c,#ffd166)}
 #hCenter .ban small{opacity:1;margin-top:4px;text-shadow:0 2px 8px rgba(0,0,0,.6)}
-#hCenter .dtot{display:inline-grid;place-items:center;min-width:130px;height:130px;padding:0 24px;border-radius:34px;text-shadow:none}
+#hCenter .dtot{text-shadow:0 4px 0 rgba(0,0,0,.25),0 8px 24px rgba(0,0,0,.3)}
 .hSteps{text-shadow:0 4px 0 rgba(0,0,0,.25),0 8px 24px rgba(0,0,0,.3)}.hSteps.pop{animation:stepPop .22s}@keyframes stepPop{from{transform:translateX(-50%) scale(1.3)}to{transform:translateX(-50%)}}
 #hCenter .ttl,.vs b,.hnd em{-webkit-text-stroke:0;text-shadow:0 3px 0 rgba(0,0,0,.22),0 6px 20px rgba(0,0,0,.25)}
-#hCenter .toy .ttl{color:#1f2d3d;text-shadow:none}#bdg.cols{display:grid;gap:8px;align-items:start}#bdg.cols>div{display:grid;gap:6px;padding:0 4px}#bdg.cols .bdg{gap:8px;padding:6px 10px 6px 6px}#bdg.cols .med{width:44px;height:44px;font-size:24px;flex:none}#bdg.cols b{font-size:15px;line-height:1.1}#bdg.cols small{font-size:12px}#hCenter .toy .toy>div:first-child{border-bottom:0!important}.hnd span{border-color:#fff!important}
+#hCenter .toy .ttl{color:#1f2d3d;text-shadow:none}.pnum{display:grid;justify-items:center}.pnum span{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;font:400 32px 'Lilita One';color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.25);box-shadow:0 4px 0 rgba(0,0,0,.15),0 8px 18px rgba(0,0,0,.2)}#bdg.cols{display:grid;gap:8px;align-items:start}#bdg.cols>div{display:grid;gap:6px;padding:0 4px}#bdg.cols .bdg{gap:8px;padding:6px 10px 6px 6px}#bdg.cols .med{width:44px;height:44px;font-size:24px;flex:none}#bdg.cols b{font-size:15px;line-height:1.1}#bdg.cols small{font-size:12px}#hCenter .toy .toy>div:first-child{border-bottom:0!important}.hnd span{border-color:#fff!important}
 .bdg .med{border:0;box-shadow:inset 0 -6px 0 rgba(0,0,0,.15),0 4px 10px rgba(0,0,0,.2)}/* mentre es juga, el mòbil és un comandament: la capçalera és una tira fina i els botons omplen la pantalla */
 html:has(body.playing){overflow:hidden;overscroll-behavior:none}
 body.playing{overflow:hidden;padding:0!important;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -351,9 +351,9 @@ async function rollDice(p,dice,title,sub){
   const vals=dice.map(s=>rnd(s));
   await Board3D.diceHit(B,vals);Sfx.play('land');
   const sum=vals.reduce((a,b)=>a+b,0);
-  center(`<div><div class="dtot">${sum}</div></div>`);
+  stepsHud(sum); /* el total surt al lloc del compte enrere i, si es camina, va baixant des d'aquí */
   ui(p,'rolled',{vals,dice});
-  await sleep(1300);center('');Board3D.diceHide(B);
+  await sleep(1300);center('');Board3D.diceHide(B);{const tk=stepsTok={};setTimeout(()=>{if(stepsTok===tk)stepsHud(0)},1200)}
   if(p.inV)Board3D.focusVolcano();else camOn(p);
   p.lastVals=vals;if(p.st){p.st.luck+=vals.reduce((a,v,i)=>a+v-(dice[i]+1)/2,0)}return sum;
 }
@@ -437,14 +437,15 @@ async function reflex(list,title,color){
   return ranked;
 }
 /* podi 3D a pantalla completa (mg3d.js) */
-/* enmig de la partida: només la fila de cares amb els daus que guanya cadascú (3,5 s, o fins que algú toca el mòbil) */
+/* enmig de la partida: els personatges 3D amb els daus que guanya cadascú (6 s, o fins que algú toca el mòbil) */
 async function podiumRow(ranked){
   /* personatges 3D en ordre (el primer a l'esquerra) amb els daus guanyats girant a dalt; l'illa queda difuminada darrere */
-  center(`<div class="prow" style="width:${ranked.length*150}px;height:300px;animation:banIn .4s"></div>`);const hc=$('#hCenter');hc.style.backdropFilter='blur(7px)';
-  MG3D.lineup($('#hCenter .prow'),ranked.map((p,i)=>({ch:charOf(p),dice:p.dice||[6],win:i===0})));
+  const w=ranked.length*150;
+  center(`<div class="prow" style="flex-direction:column;gap:0;animation:banIn .4s"><div class="l3" style="width:${w}px;height:300px"></div><div class="pnum" style="width:${w}px;grid-template-columns:repeat(${ranked.length},1fr)">${ranked.map((p,i)=>`<span style="background:${['#ffc93c','#b9c4d0','#e0935a'][i]||'#a3afbb'}">${i+1}</span>`).join('')}</div></div>`);const hc=$('#hCenter');hc.style.backdropFilter='blur(7px)';
+  MG3D.lineup($('#hCenter .l3'),ranked.map((p,i)=>({ch:charOf(p),dice:p.dice||[6],win:i===0})));
   Sfx.jingle('classificacio');
   const hum=ranked.filter(p=>!p.bot);hum.forEach(p=>ui(p,'watch',{msg:'Mira la tele',skip:1}));
-  await Promise.race([sleep(3500),...hum.map(p=>waitAct(p,'skip',null,3600))]);
+  await Promise.race([sleep(6000),...hum.map(p=>waitAct(p,'skip',null,6100))]);
   hum.forEach(p=>{const f=waiters.get(p.id+':skip');if(f)f(null);ui(p,'watch',{msg:'Mira la tele!'})});center('');$('#hCenter').style.backdropFilter='';
 }
 async function podium(ranked){
@@ -476,7 +477,8 @@ async function moveBy(p,steps){
 async function flyTo(p,target,h){Sfx.play('whoosh');await Board3D.fly(p,target,h||22,1300);drawRank(p);await zoneCheck(p)}
 /* moviment amb daus: les barreres aturen i la liana s'activa en passar-hi */
 /* compte enrere de les caselles que falten, a dalt de la pantalla */
-function stepsHud(n){let e=$('#hSteps');if(!e){e=document.createElement('div');e.id='hSteps';e.className='hud hSteps';board().appendChild(e)}e.style.display=n>0?'':'none';if(n>0&&e.textContent!==String(n)){e.textContent=n;e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop')}}
+let stepsTok=null;
+function stepsHud(n){stepsTok=null;let e=$('#hSteps');if(!e){e=document.createElement('div');e.id='hSteps';e.className='hud hSteps';board().appendChild(e)}e.style.display=n>0?'':'none';if(n>0&&e.textContent!==String(n)){e.textContent=n;e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop')}}
 async function advance(p,steps,rank){
   let left=Math.min(steps,LAST-p.pos);
   setMe(p);camOn(p);stepsHud(left);await sleep(250);
