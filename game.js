@@ -261,7 +261,23 @@ body.ingame .card{background:var(--cream,#fff8e8);border:4px solid #1f2d3d;borde
 body.ingame button{border:4px solid #1f2d3d;box-shadow:inset 0 -7px 0 rgba(0,0,0,.18),inset 0 4px 0 rgba(255,255,255,.35),0 6px 0 #1f2d3d;font-family:"Lilita One",sans-serif;font-weight:400;transition:transform .06s}
 body.ingame button:active{transform:translateY(4px);box-shadow:inset 0 -5px 0 rgba(0,0,0,.18),0 2px 0 #1f2d3d}
 .ttl{font-family:"Lilita One",sans-serif;color:#fff;paint-order:stroke fill;-webkit-text-stroke:7px #1f2d3d;text-shadow:0 5px 0 rgba(31,45,61,.35)}
-/* mentre es juga, el mòbil és un comandament: la capçalera és una tira fina i els botons omplen la pantalla */
+/* tele: estil clar minimalista (targetes blanques, sense vores gruixudes, color només als detalls) */
+#hRank .rk,#hRound,#hMute,#hMsg,.pr,.bdg,#quip .qb,#hCenter .toy:not(button),.card2,.hSteps,#hCenter .dtot{background:#fff!important;border:0!important;box-shadow:0 4px 0 rgba(0,0,0,.12),0 10px 24px rgba(0,0,0,.1)!important;color:#1f2d3d}
+#hRank .rk.now{box-shadow:0 0 0 3px #ff5a5f,0 4px 0 rgba(0,0,0,.12)!important}
+#hRank .ps{border:0;border-radius:50%;color:#fff}#hRank .rk:nth-child(n+4) .ps{background:#a3afbb!important}#hRank .hc,#hMsg .hm{border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+#hZoneW .ttl{-webkit-text-stroke:0;text-shadow:none;border-radius:99px!important;font-size:22px;padding:5px 16px}
+#hZone{border:0!important;text-shadow:0 2px 0 rgba(0,0,0,.2)!important;box-shadow:0 4px 0 rgba(0,0,0,.12)!important}
+#hRound{color:#1f2d3d}#hRound::before{content:'';display:inline-block;width:10px;height:10px;border-radius:50%;background:#ff5a5f;margin-right:8px;vertical-align:2px}
+#hMute{border-radius:99px}
+#hMsg{border-radius:99px!important;padding-left:96px!important}#hMsg .hm{width:72px;height:72px;top:-16px}#hMsg b{color:#1f2d3d!important}#hMsg span{color:#8a96a3!important;opacity:1}
+#hCenter .ban{background:transparent!important;border:0;box-shadow:none;-webkit-text-stroke:0;color:#fff;text-shadow:0 4px 0 rgba(0,0,0,.22),0 8px 28px rgba(0,0,0,.3);padding:0 20px 22px;position:relative;text-align:center}
+#hCenter .ban::after{content:'';position:absolute;left:50%;bottom:0;width:90px;height:8px;margin-left:-45px;border-radius:9px;background:var(--c,#ffd166)}
+#hCenter .ban small{opacity:1;margin-top:4px;text-shadow:0 2px 8px rgba(0,0,0,.6)}
+#hCenter .dtot{display:inline-grid;place-items:center;min-width:130px;height:130px;padding:0 24px;border-radius:34px;text-shadow:none}
+.hSteps{color:#1f2d3d;text-shadow:none;font-size:60px;border-radius:26px;padding:0 24px}
+#hCenter .ttl,.vs b,.hnd em{-webkit-text-stroke:0;text-shadow:0 3px 0 rgba(0,0,0,.22),0 6px 20px rgba(0,0,0,.25)}
+#hCenter .toy .ttl{color:#1f2d3d;text-shadow:none}.hnd span{border-color:#fff!important}
+.bdg .med{border:0;box-shadow:inset 0 -6px 0 rgba(0,0,0,.15),0 4px 10px rgba(0,0,0,.2)}/* mentre es juga, el mòbil és un comandament: la capçalera és una tira fina i els botons omplen la pantalla */
 html:has(body.playing){overflow:hidden;overscroll-behavior:none}
 body.playing{overflow:hidden;padding:0!important;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 body.playing #phone{touch-action:none}body.playing #pGame{touch-action:pan-y;overscroll-behavior:contain}body.playing input,body.playing textarea{-webkit-user-select:text;user-select:text}
@@ -308,7 +324,7 @@ const board=()=>$('#board');
 let sayT=0;function say(b,s){const m=$('#hMsg'),t=String(b||'')+' '+String(s||''),k=/enrere|retroced|perd|FOC|GRR|Compte|Malament|BOOM|cauen|trenca|foguera|Bruixa|volcà/i.test(t)?'bad':/endavant|avança|guany|passa|L'has|Cap amunt|\+|Cofre|àliga/i.test(t)?'good':'';
   m.innerHTML=`${ME?headCirc(ME,'hm'):''}<b>${esc(b)}</b>${s&&String(s).length<=46?`<span>${esc(s)}</span>`:''}`;if(s&&String(s).length>46&&ME&&ME._mode==='watch'&&!ME.bot)ui(ME,'watch',{msg:b+' '+s});m.className='hud '+k;m.style.paddingLeft=ME?'':'22px';m.style.opacity=1;m.classList.remove('pop');void m.offsetWidth;m.classList.add('pop');clearTimeout(sayT);sayT=setTimeout(()=>{m.style.opacity=0},3200)}
 function center(html,nodim){const c=$('#hCenter');c.innerHTML=html||'';c.style.background=html&&!nodim?'radial-gradient(circle,rgba(11,40,60,.35),rgba(11,40,60,.6))':'transparent'}
-async function banner(txt,sub,color,ms){center(`<div class="ban" style="background:${color||'#ff5a5f'}">${esc(txt)}${sub?`<small>${esc(sub)}</small>`:''}</div>`);await sleep(ms||1500);const b=$('#hCenter .ban');if(b){b.classList.add('out');await sleep(330)}center('')}
+async function banner(txt,sub,color,ms){center(`<div class="ban" style="background:${color||'#ff5a5f'};--c:${color||'#ff5a5f'}">${esc(txt)}${sub?`<small>${esc(sub)}</small>`:''}</div>`);await sleep(ms||1500);const b=$('#hCenter .ban');if(b){b.classList.add('out');await sleep(330)}center('')}
 
 /* càmera i fitxes (tauler 3D) */
 function camOn(p,z){if(window.Board3D&&Board3D.ready)Board3D.focus(p,z)}
