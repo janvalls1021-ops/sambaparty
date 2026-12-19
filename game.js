@@ -276,7 +276,7 @@ body.ingame button:active{transform:translateY(4px);box-shadow:inset 0 -5px 0 rg
 #hCenter .dtot{display:inline-grid;place-items:center;min-width:130px;height:130px;padding:0 24px;border-radius:34px;text-shadow:none}
 .hSteps{color:#1f2d3d;text-shadow:none;font-size:60px;border-radius:26px;padding:0 24px}
 #hCenter .ttl,.vs b,.hnd em{-webkit-text-stroke:0;text-shadow:0 3px 0 rgba(0,0,0,.22),0 6px 20px rgba(0,0,0,.25)}
-#hCenter .toy .ttl{color:#1f2d3d;text-shadow:none}#hCenter .toy .toy>div:first-child{border-bottom:0!important}.hnd span{border-color:#fff!important}
+#hCenter .toy .ttl{color:#1f2d3d;text-shadow:none}#bdg.cols{display:grid;gap:8px;align-items:start}#bdg.cols>div{display:grid;gap:6px;padding:0 4px}#bdg.cols .bdg{gap:8px;padding:6px 10px 6px 6px}#bdg.cols .med{width:44px;height:44px;font-size:24px;flex:none}#bdg.cols b{font-size:15px;line-height:1.1}#bdg.cols small{font-size:12px}#hCenter .toy .toy>div:first-child{border-bottom:0!important}.hnd span{border-color:#fff!important}
 .bdg .med{border:0;box-shadow:inset 0 -6px 0 rgba(0,0,0,.15),0 4px 10px rgba(0,0,0,.2)}/* mentre es juga, el mòbil és un comandament: la capçalera és una tira fina i els botons omplen la pantalla */
 html:has(body.playing){overflow:hidden;overscroll-behavior:none}
 body.playing{overflow:hidden;padding:0!important;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -439,12 +439,13 @@ async function reflex(list,title,color){
 /* podi 3D a pantalla completa (mg3d.js) */
 /* enmig de la partida: només la fila de cares amb els daus que guanya cadascú (3,5 s, o fins que algú toca el mòbil) */
 async function podiumRow(ranked){
-  const D=p=>(p.dice||[6]).map(n=>`<i>${n}</i>`).join('');
-  center(`<div class="prow">${ranked.map((p,i)=>`<div class="pr" style="animation-delay:${i*.08}s"><b>${i+1}</b>${headCirc(p,'hc')}<span>${esc(p.name)}</span><small>${esc(p.mgLabel||'')}</small><em>${D(p)}</em></div>`).join('')}</div>`);
+  /* personatges 3D en ordre (el primer a l'esquerra) amb els daus guanyats girant a dalt; l'illa queda difuminada darrere */
+  center(`<div class="prow" style="width:${ranked.length*150}px;height:300px;animation:banIn .4s"></div>`);const hc=$('#hCenter');hc.style.backdropFilter='blur(7px)';
+  MG3D.lineup($('#hCenter .prow'),ranked.map((p,i)=>({ch:charOf(p),dice:p.dice||[6],win:i===0})));
   Sfx.jingle('classificacio');
   const hum=ranked.filter(p=>!p.bot);hum.forEach(p=>ui(p,'watch',{msg:'Mira la tele',skip:1}));
   await Promise.race([sleep(3500),...hum.map(p=>waitAct(p,'skip',null,3600))]);
-  hum.forEach(p=>{const f=waiters.get(p.id+':skip');if(f)f(null);ui(p,'watch',{msg:'Mira la tele!'})});center('');
+  hum.forEach(p=>{const f=waiters.get(p.id+':skip');if(f)f(null);ui(p,'watch',{msg:'Mira la tele!'})});center('');$('#hCenter').style.backdropFilter='';
 }
 async function podium(ranked){
   Sfx.jingle('classificacio');$('#hMsg').style.visibility='hidden';await MG3D.podium(ranked);$('#hMsg').style.visibility='';
@@ -803,29 +804,16 @@ async function presenterIntro(){
   requestAnimationFrame(tick);
   await fin;return{salt};
 }
-/* gràfic final: com ha avançat cadascú ronda a ronda */
+/* final: tots els personatges en 3D (el guanyador a l'esquerra) i, a sota de cadascú, les seves insígnies */
 async function progressChart(){
-  if(G.hist)G.hist.push(G.players.map(p=>p.pos)); /* posició final, amb el guanyador al cim */
-  if(!G.hist||G.hist.length<2)return;
-  const W=1000,H=520,P={l:70,r:120,t:70,b:50};
-  center(`<div style="display:flex;gap:22px;align-items:flex-start;justify-content:center;max-width:96vw"><div class="toy" style="padding:16px;pointer-events:auto"><canvas id="pc" width="${W}" height="${H}" style="width:min(54vw,1000px);height:auto;display:block"></canvas></div><div id="bdg"></div></div>`,true);
-  const g=$('#pc').getContext('2d'),R=G.hist.length-1,X=i=>P.l+(W-P.l-P.r)*i/R,Y=v=>H-P.b-(H-P.t-P.b)*v/LAST;
-  const zc=['#ffe9b0','#c9efb2','#f6c7b0'];ZSTART.forEach((z,k)=>{const z2=ZSTART[k+1]??LAST;g.fillStyle=zc[k];g.fillRect(P.l,Y(z2),W-P.l-P.r,Y(z)-Y(z2))});
-  g.fillStyle='#1f2d3d';g.font="400 34px 'Lilita One',sans-serif";g.textAlign='center';g.fillText('Com hem avançat',W/2,44);
-  g.font='800 14px Nunito,sans-serif';for(let i=0;i<=R;i++){g.fillText(i?'R'+i:'Inici',X(i),H-P.b+24)}
-  g.textAlign='right';[0,20,40,LAST].forEach(v=>g.fillText(v===LAST?'cim':v,P.l-10,Y(v)+5));
-  const imgs=await Promise.all(G.players.map(p=>new Promise(r=>{const c=charOf(p);if(!c)return r(null);const im=new Image();im.onload=()=>r(im);im.onerror=()=>r(null);im.src=c.round})));
-  const T0=performance.now(),DUR=2600;
-  await new Promise(res=>{const f=now=>{const k=Math.max(0,Math.min(1,(now-T0)/DUR)),upto=k*R;
-    G.players.forEach((p,j)=>{g.strokeStyle=p.color;g.lineWidth=6;g.lineJoin='round';g.beginPath();
-      for(let i=0;i<=Math.floor(upto);i++){const y=Y(G.hist[i][j]+j*.15);i?g.lineTo(X(i),y):g.moveTo(X(i),y)}
-      const i0=Math.floor(upto),fr=upto-i0;if(i0<R){g.lineTo(X(i0)+(X(i0+1)-X(i0))*fr,Y(G.hist[i0][j]+(G.hist[i0+1][j]-G.hist[i0][j])*fr))}g.stroke()});
-    if(k<1)requestAnimationFrame(f);else res()};requestAnimationFrame(f)});
-  G.players.forEach((p,j)=>{const y=Y(G.hist[R][j]),x=X(R)+28+((j%2)*44);if(imgs[j]){const r=imgs[j].naturalWidth/imgs[j].naturalHeight;g.drawImage(imgs[j],x-20*r,y-20,40*r,40)}g.fillStyle=p.color;g.beginPath();g.arc(X(R),y,7,0,7);g.fill()});
-  /* i ara, les insígnies, una a una */
-  const got=[...badges(G.players)],el=$('#bdg'),many=got.reduce((a,[,b])=>a+b.length,0)>5;el.classList.toggle('many',many);
+  const L=[...G.players].sort((a,b)=>(b===G.winner)-(a===G.winner)||b.pos-a.pos),n=L.length,cw=Math.min(210,Math.floor(innerWidth*.94/n));
+  center(`<div style="display:grid;justify-items:center;gap:6px"><div id="pc" style="width:${n*cw}px;height:330px"></div><div id="bdg" class="cols" style="width:${n*cw}px;grid-template-columns:repeat(${n},minmax(0,1fr))">${L.map(()=>'<div></div>').join('')}</div></div>`,true);
+  $('#hCenter').style.backdropFilter='blur(7px)';
+  MG3D.lineup($('#pc'),L.map((p,i)=>({ch:charOf(p),win:i===0,sad:n>1&&i===n-1})));
+/* i ara, les insígnies, una a una */
+  const got=[...badges(G.players)],el=$('#bdg');
   for(const [p,bs] of got)for(const b of bs){await sleep(650);Sfx.play('ready');
-    el.insertAdjacentHTML('beforeend',`<div class="bdg toy"><span class="med" style="background:${b[5]}">${b[0]}</span>${headCirc(p,'hc')}<span><b>${esc(b[1])}</b><small>${esc(p.name)} · ${esc(b[2])}</small></span></div>`)}
+    el.children[L.indexOf(p)].insertAdjacentHTML('beforeend',`<div class="bdg toy"><span class="med" style="background:${b[5]}">${b[0]}</span><span><b>${esc(b[1])}</b><small>${esc(b[2])}</small></span></div>`)}
 }
 /* insígnies de final de partida: cadascuna va a qui més la mereix i ningú marxa sense */
 const BADGES=[
