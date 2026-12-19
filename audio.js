@@ -10,12 +10,13 @@ const fadeBgm=(to,done,ms)=>fade(window.__bgm,to,done,ms);
 /* carrega una sola vegada; cb(null) si el fitxer no existeix */
 function get(n,cb){if(n in AU){const v=AU[n];if(v&&v.then)v.then(cb);else cb(v);return}
   AU[n]=new Promise(r=>{const a=new Audio('audio/'+n+'.mp3');a.preload='auto';a.addEventListener('canplaythrough',()=>r(a),{once:true});a.addEventListener('error',()=>r(null),{once:true});a.load()}).then(a=>AU[n]=a);AU[n].then(cb)}
-function track(n){want=n;if(!n){const o=window.__bgm;if(o)fade(o,0,()=>o.pause(),900);window.__bgm=null;return} /* track(null): silenci */
+function track(n){if(n==='tauler')n='menu'; /* de moment, a l'illa sona la mateixa cançó del menú */
+  want=n;if(!n){const o=window.__bgm;if(o)fade(o,0,()=>o.pause(),900);window.__bgm=null;return} /* track(null): silenci */
   get(n,a=>{if(want!==n)return;let el=a,v=VOL[n];
   if(!a){if(n==='victoria')return; /* sense fitxer de victòria, segueix la que sonava */
     if(n==='tauler'){el=AU.music||(AU.music=new Audio('audio/music.mp3'));v=BGV}else el=null}
   const old=window.__bgm;if(old&&old!==el)fade(old,0,()=>old.pause(),900);window.__bgm=el;curV=v;if(!el)return;
-  el.loop=true;if(el!==old){if(n!=='tauler')el.currentTime=0;el.volume=0}if(on&&musicOn!==false){el.play().catch(()=>{});fade(el,v)}})}
+  el.loop=true;if(el!==old){if(n!=='menu')el.currentTime=0;el.volume=0}if(on&&musicOn!==false){el.play().catch(()=>{});fade(el,v)}})}
 let ctx=null,master=null,fx=null,mus=null,lp=null,on=true,musicOn=true,timer=null;
 function ac(){
   if(!ctx){
