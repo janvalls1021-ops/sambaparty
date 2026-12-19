@@ -249,13 +249,14 @@ async function drac(list){
 /* =============== COPS DE PUNY =============== */
 /* plataforma rodona al cel: el puny surt disparat i torna. Al cul, fora; de cara, recules (i a la vora, caus) */
 async function punys(list){
-  const THREE=T(),n=list.length,RD=6+n*.3,st=stage({shadow:20,sky:'#8fd3f5',fog:[60,190],fov:38,sun:[-12,30,14]}),{S,C}=st,kit=K();
+  let arena=null;const THREE=T(),n=list.length,RD=6+n*.3,st=stage({shadow:20,sky:'#8fd3f5',fog:[60,190],fov:38,sun:[-12,30,14]}),{S,C}=st,kit=K();
   {const P=kit.Part(),q=RD;P.add(kit.loft([[-.9,q*.97,q*.97],[-.7,q+.35,q+.35],[-.15,q+.4,q+.4],[0,q+.25,q+.25],[.02,q+.1,q+.1],[.03,.1,.1]],{seg:72,sub:1}),(x,y,z)=>y<-.05?'#ffc93c':'#fff3d8');
     [[.93,'#3fc1b0'],[.72,'#fff3d8'],[.68,'#59d0c0'],[.44,'#fff3d8'],[.4,'#ff7a6b'],[.16,'#fff3d8']].forEach(([k,c],i)=>P.add(new THREE.CircleGeometry(q*k,72),c,[0,.045+i*.012,0],{r:[-Math.PI/2,0,0],flat:1}));
     for(let i=0;i<24;i++){const a=i/24*TAU;P.add(kit.ball(12,8),i%2?'#ff7a6b':'#fff8e8',[Math.cos(a)*(q+.38),-.42,Math.sin(a)*(q+.38)],{s:.26})}
     P.add(kit.loft([[-9.5,.1,.1],[-8.6,1.1,1],[-6,q*.34,q*.32],[-3,q*.66,q*.64],[-.85,q*.95,q*.95]],{seg:22,sub:2,mod:a=>1+.07*Math.sin(a*5)+.04*Math.sin(a*11)}),(x,y)=>y>-1.7?'#79c65a':y>-5?'#b98a5e':'#9c6f48');
-    for(const[x,y,z,s]of[[-21,-5,-16,1],[22,-3,-19,1.2],[-17,-12,8,.7],[19,-13,6,.8]]){P.add(kit.loft([[-4,.1,.1],[-2,1.6,1.5],[-.3,2.9,2.8],[0,2.8,2.7],[.05,.1,.1]],{seg:16,sub:1,mod:a=>1+.08*Math.sin(a*4)}),(X,Y)=>Y>-.4?'#86cf5c':'#b98a5e',[x,y,z],{s});tree(P,x,y,z,s*.8,x>0?1:0)}
-    S.add(P.mesh())}
+    arena=P.mesh();S.add(arena);const P2=kit.Part();
+    for(const[x,y,z,s]of[[-21,-5,-16,1],[22,-3,-19,1.2],[-17,-12,8,.7],[19,-13,6,.8]]){P2.add(kit.loft([[-4,.1,.1],[-2,1.6,1.5],[-.3,2.9,2.8],[0,2.8,2.7],[.05,.1,.1]],{seg:16,sub:1,mod:a=>1+.08*Math.sin(a*4)}),(X,Y)=>Y>-.4?'#86cf5c':'#b98a5e',[x,y,z],{s});tree(P2,x,y,z,s*.8,x>0?1:0)}
+    S.add(P2.mesh())}
   const cl=[];for(let i=0;i<16;i++){const a=i/16*TAU,r=rnd(20,42);cl.push(cloud(S,Math.cos(a)*r,rnd(-17,-7),Math.sin(a)*r-6,rnd(1.5,3.2)))}for(let i=0;i<6;i++)cl.push(cloud(S,-40+i*16,rnd(5,12),-48,rnd(2,3)));
   const coil=kit.tube(Array.from({length:61},(_,i)=>{const a=i/60*TAU*6;return[Math.cos(a)*.2,Math.sin(a)*.2,i/60,.055]}),{seg:7});
   const cs=list.map((p,i)=>{const a=actor(S,A.charOf(p),{}),col=p.color||'#3a86ff',g=a.g,h=i/n*TAU+Math.PI/2;
@@ -268,15 +269,14 @@ async function punys(list){
   const fm={},fx=[],bg=kit.ball(10,8),puff=(x,y,z,c,k)=>{for(let i=0;i<k;i++){const m=new THREE.Mesh(bg,fm[c]||(fm[c]=new THREE.MeshBasicMaterial({color:c})));m.userData.keep=1;m.position.set(x,y,z);m.scale.setScalar(rnd(.1,.26));S.add(m);fx.push({m,v:new THREE.Vector3(rnd(-4,4),rnd(2,7),rnd(-4,4)),l:rnd(.3,.7)})}};
   st.add(`<div class="scb">${cs.map((c,i)=>`<div class="pill" id="py${i}">${A.headHTML(c.p,36)}<span></span></div>`).join('')}</div>`);
   const hud=()=>cs.forEach((c,i)=>{const e=$('#py'+i);if(e){e.lastElementChild.textContent=c.out?'fora':'';e.style.opacity=c.out?.35:1}});
-  const DUR=.62,REACH=3.7,RMIN=2.4;let run=false,tt=0,shake=0,rt=0,R=RD,zone=null,zR=0,warned=false; /* rt: segons de joc; als 20 s el camp comença a fer-se petit */
+  const DUR=.62,REACH=3.7,RMIN=2.4;let run=false,tt=0,shake=0,rt=0,R=RD,warned=false; /* rt: segons de joc; als 20 s el camp comença a fer-se petit */
   const ext=c=>{const k=1-c.pu/DUR;return c.pu<=0?0:k<.3?ease(k/.3):1-ease((k-.3)/.7)};
   const punch=c=>{if(!run||c.out||c.pu>0||c.wait>0)return;c.pu=DUR;c.wait=.85;c.hit.clear();A.sfx('whoosh')};
   const gone=(c,b)=>{c.out=true;c.tOut=tt;c.nm.visible=c.rg.visible=c.ar.visible=c.gl.visible=c.sp.visible=false;c.a.pose('tied');if(b){b.hits++;b.pts++;b.cheer=1.2}A.mg(c.p,{g:'buzz'});A.mg(c.p,{g:'msg',msg:'T\'han fet fora! Mira la tele'});hud()};
   const eject=(c,b)=>{gone(c,b);shake=.5;A.sfx('crash');puff(c.x,1.6,c.z,'#ffd166',18);puff(c.x,1.4,c.z,'#ff5a5f',12);    const p0=c.g.position.clone(),s=c.x<0?-1:1;c.fly={k:0,s,c:new THREE.CatmullRomCurve3([p0,p0.clone().lerp(C.position,.34).add(new THREE.Vector3(0,4,-3)),p0.clone().lerp(C.position,.72).add(new THREE.Vector3(s*2,1.5,-2)),p0.clone().lerp(C.position,.86).add(new THREE.Vector3(s*5,-14,3))])}};
   const shrink=dt=>{if(!run)return;rt+=dt;R=RD-(RD-RMIN)*clamp((rt-20)/28,0,1);
     if(rt>=20&&!warned){warned=true;A.sfx('ready');const o=title(st,'<small>El camp es fa petit!</small>');setTimeout(o,1800)}
-    if(R<RD-.01&&Math.abs(R-zR)>.04){zR=R;if(zone){S.remove(zone);zone.geometry.dispose()}else zone=null;
-      zone=new THREE.Mesh(new THREE.RingGeometry(R,RD+.45,72),zone?zone.material:new THREE.MeshBasicMaterial({color:'#4a0b14',transparent:true,opacity:.75,depthWrite:false}));zone.rotation.x=-Math.PI/2;zone.position.y=.13;zone.userData.keep=1;S.add(zone)}};
+    if(arena)arena.scale.setScalar(R/RD)}; /* tota la plataforma (i l'illa de sota) es fa petita */
   const step=dt=>{tt+=dt;shrink(dt);const al=cs.filter(c=>!c.out);
     cs.forEach(c=>{c.cheer=Math.max(0,(c.cheer||0)-dt);
       if(c.out){if(c.fly){c.fly.k+=dt/1.7;if(c.fly.k<1)c.fly.c.getPoint(c.fly.k,c.g.position);else c.g.visible=false;c.g.rotation.x-=dt*5.5;c.g.rotation.z+=dt*2.2*c.fly.s}
@@ -285,8 +285,8 @@ async function punys(list){
       if(run&&c.p.bot){c.th=(c.th||rnd(.3,.8))-dt;const o=al.filter(b=>b!==c).sort((a,b)=>Math.hypot(a.x-c.x,a.z-c.z)-Math.hypot(b.x-c.x,b.z-c.z))[0];
         if(o&&c.th<=0){c.th=rnd(.18,.4);const bx=o.x-Math.sin(o.yaw)*2.4-c.x,bz=o.z-Math.cos(o.yaw)*2.4-c.z,dx=o.x-c.x,dz=o.z-c.z,d=Math.hypot(dx,dz)||1,bd=Math.hypot(bx,bz)||1,behind=bd<1.5||Math.random()<.25;let gx=behind?dx/d:bx/bd,gz=behind?dz/d:bz/bd;if(Math.random()<.2){const w=rnd(0,TAU);gx=Math.cos(w);gz=Math.sin(w);c.th=.5}const r=Math.hypot(c.x,c.z);if(r>R*.7){gx-=c.x/r*.8;gz-=c.z/r*.8}c.jx=gx*.9;c.jz=gz*.9;
           if(d<REACH+.4&&(Math.sin(c.yaw)*dx+Math.cos(c.yaw)*dz)/d>.82&&Math.random()<.6)punch(c)}}
-      const j=run?Math.min(1,Math.hypot(c.jx,c.jz)):0,mv=j>.15&&c.pu<=0?j:0,kn=Math.hypot(c.kx,c.kz);
-      if(mv){const w=Math.atan2(c.jx,c.jz);c.yaw+=Math.atan2(Math.sin(w-c.yaw),Math.cos(w-c.yaw))*Math.min(1,dt*11)}
+      const j=run?Math.min(1,Math.hypot(c.jx,c.jz)):0,mv=j>.1?(c.pu>0?j*.5:j):0,kn=Math.hypot(c.kx,c.kz);
+      if(mv&&c.pu<=0){const w=Math.atan2(c.jx,c.jz);c.yaw+=Math.atan2(Math.sin(w-c.yaw),Math.cos(w-c.yaw))*Math.min(1,dt*18)}
       const sp=kn>2?0:5.2*mv,r0=Math.hypot(c.x,c.z);c.x+=(j?c.jx/Math.hypot(c.jx,c.jz):0)*sp*dt;c.z+=(j?c.jz/Math.hypot(c.jx,c.jz):0)*sp*dt;
       /* caminant no es cau mai: només t'hi poden empènyer */
       const r1=Math.hypot(c.x,c.z),lim=Math.max(R-.35,r0);if(r1>lim){c.x*=lim/r1;c.z*=lim/r1}
@@ -506,17 +506,18 @@ function tiltX(cb,o){let zero=null;const flip=/iP(hone|ad|od)/.test(navigator.us
    const g=(screen.orientation&&screen.orientation.angle)||window.orientation||0,r=(g===90?a.y:(g===-90||g===270)?-a.y:-a.x)*flip;if(zero==null)zero=clamp(r,-2,2);cb(r-zero)};
   addEventListener('devicemotion',on);return()=>removeEventListener('devicemotion',on)}
 /* joystick flotant: el centre és allà on poses el dit. cb(x,y) de -1 a 1, i es repeteix per si se'n perd cap */
-function joy(pad,cb){const ll=pad.closest('.lnd'),R=ll?Math.min(innerWidth,innerHeight)*.2:Math.min(innerWidth*.2,innerHeight*.16,110),
+function joy(pad,cb){const ll=pad.closest('.lnd'),R=ll?Math.min(innerWidth,innerHeight)*.16:Math.min(innerWidth*.17,innerHeight*.13,90),
   /* comandament apaïsat amb la pantalla encara dreta: el CSS el gira 90°, i els eixos del dit també */
   rot=()=>ll&&matchMedia('(orientation:portrait)').matches;Object.assign(pad.style,{position:'relative',borderRadius:'26px',border:'4px solid #1f2d3d',background:'radial-gradient(circle,#fff,#dbe7ee)',touchAction:'none',overflow:'hidden'});
   const c=(s,css)=>`<i style="position:absolute;width:${s*2}px;height:${s*2}px;margin:-${s}px 0 0 -${s}px;border-radius:50%;left:50%;top:50%;pointer-events:none;${css}"></i>`;pad.innerHTML=c(R,'background:#c4d3dd;border:4px solid #1f2d3d;box-sizing:border-box')+c(R*.5,'background:#ff5a5f;border:5px solid #fff;box-shadow:0 4px 0 rgba(0,0,0,.3);box-sizing:border-box');
-  const[b,k]=pad.children;let x=0,y=0,id=null,ox=0,oy=0,lx=0,ly=0,lt=0;
+  const[b,k]=pad.children;let x=0,y=0,id=null,ox=0,oy=0,lx=0,ly=0,lt=0,tm=null;
   const show=()=>{const r=pad.getBoundingClientRect(),q=rot(),X=id===null?pad.clientWidth/2:q?oy-r.top:ox-r.left,Y=id===null?pad.clientHeight/2:q?r.right-ox:oy-r.top;b.style.left=X+'px';b.style.top=Y+'px';k.style.left=X+x*R+'px';k.style.top=Y+y*R+'px'};
-  const push=f=>{const n=performance.now(),X=Math.round(x*100)/100,Y=Math.round(y*100)/100;if(f||((X!==lx||Y!==ly)&&n-lt>45)||n-lt>300){lx=X;ly=Y;lt=n;cb(X,Y)}};
+  /* cada canvi s'envia de seguida (com a molt un cada 30 ms; si no, just quan toca) */
+  const push=f=>{const n=performance.now(),X=Math.round(x*100)/100,Y=Math.round(y*100)/100;if(!f&&X===lx&&Y===ly&&n-lt<300)return;if(f||n-lt>=30){clearTimeout(tm);tm=null;lx=X;ly=Y;lt=n;cb(X,Y)}else if(!tm)tm=setTimeout(()=>{tm=null;push(1)},30-(n-lt))};
   pad.addEventListener('pointerdown',e=>{e.preventDefault();if(id!==null)return;pad.setPointerCapture(e.pointerId);id=e.pointerId;ox=e.clientX;oy=e.clientY;show();buzz(10)});
-  pad.addEventListener('pointermove',e=>{if(e.pointerId!==id)return;let dx=(e.clientX-ox)/R,dy=(e.clientY-oy)/R;if(rot())[dx,dy]=[dy,-dx];const m=Math.hypot(dx,dy);if(m>1){dx/=m;dy/=m}if(m<.12)dx=dy=0;x=dx;y=dy;show();push()});
+  pad.addEventListener('pointermove',e=>{if(e.pointerId!==id)return;let dx=(e.clientX-ox)/R,dy=(e.clientY-oy)/R;if(rot())[dx,dy]=[dy,-dx];const m=Math.hypot(dx,dy);if(m>1){dx/=m;dy/=m}if(m<.08)dx=dy=0;x=dx;y=dy;show();push()});
   for(const t of['pointerup','pointercancel'])pad.addEventListener(t,e=>{if(e.pointerId!==id)return;id=null;x=y=0;show();push(1)});
-  const iv=setInterval(()=>document.body.contains(pad)?push():clearInterval(iv),60)}
+  const iv=setInterval(()=>document.body.contains(pad)?push():clearInterval(iv),40)}
 function phone(d,send,box){const q=s=>box.querySelector(s),live=e=>document.body.contains(e);
   if(d.g==='pong'){PONG&&PONG(d.v);return true}
   if(d.g==='buzz'){buzz([80,40,120]);return true}
