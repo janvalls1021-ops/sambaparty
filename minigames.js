@@ -2229,6 +2229,7 @@ window.Minigames={
     let ranked;
     try{
       const r0=await Promise.race([readyScreen(g,list),skipP]);
+      if(r0!=='skip'&&window.Sfx&&Sfx.mg)Sfx.mg(g.id); /* la música del minijoc comença quan es comença a jugar */
       const prop={quiz:'btn',banderes:'btn',mesmenys:'btn',bomba:'btn',calcula:'keys',mapa:'globe',color:'easel',dibuixa:'sign',mentider:'sign'}[g.id];
       if(prop){$('#mg').classList.add('show');MG3D.open(list,{prop,ph:['dibuixa','mapa'].includes(g.id)?.27:.35})}else $('#mg').classList.remove('show');
       if(r0!=='skip')ranked=await Promise.race([g.run(list).catch(e=>{if(e===SKIP)return'skip';throw e}),skipP]);else ranked='skip';
