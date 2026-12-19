@@ -82,7 +82,7 @@ async function cegues(list){
     for(let i=0;i<13;i++)cloud(S,-40+i*30,20+(i%3)*6,-58,3+i%3)}
   const board=(txt,x,col)=>{const g=new THREE.Group(),P=K().Part();P.add(cyl(.09,.11,2.2,8),'#8a5a35',[-.8,1.1,0]);P.add(cyl(.09,.11,2.2,8),'#8a5a35',[.8,1.1,0]);P.add(box(2.7,1.25,.16),'#fff8e8',[0,2.3,.05]);P.add(box(2.95,1.5,.1),col||'#1f2d3d',[0,2.3,0]);g.add(P.mesh());
     const tx=canvasTex(256,118,(q,w,h)=>{q.fillStyle='#1f2d3d';q.font='400 92px "Lilita One",sans-serif';q.textAlign='center';q.textBaseline='middle';q.fillText(txt,w/2,h/2+6,w-16)}),m=new THREE.Mesh(new THREE.PlaneGeometry(2.5,1.15),new THREE.MeshBasicMaterial({map:tx,transparent:true}));m.position.set(0,2.3,.14);g.add(m);g.position.set(x,0,-TW/2-.8);S.add(g);return g};
-  board('SORTIDA',0,'#2ec4b6');for(let m=10;m<=VIS;m+=10)board(m+' m',m*U);board('?',(VIS+8)*U,'#ff5a5f');
+  board('SORTIDA',0,'#2ec4b6');for(let m=10;m<=VIS;m+=10)board(m+' m',m*U);
   const act=list.map((p,i)=>{const a=actor(S,A.charOf(p));a.p=p;a.d=0;a.x=0;a.sp=0;a.z=(i-(n-1)/2)*1.7;a.g.position.z=a.z;a.g.rotation.y=.95;return a}),of=new Map(act.map(a=>[a.p,a]));
   const cols=n<=1?1:n<=4?2:n<=6?3:4,rows=Math.ceil(n/cols),last=n-(rows-1)*cols;
   const cell=i=>{const r=Math.floor(i/cols),w=r===rows-1?1/last:1/cols;return[(i%cols)*w,r/rows,w,1/rows]};
@@ -91,6 +91,8 @@ async function cegues(list){
       /* el mòbil envia la distància 10 cops per segon: aquí s'avança a la velocitat rebuda i es corregeix a poc a poc, sense batzegades */
       a.vx=(a.vx||0)+((a.done?0:a.sp)-(a.vx||0))*Math.min(1,dt*8);a.x+=a.vx*dt;a.x+=(a.d-a.x)*Math.min(1,dt*(a.done?9:2.2));const u=Math.abs(a.vx),tp=u>.25&&u<2.4;a.yw=(a.yw??.95)+((a.vx<-.2?-.95:.95)-(a.yw??.95))*Math.min(1,dt*8);a.g.rotation.y=a.yw;a.step(dt,u);if(tp)a.ph+=dt*.5;a.g.position.y+=((tp?.14:0)-a.g.position.y)*Math.min(1,dt*8); /* de puntetes: passes curtes i enlairat */a.g.position.x=a.x*U});
     act.forEach((a,i)=>{act.forEach(b=>b.g.visible=b===a);const c=cell(i),asp=c[2]*st.W/(c[3]*st.H),X=a.x*U+1.5,D=asp<1.2?9:7.4;C.position.set(X+1.6,2.9,a.z+D);C.lookAt(X,1.75,a.z-1);st.view(...c)})};
+  /* la distància a fer queda sempre a dalt de la tele */
+  st.add(`<div class="pill" style="left:50%;bottom:14px;transform:translateX(-50%);z-index:3;font-size:30px;padding:6px 22px;background:#ffd166">🎯 Atura't als ${Tg} m</div>`);
   const off=title(st,`Atura't als ${Tg} metres<small>Amb els botons del mòbil: endavant, enrere o aturar-se</small>`);
   A.mgAll(list,{g:'run',target:Tg,speed:VM,tip:TIP,secs:45,wait:1});await play(3400,draw);off();await count(st,draw);
   A.mgAll(list,{g:'run',target:Tg,speed:VM,tip:TIP,secs:45});
