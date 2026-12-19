@@ -787,16 +787,18 @@ function wallMesh(i){const THREE=T(),g=new THREE.Group(),A=PATH[i],B=PATH[Math.m
   const grp=new THREE.Group();grp.add(g);grp.add(th);grp.add(o.g);return grp}
 let TERR_MAT=null; /* material del terreny: la cova fa servir la mateixa roca que la muntanya */
 /* cova on s'amaguen els qui fugen de l'ogre (ell no hi cap): una sola cara de roca de la muntanya on la boca s'enfonsa cap endins i es fa fosca; des de fora es veu qui hi ha a dins */
+/* el mateix color que la roca dels penya-segats del terreny en aquell punt (vegeu terrain()) */
+function rockCol(x,y,z,c){const t=new (T().Color)();zoneMix(x,z,c,t,2);c.multiplyScalar(.95);if(zoneAt(x,z)===2){const p2=fbm(x*.045+7,z*.045-3,3);c.lerp(t.setHex(0xc9c4ba),sstep(55,90,y)*.5);if(p2>.25&&y<45)c.lerp(t.setHex(0x7a9a56),Math.min(1,(p2-.25)*3)*.45);const rd=1-Math.abs(fbm(x*.03+3,z*.03-8,3));if(rd>.82)c.lerp(t.setHex(0x5d5852),Math.min(1,(rd-.82)*5)*.6)}return c}
 function caveMesh(ti){if(!CAVEP)return null;const THREE=T(),V=(x,y,z)=>new THREE.Vector3(x,y,z),sd=V(CAVEP.sx,0,CAVEP.sz),g=new THREE.Group(),m=V(CAVEP.x,CAVEP.y,CAVEP.z);
   g.position.copy(m);g.rotation.y=Math.atan2(-sd.x,-sd.z);let s=11;const rnd=()=>{s=(s*16807)%2147483647;return s/2147483647};
   const W=6.8,HH=12.5,DEP=14,ss=(a,b,x)=>{const q=Math.max(0,Math.min(1,(x-a)/(b-a)));return q*q*(3-2*q)};
   /* distància a la boca (negativa a dins): rectangle baix + mig cercle a dalt */
   const hole=(x,y)=>y<HH-W?Math.max(Math.abs(x)-W,-y-3):Math.hypot(x,y-(HH-W))-W;
-  const bump=(x,y)=>Math.sin(x*.45+y*.3)*1.1+Math.sin(x*.9-y*.7)*.6+Math.sin(y*1.3+x*.2)*.45-Math.pow(Math.abs(x)/28,2)*13-Math.pow(Math.max(0,y-14)/18,2)*9;
+  const bump=(x,y)=>(Math.sin(x*.21+y*.14)*1.1+Math.sin(x*.4-y*.3)*.5)*.6-Math.pow(Math.abs(x)/28,2)*13-Math.pow(Math.max(0,y-14)/18,2)*9;
   const zAt=(x,y)=>{const h=hole(x,y),k=1-ss(-1.6,.9,h);return bump(x,y)*(1-k)+(-DEP+Math.sin(x*.8+y)*.6)*k};
   const NX=64,NY=40,X0=-30,X1=30,Y0=-3,Y1=33,pos=[],col=[],idx=[],c=new THREE.Color(),R1=new THREE.Color(ZPAL[2][2]),LT=new THREE.Color(0xd6d1c6) /* la paret és vertical i rep menys llum: més clara perquè lligui amb la muntanya */,DK=new THREE.Color(0x120f0c);
   for(let j=0;j<=NY;j++)for(let i=0;i<=NX;i++){const x=X0+(X1-X0)*i/NX,y=Y0+(Y1-Y0)*j/NY,z=zAt(x,y);pos.push(x,y,z);
-    c.copy(R1).lerp(LT,.8);c.lerp(DK,(1-ss(-1.6,.9,hole(x,y)))*Math.min(1,Math.max(0,-z-1.5)/(DEP-3))); /* només és fosc a dins del forat */col.push(c.r,c.g,c.b)}
+    {const w=V(x,y,z+1).applyAxisAngle(V(0,1,0),g.rotation.y).add(m);rockCol(w.x,w.y,w.z,c)}c.lerp(DK,(1-ss(-1.6,.9,hole(x,y)))*Math.min(1,Math.max(0,-z-1.5)/(DEP-3))); /* només és fosc a dins del forat */col.push(c.r,c.g,c.b)}
   for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){const a=j*(NX+1)+i,b=a+1,d=a+NX+1,e=d+1;idx.push(a,b,d,b,e,d)}
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));geo.setIndex(idx);geo.computeVertexNormals();
   const face=new THREE.Mesh(geo,TERR_MAT||new THREE.MeshStandardMaterial({vertexColors:true,roughness:.93}));face.position.z=1;face.receiveShadow=true;g.add(face);
