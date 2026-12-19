@@ -184,21 +184,21 @@ input{font:800 18px Nunito,system-ui,sans-serif;width:100%;min-height:52px;paddi
 addEventListener('error',e=>{const s=e.target&&e.target.tagName==='SCRIPT'?e.target.src.split('/').pop().split('?')[0]:null;if(s)box('No s\'ha pogut carregar el joc ('+s+'). Revisa la connexió.');else if(e.message)box('El joc ha fallat en aquest mòbil: '+e.message+' <small>('+String(e.filename||'').split('/').pop()+':'+e.lineno+':'+e.colno+')</small>')},true);
 setTimeout(()=>{if(!window.__ok)box('El joc està tardant molt a carregar. Si no avança, torna-ho a provar.')},25000)})();</script>
 <script src="lib/mqtt.min.js"></script>
-<script src="net.js?v=1484"></script>
+<script src="net.js?v=1485"></script>
 <script src="lib/qrcode.min.js"></script>
-<script src="chars.js?v=1484"></script>
+<script src="chars.js?v=1485"></script>
 <script src="lib/three.min.js"></script>
-<script src="audio.js?v=1484"></script>
-<script src="figures.js?v=1484"></script>
-<script src="persona.js?v=1484"></script>
-<script src="scan.js?v=1484"></script>
-<script src="mii3d.js?v=1484"></script>
-<script src="show.js?v=1484"></script>
-<script src="board3d.js?v=1484"></script>
-<script src="ai.js?v=1484"></script>
-<script src="mg3d.js?v=1484"></script>
-<script src="minigames.js?v=1484"></script>
-<script src="game.js?v=1484"></script>
+<script src="audio.js?v=1485"></script>
+<script src="figures.js?v=1485"></script>
+<script src="persona.js?v=1485"></script>
+<script src="scan.js?v=1485"></script>
+<script src="mii3d.js?v=1485"></script>
+<script src="show.js?v=1485"></script>
+<script src="board3d.js?v=1485"></script>
+<script src="ai.js?v=1485"></script>
+<script src="mg3d.js?v=1485"></script>
+<script src="minigames.js?v=1485"></script>
+<script src="game.js?v=1485"></script>
 <script>
 /* GitHub Pages deixa la pàgina guardada uns minuts: si n'hi ha una de més nova, la baixem i recarreguem (un sol cop) */
 (function(){const cur=(document.querySelector('script[src*="game.js"]').src.match(/v=(\d+)/)||[])[1];
@@ -267,15 +267,25 @@ function startTV(){
     onConn(conn){
       conns.add(conn);
       conn.on('data',d=>onTV(conn,d));
-      conn.on('close',()=>{conns.delete(conn);const p=players.find(p=>p.conn===conn);if(p){p.online=false;renderTV()}});
+      conn.on('close',()=>{conns.delete(conn);if(drafts.has(conn)){dropDraft(conn);renderTV()}const p=players.find(p=>p.conn===conn);if(p){p.online=false;renderTV()}});
     }
   });
 }
 function freeColor(){const used=players.map(p=>p.color);return COLORS.find(c=>!used.includes(c))||COLORS[0]}
 /* el que el mòbil ha de saber del seu personatge (amb la foto, només si torna a entrar) */
 const okMsg=(p,ph)=>({t:'ok',name:p.name,char:p.char,color:p.color,face:p.face,look:p.look,photo:ph?p.photo:undefined,started});
+/* mentre algú tria el personatge al mòbil, la tele ja el mostra i va canviant (encara no és jugador) */
+const drafts=new Map();
+function dropDraft(conn){const q=drafts.get(conn);if(!q)return;drafts.delete(conn);const i=CHARS.findIndex(c=>c.id===q.char);if(i>=0)CHARS.splice(i,1)}
 async function onTV(conn,d){
   if(!d||typeof d!=='object')return;
+  if(d.t==='draft'){
+    if(started||players.some(p=>p.conn===conn||p.id===String(d.id))||(!drafts.has(conn)&&players.length+drafts.size>=MAX))return;
+    const has=(L,x)=>L.some(q=>q.id===x),old=drafts.get(conn);
+    const q={id:String(d.id),char:'d-'+d.id,name:String(d.name||'').trim().slice(0,14),face:has(Persona.FACES,d.face)?d.face:'guineu',look:has(Persona.SKINS,d.look)?d.look:'normal',color:COLORS.includes(d.color)?d.color:'#8a99a8'};
+    if(q.face==='foto'&&!(typeof d.photo==='string'&&/^data:image\/(png|jpeg);base64,/.test(d.photo)&&d.photo.length<200000)&&!(old&&old.face==='foto'))q.face='guineu';
+    drafts.set(conn,q);await addChar({id:q.char,name:q.name||'·',face:q.face,look:q.look,color:q.color,photo:q.face==='foto'?d.photo:undefined});
+    if(drafts.get(conn)===q)renderTV();return}
   if(d.t==='hello'){
     const p=players.find(p=>p.id===d.id);
     if(p){p.conn=conn;p.online=true;conn.send(okMsg(p,true));if(p===hostP()){lastHost=p;setTimeout(()=>{try{conn.send({t:'host',mode:HMODE})}catch(e){}},400)}if(p.lastUI)setTimeout(()=>{try{conn.send(p.lastUI)}catch(e){}},300);renderTV();hop(p.id);return}
@@ -287,7 +297,7 @@ async function onTV(conn,d){
     const okImg=s=>typeof s==='string'&&/^data:image\/(png|jpeg);base64,/.test(s)&&s.length<200000,has=(L,x)=>L.some(q=>q.id===x);
     const p={id:String(d.id),char:'p-'+d.id,name:String(d.name||'Jugador').trim().slice(0,14)||'Jugador',face:has(Persona.FACES,d.face)?d.face:'guineu',look:has(Persona.SKINS,d.look)?d.look:'normal',color:COLORS.includes(d.color)&&!taken().includes(d.color)?d.color:freeColor()};
     if(p.face==='foto'){if(okImg(d.photo))p.photo=d.photo;else p.face='guineu'}
-    p.conn=conn;p.online=true;players.push(p);await addChar(Object.assign({},p,{id:p.char}));
+    dropDraft(conn);p.conn=conn;p.online=true;players.push(p);await addChar(Object.assign({},p,{id:p.char}));
     conn.send(okMsg(p));
     renderTV();hop(p.id);sendLobby();refreshHost();
     if(new URLSearchParams(location.search).get('prova'))setTimeout(()=>{if(!started&&!$('#bStart').disabled)$('#bStart').click()},1500); /* prova d'un joc: comença tan bon punt entres */
@@ -308,10 +318,11 @@ function hostP(){return players.find(p=>!p.bot&&p.conn)}
 let lastHost=null;function refreshHost(){const h=hostP();if(h===lastHost)return;if(lastHost&&lastHost.conn)try{lastHost.conn.send({t:'host',mode:'none'})}catch(e){}lastHost=h;if(h&&h.conn)setTimeout(()=>{try{h.conn.send({t:'host',mode:HMODE})}catch(e){}},400)}
 let HMODE='lobby';window.hostMode=m=>{HMODE=m;const h=hostP();lastHost=h;if(h&&h.conn)try{h.conn.send({t:'host',mode:m})}catch(e){}};
 function renderTV(){
-  let h='';
+  let h='';const dr=[...drafts.values()];
   for(let i=0;i<MAX;i++){
-    const p=players[i];
-    if(p)h+=`<div class="slot on${p.online?'':' off'}" data-id="${esc(p.id)}">${avatarHTML(p)}<div class="nm">${p===hostP()?'👑 ':''}${esc(p.name)}</div>${p===hostP()?'<small>Amfitrió</small>':''}${p.online?'':'<small>Desconnectat</small>'}</div>`;
+    const p=players[i],q=!p&&dr[i-players.length];
+    if(q)h+=`<div class="slot on" style="opacity:.75">${avatarHTML(q)}<div class="nm">${esc(q.name||'…')}</div><small>Triant personatge…</small></div>`;
+    else if(p)h+=`<div class="slot on${p.online?'':' off'}" data-id="${esc(p.id)}">${avatarHTML(p)}<div class="nm">${p===hostP()?'👑 ':''}${esc(p.name)}</div>${p===hostP()?'<small>Amfitrió</small>':''}${p.online?'':'<small>Desconnectat</small>'}</div>`;
     else h+=`<div class="slot"><small>Lloc lliure</small></div>`;
   }
   $('#slots').innerHTML=h;
@@ -345,7 +356,10 @@ function phView(id){for(const s of ['pJoin','pPick','pIn'])$('#'+s).hidden=s!==i
 const Creator=(()=>{
   let on=false,step=0,st=null,mii=null,yaw=.35,spin=0,raf=0,joyT=0,photoIm=null,tok=0;
   const ch=()=>({face:me.face==='foto'&&!photoIm?'huma':me.face,look:me.look,color:me.color,photoIm:me.face==='foto'?photoIm:null});
-  const save=()=>{const {name,face,look,color}=me;store.set('sp-me',JSON.stringify({name,face,look,color}));if(me.photo)store.set('sp-photo',me.photo)};
+  const save=()=>{const {name,face,look,color}=me;store.set('sp-me',JSON.stringify({name,face,look,color}));if(me.photo)store.set('sp-photo',me.photo);draft()};
+  /* la tele mostra el personatge mentre el tries (la foto només s'envia quan canvia) */
+  let drT=0,drPh=null;const draft=()=>{clearTimeout(drT);drT=setTimeout(()=>{if(!on||!conn||!conn.open)return;const f=me.face==='foto'&&me.photo,ph=f&&me.photo!==drPh?me.photo:undefined;if(ph)drPh=ph;
+    try{conn.send({t:'draft',id:myId,name:$('#iName').value,face:f?'foto':me.face==='foto'?'guineu':me.face,look:me.look,color:me.color,photo:ph})}catch(e){}},250)};
   /* ---- vista 3D ---- */
   function build(joy){if(!st)return;if(mii){st.S.remove(mii.root);mii.root.traverse(o=>{if(o.isMesh)o.geometry.dispose()});if(mii.head.tx)mii.head.tx.dispose()}
     mii=Mii3D.make(ch());mii.root.scale.setScalar(1);st.S.add(mii.root);if(joy)joyT=performance.now()+1300}
@@ -438,16 +452,15 @@ const Creator=(()=>{
     conn.send({t:'join',id:myId,name:me.name,face:me.face,look:me.look,color:me.color,photo:me.face==='foto'?me.photo:undefined})});
   return{busy,
     async open(){if(on)return;on=true;$('#iName').value=me.name||'';if(me.photo&&!photoIm)photoIm=await loadPhoto(me.photo).catch(()=>null);
-      if(!st)st=Mii3D.studio($('#cView'),300,300);busy(false);build();go(0);raf=requestAnimationFrame(frame)},
+      if(!st)st=Mii3D.studio($('#cView'),300,300);busy(false);build();go(0);raf=requestAnimationFrame(frame);draft()},
     close(){on=false;cancelAnimationFrame(raf);if(cam)camStop()},
-    lobby(){if(step===2)cols()}}
+    lobby(){if(step===2)cols();draft()}}
 })();
 function startPhone(code){
   show('phone');phView('pJoin');
   if(code)$('#iCode').value=code.toUpperCase();
-  /* si ja érem dins d'aquesta sala (p. ex. el mòbil s'ha bloquejat i s'ha recarregat), hi tornem a entrar sols */
-  const last=store.get('sp-room');
-  if(AUTO||(code&&last&&last.split('|')[0]===code.toUpperCase()&&Date.now()-(+last.split('|')[1])<6*36e5))setTimeout(()=>$('#pJoin').requestSubmit(),200);
+  /* amb el codi a l'enllaç (QR) s'entra sol a la sala */
+  if(AUTO||code.length===4)setTimeout(()=>$('#pJoin').requestSubmit(),200);
 }
 /* en tornar a obrir el mòbil, demanem a la tele que ens torni a enviar la pantalla */
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&conn&&conn.open)try{conn.send({t:'hello',id:myId})}catch(e){}});
