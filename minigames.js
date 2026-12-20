@@ -1784,7 +1784,9 @@ const dieSVG=(v,col)=>`<svg viewBox="0 0 100 100" style="width:100%;height:100%"
 async function tieBreak(ranked){
   const lab=p=>p.mgLabel;let i=0;const out=[];
   while(i<ranked.length){let j=i+1;while(j<ranked.length&&lab(ranked[j])&&lab(ranked[j])===lab(ranked[i])&&lab(ranked[i])!=='—')j++;
-    let grp=ranked.slice(i,j);if(grp.length>1)grp=await dieOff(grp,i);out.push(...grp);i=j}
+    /* els d'una mateixa parella (Minigol) no desempaten entre ells */
+    let grp=ranked.slice(i,j);if(grp.length>1&&!grp.every(p=>p.mgTeam&&p.mgTeam===grp[0].mgTeam))grp=await dieOff(grp,i);out.push(...grp);i=j}
+  ranked.forEach(p=>delete p.mgTeam);
   return out;
 }
 async function rollAll(cur,pos,again){
@@ -1885,7 +1887,7 @@ async function readyScreen(g,list){
   const draw=()=>{const e=$('#mg .iplayers');if(e)e.innerHTML=pl()};
   let go,over=false;const done=new Promise(r=>go=r);
   const upd=()=>{if(over)return; /* un bot que es prepara tard no ha de tapar el joc */draw();const b=$('#rdGo');if(b)b.onclick=()=>go();if(list.every(p=>ready.has(p)||(!p.bot&&!p.online)))setTimeout(go,900)};
-  const land=['cegues','punys','memory','gel'].includes(g.id); /* es juguen amb el mòbil horitzontal: ja s'avisa aquí */
+  const land=['cegues','punys','memory','gel','golf'].includes(g.id); /* es juguen amb el mòbil horitzontal: ja s'avisa aquí */
   list.forEach(p=>mg(p,{g:'ready',name:g.name,how:h.t,land}));
   listen((p,d)=>{if(d.a==='ready'&&!ready.has(p)){ready.add(p);X.sfx('ready');mg(p,{g:'msg',msg:'Llest! Esperant els altres...',land});upd()}});
   list.filter(p=>p.bot).forEach(p=>setTimeout(()=>{if(!ready.has(p)){ready.add(p);upd()}},1200+Math.random()*2500));
@@ -2049,7 +2051,8 @@ const GAMES=[
   {id:'gel',icon:'🐧',name:'Pingüins al gel',desc:'El gel es trenca on trepitges: sigues l\'últim dret',color:'#4cc9f0',run:J3.gel},
   {id:'tren',icon:'🚂',name:'El tren ple',desc:'Compta quants passatgers hi van',color:'#e8484f',run:J3.tren},
   {id:'banderes',icon:'🏳️',name:'Banderes',desc:'Endevina de quin país és la bandera',color:'#3a86ff',run:banderes},
-  {id:'mapa',icon:'🌍',name:'GeoGuesser',desc:'Marca la ciutat al mapa del món',color:'#19b5c9',run:mapa}
+  {id:'mapa',icon:'🌍',name:'GeoGuesser',desc:'Marca la ciutat al mapa del món',color:'#19b5c9',run:mapa},
+  {id:'golf',icon:'⛳',name:'Minigol',desc:'Per parelles: porteu la vostra pilota fins a la porteria',color:'#3fae57',run:J3.golf}
 ];
 /* =============== MÉS REPERTORI (desembre 2026) =============== */
 /* On és?: més ciutats de cada nivell, repartides per tot el món */
@@ -2207,7 +2210,8 @@ WORD1.push('avió','bicicleta','cavall','cotxe','gelat','guitarra','hamburguesa'
 const SPARE={reflexos,memoria,quies,cursa,tir,pintura,paraules,ordena,rara,equilibri,sumo,meteorits};
 let last=[],timers=new Set();
 /* quins minijocs tenen gràcia amb n jugadors: amb 5 o 6, Salta amunt parteix massa la pantalla; amb 2, els de grup no funcionen */
-const fits=(g,n)=>!(n>4&&g.id==='salta')&&!(n<3&&['mentider','dibuixa','bomba'].includes(g.id));
+/* Minigol va per parelles: només amb 4 o 6 */
+const fits=(g,n)=>!(n>4&&g.id==='salta')&&!(n<3&&['mentider','dibuixa','bomba'].includes(g.id))&&!(g.id==='golf'&&n!==4&&n!==6);
 window.Minigames={
   GAMES,fits,
   _t:{makeMaze,mazeMove,mazeDist,moleEvents,geo2n,n2geo,hav},
