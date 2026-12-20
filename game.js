@@ -610,20 +610,13 @@ async function intro(){
   overview();
   const auto=new URLSearchParams(location.search).get('auto');
   const ready=new Set();
-  center(`<div class="card2" style="pointer-events:auto;max-width:900px;font-size:20px;text-align:left;font-family:Nunito,sans-serif;font-weight:800">
-    <div style="font:400 52px 'Lilita One';text-align:center;color:#ff5a5f">SambaParty</div>
-    <div style="display:flex;justify-content:center;gap:10px;margin:6px 0 10px;flex-wrap:wrap">${G.players.map(p=>`<div style="text-align:center"><div id="rf-${p.id}" style="height:150px;opacity:.45;transition:opacity .3s,transform .3s">${figOf(p).replace('class="fig"','class="fig" style="height:150px;width:auto"')}</div><div id="rs-${p.id}" style="font:400 17px 'Lilita One';color:#8a99a8">esperant...</div></div>`).join('')}</div>
-    <div style="display:grid;gap:8px">
-      <div>🎮 Cada ronda hi ha una prova al mòbil: com millor quedes, millors daus.</div>
-      <div>✊ Al camí estret, guanya el baby ogre a pedra, paper o tisores... o et dispararà dins el volcà.</div>
-      <div>🏰 Arriba al cim i tira un dau: amb un 6 guanyes. Si no, cada ronda ho tornes a provar (6 o més).</div>
-    </div>
-    <div style="text-align:center;margin-top:16px"><div id="rdy" style="font:400 22px 'Lilita One';color:#1f2d3d;margin-bottom:8px">Premeu "Estic llest!" al mòbil</div><button id="goStart" disabled style="min-height:64px;font-size:26px;padding:0 48px;opacity:.5">Començar!</button><div><a id="goAny" href="#" style="font-size:14px;color:#8a99a8">començar sense esperar</a></div></div>
-  </div>`);
+  /* només els ninots 3D, sense text: s'il·luminen quan premen "llest"; els botons hi són amagats perquè l'amfitrió pugui començar des del mòbil */
+  center(`<div style="pointer-events:auto;display:flex;justify-content:center;align-items:flex-end;gap:14px;flex-wrap:wrap">${G.players.map(p=>`<div id="rf-${p.id}" style="height:300px;opacity:.4;transition:opacity .3s,transform .3s">${figOf(p).replace('class="fig"','class="fig" style="height:300px;width:auto"')}</div>`).join('')}
+    <button id="goStart" disabled style="display:none"></button><a id="goAny" href="#" style="display:none"></a></div>`,true);
   let go;const started=new Promise(r=>go=r);
-  const upd=()=>{if(!$('#rdy'))return;const n=G.players.length-ready.size;$('#rdy').textContent=n?`Esperant ${n} jugador${n>1?'s':''}...`:'Tothom a punt!';
-    if(!n){const b=$('#goStart');b.disabled=false;b.style.opacity=1;if(auto==='1')setTimeout(go,800)}};
-  G.players.forEach(p=>{ui(p,'ready',{name:p.name});waitAct(p,'ready',true,36e5).then(()=>{if(ready.has(p))return;ready.add(p);Sfx.play('ready');const f=$('#rf-'+p.id),t=$('#rs-'+p.id);if(f){f.style.opacity=1;f.style.transform='translateY(-8px)'}if(t){t.textContent='LLEST ✓';t.style.color='#2ec4b6'}ui(p,'watch',{msg:'Llest! Mira la tele'});upd()})});
+  const upd=()=>{if(!$('#goStart'))return;const n=G.players.length-ready.size;
+    if(!n){$('#goStart').disabled=false;setTimeout(go,auto==='1'?800:1200)}}; /* quan tothom és llest, comença sol */
+  G.players.forEach(p=>{ui(p,'ready',{name:p.name});waitAct(p,'ready',true,36e5).then(()=>{if(ready.has(p))return;ready.add(p);Sfx.play('ready');const f=$('#rf-'+p.id);if(f){f.style.opacity=1;f.style.transform='translateY(-14px)'}ui(p,'watch',{msg:'Llest! Mira la tele'});upd()})});
   upd();
   $('#goStart').onclick=()=>{if(!$('#goStart').disabled)go()};
   $('#goAny').onclick=e=>{e.preventDefault();go()};
