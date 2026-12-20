@@ -2206,15 +2206,17 @@ WORD1.push('avió','bicicleta','cavall','cotxe','gelat','guitarra','hamburguesa'
 /* proves guardades per més endavant: reflexos, memòria, qui és */
 const SPARE={reflexos,memoria,quies,cursa,tir,pintura,paraules,ordena,rara,equilibri,sumo,meteorits};
 let last=[],timers=new Set();
+/* quins minijocs tenen gràcia amb n jugadors: amb 5 o 6, Salta amunt parteix massa la pantalla; amb 2, els de grup no funcionen */
+const fits=(g,n)=>!(n>4&&g.id==='salta')&&!(n<3&&['mentider','dibuixa','bomba'].includes(g.id));
 window.Minigames={
-  GAMES,
+  GAMES,fits,
   _t:{makeMaze,mazeMove,mazeDist,moleEvents,geo2n,n2geo,hav},
   iris,
   async play(list,ctx,forced){
     X=ctx;
     /* a l'atzar entre els jocs que encara no han sortit en aquesta partida; quan s'han jugat tots, torna a començar */
     const played=ctx.played||new Set();
-    const ok=g=>list.length>=3||g.id!=='mentider'; /* l'impostor necessita 3 jugadors o més */
+    const ok=g=>fits(g,list.length);
     let pool=GAMES.filter(g=>ok(g)&&!played.has(g.id));if(!pool.length){played.clear();pool=GAMES.filter(g=>ok(g)&&!last.includes(g.id))}
     const g=forced?GAMES.find(x=>x.id===forced)||GAMES[0]:pool[Math.floor(Math.random()*pool.length)];
     if(!ctx.duel)played.add(g.id);
