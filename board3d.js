@@ -1416,7 +1416,7 @@ window.Board3D={
     p.spr.material.rotation=0;const h0=p.g.position.clone(),g0=G.position.clone(),fe=cv.getTangentAt(.999).setY(0).normalize();
     anim(800,k=>{G.position.set(g0.x+fe.x*60*k,g0.y+40*k*k+10*k,g0.z+fe.z*60*k);G.lookAt(G.position.x+fe.x,G.position.y+.6,G.position.z+fe.z);flap(k*26,1,.1)}).then(()=>{root.remove(G);G.traverse(m=>{if(m.isMesh)m.geometry.dispose()})});
     await anim(320,k=>p.g.position.lerpVectors(h0,b,k*k));
-    if(window.Sfx)Sfx.play('land');this._wave(b.x,b.y+.5,b.z,0xffffff,7,300);p.pos=to;this.place();
+    if(window.Sfx)Sfx.play('fall');this._wave(b.x,b.y+.5,b.z,0xffffff,7,300);p.pos=to;this.place();
     this._pop('+'+(to-from),b.x,b.y+20,b.z,{col:'#ffd166',size:8,ms:900});await sleep(250);this.focus(p);
   },
   /* TIGRE DE BENGALA: salta des de davant, s'ajup remenant la cua, rugeix i el persegueix camí enrere */
@@ -1489,7 +1489,7 @@ window.Board3D={
       const u=Math.min(1,k*3),dd=32+(D-32)*u,px=x+sd.x*dd,pz=z+sd.z*dd;shot(px,CY(px,pz,y+7+8*(1-u)),pz,x,y+3+5*(1-u),z)});
     /* aterra de peus i s'ajup un instant */
     s.material.rotation=0;s.center.set(.5,.02);s.position.y=0;s.air=0;root.remove(g);p.pos=to;this.place();
-    Sfx.play('land');cam.shake=.3;this._wave(b.x,b.y+.5,b.z,0xffd166,12,420);this.burst(b.x,b.y+1,b.z,{n:6,col:0xe8d2a0,speed:6,g:6,size:.8,life:.45});
+    Sfx.play('fall');cam.shake=.3;this._wave(b.x,b.y+.5,b.z,0xffd166,12,420);this.burst(b.x,b.y+1,b.z,{n:6,col:0xe8d2a0,speed:6,g:6,size:.8,life:.45});
     await anim(220,k=>{const q=Math.sin(k*Math.PI)*.2;s.scale.set(W*(1+q*.6),17*(1-q),1)});s.scale.set(W,17,1);
     this._pop('+'+n,b.x,b.y+20,b.z,{col:'#ffd166',size:7,ms:850});this.pose(p,'win');await sleep(450);this.focus(p);
   },
@@ -1880,7 +1880,7 @@ window.Board3D={
       Lv.pin=null;const f=p.g.position.clone(),T2=this.slot(Object.assign({},p,{pos:to})),tt=V(T2.x,T2.y,T2.z),c1=[cam.pos.x,cam.pos.y,cam.pos.z,cam.look.x,cam.look.y,cam.look.z];Sfx.play('whoosh');
       await anim(1100,k=>{const e=ease(k),x=f.x+(tt.x-f.x)*e,y=f.y+(tt.y-f.y)*e+Math.sin(k*Math.PI)*16,z=f.z+(tt.z-f.z)*e;p.g.position.set(x,y,z);p.spr.material.rotation=thB*.45-sg*k*Math.PI*2;
         go(c1,[x+cs.x*62,y+12,z+cs.z*62,x,y+4,z],ease(Math.min(1,k*1.6)))});
-      p.spr.material.rotation=0;cam.shake=.4;Sfx.play('land');this.burst(tt.x,tt.y+1,tt.z,{n:8,col:0xd9c7a0,speed:7,g:6,size:.9,life:.5});p.pos=to;
+      p.spr.material.rotation=0;cam.shake=.4;Sfx.play('fall');this.burst(tt.x,tt.y+1,tt.z,{n:8,col:0xd9c7a0,speed:7,g:6,size:.9,life:.5});p.pos=to;
     }else{
       /* 3. es gronxa cap al mig… i li rellisca la mà */
       await anim(620,k=>hang(thA*(1-Math.sin(k*Math.PI/2))*.9+thA*.1));
@@ -1901,7 +1901,7 @@ window.Board3D={
       /* 6. surt d'un saltet a la casella i l'escala desapareix */
       const b1=p.g.position.clone();p.spr.material.rotation=0;Sfx.play('hop');
       await anim(420,k=>{const e=ease(k);p.g.position.set(b1.x+(tt.x-b1.x)*e,b1.y+(tt.y-b1.y)*e+Math.sin(k*Math.PI)*6,b1.z+(tt.z-b1.z)*e);lad.scale.setScalar(Math.max(.01,1-k))});
-      root.remove(lad);lad.traverse(m=>{if(m.isMesh)m.geometry.dispose()});Sfx.play('land');
+      root.remove(lad);lad.traverse(m=>{if(m.isMesh)m.geometry.dispose()});Sfx.play('fall');
       p.pos=to;
     }
     Lv.busy=false;this.place();this.focus(p);
@@ -1968,7 +1968,7 @@ window.Board3D={
     this.burst(Z.x,Z.y+2,Z.z,{n:8,col:0xffffff,speed:10,g:3,size:1.4,life:.7,grow:.9});cam.shake=.4;
     p.pos=to;const c=this.slot(p),d=p.g.position.clone();p.spr.act=null;
     await anim(500,k=>{p.g.position.lerpVectors(d,c,ease(k));p.g.position.y+=Math.sin(k*Math.PI)*7;p.spr.material.rotation=-k*Math.PI*2});p.spr.material.rotation=0;delete p.spr.face;anim(900,k=>S.fade(1-k)).then(()=>arc.visible=false);
-    this.place();if(window.Sfx)Sfx.play('land');this._pop(String(to-from0),c.x,c.y+13,c.z,{col:'#ff5a5f',size:8,ms:900});this.focus(p,.85);
+    this.place();if(window.Sfx)Sfx.play('fall');this._pop(String(to-from0),c.x,c.y+13,c.z,{col:'#ff5a5f',size:8,ms:900});this.focus(p,.85);
   },
   async cine(on,bars=true){if(!this._bars){const mk=t=>{const d=document.createElement('div');d.style.cssText=`position:absolute;left:0;right:0;${t}:0;height:0;background:#000;transition:height .45s cubic-bezier(.4,0,.2,1);pointer-events:none;z-index:3`;this._c.querySelector('canvas').after(d);return d};this._bars=[mk('top'),mk('bottom')]}this._bars.forEach(b=>b.style.height=on&&bars?'11%':'0');['#hRank','#hRoundW','#hZoneW'].forEach(q=>{const e=document.querySelector(q);if(e){e.style.transition='opacity .3s';e.style.opacity=on?0:1}});const hm=document.querySelector('#hMsg');if(hm)hm.style.opacity=on?0:'';await sleep(460)},
   async fade(on){if(this._fade){this._fade.style.opacity=on?1:0;await sleep(520)}},
