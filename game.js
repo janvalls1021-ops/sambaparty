@@ -16,7 +16,7 @@ const pose=(p,k,ms=2800)=>{if(window.Board3D&&Board3D.pose)Board3D.pose(p,k,ms)}
 /* 3 zones de 20 caselles: platja, jungla i muntanya. X = camí estret vora el precipici */
 /* sense cofre. Cada zona amb bons i dolents equilibrats; res de dolent just després de l'ogre;
    el duel de la muntanya on s'hi cau de veritat (després de la cova tothom tira des del mateix lloc) */
-const LAYOUT='SNNANZNRNINTNNDNNJNN'+'NNYLNJNANHNWNDNINENN'+'ANINXNNDNENRNNQNNIKF'; /* abans del cim: OVNI i −6 */
+const LAYOUT='SNNANZNRNINTNNDNNJNN'+'NNYLNJNTNHNWNDNINENN'+'ANINXNNDNENRNNQNNIKF'; /* abans del cim: OVNI i −6 */
 const N=LAYOUT.length, LAST=N-1, NEED=6;
 const TYPE={
   S:{fill:'#ffffff',side:'#c9d6dc',txt:''},N:{fill:'#fff3d1',side:'#d9b46a',txt:''},
