@@ -234,7 +234,10 @@ let players=[],started=false,tvPeer=null;const conns=new Set();
 function newCode(){const L='ABCDEFGHJKLMNPQRSTUVWXYZ';let c='';for(let i=0;i<4;i++)c+=L[Math.floor(Math.random()*L.length)];return c}
 function tvStatus(t){$('#tvSt').textContent=t}
 function taken(){return players.map(p=>p.color)}
-function sendLobby(){for(const c of conns)if(c.open)try{c.send({t:'lobby',taken:taken(),full:players.length>=MAX,started})}catch(e){}}
+/* les cares no es poden repetir (la foto i les skins sí) */
+function takenFaces(){return players.map(p=>p.face).filter(f=>f!=='foto')}
+function freeFace(){const t=takenFaces();return(Persona.FACES.find(f=>f.id!=='foto'&&!t.includes(f.id))||{id:'guineu'}).id}
+function sendLobby(){for(const c of conns)if(c.open)try{c.send({t:'lobby',taken:taken(),faces:takenFaces(),full:players.length>=MAX,started})}catch(e){}}
 function startTV(){
   if(startTV.on)return;startTV.on=1; /* pot arribar per l'inici automàtic i per «tornar a jugar» alhora */
   show('tv');renderTV();goFull();if(window.Sfx)Sfx.track('menu'); /* música de la sala i la tria de personatges */['pointerdown','keydown'].forEach(t=>document.addEventListener(t,goFull));
@@ -293,14 +296,14 @@ async function onTV(conn,d){
   if(d.t==='hello'){
     const p=players.find(p=>p.id===d.id);
     if(p){p.conn=conn;p.online=true;conn.send(okMsg(p,true));if(p===hostP()){lastHost=p;setTimeout(()=>{try{conn.send({t:'host',mode:HMODE})}catch(e){}},400)}if(p.lastUI)setTimeout(()=>{try{conn.send(p.lastUI)}catch(e){}},300);renderTV();hop(p.id);return}
-    conn.send({t:'lobby',taken:taken(),full:players.length>=MAX,started});
+    conn.send({t:'lobby',taken:taken(),faces:takenFaces(),full:players.length>=MAX,started});
   }else if(d.t==='join'){
     if(players.find(p=>p.id===d.id))return;
     if(started){conn.send({t:'no',why:'La partida ja ha començat.'});return}
     if(players.length>=MAX){conn.send({t:'no',why:'La sala és plena (màxim 6).'});return}
     const okImg=s=>typeof s==='string'&&/^data:image\/(png|jpeg);base64,/.test(s)&&s.length<200000,has=(L,x)=>L.some(q=>q.id===x);
-    const p={id:String(d.id),char:'p-'+d.id,name:String(d.name||'Jugador').trim().slice(0,14)||'Jugador',face:has(Persona.FACES,d.face)?d.face:'guineu',look:has(Persona.SKINS,d.look)?d.look:'normal',color:COLORS.includes(d.color)&&!taken().includes(d.color)?d.color:freeColor()};
-    if(p.face==='foto'){if(okImg(d.photo))p.photo=d.photo;else p.face='guineu'}
+    const p={id:String(d.id),char:'p-'+d.id,name:String(d.name||'Jugador').trim().slice(0,14)||'Jugador',face:has(Persona.FACES,d.face)&&!takenFaces().includes(d.face)?d.face:freeFace(),look:has(Persona.SKINS,d.look)?d.look:'normal',color:COLORS.includes(d.color)&&!taken().includes(d.color)?d.color:freeColor()};
+    if(p.face==='foto'){if(okImg(d.photo))p.photo=d.photo;else p.face=freeFace()}
     dropDraft(conn);p.conn=conn;p.online=true;players.push(p);await addChar(Object.assign({},p,{id:p.char}));
     conn.send(okMsg(p));
     renderTV();hop(p.id);sendLobby();refreshHost();
@@ -376,10 +379,13 @@ const Creator=(()=>{
   /* ---- opcions: fletxes al costat del cap (cara) i del cos (skin); la foto i el color, a sota ---- */
   const nameOf=(L,v)=>(L.find(f=>f.id===v)||{}).name||'';
   function label(){$('#cLbl').textContent=nameOf(Persona.FACES,me.face)+' · '+nameOf(Persona.SKINS,me.look);$('#bFoto').setAttribute('aria-pressed',me.face==='foto');$('#phBox').hidden=me.face!=='foto'}
-  function cols(){const t=lobby.taken||[];if(t.includes(me.color)){const f=COLORS.find(c=>!t.includes(c));if(f){me.color=f;build()}}
+  /* si un altre ja ha agafat la teva cara, et passa a la següent lliure */
+  const fTaken=id=>(lobby.faces||[]).includes(id),fList=()=>Persona.FACES.filter(f=>f.id!=='foto');
+  function faceFix(){if(me.face==='foto'||!fTaken(me.face))return;const L=fList(),i=L.findIndex(f=>f.id===me.face);for(let k=1;k<=L.length;k++){const f=L[(i+k)%L.length];if(!fTaken(f.id)){me.face=f.id;label();build();save();return}}}
+  function cols(){faceFix();const t=lobby.taken||[];if(t.includes(me.color)){const f=COLORS.find(c=>!t.includes(c));if(f){me.color=f;build()}}
     $('#cols').innerHTML=COLORS.map(c=>`<button type="button" style="background:${c}" data-c="${c}" aria-label="Color${t.includes(c)?' agafat':''}" aria-pressed="${c===me.color}"${t.includes(c)?' disabled':''}></button>`).join('')}
-  document.querySelectorAll('#cBox .ar').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.k,L=k==='face'?Persona.FACES.filter(f=>f.id!=='foto'):Persona.SKINS,i=L.findIndex(f=>f.id===me[k]);
-    me[k]=L[(i+ +b.dataset.d+L.length)%L.length].id;if(k==='face')camStop();label();build(1);save()}));
+  document.querySelectorAll('#cBox .ar').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.k,L=k==='face'?fList():Persona.SKINS,d=+b.dataset.d;let i=L.findIndex(f=>f.id===me[k]);
+    for(let n=0;n<L.length;n++){i=(i+d+L.length)%L.length;if(k!=='face'||!fTaken(L[i].id))break}me[k]=L[i].id;if(k==='face')camStop();label();build(1);save()}));
   $('#bFoto').addEventListener('click',()=>{if(me.face==='foto')return;me.face='foto';label();draw();$('#phBox').scrollIntoView({block:'nearest',behavior:'smooth'});build(!!photoIm);save()});
   $('#cols').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;me.color=b.dataset.c;cols();build(1);save()});
   /* ---- foto: es toquen els dos ulls i la boca, i es col·loca sola; després es pot afinar amb el dit i la barra ----
