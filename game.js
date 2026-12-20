@@ -441,9 +441,8 @@ async function reflex(list,title,color){
 async function podiumRow(ranked){
   /* personatges 3D en ordre (el primer a l'esquerra) amb els daus guanyats girant a dalt; l'illa queda difuminada darrere */
   const w=ranked.length*150;
-  center(`<div class="prow" style="flex-direction:column;gap:0;animation:banIn .4s"><div class="l3" style="width:${w}px;height:300px"></div><div class="pnum" style="width:${w}px;grid-template-columns:repeat(${ranked.length},1fr)">${ranked.map((p,i)=>`<span style="background:${['#ffc93c','#b9c4d0','#e0935a'][i]||'#a3afbb'}">${i+1}</span>`).join('')}</div></div>`);const hc=$('#hCenter');hc.style.backdropFilter='blur(7px)';
-  MG3D.lineup($('#hCenter .l3'),ranked.map((p,i)=>({ch:charOf(p),dice:p.dice||[6],win:i===0})));
-  Sfx.jingle('classificacio');
+  center(`<div class="prow" style="flex-direction:column;gap:0"><div class="l3" style="width:${w}px;height:calc(300px + 50vh);margin-top:-50vh"></div><div class="pnum" style="width:${w}px;grid-template-columns:repeat(${ranked.length},1fr)">${ranked.map((p,i)=>`<span style="background:${['#ffc93c','#b9c4d0','#e0935a'][i]||'#a3afbb'}">${i+1}</span>`).join('')}</div></div>`);const hc=$('#hCenter');hc.style.backdropFilter='blur(7px)';
+  MG3D.lineup($('#hCenter .l3'),ranked.map((p,i)=>({ch:charOf(p),dice:p.dice||[6],win:i===0})),1);
   const hum=ranked.filter(p=>!p.bot);hum.forEach(p=>ui(p,'watch',{msg:'Mira la tele',skip:1}));
   await Promise.race([sleep(6000),...hum.map(p=>waitAct(p,'skip',null,6100))]);
   hum.forEach(p=>{const f=waiters.get(p.id+':skip');if(f)f(null);ui(p,'watch',{msg:'Mira la tele!'})});center('');$('#hCenter').style.backdropFilter='';

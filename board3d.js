@@ -1577,7 +1577,7 @@ window.Board3D={
     await anim(1050,k=>{const e=ease(k),x=a.x+(b.x-a.x)*e,y=a.y+(b.y-a.y)*e+Math.sin(k*Math.PI)*18,z=a.z+(b.z-a.z)*e;p.g.position.set(x,y,z);sp.material.rotation=-k*Math.PI*4;
       go(ci,[x+side.x*D,y+6,z+side.z*D,x,y+2,z],ease(Math.min(1,k*2.2)));
       const o=mixp(HIT,STAND,ease(Math.min(1,k*1.5)));o.jaw=.3+Math.abs(Math.sin(k*22))*.5;o.lean=(o.lean||0)-.15;pose(o);body.position.y+=Math.abs(Math.sin(k*22))*.3}); /* el goril·la riu */
-    sp.material.rotation=0;root.remove(g);this.place();Sfx.play('land');cam.shake=.4;
+    sp.material.rotation=0;root.remove(g);this.place();Sfx.play('fall');cam.shake=.4;
     this.burst(b.x,b.y+1,b.z,{n:8,col:0xd9c7a0,speed:7,g:6,size:.9,life:.5});this._pop(String(to-from),b.x,b.y+20,b.z,{col:'#ff5a5f',size:8,ms:900});
     await sleep(350);this.focus(p);
   },
@@ -1616,7 +1616,7 @@ window.Board3D={
     /* 5. torna i deixa B on era A */
     await fly(B,A,600);
     const sA=this.slot(b);await beamOn(A,1);b.g.visible=true;await anim(400,k=>{ride(b,sA,sb,0,k);tick()});await beamOn(A,0);
-    a.spr.material.rotation=b.spr.material.rotation=0;a.spr.scale.copy(sa);b.spr.scale.copy(sb);this.place();Sfx.play('land');
+    a.spr.material.rotation=b.spr.material.rotation=0;a.spr.scale.copy(sa);b.spr.scale.copy(sb);this.place();Sfx.play('fall');
     /* 6. marxa disparat */
     Sfx.play('whoosh');const g0=g.position.clone(),o=out(A);await anim(380,k=>{const e=k*k;g.position.set(g0.x-o.z*120*e,g0.y+40*e,g0.z+o.x*120*e);tick()});
     root.remove(g);this.focus(b);
