@@ -892,7 +892,7 @@ window.Game={
   phone(d,sendAct){
     css();
     const box=$('#pGame');if(!box)return;
-    $('#pIn').hidden=true;box.hidden=false;document.body.classList.add('playing');scrollTo(0,0);
+    $('#pIn').hidden=true;box.hidden=false;box.classList.remove('mgp');document.body.classList.add('playing');scrollTo(0,0);
     /* capçalera amb la teva cara i el teu nom */
     const me=window.ME_INFO;if(me&&!$('#pHdr')){const c=charOf(me);box.insertAdjacentHTML('beforebegin',`<div id="pHdr" class="card"><span class="hc" style="background:${me.color}">${c?`<img src="${c.round}" alt="">`:''}</span><b>${esc(me.name)}</b></div>`)}
     if(d.mode==='mg'){Minigames.phone(d,sendAct,box);return}
