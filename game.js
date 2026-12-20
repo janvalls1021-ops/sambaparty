@@ -840,7 +840,7 @@ function badges(players){
   players.forEach(p=>{if(!got.get(p).length)got.get(p).push(['🤗','Ànima de la festa','Sense tu no seria el mateix',null,0,'#ff6fa5'])});
   return got;
 }
-function gameCards(opts){return `<div style="display:flex;gap:18px;justify-content:center">${opts.map(o=>`<div class="toy" style="width:190px;padding:0;overflow:hidden;text-align:center"><div style="height:130px;display:grid;place-items:center;background:${o.color};font-size:78px;border-bottom:4px solid #1f2d3d">${o.icon||'🎮'}</div><div style="font:400 24px 'Lilita One';padding:8px 6px">${esc(o.name)}</div></div>`).join('')}</div>`}
+function gameCards(opts){return `<div style="display:flex;gap:18px;justify-content:center">${opts.map(o=>`<div class="toy" style="width:190px;padding:0;overflow:hidden;text-align:center"><div style="height:130px;background:${o.color} url(mgv/${o.id}.jpg?v=1) center/cover"></div><div style="font:400 24px 'Lilita One';padding:8px 6px">${esc(o.name)}</div></div>`).join('')}</div>`}
 function confetti(){
   const B=board(),c=document.createElement('canvas');c.id='confetti';B.appendChild(c);
   const ctx=c.getContext('2d');const W=c.width=B.clientWidth,H=c.height=B.clientHeight;
