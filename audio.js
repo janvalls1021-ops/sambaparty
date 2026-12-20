@@ -49,7 +49,6 @@ const bell=(m,t,v,d)=>{tone(N(m),t,d||1.2,'sine',v||.12);tone(N(m+12),t,(d||1.2)
 const FX={
   hop(t){tone(N(79),t,.16,'sine',.08,null,N(86))},
   roll(t){for(let i=0;i<10;i++)noise(t+i*.11+Math.random()*.04,.04,.09,1400+Math.random()*900)},
-  land(t){tone(180,t,.3,'sine',.25,null,90)},
   good(t){[72,76,79].forEach((m,i)=>bell(m,t+i*.1,.12,.8))},
   bad(t){[67,64,60].forEach((m,i)=>bell(m,t+i*.13,.1,.9))},
   chest(t){[84,88,91,96].forEach((m,i)=>bell(m,t+i*.07,.07,.9))},
@@ -86,7 +85,7 @@ function scheduleBarWrap(t){const g=mus;return scheduleBar(t)}
 /* el navegador no deixa sonar música fins que algú toca la pantalla: al primer toc (o tecla), si la música està parada, la torna a engegar */
 ['pointerdown','keydown'].forEach(t=>document.addEventListener(t,()=>{const a=window.__bgm;if(a&&a.paused&&on&&musicOn!==false)a.play().then(()=>fade(a,curV)).catch(()=>{})},true));
 /* efectes en fitxer (audio/fx/): [fitxer, volum]. Al tauler, el dau; als minijocs, encert i error en lloc de les campanetes */
-const FILE={roll:['dau',.9],compte:['compte',.5],whoosh:['whoosh',.5],land:['aterra',.8],crash:['cop',.6],cop:['cop',.6],foto:['foto',1],explosio:['explosio',.6]},MGF={good:['encert',.9],bad:['error',.6]},FF={};
+const FILE={roll:['dau',.9],compte:['compte',.5],whoosh:['whoosh',.5],fall:['aterra',.8],crash:['cop',.6],cop:['cop',.6],foto:['foto',1],explosio:['explosio',.6]},MGF={good:['encert',.9],bad:['error',.6]},FF={};
 function ffGet(f){return FF[f]||(FF[f]=Object.assign(new Audio('audio/fx/'+f+'.mp3'),{preload:'auto'}))}
 ['dau','compte','encert','error','whoosh','aterra','cop','foto','explosio'].forEach(ffGet);
 function ff(e){if(!on)return;const a=ffGet(e[0]);a.currentTime=0;a.volume=e[1];a.play().catch(()=>{})}

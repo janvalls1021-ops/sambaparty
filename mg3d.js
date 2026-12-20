@@ -688,7 +688,7 @@ async function podium(ranked){
 }
 /* fila de personatges 3D dins un requadre de la tele (fons transparent): L=[{ch,dice,win,sad}], el primer a l'esquerra.
    Cada personatge ocupa la mateixa amplada, així es pot alinear amb columnes HTML a sota. S'atura sol quan el requadre surt de la pantalla. */
-function lineup(el,L){
+function lineup(el,L,drop){
   const THREE=T(),n=L.length,SP=2.2,r=new THREE.WebGLRenderer({antialias:true,alpha:true});r.toneMapping=THREE.NeutralToneMapping;r.setPixelRatio(PR());r.setClearColor(0,0);
   r.domElement.style.cssText='width:100%;height:100%;display:block';el.appendChild(r.domElement);
   const S=new THREE.Scene(),C=new THREE.PerspectiveCamera(26,1,.1,200);S.add(new THREE.HemisphereLight(0xd8ebff,0xd9b98a,1.8));const sun=new THREE.DirectionalLight(0xffecc8,2.6);sun.position.set(-6,10,12);S.add(sun);
@@ -696,12 +696,14 @@ function lineup(el,L){
   const it=L.map((o,i)=>{const a=actor(S,o.ch,{bare:1}),x=(i-(n-1)/2)*SP;a.g.position.x=x;a.g.rotation.y=-.18;
     const dz=(o.dice||[]).map((sd,k,arr)=>{const m=new THREE.Mesh(Board3D._dieGeo(),(LD[sd]||LD[6]).map(v=>Board3D._dieMat(v,k?sd:'w')));m.scale.setScalar(.11);m.position.set(x+((arr.length-1)/2-k)*-.72,3.3,0);m.rotation.set(Math.random()*6,Math.random()*6,0);S.add(m);return m});
     return{a,o,dz}});
-  let last=performance.now();
+  let last=performance.now();const t0=last;
   const f=now=>{if(!el.isConnected){r.dispose();r.forceContextLoss();return} /* les peces dels personatges es comparteixen: no es llencen */
     const dt=Math.min(.05,(now-last)/1000);last=now;const w=el.clientWidth||1,h=el.clientHeight||1;r.setSize(w,h,false);C.aspect=w/h;
     const D=(n*SP/2)/(Math.tan(C.fov*Math.PI/360)*C.aspect),vis=n*SP/C.aspect,cy=Math.max(1.55,vis/2-.12);C.position.set(0,cy,D);C.lookAt(0,cy,0);C.updateProjectionMatrix();
-    it.forEach(({a,o,dz},i)=>{a.step(dt,0);a.pose(o.win?'win':o.sad?'sad':'');if(o.win)a.g.position.y=Math.abs(Math.sin(now/180))*.18;
-      dz.forEach((m,k)=>{m.rotation.x+=dt*2.4;m.rotation.y+=dt*1.9;m.position.y=3.3+Math.sin(now/300+k+i)*.07})});
+    /* drop: cauen de dalt de la pantalla, un darrere l'altre en ordre de classificació, i reboten una mica en tocar el podi */
+    it.forEach(({a,o,dz},i)=>{a.step(dt,0);a.pose(o.win?'win':o.sad?'sad':'');const u=drop?Math.min(1,Math.max(0,((now-t0)/1000-.15-i*.3)/.5)):1,b=(now-t0)/1000-.65-i*.3,fy=u<1?(1-u*u)*(cy*2+4):b<.35?Math.sin(b/.35*Math.PI)*.35:0;
+      a.g.position.y=fy+(o.win&&u>=1&&b>=.35?Math.abs(Math.sin(now/180))*.18:0);
+      dz.forEach((m,k)=>{m.rotation.x+=dt*2.4;m.rotation.y+=dt*1.9;m.position.y=fy+3.3+Math.sin(now/300+k+i)*.07})});
     r.render(S,C);requestAnimationFrame(f)};
   requestAnimationFrame(f)}
 window.MG3D={init(a){A=a;return{cegues,salta,trilero,drac,tren,punys,atura,memory,gel}},podium,lineup,phone,joy,tiltX,askMotion,end,open,get P3(){return P3},
