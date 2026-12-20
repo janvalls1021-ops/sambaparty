@@ -2355,7 +2355,7 @@ window.Minigames={
         <label style="font-weight:800">Llum<input id="cl" type="range" class="crng" min="0" max="100" value="50" style="width:100%"></label>
         <div class="row"><button id="csend">Enviar</button></div>`;
       let lp=0;const up=()=>{c=[+$('#ch').value,+$('#cs').value,+$('#cl').value];if(Date.now()-lp>250){lp=Date.now();send('cprev',c)}$('#csw').style.background=`hsl(${c[0]} ${c[1]}% ${c[2]}%)`;$('#cs').style.background=`linear-gradient(90deg,hsl(${c[0]} 0% ${c[2]}%),hsl(${c[0]} 100% ${c[2]}%))`;$('#cl').style.background=`linear-gradient(90deg,#000,hsl(${c[0]} ${c[1]}% 50%),#fff)`};
-      if(!$('#crngCss')){const st=document.createElement('style');st.id='crngCss';st.textContent='.mgp input.crng{-webkit-appearance:none;appearance:none;height:50px;border-radius:16px;border:3px solid #1f2d3d;padding:0;margin:0 0 2px}.mgp input.crng::-webkit-slider-thumb{-webkit-appearance:none;width:44px;height:58px;border-radius:14px;background:#fff;border:4px solid #1f2d3d}.mgp input.crng::-moz-range-thumb{width:42px;height:62px;border-radius:14px;background:#fff;border:4px solid #1f2d3d}';document.head.appendChild(st)}
+      if(!$('#crngCss')){const st=document.createElement('style');st.id='crngCss';st.textContent='.mgp input.crng{-webkit-appearance:none;appearance:none;touch-action:none;height:50px;border-radius:16px;border:3px solid #1f2d3d;padding:0;margin:0 0 2px}.mgp input.crng::-webkit-slider-thumb{-webkit-appearance:none;width:44px;height:58px;border-radius:14px;background:#fff;border:4px solid #1f2d3d}.mgp input.crng::-moz-range-thumb{width:42px;height:62px;border-radius:14px;background:#fff;border:4px solid #1f2d3d}';document.head.appendChild(st)}
       ['#ch','#cs','#cl'].forEach(s=>$(s).addEventListener('input',up));up();
       let sentC=false;$('#csend').onclick=()=>{if(sentC)return;sentC=true;send('color',c)};
       box.insertAdjacentHTML('afterbegin','<div id="ccd" style="position:absolute;right:26px;font:400 34px \'Lilita One\'"></div>');
@@ -2467,7 +2467,7 @@ window.Minigames={
         <div id="mpb" class="fill" style="position:relative;width:100%;border-radius:14px;overflow:hidden;border:3px solid #1f2d3d;touch-action:none;background:#7fcbe8"><div id="mpi" style="position:absolute;left:0;top:0;transform-origin:0 0"><img src="${MAPV.img}" alt="" style="width:100%;height:100%;display:block;pointer-events:none"><i id="mpp" style="display:none;position:absolute;width:20px;height:20px;border-radius:50%;background:#ff5a5f;border:3px solid #fff;box-shadow:0 0 0 2px #1f2d3d;transform:translate(-50%,-50%)"></i></div></div>
         <div class="row"><button id="mzo" style="font-size:40px;flex:0 0 76px;padding:0">−</button><button id="mzi" style="font-size:40px;flex:0 0 76px;padding:0">+</button><button id="mpok" disabled style="opacity:.5">Confirmar</button></div>`;
       const mb=$('#mpb'),mi=$('#mpi'),pp=$('#mpp'),ok=$('#mpok');
-      const BH=mb.clientHeight,MW=BH*MAPV.W/MAPV.H;mi.style.width=MW+'px';mi.style.height=BH+'px';tx=(mb.clientWidth-MW)/2;
+      let BH=mb.clientHeight,MW=BH*MAPV.W/MAPV.H;mi.style.width=MW+'px';mi.style.height=BH+'px';tx=(mb.clientWidth-MW)/2;
       const apply=()=>{const W=mb.clientWidth,H=mb.clientHeight;sc=clamp(sc,1,12);tx=clamp(tx,W-MW*sc,0);ty=clamp(ty,H-BH*sc,0);mi.style.transform=`translate(${tx}px,${ty}px) scale(${sc})`;pp.style.transform=`translate(-50%,-50%) scale(${1/sc})`};
       const zoomAt=(f,cx,cy)=>{const ns=clamp(sc*f,1,12);tx=cx-(cx-tx)*ns/sc;ty=cy-(cy-ty)*ns/sc;sc=ns;apply()};
       $('#mzi').onclick=()=>zoomAt(1.8,mb.clientWidth/2,mb.clientHeight/2);$('#mzo').onclick=()=>zoomAt(1/1.8,mb.clientWidth/2,mb.clientHeight/2);
@@ -2486,6 +2486,8 @@ window.Minigames={
       ['pointerup','pointercancel'].forEach(t=>mb.addEventListener(t,up));
       ok.onclick=()=>{if(!pin||sent)return;sent=true;send('map',pin.map(v=>Math.round(v*100000)/100000))};
       apply();
+      /* si la pantalla canvia de mida (barra del navegador, girar), el mapa s'hi adapta i no queda desquadrat */
+      if(window.ResizeObserver)new ResizeObserver(()=>{const nb=mb.clientHeight;if(!nb||Math.abs(nb-BH)<1)return;const k=nb/BH;BH=nb;MW=BH*MAPV.W/MAPV.H;mi.style.width=MW+'px';mi.style.height=BH+'px';tx*=k;ty*=k;apply()}).observe(mb);
       return;
     }
     if(d.g==='chain'){
