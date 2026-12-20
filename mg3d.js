@@ -359,7 +359,7 @@ async function gel(list){
   const at=(x,z)=>{const fq=(SQ/3*x-z/3)/HS,fr=(2/3*z)/HS,fs=-fq-fr;let q=Math.round(fq),r=Math.round(fr),s=Math.round(fs);const dq=Math.abs(q-fq),dr=Math.abs(r-fr),ds=Math.abs(s-fs);if(dq>dr&&dq>ds)q=-r-s;else if(dr>ds)r=-q-s;return map.get(key(q,r))||null},solid=t=>t&&t.s<3;
   const fm={},fx=[],rip=[],bg=kit.ball(10,8),puff=(x,y,z,c,k,v)=>{for(let i=0;i<k;i++){const m=new THREE.Mesh(bg,fm[c]||(fm[c]=new THREE.MeshBasicMaterial({color:c})));m.userData.keep=1;m.position.set(x,y,z);m.scale.setScalar(rnd(.08,.22));S.add(m);const u=v||3;fx.push({m,v:new THREE.Vector3(rnd(-u,u),rnd(2,6),rnd(-u,u)),l:rnd(.3,.7)})}};
   const ripple=(x,z)=>{const m=new THREE.Mesh(new THREE.RingGeometry(.6,.9,32),new THREE.MeshBasicMaterial({color:'#e8f8ff',transparent:true,opacity:.9,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.set(x,-1.36,z);S.add(m);rip.push({m,l:1})};
-  const hit=t=>{if(!run||!t||t.s>=2)return;if(t.s===0){t.s=1;t.m.material=[side,top1,botM];A.sfx('tick');puff(t.x,.1,t.z,'#ffffff',6)}else{t.s=2;t.t=.6;t.m.material=[side,top2,botM];A.sfx('crash')}};
+  const hit=t=>{if(!run||!t||t.s>=2)return;if(t.s===0){t.s=1;t.m.material=[side,top1,botM];A.sfx('tick');puff(t.x,.1,t.z,'#ffffff',6)}else{t.s=2;t.t=1.1;t.m.material=[side,top2,botM];A.sfx('crash')}};
   /* jugadors disfressats de pingüí, repartits pel mig del floc */
   const used=new Set(),cs=list.map((p,i)=>{const a=actor(S,A.charOf(p),{}),col=p.color||'#3a86ff',g=a.g,h=i/n*TAU+Math.PI/2,rr=Math.max(1,R0-.6)*1.5*HS;penguin(a);
     let t0=null,bd=1e9;tiles.forEach(t=>{if(used.has(t))return;const d=Math.hypot(t.x-Math.cos(h)*rr,t.z-Math.sin(h)*rr);if(d<bd){bd=d;t0=t}});used.add(t0);
@@ -385,7 +385,7 @@ async function gel(list){
       if(rt>=30&&!warned){warned=true;A.sfx('ready');const o=title(st,'<small>El gel es desfà!</small>');setTimeout(o,1800)}
       if(rt>=30){auto-=dt;if(auto<=0){auto=.5;const L=tiles.filter(t=>t.s<2);if(L.length)hit(pick(L))}}}
     tiles.forEach(t=>{if(t.s===2){if(!run){t.m.position.x=t.x;return}t.t-=dt;t.m.position.x=t.x+Math.sin(tt*70)*.07;if(t.t<=0){t.s=3;t.vy=0;t.m.position.x=t.x;puff(t.x,0,t.z,'#dff6ff',12)}}
-      else if(t.s===3){t.vy-=18*dt;t.m.position.y+=t.vy*dt;t.m.rotation.x+=dt*(t.q%2?1.2:-1);t.m.rotation.z+=dt*.8;if(t.m.position.y<-1.3&&!t.sp){t.sp=1;puff(t.x,-1.2,t.z,'#ffffff',8);ripple(t.x,t.z)}if(t.m.position.y<-7){t.s=4;t.m.visible=false}}});
+      else if(t.s===3){t.vy-=11*dt;t.m.position.y+=t.vy*dt;t.m.rotation.x+=dt*(t.q%2?1.2:-1);t.m.rotation.z+=dt*.8;if(t.m.position.y<-1.3&&!t.sp){t.sp=1;puff(t.x,-1.2,t.z,'#ffffff',8);ripple(t.x,t.z)}if(t.m.position.y<-7){t.s=4;t.m.visible=false}}});
     cs.forEach(c=>{c.cheer=Math.max(0,(c.cheer||0)-dt);
       if(c.out){c.vy-=G*dt;c.y+=c.vy*dt;if(c.y<-1.3&&!c.spl){c.spl=1;puff(c.x,-1.2,c.z,'#ffffff',16,4);puff(c.x,-1.2,c.z,'#7fd3f7',12,4);ripple(c.x,c.z)}if(c.y<-5)c.g.visible=false;return}
       if(run&&c.p.bot)think(c,dt);
