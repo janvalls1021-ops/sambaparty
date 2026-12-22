@@ -1610,12 +1610,13 @@ async function mapa(list){
     n++;info('Ciutat '+n+' de '+cs.length+' · marqueu-la al mapa del mòbil (feu zoom amb dos dits)');foot(list,null,p=>pts.get(p)+' pts');
     const mapBox=(inner,id)=>`<div style="position:relative;width:min(100%,calc((100vh - 230px)*${MAPV.W/MAPV.H}));aspect-ratio:${MAPV.W}/${MAPV.H};border-radius:22px;overflow:hidden;border:5px solid #fff;box-shadow:0 10px 0 rgba(0,0,0,.25)"><div id="${id||'mapIn'}" style="position:absolute;inset:0;transform-origin:0 0;transition:transform 1.4s cubic-bezier(.3,.7,.3,1)"><img src="${MAPV.img}" alt="" style="width:100%;height:100%;display:block">${inner||''}</div></div>`;
     body(`<div style="display:grid;gap:12px;justify-items:center;width:100%"><div class="big" style="font-size:44px"><small style="font-size:24px;opacity:.85">${LV[n-1]} · </small>On és <span style="color:#ffd166">${esc(name)}</span>?</div>${mapBox()}</div>`);
-    const ans=new Map();
+    const ans=new Map(),prev=new Map();
     mgAll(list,{g:'map',city:name,secs:25});
-    listen((p,d)=>{if(d.a==='map'&&Array.isArray(d.v)&&!ans.has(p)){const x=clamp(+d.v[0],0,1),y=clamp(+d.v[1],0,1);ans.set(p,[x,y]);mg(p,{g:'msg',msg:'Marcat! Mira la tele'});foot(list,q=>ans.has(q)?'ok':'',q=>pts.get(q)+' pts')}});
+    listen((p,d)=>{if(d.a==='mprev'&&Array.isArray(d.v))prev.set(p,[clamp(+d.v[0]||0,0,1),clamp(+d.v[1]||0,0,1)]);if(d.a==='map'&&Array.isArray(d.v)&&!ans.has(p)){const x=clamp(+d.v[0],0,1),y=clamp(+d.v[1],0,1);ans.set(p,[x,y]);mg(p,{g:'msg',msg:'Marcat! Mira la tele'});foot(list,q=>ans.has(q)?'ok':'',q=>pts.get(q)+' pts')}});
     const [tx,ty]=geo2n(lat,lon);
     list.filter(p=>p.bot).forEach(p=>setTimeout(()=>{if(!ans.has(p)){hit(p);const e=()=>(Math.random()+Math.random()-1)*.06;ans.set(p,[clamp(tx+e(),0,1),clamp(ty+e()*2,0,1)]);foot(list,q=>ans.has(q)?'ok':'',q=>pts.get(q)+' pts')}},4000+Math.random()*12000));
     await timerBar(25000,()=>ans.size>=list.length);stop();
+    list.forEach(p=>{if(!ans.has(p)&&prev.has(p))ans.set(p,prev.get(p))}); /* ha posat el punt però no ha premut Confirmar: també val */
     const rows=list.map(p=>{const a=ans.get(p);if(!a)return{p,km:null,s:0};const [la,lo]=n2geo(a[0],a[1]);const km=Math.round(hav(lat,lon,la,lo));const s2=Math.max(0,Math.round(100*(1-km/2500)));pts.set(p,pts.get(p)+s2);return{p,a,km,s:s2}}).sort((x,y)=>(x.km==null?1e9:x.km)-(y.km==null?1e9:y.km));
     X.sfx('good');mgAll(list,{g:'msg',msg:name+': mira la tele!'});
     const pins=rows.filter(r=>r.a).map(r=>`<svg style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none" viewBox="0 0 1000 1000" preserveAspectRatio="none"><line x1="${tx*1000}" y1="${ty*1000}" x2="${r.a[0]*1000}" y2="${r.a[1]*1000}" stroke="${r.p.color||'#fff'}" stroke-width="3" stroke-dasharray="8 6" vector-effect="non-scaling-stroke"/></svg><div class="mpin" style="position:absolute;left:${r.a[0]*100}%;top:${r.a[1]*100}%;transform:translate(-50%,-50%);display:grid;justify-items:center">${headHTML(r.p,30)}<b style="font:800 11px Nunito;background:rgba(0,0,0,.65);padding:1px 6px;border-radius:8px;white-space:nowrap">${r.km} km</b></div>`).join('');
@@ -2247,7 +2248,10 @@ window.Minigames={
     stop();await iris(true);closeScreen();MG3D.end();iris(false);
     return ranked;
   },
-  onAct(p,d){if(['choice','number','color','map','text'].includes(d.a))hit(p);if(handler){handler(p,d);return true}return false},
+  onAct(p,d){if(['choice','number','color','map','text'].includes(d.a))hit(p);if(!handler)return false;
+    /* joystick: el mòbil repeteix la posició sovint; si calla de cop (sense cobertura), el personatge s'atura */
+    if(d.a==='mv'){clearTimeout(p._mv);if(Array.isArray(d.v)&&(d.v[0]||d.v[1]))p._mv=setTimeout(()=>{if(handler)handler(p,{a:'mv',v:[0,0]})},1500)}
+    handler(p,d);return true},
   /* ---- mòbil ---- */
   /* opcions per triar: poques, gegants; moltes, llista que es pot lliscar. Es pot canviar d'idea mentre hi sigui */
   choices(box,title,opts,pick){
@@ -2315,7 +2319,7 @@ window.Minigames={
         let t=raw/3.4;if(Math.abs(t)<.06)t=0;t=Math.max(-1,Math.min(1,t));v=v*.35+t*.65},{wheel:d.wheel});
       const hold=(b,val)=>{b.addEventListener('pointerdown',e=>{e.preventDefault();keys=val;v=val});['pointerup','pointerleave','pointercancel'].forEach(t=>b.addEventListener(t,()=>{if(keys===val){keys=0;v=0}}))};
       if($('#tl')){hold($('#tl'),-1);hold($('#tr'),1)}
-      const iv=setInterval(()=>{if(!document.body.contains($('#tdot'))){clearInterval(iv);off();return}$('#tdot').style.left=(50+v*45)+'%';const wh=$('#twh');if(wh)wh.style.transform=`rotate(${v*70}deg)`;send('tilt',Math.round(v*100)/100)},50);
+      const td=$('#tdot'),iv=setInterval(()=>{if(!document.body.contains(td)){clearInterval(iv);off();return}td.style.left=(50+v*45)+'%';const wh=$('#twh');if(wh)wh.style.transform=`rotate(${v*70}deg)`;send('tilt',Math.round(v*100)/100)},50);
       return;
     }
     if(d.g==='aim'){
@@ -2336,9 +2340,10 @@ window.Minigames={
       const selW=()=>box.querySelectorAll('[data-w]').forEach(b=>b.style.outline=+b.dataset.w===lw?'4px solid #ffb400':'none');
       const pos=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]};
       /* un toc fa un punt; arrossegant es dibuixa la línia (amb tots els punts del dit, perquè surti suau) */
-      c.addEventListener('pointerdown',e=>{e.preventDefault();c.setPointerCapture(e.pointerId);if(buf.length)send('stroke',{c:col,w:lw,n:nw,p:buf});last=pos(e);nw=true;buf=[[Math.round(last[0]*1000)/1000,Math.round(last[1]*1000)/1000]];g.fillStyle=col;g.beginPath();g.arc(last[0]*600,last[1]*400,lw/2,0,7);g.fill()});
-      c.addEventListener('pointermove',e=>{if(!last)return;const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];g.strokeStyle=col;g.lineWidth=lw;g.beginPath();g.moveTo(last[0]*600,last[1]*400);(evs.length?evs:[e]).forEach(q=>{const p=pos(q);g.lineTo(p[0]*600,p[1]*400);last=p;buf.push([Math.round(p[0]*1000)/1000,Math.round(p[1]*1000)/1000])});g.stroke()});
-      c.addEventListener('pointerup',()=>{last=null});
+      let did=null;c.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
+      c.addEventListener('pointerdown',e=>{e.preventDefault();if(last&&!e.isPrimary)return;did=e.pointerId;c.setPointerCapture(e.pointerId);if(buf.length)send('stroke',{c:col,w:lw,n:nw,p:buf});last=pos(e);nw=true;buf=[[Math.round(last[0]*1000)/1000,Math.round(last[1]*1000)/1000]];g.fillStyle=col;g.beginPath();g.arc(last[0]*600,last[1]*400,lw/2,0,7);g.fill()});
+      c.addEventListener('pointermove',e=>{if(!last||e.pointerId!==did)return;const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];g.strokeStyle=col;g.lineWidth=lw;g.beginPath();g.moveTo(last[0]*600,last[1]*400);(evs.length?evs:[e]).forEach(q=>{const p=pos(q);g.lineTo(p[0]*600,p[1]*400);last=p;buf.push([Math.round(p[0]*1000)/1000,Math.round(p[1]*1000)/1000])});g.stroke()});
+      ['pointerup','pointercancel'].forEach(t=>c.addEventListener(t,e=>{if(e.pointerId===did)last=null}));
       box.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{col=b.dataset.c});box.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{lw=+b.dataset.w;selW()});selW();
       $('#pclr').onclick=()=>{g.clearRect(0,0,600,400);send('stroke',{clear:1})};
       const iv=setInterval(()=>{if(!document.body.contains(c)){clearInterval(iv);return}if(buf.length>1||(buf.length&&nw)){send('stroke',{c:col,w:lw,n:nw,p:buf});nw=false;buf=last?[buf[buf.length-1]]:[]}},90);
@@ -2353,17 +2358,21 @@ window.Minigames={
     }
     if(d.g==='color'){
       let c=[180,60,50];const ct0=Date.now(),secs=d.secs||22;
-      box.innerHTML=`<h2>Pinta el color</h2><p>Iguala el color de la tele</p><div id="csw" class="fill" style="min-height:64px;border-radius:26px;border:4px solid #1f2d3d"></div>
-        <label style="font-weight:800">To<input id="ch" type="range" class="crng" min="0" max="359" value="180" style="width:100%;background:linear-gradient(90deg,hsl(0 80% 50%),hsl(60 80% 50%),hsl(120 80% 50%),hsl(180 80% 50%),hsl(240 80% 50%),hsl(300 80% 50%),hsl(359 80% 50%));border-radius:12px"></label>
-        <label style="font-weight:800">Intensitat<input id="cs" type="range" class="crng" min="0" max="100" value="60" style="width:100%"></label>
-        <label style="font-weight:800">Llum<input id="cl" type="range" class="crng" min="0" max="100" value="50" style="width:100%"></label>
+      box.innerHTML=`<h2>Pinta el color</h2><p class="csub">Iguala el color de la tele</p><div id="csw" class="fill" style="min-height:44px;border-radius:26px;border:4px solid #1f2d3d"></div>
+        ${['To','Intensitat','Llum'].map((t,i)=>`<label style="font-weight:800;margin:0">${t}<div class="cbar" data-i="${i}" role="slider" aria-label="${t}"><i></i></div></label>`).join('')}
         <div class="row"><button id="csend">Enviar</button></div>`;
-      let lp=0;const up=()=>{c=[+$('#ch').value,+$('#cs').value,+$('#cl').value];if(Date.now()-lp>250){lp=Date.now();send('cprev',c)}$('#csw').style.background=`hsl(${c[0]} ${c[1]}% ${c[2]}%)`;$('#cs').style.background=`linear-gradient(90deg,hsl(${c[0]} 0% ${c[2]}%),hsl(${c[0]} 100% ${c[2]}%))`;$('#cl').style.background=`linear-gradient(90deg,#000,hsl(${c[0]} ${c[1]}% 50%),#fff)`};
-      if(!$('#crngCss')){const st=document.createElement('style');st.id='crngCss';st.textContent='.mgp input.crng{-webkit-appearance:none;appearance:none;touch-action:none;height:50px;border-radius:16px;border:3px solid #1f2d3d;padding:0;margin:0 0 2px}.mgp input.crng::-webkit-slider-thumb{-webkit-appearance:none;width:44px;height:58px;border-radius:14px;background:#fff;border:4px solid #1f2d3d}.mgp input.crng::-moz-range-thumb{width:42px;height:62px;border-radius:14px;background:#fff;border:4px solid #1f2d3d}';document.head.appendChild(st)}
-      ['#ch','#cs','#cl'].forEach(s=>$(s).addEventListener('input',up));up();
+      if(!$('#cbarCss')){const st=document.createElement('style');st.id='cbarCss';st.textContent='.cbar{position:relative;box-sizing:border-box;height:56px;border-radius:16px;border:3px solid #1f2d3d;margin:2px 0;touch-action:none}.cbar i{position:absolute;top:-6px;width:40px;height:62px;box-sizing:border-box;margin-left:-20px;border-radius:14px;background:#fff;border:4px solid #1f2d3d;pointer-events:none}@media(max-height:680px){.csub{display:none}.cbar{height:44px}.cbar i{height:50px}}';document.head.appendChild(st)}
+      /* barres pròpies: les del navegador, a l'iPhone només es mouen si agafes just el botonet. Aquí val tocar o arrossegar a qualsevol lloc */
+      const MX=[359,100,100],bars=[...box.querySelectorAll('.cbar')];
+      const up=()=>{bars.forEach((b,i)=>b.firstChild.style.left=`calc(20px + (100% - 40px)*${c[i]/MX[i]})`);$('#csw').style.background=hslS(c);
+        bars[0].style.background='linear-gradient(90deg,'+[0,60,120,180,240,300,359].map(h=>`hsl(${h} 80% 50%)`).join()+')';bars[1].style.background=`linear-gradient(90deg,hsl(${c[0]} 0% ${c[2]}%),hsl(${c[0]} 100% ${c[2]}%))`;bars[2].style.background=`linear-gradient(90deg,#000,hsl(${c[0]} ${c[1]}% 50%),#fff)`};
+      bars.forEach((b,i)=>{const mv=e=>{const r=b.getBoundingClientRect();c[i]=Math.round(clamp((e.clientX-r.left-23)/(r.width-46),0,1)*MX[i]);up()};
+        b.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
+        b.addEventListener('pointerdown',e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(x){}mv(e)});b.addEventListener('pointermove',e=>{if(e.buttons)mv(e)})});up();
+      let lc='';const pv=setInterval(()=>{if(!document.body.contains(bars[0])){clearInterval(pv);return}const k=c.join();if(k!==lc){lc=k;send('cprev',c)}},250);
       let sentC=false;$('#csend').onclick=()=>{if(sentC)return;sentC=true;send('color',c)};
       box.insertAdjacentHTML('afterbegin','<div id="ccd" style="position:absolute;right:26px;font:400 34px \'Lilita One\'"></div>');
-      const civ=setInterval(()=>{const e=$('#ccd');if(!e){clearInterval(civ);return}const l=Math.max(0,Math.ceil(secs-(Date.now()-ct0)/1000));e.textContent=l+' s';e.style.color=l<=5?'#ff5a5f':'';if(l<=5&&l>0){try{navigator.vibrate(60)}catch(x){}}if(l<=2&&!sentC){sentC=true;send('color',c)}if(l<=0)clearInterval(civ)},1000);
+      const e=$('#ccd'),civ=setInterval(()=>{if(!document.body.contains(e)){clearInterval(civ);return}const l=Math.max(0,Math.ceil(secs-(Date.now()-ct0)/1000));e.textContent=l+' s';e.style.color=l<=5?'#ff5a5f':'';if(l<=5&&l>0){try{navigator.vibrate(60)}catch(x){}}if(l<=2&&!sentC){sentC=true;send('color',c)}if(l<=0)clearInterval(civ)},1000);
       return;
     }
     if(d.g==='tilt2'){
@@ -2471,12 +2480,16 @@ window.Minigames={
         <div id="mpb" class="fill" style="position:relative;width:100%;border-radius:14px;overflow:hidden;border:3px solid #1f2d3d;touch-action:none;background:#7fcbe8"><div id="mpi" style="position:absolute;left:0;top:0;transform-origin:0 0"><img src="${MAPV.img}" alt="" style="width:100%;height:100%;display:block;pointer-events:none"><i id="mpp" style="display:none;position:absolute;width:20px;height:20px;border-radius:50%;background:#ff5a5f;border:3px solid #fff;box-shadow:0 0 0 2px #1f2d3d;transform:translate(-50%,-50%)"></i></div></div>
         <div class="row"><button id="mzo" style="font-size:40px;flex:0 0 76px;padding:0">−</button><button id="mzi" style="font-size:40px;flex:0 0 76px;padding:0">+</button><button id="mpok" disabled style="opacity:.5">Confirmar</button></div>`;
       const mb=$('#mpb'),mi=$('#mpi'),pp=$('#mpp'),ok=$('#mpok');
-      let BH=mb.clientHeight,MW=BH*MAPV.W/MAPV.H;mi.style.width=MW+'px';mi.style.height=BH+'px';tx=(mb.clientWidth-MW)/2;
-      const apply=()=>{const W=mb.clientWidth,H=mb.clientHeight;sc=clamp(sc,1,12);tx=clamp(tx,W-MW*sc,0);ty=clamp(ty,H-BH*sc,0);mi.style.transform=`translate(${tx}px,${ty}px) scale(${sc})`;pp.style.transform=`translate(-50%,-50%) scale(${1/sc})`};
+      /* el mapa sempre omple el requadre, sigui alt o ample */
+      let BH=0,MW=0;const size=()=>{const o=MW;MW=Math.max(mb.clientHeight*MAPV.W/MAPV.H,mb.clientWidth);BH=MW*MAPV.H/MAPV.W;mi.style.width=MW+'px';mi.style.height=BH+'px';if(o){tx*=MW/o;ty*=MW/o}};size();tx=(mb.clientWidth-MW)/2;
+      let wt=0;const apply=()=>{const W=mb.clientWidth,H=mb.clientHeight;sc=clamp(sc,1,12);tx=clamp(tx,W-MW*sc,0);ty=clamp(ty,H-BH*sc,0);/* mentre es mou, el mòbil estira la imatge que ja té; en parar es torna a dibuixar nítida (si no, als mòbils senzills anava a batzegades) */
+        mi.style.willChange='transform';clearTimeout(wt);wt=setTimeout(()=>mi.style.willChange='',180);mi.style.transform=`translate(${tx}px,${ty}px) scale(${sc})`;pp.style.transform=`translate(-50%,-50%) scale(${1/sc})`};
       const zoomAt=(f,cx,cy)=>{const ns=clamp(sc*f,1,12);tx=cx-(cx-tx)*ns/sc;ty=cy-(cy-ty)*ns/sc;sc=ns;apply()};
       $('#mzi').onclick=()=>zoomAt(1.8,mb.clientWidth/2,mb.clientHeight/2);$('#mzo').onclick=()=>zoomAt(1/1.8,mb.clientWidth/2,mb.clientHeight/2);
       const loc=e=>{const r=mb.getBoundingClientRect();return{x:e.clientX-r.left-mb.clientLeft,y:e.clientY-r.top-mb.clientTop}};
-      mb.addEventListener('pointerdown',e=>{e.preventDefault();mb.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,loc(e));
+      mb.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
+      mb.addEventListener('pointerdown',e=>{e.preventDefault();if(e.isPrimary){ptrs.clear();pinch=pan=down=null} /* un dit que es va perdre sense avisar feia creure que n'hi havia dos, i ja no es podia marcar */
+        try{mb.setPointerCapture(e.pointerId)}catch(x){}ptrs.set(e.pointerId,loc(e));
         if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),s:sc,tx,ty,mx:(a.x+b.x)/2,my:(a.y+b.y)/2};down=null;pan=null}
         else if(ptrs.size===1){const q=loc(e);down={x:q.x,y:q.y,t:Date.now()};pan={x:q.x,y:q.y,tx,ty}}});
       mb.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,loc(e));
@@ -2485,13 +2498,13 @@ window.Minigames={
         else if(pan&&ptrs.size===1){const q=loc(e);if(down&&Math.hypot(q.x-down.x,q.y-down.y)>14)down=null;if(!down){tx=pan.tx+(q.x-pan.x);ty=pan.ty+(q.y-pan.y);apply()}}});
       const up=e=>{if(!ptrs.has(e.pointerId))return;ptrs.delete(e.pointerId);
         /* un toc (encara que sigui lent) posa el punt allà on has tocat; si el dit s'ha arrossegat, era per moure el mapa */
-        if(down&&ptrs.size===0&&!sent&&e.type==='pointerup'){pin=[clamp((down.x-tx)/sc/MW,0,1),clamp((down.y-ty)/sc/BH,0,1)];pp.style.display='block';pp.style.left=pin[0]*100+'%';pp.style.top=pin[1]*100+'%';ok.disabled=false;ok.style.opacity=1}
+        if(down&&ptrs.size===0&&!sent&&e.type==='pointerup'){pin=[clamp((down.x-tx)/sc/MW,0,1),clamp((down.y-ty)/sc/BH,0,1)];pp.style.display='block';pp.style.left=pin[0]*100+'%';pp.style.top=pin[1]*100+'%';ok.disabled=false;ok.style.opacity=1;send('mprev',pin)}
         if(ptrs.size<2)pinch=null;if(ptrs.size===1){const q=[...ptrs.values()][0];pan={x:q.x,y:q.y,tx,ty}}else pan=null;down=null};
       ['pointerup','pointercancel'].forEach(t=>mb.addEventListener(t,up));
       ok.onclick=()=>{if(!pin||sent)return;sent=true;send('map',pin.map(v=>Math.round(v*100000)/100000))};
       apply();
       /* si la pantalla canvia de mida (barra del navegador, girar), el mapa s'hi adapta i no queda desquadrat */
-      if(window.ResizeObserver)new ResizeObserver(()=>{const nb=mb.clientHeight;if(!nb||Math.abs(nb-BH)<1)return;const k=nb/BH;BH=nb;MW=BH*MAPV.W/MAPV.H;mi.style.width=MW+'px';mi.style.height=BH+'px';tx*=k;ty*=k;apply()}).observe(mb);
+      if(window.ResizeObserver)new ResizeObserver(()=>{if(mb.clientHeight){size();apply()}}).observe(mb);
       return;
     }
     if(d.g==='chain'){

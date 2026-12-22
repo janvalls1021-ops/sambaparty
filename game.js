@@ -12,7 +12,7 @@ const figOf=(p,pose)=>{const c=charOf(p);return charSVG(c||{name:p.name,color:p.
 const pose=(p,k,ms=2800)=>{if(window.Board3D&&Board3D.pose)Board3D.pose(p,k,ms)};
 
 /* ================= REGLES ================= */
-/* Y bruixa (et lliguen a la foguera: no tires la ronda següent) · S sortida · N normal · A +3 · R −3 · K −6 · I intercanvi · D duel · C cofre · F cim */
+/* Y bruixa (et lliguen a la foguera: només en surts amb dobles, o al tercer intent) · S sortida · N normal · A +3 · R −3 · K −6 · I intercanvi · D duel · C cofre · F cim */
 /* 3 zones de 20 caselles: platja, jungla i muntanya. X = camí estret vora el precipici */
 /* sense cofre. Cada zona amb bons i dolents equilibrats; res de dolent just després de l'ogre;
    el duel de la muntanya on s'hi cau de veritat (després de la cova tothom tira des del mateix lloc) */
@@ -213,7 +213,7 @@ function css(){
 @keyframes pop{0%{transform:translateX(-50%) scale(.9)}60%{transform:translateX(-50%) scale(1.04)}100%{transform:translateX(-50%) scale(1)}}
 #hCenter{inset:0;display:grid;place-items:center;transition:background .3s}
 #hCenter>*{pointer-events:none}
-.rps{display:flex;gap:14vw;align-items:center}.hnd em{font:400 min(5vw,52px) 'Lilita One';font-style:normal;color:#fff;-webkit-text-stroke:2px #1f2d3d;paint-order:stroke;letter-spacing:.04em;text-transform:uppercase}.hnd{display:grid;justify-items:center;gap:10px}.hnd span{width:min(24vw,240px);aspect-ratio:1;border-radius:50%;border:7px solid #1f2d3d;display:grid;place-items:center;font-size:min(13vw,130px);box-shadow:0 10px 0 rgba(31,45,61,.4)}.hnd b{font-size:34px}.hnd.sh span{animation:rpsh .25s ease-in-out infinite alternate}.hnd.won span{animation:pop .35s;transform:scale(1.12)}.hnd.lost{opacity:.55;transform:scale(.85)}@keyframes rpsh{from{transform:translateY(0)}to{transform:translateY(-34px) rotate(-8deg)}}
+.rps{display:flex;gap:14vw;align-items:center}.hnd em{font:400 min(5vw,52px) 'Lilita One';font-style:normal;color:#fff;-webkit-text-stroke:2px #1f2d3d;paint-order:stroke;letter-spacing:.04em;text-transform:uppercase}.hnd{display:grid;justify-items:center;gap:10px}.rpv{font:400 min(8vw,92px)/1 'Lilita One';color:#fff;border-radius:26px;padding:14px 44px;box-shadow:0 8px 0 rgba(0,0,0,.25);animation:pop .35s}.rpc{display:flex;gap:5vw;align-items:center}.rpc>div{display:grid;justify-items:center;gap:8px;width:min(32vw,360px);padding:18px 14px;border-radius:32px;background:#fff;border:10px solid #cfd8e3;color:#1f2d3d;transition:transform .3s,opacity .3s,filter .3s}.rpc i{font:400 min(3vw,34px)/1.1 'Lilita One';font-style:normal;color:#fff;border-radius:14px;padding:6px 18px}.rpc span{font-size:min(15vw,170px);line-height:1.1}.rpc em{font:400 min(4.4vw,50px)/1 'Lilita One';font-style:normal;text-transform:uppercase}.rpc>div.w{border-color:#22b573;transform:scale(1.1)}.rpc>div.l{filter:grayscale(1);opacity:.6;transform:scale(.82)}.hnd span{width:min(24vw,240px);aspect-ratio:1;border-radius:50%;border:7px solid #1f2d3d;display:grid;place-items:center;font-size:min(13vw,130px);box-shadow:0 10px 0 rgba(31,45,61,.4)}.hnd b{font-size:34px}.hnd.sh span{animation:rpsh .25s ease-in-out infinite alternate}.hnd.won span{animation:pop .35s;transform:scale(1.12)}.hnd.lost{opacity:.55;transform:scale(.85)}@keyframes rpsh{from{transform:translateY(0)}to{transform:translateY(-34px) rotate(-8deg)}}
 .ban{font:400 clamp(44px,7vw,96px) "Lilita One",sans-serif;color:#fff;padding:14px 44px;border-radius:28px;text-shadow:0 5px 0 rgba(0,0,0,.25);box-shadow:0 10px 0 rgba(0,0,0,.25);animation:banIn .5s cubic-bezier(.2,1.4,.4,1)}
 .ban small{display:block;font:800 20px Nunito,sans-serif;text-shadow:none;opacity:.9;text-align:center}
 @keyframes banIn{from{transform:scale(.3) rotate(-8deg);opacity:0}to{transform:none;opacity:1}}
@@ -282,7 +282,7 @@ html:has(body.playing){overflow:hidden;overscroll-behavior:none}
 body.playing{overflow:hidden;padding:0!important;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 body.playing #phone{touch-action:none}body.playing #pGame{touch-action:pan-y;overscroll-behavior:contain}body.playing input,body.playing textarea{-webkit-user-select:text;user-select:text}
 body.playing #phone{display:block;min-height:0;padding:0}
-body.playing #phone>div{width:min(620px,100%);height:100vh;height:100dvh;margin:0 auto;display:flex;flex-direction:column;gap:8px;padding:8px}
+body.playing #phone>div{width:min(620px,100%);height:100vh;height:var(--H,100dvh);margin:0 auto;display:flex;flex-direction:column;gap:8px;padding:8px}
 body.playing.hb #phone>div{padding-bottom:86px}
 body.playing #pHdr{flex:none;margin:0;padding:4px 10px;border-radius:16px;box-shadow:0 4px 0 rgba(31,45,61,.35)}
 body.playing #pHdr .hc{width:34px;height:34px;border-width:3px}body.playing #pHdr b{font-size:20px}
@@ -292,6 +292,8 @@ body.playing #pHdr .hc{width:34px;height:34px;border-width:3px}body.playing #pHd
 #pGame p{margin:0;font-size:17px;line-height:1.3}
 #pGame input:not([type=range]){min-height:72px;font-size:28px;text-align:center}
 #pGame .row{display:flex;gap:10px;margin:0}#pGame .row button{flex:1;min-width:0;min-height:72px;font-size:22px;padding:0 4px}
+/* si tot hi cap, res es pot lliscar: així un toc mal fet no es converteix en un intent de moure la pantalla */
+body.playing #pGame.fix,body.playing #pGame.fix button{touch-action:none}
 /* .fill: aquest tros es queda tota l'alçada que sobra */
 #pGame .fill{flex:1 1 0;min-height:130px}
 #pGame .big{width:100%;min-height:120px;font-size:clamp(34px,11vw,60px);border-radius:28px;touch-action:manipulation}
@@ -307,10 +309,10 @@ body.playing #pHdr .hc{width:34px;height:34px;border-width:3px}body.playing #pHd
 #pGame .rollb:active{transform:translateY(8px);box-shadow:inset 0 -10px 0 rgba(0,0,0,.15),0 4px 0 #1f2d3d}
 #pGame .dice{display:flex;justify-content:center;gap:14px;margin:10px 0 16px}
 #pGame .die{width:84px;height:84px;border-radius:20px;background:#fff;border:4px solid #1f2d3d;display:grid;place-items:center;font:400 46px "Lilita One",sans-serif}
-.lnd{position:fixed;z-index:15;box-sizing:border-box;display:grid;grid-template-columns:1.15fr 1fr;gap:12px;padding:12px;background:#fff8e8;left:0;top:0;width:100vw;height:100vh;height:100dvh;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
+.lnd{position:fixed;z-index:15;box-sizing:border-box;display:grid;grid-template-columns:1.15fr 1fr;gap:12px;padding:22px;background:#fff8e8;left:0;top:0;width:100vw;height:100vh;height:var(--H,100dvh);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
 #pGame .lnd button{width:100%;height:100%;min-height:0;margin:0;border-radius:26px;background:#ff5a5f;color:#fff;font-size:clamp(34px,11vmin,60px);touch-action:none}.lnd span{display:none;position:absolute;left:0;right:0;top:20px;text-align:center;font:800 16px Nunito,sans-serif;color:#1f2d3d;pointer-events:none}
 .hb .lnd{padding-bottom:84px}
-@media(orientation:portrait){.lnd{left:100%;width:100vh;width:100dvh;height:100vw;transform:rotate(90deg);transform-origin:0 0}.lnd span{display:block;right:53%}.hb .lnd{padding-bottom:12px;padding-right:84px}}
+@media(orientation:portrait){.lnd{left:100%;width:100vh;width:var(--H,100dvh);height:100vw;transform:rotate(90deg);transform-origin:0 0}.lnd span{display:block;right:53%}.hb .lnd{padding-bottom:12px;padding-right:84px}}
 @media(orientation:landscape) and (max-height:500px){body.playing #pHdr{display:none}body.playing #phone>div{width:100%}#pGame .opts{grid-template-columns:1fr 1fr}#pGame .opts button{font-size:26px}}
 @media (prefers-reduced-motion:reduce){#game *{animation:none!important}}
 `;
@@ -357,21 +359,18 @@ async function rollDice(p,dice,title,sub){
   if(p.inV)Board3D.focusVolcano();else camOn(p);
   p.lastVals=vals;if(p.st){p.st.luck+=vals.reduce((a,v,i)=>a+v-(dice[i]+1)/2,0)}return sum;
 }
-/* tirada d'un torn, igual al camí, dins el volcà o amb un cofre: amb dobles pots tornar a tirar, però si repeteix el número s'anul·la tot (torna 0). enough: si ja n'hi ha prou, no cal preguntar */
+/* tirada d'un torn, igual al camí o dins el volcà: amb dobles es tira un altre dau per força i, si repeteix el número, mala sort: s'anul·la tot (torna 0). enough: si ja n'hi ha prou, no cal */
 async function throwDice(p,dice,title,sub,enough=1e9){
   const s=await rollDice(p,dice,title,sub),[a,b]=p.lastVals;
   /* la veu només surt amb la tirada més alta o més baixa possible (tots els daus al màxim, o tot uns) */
   if(p.lastVals.every((v,i)=>v===dice[i])){quip('good');pose(p,'win',2200)}else if(p.lastVals.every(v=>v===1)){quip('bad');pose(p,'sad',2200)}
   if(dice.length!==2||a!==b||s>=enough)return s;
   if(p.st)p.st.dob++;
-  Sfx.play('good');say('Dobles de '+a+'!',p.name+', vols tirar un altre dau? Si surt un '+a+', ho perds tot');
-  ui(p,'pick',{title:'Dobles de '+a+'! Tires un altre dau?',opts:[{id:'si',name:'🎲 Sí, m\'hi arrisco'},{id:'no',name:'✋ No, avanço '+s}]});
-  await banner('Dobles!','Tires un altre dau? Si surt un '+a+', s\'anul·la tota la tirada','#7b61ff',1500);
-  const v=await waitAct(p,'pick',()=>p.bot&&Math.random()<.8?'si':'no',15000);ui(p,'watch',{msg:'Mira la tele!'});
-  if(v!=='si')return s;
-  const t=await rollDice(p,[6],p.name+' s\'hi arrisca!','Qualsevol número menys el '+a);
+  Sfx.play('good');say('Dobles de '+a+'!',p.name+' ha de tirar un altre dau');
+  await banner('Dobles de '+a+'!','Has de tirar un altre dau: si surt un altre '+a+', ho perds tot','#7b61ff',1700);
+  const t=await rollDice(p,[6],p.name+': un altre dau!','Qualsevol número menys el '+a);
   if(t!==a){Sfx.play('good');return s+t}
-  Sfx.play('bad');pose(p,'sad',2400);await banner('Un altre '+a+'!','Tirada anul·lada: no avances res','#8a99a8',1800);return 0;
+  Sfx.play('bad');pose(p,'sad',2400);await banner('Mala sort! Un altre '+a+'!','Tirada anul·lada: no avances res','#8a99a8',1800);return 0;
 }
 /* dau de cares per a l'intercanvi */
 async function faceDice(p,cands){
@@ -398,7 +397,8 @@ async function dinoDice(p){
 }
 
 /* ================= COMUNICACIÓ ================= */
-function send(p,m){if(p.bot)return;if(m&&m.t==='ui')p.lastUI=m;if(p.conn&&p.conn.open)try{p.conn.send(m)}catch(e){}}
+let UIN=Date.now();
+function send(p,m){if(p.bot)return;if(m&&m.t==='ui'){m.n=++UIN;p.lastUI=m}if(p.conn&&p.conn.open)try{p.conn.send(m)}catch(e){}}
 function ui(p,mode,data){p._mode=mode;send(p,Object.assign({t:'ui',mode},data||{}))}
 function uiAll(mode,data,except){G.players.forEach(p=>{if(p!==except)ui(p,mode,data)})}
 function waitAct(p,a,auto,ms){
@@ -437,15 +437,15 @@ async function reflex(list,title,color){
   return ranked;
 }
 /* podi 3D a pantalla completa (mg3d.js) */
-/* enmig de la partida: els personatges 3D amb els daus que guanya cadascú (6 s, o fins que algú toca el mòbil) */
+/* enmig de la partida: els personatges 3D amb els daus que guanya cadascú (5,5 s, o fins que algú toca el mòbil) */
 async function podiumRow(ranked){
   /* personatges 3D en ordre (el primer a l'esquerra) amb els daus guanyats girant a dalt; l'illa queda difuminada darrere */
   const w=ranked.length*150;
-  center(`<div class="prow" style="flex-direction:column;gap:0"><div class="l3" style="width:${w}px;height:calc(300px + 50vh);margin-top:-50vh"></div><div class="pnum" style="width:${w}px;grid-template-columns:repeat(${ranked.length},1fr)">${ranked.map((p,i)=>`<span style="background:${['#ffc93c','#b9c4d0','#e0935a'][i]||'#a3afbb'}">${i+1}</span>`).join('')}</div></div>`);const hc=$('#hCenter');hc.style.backdropFilter='blur(7px)';
+  center(`<div class="prow" style="flex-direction:column;gap:0"><div class="l3" style="width:${w}px;height:calc(300px + 50vh);margin-top:-50vh"></div><div class="pnum" style="width:${w}px;grid-template-columns:repeat(${ranked.length},1fr)">${ranked.map((p,i)=>`<span style="background:${['#ffc93c','#b9c4d0','#e0935a'][i]||'#a3afbb'}">${i+1}</span>`).join('')}</div></div>`);const hc=$('#hCenter');hc.style.backdropFilter='blur(7px)';Board3D.paused=true; /* l'illa de darrere es queda quieta: dibuixar-la i difuminar-la alhora feia anar el podi a batzegades */
   MG3D.lineup($('#hCenter .l3'),ranked.map((p,i)=>({ch:charOf(p),dice:p.dice||[6],win:i===0})),1);
   const hum=ranked.filter(p=>!p.bot);hum.forEach(p=>ui(p,'watch',{msg:'Mira la tele',skip:1}));
-  await Promise.race([sleep(6000),...hum.map(p=>waitAct(p,'skip',null,6100))]);
-  hum.forEach(p=>{const f=waiters.get(p.id+':skip');if(f)f(null);ui(p,'watch',{msg:'Mira la tele!'})});center('');$('#hCenter').style.backdropFilter='';
+  await Promise.race([sleep(5500),...hum.map(p=>waitAct(p,'skip',null,5600))]);
+  hum.forEach(p=>{const f=waiters.get(p.id+':skip');if(f)f(null);ui(p,'watch',{msg:'Mira la tele!'})});Board3D.paused=false;center('');$('#hCenter').style.backdropFilter='';
 }
 async function podium(ranked){
   Sfx.jingle('classificacio');$('#hMsg').style.visibility='hidden';await MG3D.podium(ranked);$('#hMsg').style.visibility='';
@@ -506,7 +506,10 @@ async function gateEvent(p,gt,left){
     /* «pedra... paper... tisores!» i després es queda prou estona per veure què ha tret cadascú i qui guanya */
     const rpsTxt=(t,bg)=>`<div style="font:400 min(6vw,60px) 'Lilita One';color:#fff;background:${bg};border:5px solid #1f2d3d;border-radius:22px;padding:2px 36px;box-shadow:0 6px 0 rgba(0,0,0,.3)">${t}</div>`;
     for(const w of['Pedra...','Paper...','Tisores!']){center(`<div style="display:grid;justify-items:center;gap:22px"><div class="rps">${hand('✊','sh',p.color,p.name)}${hand('✊','sh r','#6f9a44','Baby ogre')}</div>${rpsTxt(w,'#3a86ff')}</div>`,true);Sfx.play('tick');await sleep(480)}
-    center(`<div style="display:grid;justify-items:center;gap:22px"><div class="rps">${hand(HANDS[v],r===1?'won':r===2?'lost':'',p.color,p.name,HNAMES[v])}${hand(HANDS[o],'r '+(r===2?'won':r===1?'lost':''),'#6f9a44','Baby ogre',HNAMES[o])}</div>${rpsTxt(r===1?HNAMES[v]+(v===2?' guanyen ':' guanya ')+HNAMES[o].toLowerCase()+'!':r===2?HNAMES[o]+(o===2?' guanyen ':' guanya ')+HNAMES[v].toLowerCase()+'!':'Empat!',r===1?'#2ec4b6':r===2?'#ff5a5f':'#8a99a8')}</div>`,true);Sfx.play(r===1?'good':r===2?'bad':'tick');await sleep(r?3200:2200);center('');
+    /* dues targetes grans: primer què ha tret cadascú i, un moment després, qui guanya (la que perd queda petita i grisa) i per què */
+    const card=(h,cls,col,nm)=>`<div class="${cls}"><i style="background:${col}">${esc(nm)}</i><span>${HANDS[h]}</span><em>${HNAMES[h]}</em></div>`,
+      show=res=>center(`<div style="display:grid;justify-items:center;gap:34px"><div class="rpv" style="${res?'':'visibility:hidden;'}background:${r===1?'#22b573':r===2?'#e5383b':'#5c6b7a'}">${r===1?esc(p.name)+' guanya!':r===2?'Guanya el baby ogre!':'Empat!'}</div><div class="rpc">${card(v,res&&r?(r===1?'w':'l'):'',p.color,p.name)}${card(o,res&&r?(r===2?'w':'l'):'','#6f9a44','Baby ogre')}</div><div style="${res?'':'visibility:hidden'}">${rpsTxt(r?['La pedra esclafa les tisores','El paper embolica la pedra','Les tisores tallen el paper'][r===1?v:o]:'Heu tret el mateix: una altra!','#1f2d3d')}</div></div>`);
+    show(false);Sfx.play('tick');await sleep(800);show(true);Sfx.play(r===1?'good':r===2?'bad':'tick');await sleep(r?3000:1600);center('');
     if(!r)continue;
     if(r===1){p.beatX=true;say('L\'has guanyat!',left>1?p.name+' passa i avança les '+(left-1)+' que li quedaven':p.name+' passa');await Board3D.cannonSulk(p);return Math.max(0,left-1)}
     break;
@@ -599,8 +602,8 @@ async function resolveTile(p,rank){
   else if(t==='Y'){
     if(LAYOUT[p.pos]!=='Y'||G.players.some(x=>x!==p&&x.burn)){say('Bruixa!','La foguera ja està ocupada: avui t\'escapes');await sleep(1800);return}
     say('Bruixa!','Els vilatans de Samba vénen a buscar '+p.name+'...');Sfx.play('rumble');await sleep(900);
-    await Board3D.witchHunt(p);p.burn=G.round+1;Sfx.play('bad');
-    await banner(p.name+' a la foguera!','Jugarà el minijoc, però no podrà tirar a la propera ronda','#5b2a86',2600);
+    await Board3D.witchHunt(p);p.burn=G.round+1;p.burnN=0;Sfx.play('bad');
+    await banner(p.name+' a la foguera!','A la propera ronda, si treu dobles s\'escapa','#5b2a86',2600);
   }
 }
 
@@ -642,11 +645,14 @@ async function arrived(p){
 async function turn(p,rank){
   drawRank(p);setMe(p);let gl=null;if(window.Board3D&&Board3D.ready&&!p.inV)gl=Board3D.glideTo(p);else camOn(p);
   await sleep(1300);if(gl){await gl;await sleep(400)} /* primer s'enfoca bé el personatge, després els daus */
-  /* bruixa: si encara és a la foguera, aquesta ronda no tira; després l'alliberen */
+  /* bruixa: lligat a la foguera, tira dos daus: amb dobles s'escapa i avança; si no, s'hi queda. Al tercer intent fallat l'alliberen (surt a la ronda següent) */
+  let esc0=0;
   if(p.burn){const still=LAYOUT[p.pos]==='Y';const due=p.burn<=G.round;
     if(!still){p.burn=null;await Board3D.witchFree(p,true)}
-    else if(due){p.burn=null;say(p.name+' és lligat a la foguera','Aquesta ronda no pot tirar');Sfx.play('bad');await sleep(2200);
-      say('Els vilatans l\'alliberen','A la propera ronda ja podrà tirar');await Board3D.witchFree(p);await sleep(800);return}}
+    else if(due){const d=diceFor(rank),s=await rollDice(p,d.length>1?d:[6,6],p.name+': treu dobles per escapar-te!','Si no treus dobles, et quedes a la foguera'),[a,b]=p.lastVals;
+      if(a===b){p.burn=null;if(p.st)p.st.dob++;Sfx.play('good');await banner('Dobles!',p.name+' s\'escapa de la foguera i avança '+s,'#22b573',1700);await Board3D.witchFree(p);esc0=s}
+      else{const last=++p.burnN>=3;Sfx.play('bad');await banner('No són dobles!',last?'Però els vilatans se n\'han cansat i l\'alliberen':p.name+' continua a la foguera (intent '+p.burnN+' de 3)','#5b2a86',2000);
+        if(last){p.burn=null;await Board3D.witchFree(p);await sleep(600)}return}}}
   const dice=diceFor(rank);
   if(p.inV){
     Board3D.focusVolcano();
@@ -665,7 +671,7 @@ async function turn(p,rank){
   if(p.pos===LAST){
     await topRoll(p,dice);return;
   }
-  const s=await throwDice(p,dice);
+  const s=esc0||await throwDice(p,dice);
   if(!s){say(p.name+' no es mou','Tirada anul·lada');await sleep(1200);return}
   say(p.name+' avança '+Math.min(s,LAST-p.pos),'');
   if(await advance(p,s,rank)==='blocked'){await sleep(500);return}
@@ -841,6 +847,17 @@ function confetti(){
   (function f(){ctx.clearRect(0,0,W,H);P.forEach(p=>{p.y+=p.v;p.a+=0.1;if(p.y>H)p.y=-20;ctx.save();ctx.translate(p.x+Math.sin(p.a)*10,p.y);ctx.rotate(p.a);ctx.fillStyle=p.c;ctx.fillRect(-p.w/2,-p.w/4,p.w,p.w/2);ctx.restore()});requestAnimationFrame(f)})();
 }
 
+/* ajustos del comandament, un sol cop */
+function phoneInit(box){if(box._fit)return;
+  box._fit=()=>box.classList.toggle('fix',box.scrollHeight<=box.clientHeight+1);if(window.ResizeObserver)new ResizeObserver(box._fit).observe(box);
+  /* mòbils sense «dvh»: es mesura la pantalla de debò, perquè la barra del navegador no tapi els botons de baix */
+  if(!(window.CSS&&CSS.supports&&CSS.supports('height','100dvh'))){const H=()=>document.documentElement.style.setProperty('--H',innerHeight+'px');H();addEventListener('resize',()=>{H();setTimeout(H,300)})}
+  /* si el dit patina una mica en tocar un botó, el navegador no fa el clic: el fem nosaltres */
+  let b=null,id=0,x=0,y=0,ck=null;
+  box.addEventListener('pointerdown',e=>{b=e.target.closest('button');id=e.pointerId;x=e.clientX;y=e.clientY},true);
+  box.addEventListener('click',()=>{ck=null},true);
+  box.addEventListener('pointerup',e=>{const t=b,d=Math.hypot(e.clientX-x,e.clientY-y);if(e.pointerType==='mouse'||!t||e.pointerId!==id)return;b=null;if(d<8||d>60||t.disabled||!t.onclick)return;ck=t;setTimeout(()=>{if(ck===t&&document.body.contains(t))t.click();ck=null},60)},true)}
+
 /* ================= API ================= */
 window.Game={
   _G:()=>G,
@@ -895,6 +912,7 @@ window.Game={
     $('#pIn').hidden=true;box.hidden=false;box.classList.remove('mgp');document.body.classList.add('playing');scrollTo(0,0);
     /* capçalera amb la teva cara i el teu nom */
     const me=window.ME_INFO;if(me&&!$('#pHdr')){const c=charOf(me);box.insertAdjacentHTML('beforebegin',`<div id="pHdr" class="card"><span class="hc" style="background:${me.color}">${c?`<img src="${c.round}" alt="">`:''}</span><b>${esc(me.name)}</b></div>`)}
+    phoneInit(box);requestAnimationFrame(()=>box._fit());
     if(d.mode==='mg'){Minigames.phone(d,sendAct,box);return}
     if(d.mode==='ready'){box.innerHTML=`<h2>Hola, ${esc(d.name||'')}!</h2><p>Quan estiguis a punt, prem el botó</p><button class="big fill" id="rdyB" style="background:#2ec4b6">Estic llest!</button>`;$('#rdyB').onclick=()=>{sendAct('ready',1);box.innerHTML='<h2>Llest!</h2><p>Esperant els altres...</p>'};return}
     if(d.mode==='watch'){box.innerHTML=`<h2>SambaParty</h2><p>${esc(d.msg||'Mira la tele!')}</p>${d.skip?'<button class="big fill" id="skB" style="background:#2ec4b6">Continua ▶</button>':''}`;if(d.skip)$('#skB').onclick=()=>{sendAct('skip',1);$('#skB').remove()}}

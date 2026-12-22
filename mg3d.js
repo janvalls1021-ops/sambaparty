@@ -931,11 +931,21 @@ function joy(pad,cb){const ll=pad.closest('.lnd'),R=ll?Math.min(innerWidth,inner
   const c=(s,css)=>`<i style="position:absolute;width:${s*2}px;height:${s*2}px;margin:-${s}px 0 0 -${s}px;border-radius:50%;left:50%;top:50%;pointer-events:none;${css}"></i>`;pad.innerHTML=c(R,'background:#c4d3dd;border:4px solid #1f2d3d;box-sizing:border-box')+c(R*.5,'background:#ff5a5f;border:5px solid #fff;box-shadow:0 4px 0 rgba(0,0,0,.3);box-sizing:border-box');
   const[b,k]=pad.children;let x=0,y=0,id=null,ox=0,oy=0,lx=0,ly=0,lt=0,tm=null;
   const show=()=>{const r=pad.getBoundingClientRect(),q=rot(),X=id===null?pad.clientWidth/2:q?oy-r.top:ox-r.left,Y=id===null?pad.clientHeight/2:q?r.right-ox:oy-r.top;b.style.left=X+'px';b.style.top=Y+'px';k.style.left=X+x*R+'px';k.style.top=Y+y*R+'px'};
-  /* cada canvi s'envia de seguida (com a molt un cada 30 ms; si no, just quan toca) */
-  const push=f=>{const n=performance.now(),X=Math.round(x*100)/100,Y=Math.round(y*100)/100;if(!f&&X===lx&&Y===ly&&n-lt<300)return;if(f||n-lt>=30){clearTimeout(tm);tm=null;lx=X;ly=Y;lt=n;cb(X,Y)}else if(!tm)tm=setTimeout(()=>{tm=null;push(1)},30-(n-lt))};
+  /* cada canvi s'envia de seguida (com a molt un cada 45 ms; si no, just quan toca) */
+  const push=f=>{const n=performance.now(),X=Math.round(x*100)/100,Y=Math.round(y*100)/100;if(!f&&X===lx&&Y===ly&&n-lt<300)return;if(f||n-lt>=45){clearTimeout(tm);tm=null;lx=X;ly=Y;lt=n;cb(X,Y)}else if(!tm)tm=setTimeout(()=>{tm=null;push(1)},45-(n-lt))};
+  const mov=e=>{let dx=(e.clientX-ox)/R,dy=(e.clientY-oy)/R;const m=Math.hypot(dx,dy);
+    /* si el dit va més enllà del cercle, el centre el segueix: en canviar de sentit respon a l'instant */
+    if(m>1){dx/=m;dy/=m;ox=e.clientX-dx*R;oy=e.clientY-dy*R}if(rot())[dx,dy]=[dy,-dx];if(m<.08)dx=dy=0;x=dx;y=dy;show();push()};
   /* si un dit anterior s'ha perdut sense avisar (no va arribar el "deixar anar"), el dit nou mana: així el joystick no es queda mai enganxat */
-  pad.addEventListener('pointerdown',e=>{e.preventDefault();if(id!==null&&id!==e.pointerId){let held=false;try{held=pad.hasPointerCapture(id)}catch(_){}if(held)return}try{pad.setPointerCapture(e.pointerId)}catch(_){}id=e.pointerId;ox=e.clientX;oy=e.clientY;x=y=0;show();buzz(10)});
-  pad.addEventListener('pointermove',e=>{if(e.pointerId!==id)return;let dx=(e.clientX-ox)/R,dy=(e.clientY-oy)/R;if(rot())[dx,dy]=[dy,-dx];const m=Math.hypot(dx,dy);if(m>1){dx/=m;dy/=m}if(m<.08)dx=dy=0;x=dx;y=dy;show();push()});
+  pad.addEventListener('pointerdown',e=>{e.preventDefault();if(id!==null&&id!==e.pointerId&&!e.isPrimary){let held=false;try{held=pad.hasPointerCapture(id)}catch(_){}if(held)return}try{pad.setPointerCapture(e.pointerId)}catch(_){}id=e.pointerId;
+    /* a tocar de la vora no hi hauria lloc per empènyer cap enfora: el centre es posa una mica endins */
+    const r=pad.getBoundingClientRect(),m=R*.8,mid=(v,a,b)=>b-a<2*m?(a+b)/2:clamp(v,a+m,b-m);ox=mid(e.clientX,r.left,r.right);oy=mid(e.clientY,r.top,r.bottom);mov(e);buzz(10)});
+  pad.addEventListener('pointermove',e=>{
+    /* s'havia deixat anar sol (avís del sistema, notificació) però el dit encara hi és: es torna a agafar */
+    if(id===null&&e.buttons){id=e.pointerId;ox=e.clientX;oy=e.clientY}
+    if(e.pointerId===id)mov(e)});
+  /* sense això l'iPhone interpreta els dits a la vora com «enrere», o obre la lupa, i talla el joystick */
+  pad.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
   const free=()=>{id=null;x=y=0;show();push(1)};
   for(const t of['pointerup','pointercancel','lostpointercapture'])pad.addEventListener(t,e=>{if(e.pointerId===id)free()});
   /* xarxa de seguretat: cap dit a la pantalla, o l'app passa a segon pla, i el joystick torna al centre */
@@ -1016,12 +1026,13 @@ function lineup(el,L,drop){
   const it=L.map((o,i)=>{const a=actor(S,o.ch,{bare:1}),x=(i-(n-1)/2)*SP;a.g.position.x=x;a.g.rotation.y=-.18;
     const dz=(o.dice||[]).map((sd,k,arr)=>{const m=new THREE.Mesh(Board3D._dieGeo(),(LD[sd]||LD[6]).map(v=>Board3D._dieMat(v,k?sd:'w')));m.scale.setScalar(.11);m.position.set(x+((arr.length-1)/2-k)*-.72,3.3,0);m.rotation.set(Math.random()*6,Math.random()*6,0);S.add(m);return m});
     return{a,o,dz}});
-  let last=performance.now();const t0=last;
+  let last=performance.now(),t0=0,warm=0;r.domElement.style.opacity=0; /* els primers fotogrames (es preparen models i textures) no es veuen: la caiguda comença quan ja va fi */
   const f=now=>{if(!el.isConnected){r.dispose();r.forceContextLoss();return} /* les peces dels personatges es comparteixen: no es llencen */
-    const dt=Math.min(.05,(now-last)/1000);last=now;const w=el.clientWidth||1,h=el.clientHeight||1;r.setSize(w,h,false);C.aspect=w/h;
+    const dt=Math.min(.05,(now-last)/1000);last=now;const w=el.clientWidth||1,h=el.clientHeight||1;if(w!==f.w||h!==f.h){f.w=w;f.h=h;r.setSize(w,h,false)}C.aspect=w/h;
+    if(warm===3){warm=4;t0=now;r.domElement.style.opacity=1}const cold=warm<3;if(cold){warm++;t0=now}
     const D=(n*SP/2)/(Math.tan(C.fov*Math.PI/360)*C.aspect),vis=n*SP/C.aspect,cy=Math.max(1.55,vis/2-.12);C.position.set(0,cy,D);C.lookAt(0,cy,0);C.updateProjectionMatrix();
     /* drop: cauen de dalt de la pantalla, un darrere l'altre en ordre de classificació, i reboten una mica en tocar el podi */
-    it.forEach(({a,o,dz},i)=>{a.step(dt,0);a.pose(o.win?'win':o.sad?'sad':'');const u=drop?Math.min(1,Math.max(0,((now-t0)/1000-.15-i*.3)/.5)):1,b=(now-t0)/1000-.65-i*.3,fy=u<1?(1-u*u)*(cy*2+4):b<.35?Math.sin(b/.35*Math.PI)*.35:0;
+    it.forEach(({a,o,dz},i)=>{a.step(dt,0);a.pose(o.win?'win':o.sad?'sad':'');const u=drop&&!cold?Math.min(1,Math.max(0,((now-t0)/1000-.15-i*.3)/.5)):1,b=(now-t0)/1000-.65-i*.3,fy=u<1?(1-u*u)*(cy*2+4):b<.35?Math.sin(b/.35*Math.PI)*.35:0;
       a.g.position.y=fy+(o.win&&u>=1&&b>=.35?Math.abs(Math.sin(now/180))*.18:0);
       dz.forEach((m,k)=>{m.rotation.x+=dt*2.4;m.rotation.y+=dt*1.9;m.position.y=fy+3.3+Math.sin(now/300+k+i)*.07})});
     r.render(S,C);requestAnimationFrame(f)};

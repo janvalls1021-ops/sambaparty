@@ -5,6 +5,8 @@
 'use strict';
 const BROKERS=['wss://broker.hivemq.com:8884/mqtt','wss://broker.emqx.io:8084/mqtt'];
 const T=code=>'sambaparty/v2/'+code;
+/* el que s'envia moltes vegades per segon va sense confirmació i no fa cua: si la connexió s'encalla, val més l'últim valor que una pila de vells (retard al joystick) */
+const LIVE=new Set(['mv','tilt','aim','dist','ping','baim','bpow']),qos=m=>m.t==='ping'||m.t==='act'&&LIVE.has(m.a)?0:1;
 const rid=()=>Math.random().toString(36).slice(2,10);
 
 function mkConn(sendFn){
@@ -17,7 +19,7 @@ function mkConn(sendFn){
   };
 }
 /* obre tots els servidors alhora: si un falla o és lent, l'altre continua (abans tele i mòbil podien anar a parar a servidors diferents i no trobar-se) */
-const all=(opts,onUp)=>BROKERS.map(u=>{const c=mqtt.connect(u,Object.assign({reconnectPeriod:700,connectTimeout:6000,keepalive:20,clean:true},opts));c.on('connect',()=>onUp(c));c.on('error',e=>console.warn(u,e&&e.message));return c});
+const all=(opts,onUp)=>BROKERS.map(u=>{const c=mqtt.connect(u,Object.assign({reconnectPeriod:700,connectTimeout:6000,keepalive:20,clean:true,queueQoSZero:false},opts));c.on('connect',()=>onUp(c));c.on('error',e=>console.warn(u,e&&e.message));return c});
 
 window.SPNet={
   /* TELE: crea la sala a tots els servidors */
@@ -36,7 +38,7 @@ window.SPNet={
       seen.set(id,Date.now());
       if(!k||!k.open){
         k=mkConn(m=>k.cl.publish(T(code)+'/down/'+id,JSON.stringify(m),{qos:1}));
-        k.cl=c;k.open=true;conns.set(id,k);onConn(k);
+        k.id=id;k.cl=c;k.open=true;conns.set(id,k);onConn(k);
       }
       k.cl=c; /* es respon pel servidor per on parla el mòbil */
       if(d.t!=='ping')k.emit('data',d);
@@ -49,8 +51,8 @@ window.SPNet={
   /* MÒBIL: busca la sala a tots els servidors i es queda amb el primer que la té */
   join(code,id){
     let cl=null,found=false,up=false;
-    const k=mkConn(m=>{if(cl)cl.publish(T(code)+'/up/'+id,JSON.stringify(m),{qos:1})});
-    const cs=all({clientId:'spph_'+id+'_'+rid(),will:{topic:T(code)+'/up/'+id,payload:JSON.stringify({t:'bye'}),qos:1}},c=>{
+    const k=mkConn(m=>{if(cl)cl.publish(T(code)+'/up/'+id,JSON.stringify(m),{qos:qos(m)})});
+    const cs=all({keepalive:8,clientId:'spph_'+id+'_'+rid(),will:{topic:T(code)+'/up/'+id,payload:JSON.stringify({t:'bye'}),qos:1}},c=>{
       up=true;c.subscribe([T(code)+'/down/'+id,T(code)+'/tv'],{qos:1});
       if(c===cl&&found)k.send({t:'hello',id});
     });
