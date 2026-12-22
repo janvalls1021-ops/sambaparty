@@ -14,8 +14,8 @@ const pickOne=a=>a[Math.floor(Math.random()*a.length)];
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const pickN=(a,n)=>shuffle(a).slice(0,n);
 /* tria elements que fa temps que no surten (es recorda entre partides) */
-/* una de cada nivell: fàcil, mitjana i difícil (el nivell és l'últim camp, a la posició i) */
-function byLvl(key,arr,i){return [1,2,3].map(l=>fresh(key+l,arr.filter(x=>x[i]===l),1)[0])}
+/* una de cada nivell: fàcil, mitjana i difícil; a la prova, només la fàcil (el nivell és l'últim camp, a la posició i) */
+function byLvl(key,arr,i){return (PRAC?[1]:[1,2,3]).map(l=>fresh(key+l,arr.filter(x=>x[i]===l),1)[0])}
 function fresh(key,arr,n){
   let used=[];try{used=JSON.parse(localStorage.getItem('sp-used-'+key)||'[]')}catch(e){}
   used=used.filter(i=>i<arr.length);
@@ -23,8 +23,8 @@ function fresh(key,arr,n){
   let av=all.filter(i=>!used.includes(i)&&!hid.includes(i));
   if(av.length<n){used=[];av=all.filter(i=>!hid.includes(i));if(av.length<n)av=all}
   const pick=shuffle(av).slice(0,n);
-  /* el que surt a la prova no compta com a vist, però tampoc torna a sortir a la partida de debò */
-  if(PRAC){SEEN[key]=hid.concat(pick);return pick.map(i=>arr[i])}
+  /* a la prova surt sempre el mateix (el primer de la llista), i no torna a sortir a la partida de debò */
+  if(PRAC){SEEN[key]=all.slice(0,n);return arr.slice(0,n)}
   used=used.concat(pick);
   try{localStorage.setItem('sp-used-'+key,JSON.stringify(used))}catch(e){}
   return pick.map(i=>arr[i]);
@@ -485,7 +485,7 @@ async function banderes(list){
   const pts=new Map(list.map(p=>[p,0])),tm=new Map(pts),qs=byLvl('flag',FLAGS,2),LV=['Fàcil','Mitjana','Impossible'],L=['A','B','C','D'],LC=['#ff5a5f','#ffb400','#2ec4b6','#3a86ff'];let n=0;
   for(const [cc,right,lv,like] of qs){
     n++;const opts=shuffle([right,...like]);
-    info('Bandera '+n+' de 3 · '+LV[lv-1]);foot(list,null,p=>nPts(pts.get(p)));
+    info('Bandera '+n+' de '+qs.length+' · '+LV[lv-1]);foot(list,null,p=>nPts(pts.get(p)));
     body(`<div style="display:grid;gap:22px;justify-items:center;width:100%"><div class="big" style="font-size:clamp(28px,3.4vw,46px)">De quin país és aquesta bandera?</div><img src="https://flagcdn.com/w640/${cc}.png" alt="" style="height:min(24vh,240px);border-radius:12px;border:5px solid #fff;box-shadow:0 10px 0 rgba(0,0,0,.25)"><div class="qopts">${opts.map((x,i)=>`<div id="qo${i}"><b style="background:${LC[i]}">${L[i]}</b>${esc(x)}</div>`).join('')}</div></div>`);
     const ans=new Map(),t0=Date.now();
     mgAll(list,{g:'quiz',title:'De quin país és la bandera?',opts:opts.map((x,i)=>({id:String(i),name:x}))});
@@ -781,7 +781,7 @@ const WORDS=['efecte dòmino','apagada','tsunami','embussament','jet lag','selfi
 /* paraules de nivell mitjà: fàcils de dibuixar però que no et vénen al cap de seguida */
 const WORD1=['abella','aranya','arc de sant martí','arpa','aspiradora','astronauta','balena','banyera','barca','bigoti','bomber','bombeta','bruixa','bufanda','cactus','cadenat','cafetera','calaix','camell','cangur','cargol','carretó','castell','cistella','clau','cocodril','coet','cometa','corona','croissant','cuiner','cullera','drac','dutxa','eclipsi','endoll','eriçó','escala','escombra','espantaocells','esquelet','esquirol','fantasma','far','flamenc','foguera','formiga','girafa','granota','grapadora','gronxador','grua','hamaca','helicòpter','iglú','imant','jardí','llapis','mag','malabarista','maleta','medusa','mirall','molinet','monopatí','motxilla','mussol','ninot','niu','pagès','pallasso','papallona','paracaigudes','paraigua','patinet','petxina','pingüí','pinta','pinya','pinzell','pirata','piràmide','pissarra','planxa','pop','raqueta','ratpenat','rellotge','robot','semàfor','sirena','sobre','sofà','submarí','tambor','tauró','tenda','termòmetre','tireta','tisores','tobogan','tornado','tortuga','tractor','trompeta','tsunami','unicorn','vampir','ventilador','volcà','xiulet','xurro','àncora'].filter(w=>!w.includes(' '));
 async function dibuixa(list){
-  const pts=new Map(list.map(p=>[p,0])),hum=list.filter(p=>!p.bot),order=shuffle(PRAC&&hum.length?hum:list);let n=0;
+  const pts=new Map(list.map(p=>[p,0])),hum=list.filter(p=>!p.bot),order=PRAC&&hum.length?[hum[(PRAC.k=(PRAC.k??-1)+1)%hum.length]]:shuffle(list).slice(0,PRAC?1:99);let n=0; /* a la prova, un sol dibuix; cada volta dibuixa algú diferent */
   for(const dr of order){
     n++;const botDraw=dr.bot?DRAW[Math.floor(Math.random()*DRAW.length)]:null;let word=botDraw?botDraw.w[0]:null;
     if(!word){ /* el dibuixant tria entre 3 paraules (10 s; si no tria, la primera) */
@@ -940,7 +940,7 @@ const LIAR=[
 ];
 async function mentider(list){
   if(list.length<3)return quiz(list);
-  const pts=new Map(list.map(p=>[p,0])),rounds=2,pairs=fresh('liar',LIAR,rounds),liars=[0,1].map(()=>list[Math.floor(Math.random()*list.length)]); /* l'impostor pot repetir */
+  const pts=new Map(list.map(p=>[p,0])),rounds=PRAC?1:2,pairs=fresh('liar',LIAR,rounds),liars=[0,1].map(()=>list[Math.floor(Math.random()*list.length)]); /* l'impostor pot repetir */
   for(let r=0;r<rounds;r++){
     const [w,lw,wc,lc]=pairs[r],liar=liars[r],clue=new Map();
     /* pistes d'una en una: l'impostor mai no és el primer, així sempre té alguna cosa per agafar-se (a la prova, primer els que tenen mòbil) */
@@ -1006,10 +1006,10 @@ const MM=[
 ];
 const fmt=v=>v>=10000?Math.round(v).toLocaleString('ca-ES'):String(v);
 async function mesmenys(list){
-  const set=fresh('mm',MM,1)[0],pool=shuffle(set.it),seq=[pool.pop()];
+  const set=fresh('mm',MM,1)[0],pool=PRAC?[...set.it]:shuffle(set.it),seq=[pool.pop()];
   /* les dues primeres rondes, diferències grans; a partir de la tercera, cada cop més ajustades */
   const lv=v=>Math.log(Math.max(1e-9,Math.abs(+v)||1e-9));
-  for(let i=0;i<10&&pool.length;i++){const tgt=i<2?[2,1.4][i]:.3*Math.pow(.6,i-2) /* dues rondes fàcils; des de la tercera, ajustat i cada cop més */,c=lv(seq[seq.length-1][1]);let bi=-1,bd=1e9;
+  for(let i=0;i<(PRAC?1:10)&&pool.length;i++){const tgt=i<2?[2,1.4][i]:.3*Math.pow(.6,i-2) /* dues rondes fàcils; des de la tercera, ajustat i cada cop més */,c=lv(seq[seq.length-1][1]);let bi=-1,bd=1e9;
     pool.forEach((it,k)=>{if(+it[1]===+seq[seq.length-1][1])return;const d=Math.abs(Math.abs(lv(it[1])-c)-tgt);if(d<bd){bd=d;bi=k}});if(bi<0)break;seq.push(pool.splice(bi,1)[0])}
   const alive=new Set(list),surv=new Map(list.map(p=>[p,0])),spd=new Map(list.map(p=>[p,0]));
   let cur=seq[0];
@@ -1047,10 +1047,10 @@ const hsl2rgb=(h,s,l)=>{s/=100;l/=100;const k=n=>(n+h/30)%12,a=s*Math.min(l,1-l)
 const cdist=(a,b)=>{const A=hsl2rgb(...a),B=hsl2rgb(...b),r=(A[0]+B[0])/2,dr=A[0]-B[0],dg=A[1]-B[1],db=A[2]-B[2];return Math.sqrt((2+r/256)*dr*dr+4*dg*dg+(2+(255-r)/256)*db*db)};
 const hslS=c=>`hsl(${c[0]} ${c[1]}% ${c[2]}%)`;
 async function color(list){
-  const err=new Map(list.map(p=>[p,0])),R=2,H0=Math.random()*360;
+  const err=new Map(list.map(p=>[p,0])),R=PRAC?1:2,H0=Math.random()*360;
   for(let r=1;r<=R;r++){
     /* colors ben diferents entre rondes: tons separats 120° */
-    const tg=[Math.floor((H0+r*120+(Math.random()-.5)*30)%360),45+Math.floor(Math.random()*45),35+Math.floor(Math.random()*35)];
+    const tg=PRAC?[200,75,50]:[Math.floor((H0+r*120+(Math.random()-.5)*30)%360),45+Math.floor(Math.random()*45),35+Math.floor(Math.random()*35)];
     info('Color '+r+' de '+R+' · reprodueix-lo al mòbil');foot(list,null);
     body(`<div style="display:grid;gap:18px;justify-items:center"><div style="width:min(420px,50vh);aspect-ratio:1;border-radius:40px;background:${hslS(tg)};border:8px solid #fff;box-shadow:0 12px 0 rgba(0,0,0,.3)"></div><div class="big" style="font-size:34px">Feu aquest color!</div></div>`);
     if(MG3D.P3)list.forEach(p=>MG3D.P3.paint(p,''));
@@ -1569,7 +1569,7 @@ const geo2n=(lat,lon)=>[((lon-MAPV.L0)*MAPV.K)/MAPV.W,((MAPV.A1-lat)*MAPV.K)/MAP
 const n2geo=(x,y)=>[MAPV.A1-y*MAPV.H/MAPV.K,x*MAPV.W/MAPV.K+MAPV.L0];
 const hav=(a,b,c,d)=>{const R=6371,t=Math.PI/180,dl=(c-a)*t,dn=(d-b)*t,h=Math.sin(dl/2)**2+Math.cos(a*t)*Math.cos(c*t)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
 async function mapa(list){
-  const err=new Map(list.map(p=>[p,0])),cs=[...fresh('wcityE',CITY_E,1),...fresh('wcityM',CITY_M,1),...fresh('wcityH',CITY_H,1)],LV=['Fàcil','Mitjana','Difícil'];let n=0;
+  const err=new Map(list.map(p=>[p,0])),cs=PRAC?fresh('wcityE',CITY_E,1):[...fresh('wcityE',CITY_E,1),...fresh('wcityM',CITY_M,1),...fresh('wcityH',CITY_H,1)],LV=['Fàcil','Mitjana','Difícil'];let n=0;
   for(const [name,lat,lon] of cs){
     n++;info('Ciutat '+n+' de '+cs.length+' · marqueu-la al mapa del mòbil (feu zoom amb dos dits)');foot(list,null);
     const mapBox=(inner,id)=>`<div style="position:relative;width:min(100%,calc((100vh - 230px)*${MAPV.W/MAPV.H}));aspect-ratio:${MAPV.W}/${MAPV.H};border-radius:22px;overflow:hidden;border:5px solid #fff;box-shadow:0 10px 0 rgba(0,0,0,.25)"><div id="${id||'mapIn'}" style="position:absolute;inset:0;transform-origin:0 0;transition:transform 1.4s cubic-bezier(.3,.7,.3,1)"><img src="${MAPV.img}" alt="" style="width:100%;height:100%;display:block">${inner||''}</div></div>`;
