@@ -1393,11 +1393,13 @@ window.Board3D={
   },
   slot(p){
     if(p.stake&&STAKE&&p.pos===STAKE.tile)return {x:STAKE.spot.x,y:STAKE.spot.y,z:STAKE.spot.z};
-    const here=players.filter(q=>q.pos===p.pos&&!(q.stake&&q.pos===(STAKE&&STAKE.tile))),k=here.indexOf(p),n=here.length,P=PATH[p.pos];
+    const here=players.filter(q=>q.g===p.g||q.pos===p.pos&&!q.inV&&!(q.stake&&q.pos===(STAKE&&STAKE.tile))),n=here.length,P=PATH[p.pos];
     if(n<2)return {x:P.x,y:P.y+.5,z:P.z};
-    const a=k/n*Math.PI*2,rr=3.4+Math.max(0,n-4)*.6;return {x:P.x+Math.cos(a)*rr,y:P.y+.5,z:P.z+Math.sin(a)*rr};
+    const a=this._ang(here,p,Math.atan2(P.z,P.x)),rr=3.4+Math.max(0,n-4)*.6;return {x:P.x+Math.cos(a)*rr,y:P.y+.5,z:P.z+Math.sin(a)*rr};
   },
-  vslot(p){const here=players.filter(q=>q.inV&&q.inV.step===p.inV.step),k=here.indexOf(p),n=here.length,P=VTILES[Math.min(8,p.inV.step)];if(n<2)return{x:P.x,y:P.y,z:P.z};const a=k/n*Math.PI*2;return{x:P.x+Math.cos(a)*2.4,y:P.y,z:P.z+Math.sin(a)*2.4}},
+  /* angle de cadascú en una casella compartida: qui juga va davant de tot, de cara a la càmera (angle a0), i els altres en arc al darrere */
+  _ang(here,p,a0){const n=here.length,ai=active?here.findIndex(q=>q.g===active.g):-1,k=here.findIndex(q=>q.g===p.g);if(ai<0)return k/n*Math.PI*2;const j=(k-ai+n)%n;return j?a0+(n===2?2.2:1.25+(j-1)/(n-2)*3.78):a0},
+  vslot(p){const here=players.filter(q=>q.inV&&q.inV.step===p.inV.step),n=here.length,P=VTILES[Math.min(8,p.inV.step)];if(n<2)return{x:P.x,y:P.y,z:P.z};const a=this._ang(here,p,P.a+.42);return{x:P.x+Math.cos(a)*2.4,y:P.y,z:P.z+Math.sin(a)*2.4}},
   place(){players.forEach(p=>{const s=p.inV?this.vslot(p):this.slot(p);p.g.position.set(s.x,s.y,s.z);p.g.rotation.set(0,0,0);p.spr.material.rotation=0})},
   /* la càmera volta amb qui juga, des de la paret i amb el tòtem al fons */
   focusVolcano(snap){if(this._world('vol'))snap=true;const p=active&&active.inV?active:players.find(q=>q.inV),V=VTILES[Math.min(8,p?p.inV.step:0)],a=V.a+.42,y=V.y;cam.mode='follow';cam.tpos.set(VI.x+Math.cos(a)*97,y+24,VI.z+Math.sin(a)*97);cam.tlook.set(VI.x+Math.cos(V.a)*34,y+7,VI.z+Math.sin(V.a)*34);if(snap){cam.pos.copy(cam.tpos);cam.look.copy(cam.tlook)}},
@@ -1821,6 +1823,8 @@ window.Board3D={
   /* final: el guanyador tomba la porta del castell d'una puntada i rescata el príncep o la princesa */
   async rescue(p,kind){const THREE=T(),C=CASTLE;if(!C)return;await this.cine(1);C.g.updateMatrixWorld(true);
     const f=C.f,sd=new THREE.Vector3(-f.z,0,f.x),D=C.g.localToWorld(new THREE.Vector3(0,.4,11.4)),a=p.g.position.clone(),front=C.g.localToWorld(new THREE.Vector3(0,0,18));front.y=a.y;
+    /* els que no han guanyat s'aparten als costats del castell: així no tapen ni la porta, ni el petó, ni la celebració */
+    this._walk(players.filter(q=>q!==p&&!q.inV&&Math.hypot(q.g.position.x-front.x,q.g.position.z-front.z)<75).map((q,i)=>{const w=(i%2?1:-1)*(20+(i>>1)*7),x=front.x+sd.x*w-f.x*3,z=front.z+sd.z*w-f.z*3;return[q,{x,y:H(x,z)+.3,z}]}),450);
     cam.mode='follow';cam.tpos.set(D.x+f.x*52+sd.x*30,D.y+20,D.z+f.z*52+sd.z*30);cam.tlook.set(D.x+f.x*8,D.y+10,D.z+f.z*8);cam.pos.copy(cam.tpos);cam.look.copy(cam.tlook);
     await sleep(500);
     await anim(1200,k=>{const e=ease(k);p.g.position.set(a.x+(front.x-a.x)*e,a.y+Math.abs(Math.sin(k*Math.PI*4))*1.6,a.z+(front.z-a.z)*e)});
@@ -2044,7 +2048,17 @@ window.Board3D={
   glideTo(p){cam.glide=performance.now()+1600;this.focus(p);return (async()=>{const t0=performance.now();while(performance.now()-t0<3000&&cam.pos.distanceTo(cam.tpos)>4)await frame()})()},
   focusTile(i,zoom){const P=PATH[i];this.focusAt(P.x,P.y,P.z,zoom)},
   overview(){if(this._world('main')){cam.pos.set(Math.cos(cam.orbit)*560,340,Math.sin(cam.orbit)*470);cam.look.set(0,10,0)}cam.mode='over'},
-  setActive(p){active=p},
+  setActive(p){if(active===p)return;active=p;if(!this.ready)return;
+    /* canvi de torn: a les caselles compartides, qui juga passa al davant */
+    this._walk(players.filter(q=>q.g).map(q=>[q,q.inV?this.vslot(q):this.slot(q)]).filter(([q,s])=>{const d=q.g.position.distanceTo(s);return d>.05&&d<30}),300)},
+  /* camina cap a un lloc; si mentrestant algú canvia de casella, ja no el toca */
+  _walk(L,ms){if(!L.length)return;const M2=L.map(([q,s])=>({q,s,a:q.g.position.clone(),pos:q.pos,v:q.inV}));
+    return anim(ms,k=>{const e=ease(k);M2.forEach(({q,s,a,pos,v})=>{if(q.pos===pos&&q.inV===v)q.g.position.set(a.x+(s.x-a.x)*e,a.y+(s.y-a.y)*e+Math.sin(k*Math.PI)*1.5,a.z+(s.z-a.z)*e)})})},
+  /* cinemàtiques: els companys de casella s'aparten a l'altra banda del camí, lluny de la càmera; en acabar, place() els torna a lloc */
+  _aside(p){const P=PATH[p.pos],A=PATH[Math.max(0,p.pos-1)],B=PATH[Math.min(PATH.length-1,p.pos+1)],L=Math.hypot(B.x-A.x,B.z-A.z)||1,t={x:(B.x-A.x)/L,z:(B.z-A.z)/L},s={x:-t.z,z:t.x};
+    if(s.x*(cam.pos.x-P.x)+s.z*(cam.pos.z-P.z)>0){s.x*=-1;s.z*=-1}
+    const M2=players.filter(q=>q!==p&&q.pos===p.pos&&!q.inV&&!q.stake);
+    this._walk(M2.map((q,i)=>{const u=(i-(M2.length-1)/2)*6,x=P.x+s.x*12+t.x*u,z=P.z+s.z*12+t.z*u;return[q,{x,y:Math.max(H(x,z),P.y-6)+.3,z}]}),300)},
   async hop(p,to,h,ms){
     const a=p.g.position.clone();p.pos=to;const b=this.slot(p),s=p.spr,W=17*368/1160,sq=q=>s.scale.set(W*(2-q),17*q,1),up=(h||8)+Math.max(0,b.y-a.y)*.5;
     this.focus(p,.7); /* mentre avança, la càmera més lluny: es veu on va */
@@ -2166,4 +2180,5 @@ window.Board3D={
   showFesta(){if(!CASTLE)return;const k=CASTLE.g.position,cols=[0xff5a5f,0xffd166,0x2ec4b6,0x7b61ff,0xffffff];[0,260,520].forEach((w,i)=>setTimeout(()=>this.burst(k.x+(i-1)*14,k.y+44+i*6,k.z,{n:36,cols,speed:22,g:9,size:1.1,life:1.5}),w))},
   async celebrate(p){const s=p.g.position.clone(),cols=[0xff5a5f,0xffd166,0x2ec4b6,0x7b61ff,0xffffff];for(let i=0;i<5;i++){if(i%2===0)this.burst(s.x,s.y+12,s.z,{n:14,cols,speed:13,g:12,size:.6,life:1.1});await anim(400,k=>{p.g.position.y=s.y+Math.sin(k*Math.PI)*(i%2?4:7);p.spr.material.rotation=Math.sin(k*Math.PI)*.2*(i%2?1:-1)})}p.spr.material.rotation=0;p.g.position.copy(s)}
 };
+for(const k of['summit','trampoline','gorilla','eagle','tiger','witchHunt','limo','slide','wallBreak','lianaSwing']){const f=Board3D[k];Board3D[k]=function(p,...a){this._aside(p);return f.call(this,p,...a)}}
 })();
