@@ -81,9 +81,7 @@ input{font:800 18px Nunito,system-ui,sans-serif;width:100%;min-height:52px;paddi
 #tv>header{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;position:relative;z-index:5}
 #tv>header h1{font-size:clamp(46px,min(8vw,13vh),132px);color:#fff;text-shadow:0 .05em 0 var(--coral),0 .1em 0 rgba(11,60,93,.22)}
 #tv .hr{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-#tv .st,#tv .ai summary{background:rgba(255,255,255,.9);border-radius:99px;padding:8px 18px;font-weight:800}
-#tv .ai{position:relative;font-size:14px}#tv .ai summary{cursor:pointer;list-style:none;opacity:.8}#tv .ai summary::-webkit-details-marker{display:none}#tv .ai[open] summary,#tv .ai summary:hover{opacity:1}
-#tv .ai>div{position:absolute;right:0;top:calc(100% + 8px);width:min(340px,86vw);padding:18px;text-align:left}#tv .ai p{margin:0 0 10px}#tv .ai input{font-size:15px;min-height:44px}
+#tv .st{background:rgba(255,255,255,.9);border-radius:99px;padding:8px 18px;font-weight:800}
 .join{text-align:center;align-self:center;padding:clamp(14px,1.6vw,28px)}
 .join h2{font-size:clamp(22px,2vw,36px)}
 .join .big{font-size:clamp(56px,min(6.6vw,11vh),120px);letter-spacing:.08em;color:var(--coral);margin:6px 0}
@@ -113,12 +111,7 @@ input{font:800 18px Nunito,system-ui,sans-serif;width:100%;min-height:52px;paddi
 </style>
 <section id="tv" hidden>
   <header><h1 class="logo" aria-label="SambaParty"><span aria-hidden="true" style="--i:0;--r:-4deg">S</span><span aria-hidden="true" style="--i:1;--r:3deg">a</span><span aria-hidden="true" style="--i:2;--r:-2deg">m</span><span aria-hidden="true" style="--i:3;--r:4deg">b</span><span aria-hidden="true" style="--i:4;--r:-3deg">a</span><span aria-hidden="true" style="--i:5;--r:-4deg">P</span><span aria-hidden="true" style="--i:6;--r:3deg">a</span><span aria-hidden="true" style="--i:7;--r:-2deg">r</span><span aria-hidden="true" style="--i:8;--r:4deg">t</span><span aria-hidden="true" style="--i:9;--r:-3deg">y</span></h1><div class="hr"><span class="st" id="tvSt">Connectant…</span>
-    <details class="ai" id="aiBox"><summary id="aiSum">IA de jutge: desactivada</summary><div class="card">
-      <p>Per a les proves de paraules i de respostes rares; sense la IA, es vota entre vosaltres. Crea una clau gratuïta a aistudio.google.com i enganxa-la aquí. Només es guarda en aquest ordinador.</p>
-      <input id="aiKey" type="password" autocomplete="off" placeholder="Clau de Gemini">
-      <div style="display:flex;gap:8px;margin-top:8px"><button id="aiSave" style="flex:1;min-height:44px">Desar</button><button id="aiOff" class="alt" style="min-height:44px">Treure</button></div>
-      <div class="msg" id="aiMsg" role="status"></div></div>
-    </details></div></header>
+</div></header>
   <div class="card join">
     <h2>Entra amb el mòbil</h2>
     <div class="big" id="code">····</div>
@@ -240,21 +233,20 @@ input{font:800 18px Nunito,system-ui,sans-serif;width:100%;min-height:52px;paddi
 addEventListener('error',e=>{const s=e.target&&e.target.tagName==='SCRIPT'?e.target.src.split('/').pop().split('?')[0]:null;if(s)box('No s\'ha pogut carregar el joc ('+s+'). Revisa la connexió.');else if(e.message)box('El joc ha fallat en aquest mòbil: '+e.message+' <small>('+String(e.filename||'').split('/').pop()+':'+e.lineno+':'+e.colno+')</small>')},true);
 setTimeout(()=>{if(!window.__ok)box('El joc està tardant molt a carregar. Si no avança, torna-ho a provar.')},25000)})();</script>
 <script src="lib/mqtt.min.js"></script>
-<script src="net.js?v=1541"></script>
+<script src="net.js?v=1542"></script>
 <script src="lib/qrcode.min.js"></script>
-<script src="chars.js?v=1541"></script>
+<script src="chars.js?v=1542"></script>
 <script src="lib/three.min.js"></script>
-<script src="audio.js?v=1541"></script>
-<script src="figures.js?v=1541"></script>
-<script src="persona.js?v=1541"></script>
-<script src="scan.js?v=1541"></script>
-<script src="mii3d.js?v=1541"></script>
-<script src="show.js?v=1541"></script>
-<script src="board3d.js?v=1541"></script>
-<script src="ai.js?v=1541"></script>
-<script src="mg3d.js?v=1541"></script>
-<script src="minigames.js?v=1541"></script>
-<script src="game.js?v=1541"></script>
+<script src="audio.js?v=1542"></script>
+<script src="figures.js?v=1542"></script>
+<script src="persona.js?v=1542"></script>
+<script src="scan.js?v=1542"></script>
+<script src="mii3d.js?v=1542"></script>
+<script src="show.js?v=1542"></script>
+<script src="board3d.js?v=1542"></script>
+<script src="mg3d.js?v=1542"></script>
+<script src="minigames.js?v=1542"></script>
+<script src="game.js?v=1542"></script>
 <script>
 /* GitHub Pages deixa la pàgina guardada uns minuts: si n'hi ha una de més nova, la baixem i recarreguem (un sol cop) */
 (function(){const cur=(document.querySelector('script[src*="game.js"]').src.match(/v=(\d+)/)||[])[1];
@@ -615,11 +607,6 @@ function rotTip(){if(window.LOCKED||window.ROT)return;window.ROT=true;const ip=/
   $('#rotTip button').onclick=()=>$('#rotTip').remove()}
 $('#bWave').addEventListener('click',()=>{if(conn&&conn.open)conn.send({t:'wave'})});
 
-/* ---------- IA ---------- */
-function aiStatus(){$('#aiSum').textContent='IA de jutge: '+(window.AI&&AI.on()?'activada':'desactivada')}
-$('#aiSave').addEventListener('click',async()=>{$('#aiMsg').textContent='Comprovant la clau...';try{const m=await AI.setKey($('#aiKey').value);$('#aiMsg').textContent='Activada amb '+m;$('#aiKey').value=''}catch(e){$('#aiMsg').textContent=e.message}aiStatus()});
-$('#aiOff').addEventListener('click',async()=>{await AI.setKey('');$('#aiMsg').textContent='Desactivada';aiStatus()});
-aiStatus();
 
 /* ---------- INICI ---------- */
 /* pantalla completa a la tele: el navegador només ho permet després d'un clic */

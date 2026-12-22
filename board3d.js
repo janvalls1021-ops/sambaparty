@@ -1469,7 +1469,10 @@ window.Board3D={
     if(cam.mode==='orbitAt'){cam.oa+=dt*cam.os;cam.tpos.set(cam.oc.x+Math.cos(cam.oa)*cam.od,cam.oc.y+cam.oh,cam.oc.z+Math.sin(cam.oa)*cam.od);cam.tlook.set(cam.oc.x,cam.oc.y+6,cam.oc.z)}
     for(let i=parts.length-1;i>=0;i--){const q=parts[i];q.life-=dt;q.m.position.addScaledVector(q.v,dt);q.v.y-=q.g*dt;q.m.material.opacity=Math.max(0,q.life/q.l0);if(q.grow)q.m.scale.multiplyScalar(1+dt*q.grow);if(q.life<=0){root.remove(q.m);parts.splice(i,1)}}
     if(cam.mode==='over'){cam.orbit+=dt*.05;cam.tpos.set(Math.cos(cam.orbit)*560,340,Math.sin(cam.orbit)*470);cam.tlook.set(0,10,0)}
-    /* glide: canvi de torn més lent i per damunt de l'illa */const gl=cam.glide&&performance.now()<cam.glide,k=1-Math.pow(gl?.3:.025,dt);if(gl)cam.pos.y+=Math.min(3,cam.pos.distanceTo(cam.tpos)*.02)*dt*20;cam.pos.lerp(cam.tpos,k);cam.look.lerp(cam.tlook,k);
+    /* vol (canvi de torn i daus): durada fixa, arrenca i frena suau; si algú altre mou la càmera, es deixa córrer */
+    const w=cam.fly;if(w&&(cam.mode!=='follow'||!cam.tpos.equals(w.p1)||!cam.tlook.equals(w.l1)))cam.fly=null;
+    if(cam.fly){const u=Math.min(1,(performance.now()-w.t0)/w.ms),e=u*u*u*(u*(u*6-15)+10);this._around(cam.pos,w.p0,w.p1,e);this._around(cam.look,w.l0,w.l1,e);cam.pos.y+=w.up*Math.sin(e*Math.PI);if(u>=1)cam.fly=null}
+    else{const k=1-Math.pow(.025,dt);cam.pos.lerp(cam.tpos,k);cam.look.lerp(cam.tlook,k)}
     /* que la muntanya no tapi mai la càmera: si el terreny talla la línia de visió, la pugem */
     {let lift=0;if(cam.pos.x<1500&&HG){for(let s2=.25;s2<=1.001;s2+=.125){const x=cam.look.x+(cam.pos.x-cam.look.x)*s2,z=cam.look.z+(cam.pos.z-cam.look.z)*s2,y=cam.look.y+(cam.pos.y-cam.look.y)*s2,need=H(x,z)+6-y;if(need>0)lift=Math.max(lift,need/s2)}}
      cam.lift=(cam.lift||0)+(lift-(cam.lift||0))*Math.min(1,dt*5)}
@@ -1796,20 +1799,21 @@ window.Board3D={
     const o=p.inV?new THREE.Vector2(P.x-VI.x,P.z-VI.z):new THREE.Vector2(P.x,P.z);if(o.length()<.01)o.set(1,0);o.normalize();
     const side=new THREE.Vector3(-o.y,0,o.x);
     dice.forEach((sd,i)=>{const mats=sd.mats||(L[sd]||L[6]).map(v=>this._dieMat(v,i?sd:'w'));
-      const m=new THREE.Mesh(this._dieGeo(),mats);const off=((n-1)/2-i)*6.4;m.position.set(P.x+side.x*off,P.y+26,P.z+side.z*off);m.castShadow=true;m.userData.sd=sd;m.userData.spin=true;root.add(m);blocks.push(m)});
-    cam.mode='follow';cam.tpos.set(P.x+o.x*46,P.y+19,P.z+o.y*46);cam.tlook.set(P.x,P.y+19.5,P.z);cam.pos.copy(cam.tpos);cam.look.copy(cam.tlook); /* tall directe al primer pla */
+      const m=new THREE.Mesh(this._dieGeo(),mats);const off=((n-1)/2-i)*6.4;m.position.set(P.x+side.x*off,P.y+23,P.z+side.z*off);m.castShadow=true;m.userData.sd=sd;m.userData.spin=true;root.add(m);blocks.push(m)});
+    /* pla del dau: personatge sencer (per damunt del rètol de baix) i daus a dalt; s'hi acosta suau */
+    cam.mode='follow';cam.tpos.set(P.x+o.x*55,P.y+15,P.z+o.y*55);cam.tlook.set(P.x,P.y+11,P.z);this._fly(600);
     const B={p,P,o,blocks,live:true};
-    (async()=>{while(B.live){blocks.forEach((m,i)=>{if(m.userData.spin){m.rotation.x+=.21+i*.03;m.rotation.y+=.17;m.position.y=P.y+26+Math.sin(performance.now()/260+i)*.6}});await frame()}})();
-    await sleep(500);return B;
+    (async()=>{while(B.live){blocks.forEach((m,i)=>{if(m.userData.spin){m.rotation.x+=.21+i*.03;m.rotation.y+=.17;m.position.y=P.y+23+Math.sin(performance.now()/260+i)*.6}});await frame()}})();
+    await sleep(650);return B;
   },
   async diceHit(B,vals){
     const THREE=T(),{p,P,o,blocks}=B,face=[1,6,3,4,2,5],sides={6:[1,6,3,4,2,5],3:[1,1,2,2,3,3],2:[1,2,1,2,1,2]};
     /* ajup-se i salta */
     await anim(180,k=>{p.g.position.y=P.y-k*.8;p.spr.scale.y=17*(1-k*.12)});
-    await anim(260,k=>{p.g.position.y=P.y-.8+(9.2)*Math.sin(k*Math.PI/2);p.spr.air=k;p.spr.scale.y=17*(.88+.24*k)});
+    await anim(260,k=>{p.g.position.y=P.y-.8+6.2*Math.sin(k*Math.PI/2);p.spr.air=k;p.spr.scale.y=17*(.88+.24*k)});
     cam.shake=.5;
     /* cop: els blocs salten i mostren el número cap a la càmera */
-    const target=new THREE.Vector3(P.x+o.x*44,P.y+19,P.z+o.y*44);
+    const target=new THREE.Vector3(P.x+o.x*55,P.y+15,P.z+o.y*55);
     blocks.forEach((m,i)=>{m.userData.spin=false;const sd=m.userData.sd,list=sides[sd]||sides[6],opts=list.map((v,k)=>v===vals[i]?k:-1).filter(k=>k>=0),fi=sd.mats?vals[i]:opts[Math.floor(Math.random()*opts.length)];
       /* orientació: la cara fi (ordre BoxGeometry: +x,-x,+y,-y,+z,-z) mirant a la càmera */
       /* cara fi cap a la càmera i dreta (sense inclinar) */
@@ -1819,7 +1823,7 @@ window.Board3D={
       m.userData.q0=m.quaternion.clone();m.userData.q1=q;m.userData.y0=m.position.y;
       this.burst(m.position.x,m.position.y,m.position.z,{n:18,col:0xffd166})});
     await Promise.all([
-      anim(260,k=>{p.g.position.y=P.y+8.4*(1-k*k);p.spr.air=1-k;p.spr.scale.y=17}),
+      anim(260,k=>{p.g.position.y=P.y+5.4*(1-k*k);p.spr.air=1-k;p.spr.scale.y=17}),
       anim(520,k=>{blocks.forEach(m=>{m.quaternion.copy(m.userData.q0).slerp(m.userData.q1,ease(k));m.position.y=m.userData.y0+Math.sin(k*Math.PI)*3.5;m.scale.setScalar(1+.25*Math.sin(k*Math.PI))})})]);
     p.g.position.y=P.y;p.spr.scale.y=17;
     await anim(250,k=>blocks.forEach(m=>m.scale.setScalar(1+.3*Math.sin(k*Math.PI))));
@@ -2140,8 +2144,17 @@ window.Board3D={
     return c[k]=.9},
   focusAt(x,y,z,zoom,dist){const sw=this._world('main');const THREE=T(),out=new THREE.Vector2(x,z);const d=out.length()<5?new THREE.Vector2(0,1):out.normalize();const zz=zoom||1,D=dist||40;cam.mode='follow';const el=this._clearEl(x,y,z,d,D/zz);cam.tpos.set(x+d.x*D*Math.cos(el)*1.2/zz,y+D*Math.sin(el)*1.2/zz,z+d.y*D*Math.cos(el)*1.2/zz);cam.tlook.set(x,y+9,z);if(sw){cam.pos.copy(cam.tpos);cam.look.copy(cam.tlook)}},
   focus(p,zoom){const P=PATH[p.pos];this.focusAt(P.x,P.y,P.z,zoom)},
-  /* canvi de torn: vola fins al personatge i no torna fins que la càmera hi ha arribat */
-  glideTo(p){cam.glide=performance.now()+1600;this.focus(p);return (async()=>{const t0=performance.now();while(performance.now()-t0<3000&&cam.pos.distanceTo(cam.tpos)>4)await frame()})()},
+  /* de a a b voltant l'illa (angle i radi) en lloc de travessar-la: així la càmera mai es gira de cop. A prop del centre, en línia recta */
+  _around(o,a,b,e){const ra=Math.hypot(a.x,a.z),rb=Math.hypot(b.x,b.z);if(Math.min(ra,rb)<25)return o.lerpVectors(a,b,e);
+    const aa=Math.atan2(a.z,a.x);let d=Math.atan2(b.z,b.x)-aa;d=Math.atan2(Math.sin(d),Math.cos(d));const r=ra+(rb-ra)*e,q=aa+d*e;return o.set(Math.cos(q)*r,a.y+(b.y-a.y)*e,Math.sin(q)*r)},
+  /* vola des d'on és la càmera fins a on ja apunten tpos i tlook; acaba quan hi ha arribat */
+  async _fly(ms,up=0){const f=cam.fly={p0:cam.pos.clone(),l0:cam.look.clone(),p1:cam.tpos.clone(),l1:cam.tlook.clone(),t0:performance.now(),ms,up};while(cam.fly===f&&performance.now()-f.t0<ms+500)await frame()},
+  /* canvi de torn: entre 1 i 1,5 s segons la distància. Entrar o sortir del volcà és un altre escenari: fosa a negre */
+  async glideTo(p){
+    if((this._w==='vol')!==!!p.inV){await this.fade(1);if(p.inV)this.focusVolcano(true);else this.focus(p);await this.fade(0);return}
+    if(p.inV)this.focusVolcano();else this.focus(p);
+    const d=cam.pos.distanceTo(cam.tpos);if(d<4)return sleep(400); /* ja hi som */
+    await this._fly(1000+400*Math.min(1,d/300),Math.min(45,d*.14))},
   focusTile(i,zoom){const P=PATH[i];this.focusAt(P.x,P.y,P.z,zoom)},
   overview(){if(this._world('main')){cam.pos.set(Math.cos(cam.orbit)*560,340,Math.sin(cam.orbit)*470);cam.look.set(0,10,0)}cam.mode='over'},
   setActive(p){if(active===p)return;active=p;if(!this.ready)return;
