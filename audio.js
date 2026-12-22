@@ -106,6 +106,8 @@ window.Sfx={
   mg(id){track(id==='drac'?null:'minijoc-calma'+(1+Math.floor(Math.random()*2)))},
   /* talla la música en sec (true) i la torna a engegar on era (false): cadires musicals */
   hold(v){held=v;const a=window.__bgm;if(!a)return;if(v)a.pause();else if(on&&musicOn!==false){a.play().catch(()=>{});fade(a,curV,null,60)}},
+  /* canvia la velocitat (1 = normal) i el volum de la música sense aturar-la: trampes de cadires musicals */
+  warp(r,v){const a=window.__bgm;if(!a)return;a.preservesPitch=false;a.playbackRate=r;clearInterval(a._ft);a.volume=Math.min(1,curV*v)},
   duck(v){const a=window.__bgm;if(a&&!a.paused)fadeBgm(v?curV*.35:curV,null,300)}
 };
 })();
