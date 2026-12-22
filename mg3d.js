@@ -462,15 +462,18 @@ async function cadires(list){
   const music=v=>{snd=v;if(window.Sfx&&Sfx.hold)Sfx.hold(!v)},warp=(r,v)=>{tempo=r;if(window.Sfx&&Sfx.warp)Sfx.warp(r,v)};
   /* ---- trampes: a totes, si et mous, t'entrebanques. Cada ensopegada et mareja: corres un 15% menys fins al final de la ronda (màxim dues) ---- */
   const bite=k=>live().forEach(c=>{if(c.p.bot&&!c.trip&&Math.random()<k)setTimeout(()=>{if(mode==='volta'&&!c.out)c.jx=1},rnd(150,600))}),
-    tall=async k=>{fals=true;music(false);live().forEach(c=>{c.bite=c.p.bot&&Math.random()<k;c.wait=.2});await wait(rnd(360,480));fals=false;music(true)},
+    tall=async k=>{fals=true;music(false);live().forEach(c=>{c.bite=c.p.bot&&Math.random()<k;c.wait=.2});await wait(rnd(420,780));fals=false;music(true)},
+    frena=()=>play(1100,(dt,el)=>{warp(1-.6*Math.min(1,el/900),1-.5*Math.min(1,el/900));tick(dt)}),
     TR={
       baixa:async()=>{warp(1,.1);bite(.12);await wait(rnd(700,1100));warp(1,1)}, /* gairebé no se sent, però no ha parat */
-      lenta:async()=>{bite(.15);await play(1100,(dt,el)=>{warp(1-.6*Math.min(1,el/900),1-.5*Math.min(1,el/900));tick(dt)});warp(1,1)}, /* s'alenteix com si s'acabés */
+      lenta:async()=>{bite(.15);await frena();warp(1,1)}, /* s'alenteix com si s'acabés */
       cartell:async()=>{const o=title(st,'Seguiu!');$('#s3 .ttl3').style.top='15%';bite(.15);await wait(750);o()}, /* s'assembla massa a «Seieu!» */
-      tall:()=>tall(.25), /* silenci de mig segon */
+      tall:()=>tall(.3), /* silenci de mig segon llarg */
+      soroll:async()=>{const h=pick(chairs);h.sq=1;h.t=0;A.sfx('ready');puff(h.x,SEAT,h.z,'#ffffff',7);bite(.12);await wait(700)}, /* una cadira fa el mateix soroll que quan algú seu */
+      finta:async()=>{await frena();warp(1,1);await tall(.35)}, /* s'alenteix, calla... i torna */
       doble:async()=>{await tall(.2);await wait(rnd(300,500));await tall(.2)}},
     /* nivell de cada ronda: quines trampes poden sortir i quantes [mínim, màxim]; de tant en tant, cap, perquè no es puguin comptar */
-    LV=[[['baixa','lenta'],0,1],[['tall','lenta','cartell','baixa'],1,1],[['tall','doble','lenta','cartell'],1,2],[['tall','doble','doble','cartell','lenta'],1,3]];
+    LV=[[['tall','lenta','baixa','soroll'],1,1],[['tall','finta','cartell','lenta','soroll'],1,2],[['tall','finta','doble','cartell','soroll'],2,3],[['tall','finta','doble','cartell','soroll'],2,4]];
   const sit=(c,h)=>{c.seat=h;h.by=c;c.x=h.x;c.z=h.z;c.yaw=h.yaw;c.kx=c.kz=c.v=c.trip=0;c.y=.5;h.t=0;h.sq=1;A.sfx('ready');puff(h.x,SEAT,h.z,'#ffffff',7);A.mg(c.p,{g:'buzz'})};
   const free=()=>chairs.filter(h=>!h.by),near=(c,L)=>L.reduce((b,h)=>{const d=Math.hypot(h.x-c.x,h.z-c.z);return!b||d<b.d?{h,d}:b},null);
   const turn=(c,w,dt,k)=>{c.yaw+=Math.atan2(Math.sin(w-c.yaw),Math.cos(w-c.yaw))*Math.min(1,dt*(k||14))};
@@ -523,12 +526,14 @@ async function cadires(list){
     for(let r=1;;r++){
       const k=live().length,last=k===2;if(r>1){pad();await wait(900)}
       dir=r%2?1:-1;live().forEach(c=>{c.jx=c.jz=0});mode='volta';music(true);
-      {const[pool,a,b]=LV[MG3D.q<1?1:Math.min(3,r-1+(n<4?1:0))],k=Math.random()<.15?0:int(a,b);let ant='';await wait(rnd(2800,5500));
+      {const[pool,a,b]=LV[MG3D.q<1?1:Math.min(3,r-1+(n<4?1:0))],k=Math.random()<.12?0:int(a,b);let ant='';await wait(rnd(1800,5000));
         for(let q=0;q<k;q++){ant=pick(pool.filter(x=>x!==ant));await TR[ant]();
           /* després d'una trampa sempre hi ha temps d'aixecar-se abans que pari de debò */
-          await wait(rnd(1600,3600))}}
-      music(false);mode='corre';live().forEach(c=>{c.wait=rnd(.3,.62)});let off=null,late=0;
-      await play(8000,(dt,el)=>{tick(dt);if(!off&&el>520){off=title(st,'Seieu!');$('#s3 .ttl3').style.top='15%';A.sfx('go')}if(off&&!late&&el>1300){late=1;off()}return free().length>0});
+          await wait(q<k-1?rnd(700,2600):rnd(1300,3400))}
+        /* a partir del segon nivell, de vegades s'alenteix i aquest cop sí que para */
+        if(k&&LV.findIndex(l=>l[0]===pool)>0&&Math.random()<.3)await frena()}
+      music(false);warp(1,1);mode='corre';live().forEach(c=>{c.wait=rnd(.3,.62)});let off=null,late=0;
+      await play(8000,(dt,el)=>{tick(dt);if(!off&&el>950){off=title(st,'Seieu!');$('#s3 .ttl3').style.top='15%';A.sfx('go')}if(off&&!late&&el>1700){late=1;off()}return free().length>0});
       /* si ningú no hi arriba (mòbils aturats), seu qui és més a prop */
       while(free().length){const L=live().filter(c=>!c.seat).map(c=>({c,q:near(c,free())})).sort((a,b)=>a.q.d-b.q.d);if(L.length<2)break;sit(L[0].c,L[0].q.h)}
       mode='';if(off&&!late)off();const lo=live().find(c=>!c.seat);if(!lo)break;live().forEach(c=>{if(c.seat)c.cheer=1.8});
