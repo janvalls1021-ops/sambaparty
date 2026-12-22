@@ -38,78 +38,97 @@ input{font:800 18px Nunito,system-ui,sans-serif;width:100%;min-height:52px;paddi
 <body>
 
 <style>
-#home{min-height:100vh;display:grid;place-items:center;padding:24px 16px;text-align:center}
-#home h1{font-size:clamp(52px,12vw,104px);color:#fff;text-shadow:0 5px 0 var(--coral),0 10px 0 rgba(11,60,93,.25)}
-#home .isl{width:min(380px,82vw);display:block;margin:6px auto 0}
-#home .acts{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;margin-top:18px}
-#home p{color:#fff;font-weight:800;margin:10px 0 0}
+/* títol amb lletres que ballen */
+.logo span{display:inline-block;animation:lletra 2.6s ease-in-out infinite;animation-delay:calc(var(--i)*.12s)}
+@keyframes lletra{0%,60%,100%{transform:translateY(0) rotate(var(--r))}30%{transform:translateY(-.1em) rotate(calc(var(--r)*-1))}}
+#home{min-height:100vh;display:grid;align-items:start;justify-items:center;padding:12vh 16px 24px;text-align:center}
+#home h1{font-size:clamp(52px,14vw,120px);color:#fff;text-shadow:0 5px 0 var(--coral),0 10px 0 rgba(11,60,93,.25)}
+#home .acts{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;margin-top:34px}
+#home .acts button{min-height:64px;font-size:20px}
+#home p{color:#fff;font:400 20px 'Lilita One',sans-serif;margin:10px 0 0;text-shadow:0 2px 0 rgba(11,60,93,.35)}
+/* l'illa de fons: es veu a l'inici, a la sala de la tele i al mòbil fins que comença un joc */
+#isla{display:none;position:fixed;left:0;top:0;width:100%;height:100%;overflow:hidden;z-index:-1;background:linear-gradient(#3fb4ee,#8fdcf8 34%,#d8f5fb 46%)}
+#home:not([hidden])~#isla,#tv:not([hidden])~#isla,#phone:not([hidden])~#isla{display:block}body.playing #isla{display:none!important}
+#isla>*{position:absolute;display:block}
+#isla .sun{width:15vmin;height:15vmin;right:20%;top:7%;border-radius:50%;background:#fff3b8;box-shadow:0 0 0 2.4vmin rgba(255,243,184,.35),0 0 0 5.4vmin rgba(255,243,184,.18)}
+#isla .cl{width:clamp(110px,17vw,300px);fill:#fff;overflow:visible;opacity:.92;animation:nuvol 26s ease-in-out infinite alternate}#isla .c1{left:5%;top:15%}#isla .c2{left:47%;top:6%;scale:.75;animation-duration:34s}#isla .c3{right:3%;top:24%;scale:.6;animation-duration:22s}
+@keyframes nuvol{to{transform:translateX(7vw)}}
+#isla .far{left:38%;width:32%;height:7%;bottom:54.6%}
+#isla .sea{left:0;right:0;top:45%;bottom:0;background:linear-gradient(#1493b8,#1fb9cb 22%,#6fe0d8 40%);overflow:hidden}
+#isla .sea i{position:absolute;left:-240px;right:0;height:22px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='22'%3E%3Cpath d='M0 13Q30 1 60 13T120 13T180 13T240 13' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round' stroke-dasharray='70 34 30 124.5'/%3E%3C/svg%3E") repeat-x;opacity:.55;animation:ona 13s linear infinite}
+#isla .sea i:nth-child(1){top:5%;opacity:.35;animation-duration:20s}#isla .sea i:nth-child(2){top:12%;margin-left:-90px;right:-90px}#isla .sea i:nth-child(3){top:20%;opacity:.7;animation-duration:9s}
+@keyframes ona{to{transform:translateX(240px)}}
+#isla .foam{left:0;width:100%;height:46%;bottom:0;animation:foam 5s ease-in-out infinite alternate}@keyframes foam{to{transform:translateY(-1.6%)}}
+#isla .sand{left:0;width:100%;height:43%;bottom:0}
+#isla .pm{height:66%;aspect-ratio:46/62;overflow:visible;transform-origin:50% 100%;animation:palma 5s ease-in-out infinite alternate}#isla .p1{right:-5%;bottom:27%}#isla .p2{left:-4%;bottom:31%;height:52%;scale:-1 1;animation-duration:6.4s}
+@media(orientation:portrait) and (max-width:760px){#home:not([hidden])~#isla .pm,#phone:not(.pick):not([hidden])~#isla .pm{height:38%}#home~#isla .p1{right:-12%}#home~#isla .p2{left:-14%}}
+@keyframes palma{from{transform:rotate(-1.1deg)}to{transform:rotate(1.3deg)}}
+#isla .st{width:4.6vmin;bottom:3%;left:33%}#isla .s2{left:auto;right:6%;bottom:14%;width:3.4vmin;rotate:25deg}
 </style>
 <section id="home">
   <div>
-    <h1>SambaParty</h1>
-    <svg class="isl" viewBox="0 0 380 190" aria-hidden="true">
-      <ellipse cx="190" cy="168" rx="170" ry="20" fill="#0e8fa3" opacity=".5"/>
-      <ellipse cx="190" cy="152" rx="150" ry="34" fill="#f2c66d"/>
-      <ellipse cx="190" cy="144" rx="132" ry="26" fill="#ffd98a"/>
-      <path d="M200 146 C196 110 204 80 222 50" stroke="#8a5a2b" stroke-width="10" fill="none" stroke-linecap="round"/>
-      <g fill="#2e9e4f"><path d="M222 50 C190 30 160 40 146 62 C176 50 198 52 222 50Z"/><path d="M222 50 C250 26 284 32 298 54 C270 44 246 46 222 50Z"/><path d="M222 50 C214 18 230 4 252 2 C236 18 230 32 222 50Z"/><path d="M222 50 C196 56 184 78 186 98 C198 76 208 62 222 50Z"/><path d="M222 50 C248 58 262 80 258 100 C248 78 236 64 222 50Z"/></g>
-      <circle cx="216" cy="56" r="6" fill="#7a4a1e"/><circle cx="228" cy="58" r="6" fill="#7a4a1e"/>
-      <circle cx="118" cy="132" r="9" fill="#ff5a5f"/><circle cx="148" cy="138" r="9" fill="#ffb400"/><circle cx="262" cy="136" r="9" fill="#7b61ff"/>
-    </svg>
+    <h1 class="logo" aria-label="SambaParty"><span aria-hidden="true" style="--i:0;--r:-4deg">S</span><span aria-hidden="true" style="--i:1;--r:3deg">a</span><span aria-hidden="true" style="--i:2;--r:-2deg">m</span><span aria-hidden="true" style="--i:3;--r:4deg">b</span><span aria-hidden="true" style="--i:4;--r:-3deg">a</span><span aria-hidden="true" style="--i:5;--r:-4deg">P</span><span aria-hidden="true" style="--i:6;--r:3deg">a</span><span aria-hidden="true" style="--i:7;--r:-2deg">r</span><span aria-hidden="true" style="--i:8;--r:4deg">t</span><span aria-hidden="true" style="--i:9;--r:-3deg">y</span></h1>
+    <p>De 2 a 6 jugadors</p>
     <div class="acts">
       <button id="bTV">Obrir a la tele</button>
       <button id="bPh" class="alt">Unir-me amb el mòbil</button>
     </div>
-    <p>De 2 a 6 jugadors</p>
   </div>
 </section>
 
 <style>
-#tv{min-height:100vh;padding:clamp(18px,3vw,40px);display:grid;gap:24px;grid-template-columns:minmax(0,340px) minmax(0,1fr);align-items:start;max-width:1240px;margin:0 auto}
-#tv>header{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-#tv .ai{margin-top:12px;text-align:left;font-size:14px}#tv .ai summary{cursor:pointer;font-weight:800}#tv .ai p{margin:6px 0}#tv .ai input{font-size:15px;min-height:44px}
-#tv>header h1{font-size:clamp(36px,5vw,56px);color:#fff;text-shadow:0 4px 0 var(--coral)}
-#tv .st{background:#fff;border-radius:99px;padding:8px 18px;font-weight:800}
-.join{text-align:center}
-.join h2{font-size:22px}
-.join .big{font-size:clamp(56px,8vw,84px);letter-spacing:.08em;color:var(--coral);margin:8px 0}
-#qr{display:grid;place-items:center;min-height:240px;margin:10px auto}
-#qr img,#qr canvas{border:18px solid #fff;border-radius:14px}
+#tv{min-height:100vh;padding:clamp(14px,2.4vw,40px);display:grid;gap:clamp(10px,2vh,24px) clamp(18px,3vw,56px);grid-template-columns:clamp(280px,25vw,460px) minmax(0,1fr);grid-template-rows:auto 1fr}
+#tv>header{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;position:relative;z-index:5}
+#tv>header h1{font-size:clamp(46px,min(8vw,13vh),132px);color:#fff;text-shadow:0 .05em 0 var(--coral),0 .1em 0 rgba(11,60,93,.22)}
+#tv .hr{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#tv .st,#tv .ai summary{background:rgba(255,255,255,.9);border-radius:99px;padding:8px 18px;font-weight:800}
+#tv .ai{position:relative;font-size:14px}#tv .ai summary{cursor:pointer;list-style:none;opacity:.8}#tv .ai summary::-webkit-details-marker{display:none}#tv .ai[open] summary,#tv .ai summary:hover{opacity:1}
+#tv .ai>div{position:absolute;right:0;top:calc(100% + 8px);width:min(340px,86vw);padding:18px;text-align:left}#tv .ai p{margin:0 0 10px}#tv .ai input{font-size:15px;min-height:44px}
+.join{text-align:center;align-self:center;padding:clamp(14px,1.6vw,28px)}
+.join h2{font-size:clamp(22px,2vw,36px)}
+.join .big{font-size:clamp(56px,min(6.6vw,11vh),120px);letter-spacing:.08em;color:var(--coral);margin:6px 0}
+#qr{display:grid;place-items:center;margin:8px auto;width:min(100%,38vh);aspect-ratio:1}
+#qr img,#qr canvas{width:100%;height:100%;border:12px solid #fff;border-radius:12px;image-rendering:pixelated}
 #joinUrl{font-size:14px;overflow-wrap:anywhere;opacity:.8}
-.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
-.slot{border-radius:22px;padding:14px 10px;text-align:center;background:rgba(255,255,255,.55);border:3px dashed rgba(11,60,93,.25);min-height:150px;display:grid;place-content:center;gap:6px}
-.slot.on{background:var(--card);border:3px solid transparent;box-shadow:0 8px 0 rgba(11,60,93,.18)}
-.slot.off{opacity:.55}
-.av{width:84px;height:84px;border-radius:50%;margin:0 auto;display:grid;place-items:center;font:400 40px "Lilita One",sans-serif;color:#fff;box-shadow:inset 0 -6px 0 rgba(0,0,0,.18)}
-.slot .figbox{height:160px}
-.slot .nm{font-weight:800;font-size:19px;overflow-wrap:anywhere}
-.slot small{font-size:14px;opacity:.7}
-.hop{animation:hop .6s ease}
-@keyframes hop{30%{transform:translateY(-22px) rotate(-6deg)}60%{transform:translateY(0) rotate(4deg)}}
-.foot{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;margin-top:22px}
-.foot b{font-size:19px}
-#tv>header h1{text-shadow:0 4px 14px rgba(0,0,0,.18)}#tv .card,#tv .slot.on{box-shadow:0 4px 0 rgba(0,0,0,.08),0 12px 30px rgba(0,0,0,.08)}
-@media(max-width:760px){#tv{grid-template-columns:minmax(0,1fr)}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.beach{display:flex;flex-direction:column;justify-content:flex-end;gap:clamp(14px,3vh,34px)}
+/* els jugadors, drets a la sorra; els llocs buits només són una marca a terra */
+.grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-items:end}
+.slot{position:relative;text-align:center;padding-bottom:clamp(34px,6vh,60px)}.slot:nth-child(even){transform:translateY(-3.4vh)}
+.slot::before{content:"";position:absolute;left:12%;right:12%;bottom:clamp(26px,5vh,50px);height:clamp(16px,3vh,30px);border-radius:50%;background:rgba(150,96,30,.16);border:3px dashed rgba(150,96,30,.3)}
+.slot.on::before{border:0;background:rgba(120,72,20,.25)}
+.slot.off .figbox{opacity:.45;filter:grayscale(.8)}.slot.dr .figbox{opacity:.8}
+.slot .figbox{position:relative;height:clamp(150px,min(38vh,18vw),440px)}.slot .fig{flex:none}
+.slot .nm{position:absolute;left:50%;bottom:0;translate:-50% 0;max-width:118%;width:max-content;background:var(--c,#fff);color:#fff;border-radius:99px;padding:3px 14px;font:400 clamp(16px,1.5vw,26px)/1.25 'Lilita One',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 3px rgba(11,40,70,.65);box-shadow:0 4px 0 rgba(120,72,20,.25)}
+.slot small{position:absolute;left:-10%;right:-10%;bottom:100%;font:800 14px/1.2 Nunito,sans-serif;color:var(--ink)}.slot small b{background:rgba(255,255,255,.88);border-radius:99px;padding:3px 10px}
+.drop .figbox{animation:drop .95s cubic-bezier(.5,0,.8,.6) both}
+@keyframes drop{0%{transform:translateY(-90vh) rotate(-10deg)}52%{transform:translateY(0) scale(1.16,.8);animation-timing-function:ease-out}72%{transform:translateY(-26px) scale(.95,1.06);animation-timing-function:ease-in}90%{transform:translateY(0) scale(1.06,.94)}100%{transform:none}}
+.drop .figbox,.hop .figbox{transform-origin:50% 100%}
+.hop .figbox{animation:hop .6s ease}
+@keyframes hop{30%{transform:translateY(-34px) rotate(-6deg)}60%{transform:translateY(0) rotate(4deg)}}
+.foot{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:center}
+.foot b{font:400 clamp(20px,2vw,32px) 'Lilita One',sans-serif;color:#7a4a14}
+.foot button{min-height:clamp(60px,8vh,92px);padding:0 clamp(28px,3vw,56px);border-radius:24px;font:400 clamp(24px,2.5vw,42px) 'Lilita One',sans-serif}
+.foot button:not(:disabled){animation:batega 1.3s ease-in-out infinite}@keyframes batega{50%{transform:scale(1.06)}}
+@media(max-width:760px){#tv{grid-template-columns:minmax(0,1fr)}.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:34px 0}.slot .figbox{height:170px}#qr{width:min(100%,260px)}}
 </style>
 <section id="tv" hidden>
-  <header><h1>SambaParty</h1><span class="st" id="tvSt">Connectant…</span></header>
+  <header><h1 class="logo" aria-label="SambaParty"><span aria-hidden="true" style="--i:0;--r:-4deg">S</span><span aria-hidden="true" style="--i:1;--r:3deg">a</span><span aria-hidden="true" style="--i:2;--r:-2deg">m</span><span aria-hidden="true" style="--i:3;--r:4deg">b</span><span aria-hidden="true" style="--i:4;--r:-3deg">a</span><span aria-hidden="true" style="--i:5;--r:-4deg">P</span><span aria-hidden="true" style="--i:6;--r:3deg">a</span><span aria-hidden="true" style="--i:7;--r:-2deg">r</span><span aria-hidden="true" style="--i:8;--r:4deg">t</span><span aria-hidden="true" style="--i:9;--r:-3deg">y</span></h1><div class="hr"><span class="st" id="tvSt">Connectant…</span>
+    <details class="ai" id="aiBox"><summary id="aiSum">IA de jutge: desactivada</summary><div class="card">
+      <p>Per a les proves de paraules i de respostes rares; sense la IA, es vota entre vosaltres. Crea una clau gratuïta a aistudio.google.com i enganxa-la aquí. Només es guarda en aquest ordinador.</p>
+      <input id="aiKey" type="password" autocomplete="off" placeholder="Clau de Gemini">
+      <div style="display:flex;gap:8px;margin-top:8px"><button id="aiSave" style="flex:1;min-height:44px">Desar</button><button id="aiOff" class="alt" style="min-height:44px">Treure</button></div>
+      <div class="msg" id="aiMsg" role="status"></div></div>
+    </details></div></header>
   <div class="card join">
     <h2>Entra amb el mòbil</h2>
     <div class="big" id="code">····</div>
     <div id="qr"></div>
     <div id="joinUrl"></div>
-    <details class="ai" id="aiBox">
-      <summary id="aiSum">IA de jutge: desactivada</summary>
-      <p>Per a les proves de paraules i de respostes rares. Crea una clau gratuïta a aistudio.google.com i enganxa-la aquí. Només es guarda en aquest ordinador.</p>
-      <input id="aiKey" type="password" autocomplete="off" placeholder="Clau de Gemini">
-      <div style="display:flex;gap:8px;margin-top:8px"><button id="aiSave" style="flex:1;min-height:44px">Desar</button><button id="aiOff" class="alt" style="min-height:44px">Treure</button></div>
-      <div class="msg" id="aiMsg" role="status"></div>
-    </details>
   </div>
-  <div>
+  <div class="beach">
     <div class="grid" id="slots"></div>
-    <div class="card foot">
-      <b id="count">0 de 8 jugadors</b>
+    <div class="foot">
+      <b id="count">0 de 6 jugadors</b>
       <button id="bStart" disabled>Començar partida</button>
     </div>
   </div>
@@ -122,28 +141,44 @@ input{font:800 18px Nunito,system-ui,sans-serif;width:100%;min-height:52px;paddi
 #phone label{display:block;font-weight:800;margin:14px 0 6px}
 #phone h2{font-size:26px;text-align:center}
 #pJoin>button{width:100%;margin-top:20px}
-#pPick{padding:14px 14px 18px}#pPick h2{margin:0 0 2px}
-#cBox{position:relative}.ar{position:absolute;width:54px;height:54px;min-height:0;padding:0;border-radius:50%;font-size:26px;line-height:1;background:rgba(255,255,255,.75);color:var(--ink);box-shadow:0 4px 0 rgba(31,45,61,.2);z-index:3}.ar.l{left:8px}.ar.r{right:8px}.ar.h{top:20%}.ar.b{top:58%}
-/* fantasmes: la cara i la skin que vindran, mig transparents als costats */
-.gh{position:absolute;width:30%;overflow:hidden;opacity:.4;filter:blur(1.2px) saturate(.8);pointer-events:none;z-index:1}.gh.l{left:-4%}.gh.r{right:-4%}.gh.h{top:16%;aspect-ratio:1}.gh.b{top:50%;aspect-ratio:.9}.gh img{display:block;width:100%}.gh.b img{margin-top:-88%}
-#cLbl{position:absolute;left:0;right:0;bottom:8px;text-align:center;font:400 18px 'Lilita One',sans-serif;color:var(--ink);pointer-events:none}
-#bFoto{width:100%;min-height:48px;font-size:17px;margin-top:10px;background:#e4eef2;color:var(--ink);box-shadow:none}#bFoto[aria-pressed=true]{background:var(--ink);color:#fff}
-#pPick .cols button{width:46px;height:46px;font-size:18px;border-radius:14px}
-#cView{display:block;width:100%;height:min(50vh,460px);border-radius:22px;box-shadow:0 6px 14px rgba(31,45,61,.18);background:radial-gradient(circle at 50% 38%,#e9fbff,#a6e3f2 62%,#7fd0e4);touch-action:pan-y;cursor:grab}
-#iName{width:100%;text-align:center;font:400 26px 'Lilita One',sans-serif;margin:10px 0 12px;padding:8px 12px}
-.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
-.tabs button{min-height:46px;padding:0;font-size:17px;background:#e4eef2;color:var(--ink);box-shadow:none;border-radius:14px}.tabs button[aria-selected=true]{background:var(--ink);color:#fff}
+/* triar personatge: a dalt el personatge a l'illa, a sota un full amb pestanyes i graelles; el nom i «Llest!» sempre a la vista */
+#phone.pick{display:block;min-height:0;padding:0;height:100vh;height:100dvh}#phone.pick h1{display:none}#phone.pick>div{width:100%;height:100%}
+#phone.pick:not([hidden])~#isla{height:42vh;height:42dvh}
+#pPick{height:100%;display:flex;flex-direction:column;padding:0;background:none;box-shadow:none;border-radius:0}
+#cBox{position:relative;flex:0 0 38%;min-height:0}
+#cView{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:grab}
+#cLbl{position:absolute;left:12px;top:12px;max-width:calc(100% - 160px);background:rgba(255,255,255,.88);border-radius:99px;padding:6px 14px;font:400 16px 'Lilita One',sans-serif;pointer-events:none}
+#bDice{position:absolute;right:12px;top:10px;min-height:44px;padding:0 14px;font-size:16px;background:#7b61ff;box-shadow:0 4px 0 #5641c4}
+.sheet{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;background:var(--card);border-radius:26px 26px 0 0;padding:12px 12px max(12px,env(safe-area-inset-bottom));box-shadow:0 -6px 24px rgba(11,60,93,.18);position:relative}
+.sheet>*{width:100%;max-width:560px;margin:0 auto}
+.pktabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pktabs button{min-height:46px;padding:0;font:400 18px 'Lilita One',sans-serif;background:#e4eef2;color:var(--ink);box-shadow:none;border-radius:14px}.pktabs button[aria-selected=true]{background:var(--ink);color:#fff}
+.pane{flex:1;min-height:0;overflow:hidden auto;overscroll-behavior:contain;touch-action:pan-y;padding:3px}
+.pk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}#gLook{grid-template-columns:repeat(3,minmax(0,1fr))}
+.pk button{position:relative;display:grid;justify-items:center;align-content:end;gap:3px;min-height:0;padding:6px 2px 7px;background:#fff;color:var(--ink);border-radius:16px;box-shadow:inset 0 0 0 2px #d5e1e6;font:800 12.5px/1.1 Nunito,sans-serif;touch-action:pan-y}
+.pk button span{display:grid;place-items:center;width:100%;height:70px;font-size:36px}#gLook button span{height:124px}
+.pk img{display:block;width:100%;height:100%;min-height:0;object-fit:contain}
+.pk button[aria-pressed=true]{box-shadow:inset 0 0 0 4px var(--coral);background:#fff1ee}
+.pk button:disabled{background:#edf1f3;color:#5c6f7b}.pk button:disabled span{opacity:.3;filter:grayscale(1)}
+#cols{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:5px}
+#cols button{min-height:76px;border-radius:20px;box-shadow:inset 0 -8px 0 rgba(0,0,0,.16);font-size:30px}#cols button[aria-pressed=true]{outline:4px solid var(--ink);outline-offset:1px}#cols button:disabled{opacity:.22}
+.bot{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}.bot .msg{grid-column:1/-1;min-height:0;text-align:center}.bot .msg:empty{display:none}
+#iName{text-align:center;font:400 21px 'Lilita One',sans-serif;padding:0 10px;min-height:56px}#bNext{min-height:56px;font:400 22px 'Lilita One',sans-serif}
+#pPick:has(#s0:not([hidden]) #phBox:not([hidden]) #phCv:not([hidden])) #cBox{flex-basis:20%}
+@media(orientation:landscape) and (max-height:560px){#phone.pick:not([hidden])~#isla{height:100%}#pPick{flex-direction:row}#cBox{flex-basis:40%!important}.sheet{border-radius:26px 0 0 26px}}
+/* també les fan servir els jocs (comandament del mòbil) */
 .opts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .opts button{display:grid;justify-items:center;align-content:end;gap:2px;min-height:0;padding:6px 2px 8px;background:#fff;color:var(--ink);border-radius:16px;box-shadow:inset 0 0 0 2px #d5e1e6;font:800 12.5px/1.1 Nunito,sans-serif}
 .opts button img{width:100%;height:78px;object-fit:contain}.opts button .ph{height:78px;display:grid;place-items:center;font-size:40px}
 .opts button[aria-pressed=true]{box-shadow:inset 0 0 0 4px var(--coral);background:#fff1ee}
-#oLook{grid-template-columns:repeat(3,minmax(0,1fr))}#oLook button img,#oLook button .ph{height:132px}
 .cols{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;padding:6px 0}
 .cols button{width:64px;height:64px;min-height:0;padding:0;border-radius:18px;box-shadow:inset 0 -7px 0 rgba(0,0,0,.18);font-size:26px;color:#fff}
 .cols button[aria-pressed=true]{outline:4px solid var(--ink);outline-offset:3px}.cols button:disabled{opacity:.25}
-#phBox{margin-top:12px;display:grid;gap:8px;justify-items:center;text-align:center}#phCv{width:min(260px,74vw);aspect-ratio:1;border-radius:22px;touch-action:none;background:#1f2d3d}
+#phBox{margin-bottom:14px;display:grid;gap:8px;justify-items:center;text-align:center}#phCv{width:min(260px,74vw);aspect-ratio:1;border-radius:22px;touch-action:none;background:#1f2d3d}
 #phBox input[type=range]{width:min(260px,74vw)}.phb{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}.phb button,.phb label{margin:0!important;min-height:48px;display:grid!important;place-items:center;border-radius:14px;background:var(--coral);color:#fff;font:400 16px 'Lilita One',sans-serif;cursor:pointer;padding:0 8px}
-#bNext{width:100%;margin-top:16px;min-height:60px;font-size:22px;position:sticky;bottom:10px;z-index:3}
+/* entrada amb el QR: només l'espera */
+#pWait{display:none;justify-items:center;gap:14px;text-align:center;padding:14px 0}#pWait i{width:56px;height:56px;border-radius:50%;border:7px solid #d8e3e8;border-top-color:var(--coral);animation:gira .9s linear infinite}@keyframes gira{to{transform:rotate(360deg)}}
+#pJoin.auto>*{display:none}#pJoin.auto>#pWait{display:grid}
 .av{background-size:cover;background-position:center}
 #pIn{text-align:center}
 #pIn .figbox{height:230px;margin:4px auto 10px}
@@ -152,8 +187,9 @@ input{font:800 18px Nunito,system-ui,sans-serif;width:100%;min-height:52px;paddi
 </style>
 <section id="phone" hidden>
   <div>
-    <h1>SambaParty</h1>
+    <h1 class="logo" aria-label="SambaParty"><span aria-hidden="true" style="--i:0;--r:-4deg">S</span><span aria-hidden="true" style="--i:1;--r:3deg">a</span><span aria-hidden="true" style="--i:2;--r:-2deg">m</span><span aria-hidden="true" style="--i:3;--r:4deg">b</span><span aria-hidden="true" style="--i:4;--r:-3deg">a</span><span aria-hidden="true" style="--i:5;--r:-4deg">P</span><span aria-hidden="true" style="--i:6;--r:3deg">a</span><span aria-hidden="true" style="--i:7;--r:-2deg">r</span><span aria-hidden="true" style="--i:8;--r:4deg">t</span><span aria-hidden="true" style="--i:9;--r:-3deg">y</span></h1>
     <form class="card" id="pJoin">
+      <div id="pWait" role="status"><i></i><h2>Entrant a la sala…</h2></div>
       <label for="iCode">Codi de la sala</label>
       <input id="iCode" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="ABCD">
       <button type="submit" id="bJoin">Entrar a la sala</button>
@@ -161,20 +197,21 @@ input{font:800 18px Nunito,system-ui,sans-serif;width:100%;min-height:52px;paddi
     </form>
     <form class="card" id="pPick" hidden>
       <div id="cBox"><canvas id="cView" aria-label="El teu personatge. Arrossega per girar-lo."></canvas>
-        <button type="button" class="ar l h" data-k="face" data-d="-1" aria-label="Cara anterior">◀</button><button type="button" class="ar r h" data-k="face" data-d="1" aria-label="Cara següent">▶</button>
-        <button type="button" class="ar l b" data-k="look" data-d="-1" aria-label="Skin anterior">◀</button><button type="button" class="ar r b" data-k="look" data-d="1" aria-label="Skin següent">▶</button>
-        <div class="gh l h" aria-hidden="true"></div><div class="gh r h" aria-hidden="true"></div><div class="gh l b" aria-hidden="true"></div><div class="gh r b" aria-hidden="true"></div>
-        <div id="cLbl" aria-live="polite"></div></div>
-      <div class="cols" id="cols"></div>
-      <div id="s0"><button type="button" id="bFoto" aria-pressed="false">📸 Posa-hi la teva cara</button>
+        <div id="cLbl" aria-live="polite"></div><button type="button" id="bDice">🎲 Sorpresa</button></div>
+      <div class="sheet">
+      <div class="pktabs" role="tablist"><button type="button" role="tab" aria-controls="s0">Cara</button><button type="button" role="tab" aria-controls="s1">Skin</button><button type="button" role="tab" aria-controls="s2">Color</button></div>
+      <div id="s0" class="pane" role="tabpanel">
         <div id="phBox" hidden><canvas id="phCv" width="520" height="520"></canvas><input id="phZoom" type="range" min=".5" max="4" step=".01" value="1" aria-label="Mida de la foto">
           <button type="button" id="phMk" hidden style="min-height:44px;padding:0 16px;font-size:15px">👆 Torna a marcar ulls i boca</button>
           <b id="phT" role="status" style="font-size:18px">Amb la càmera: mira recte i gira el cap cap a cada costat</b>
           <div class="phb"><button type="button" id="phCam">📸 Escaneja</button><label>🖼️ Galeria<input id="phFile" type="file" accept="image/*" style="position:absolute;opacity:0;width:1px;height:1px;pointer-events:none"></label></div>
-          <video id="phVid" playsinline muted style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none"></video></div></div>
-      <input id="iName" maxlength="14" autocomplete="nickname" placeholder="El teu nom" aria-label="El teu nom">
-      <button type="submit" id="bNext">Llest!</button>
-      <div class="msg" id="pMsg3" role="status"></div>
+          <video id="phVid" playsinline muted style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none"></video></div>
+        <div class="pk" id="gFace"></div></div>
+      <div id="s1" class="pane" role="tabpanel" hidden><div class="pk" id="gLook"></div></div>
+      <div id="s2" class="pane" role="tabpanel" hidden><div id="cols"></div></div>
+      <div class="bot"><div class="msg" id="pMsg3" role="status"></div>
+        <input id="iName" maxlength="14" autocomplete="nickname" placeholder="El teu nom" aria-label="El teu nom"><button type="submit" id="bNext">Llest!</button></div>
+      </div>
     </form>
     <div class="card" id="pIn" hidden>
       <div class="figbox" id="pAv"></div>
@@ -187,26 +224,37 @@ input{font:800 18px Nunito,system-ui,sans-serif;width:100%;min-height:52px;paddi
   </div>
 </section>
 
+<div id="isla" aria-hidden="true">
+  <i class="sun"></i>
+  <svg class="cl c1" viewBox="0 0 180 76"><path d="M36 70a26 26 0 0 1 4-52 38 38 0 0 1 70-6 30 30 0 0 1 46 20 20 20 0 0 1 4 38z"/></svg><svg class="cl c2" viewBox="0 0 180 76"><path d="M36 70a26 26 0 0 1 4-52 38 38 0 0 1 70-6 30 30 0 0 1 46 20 20 20 0 0 1 4 38z"/></svg><svg class="cl c3" viewBox="0 0 180 76"><path d="M36 70a26 26 0 0 1 4-52 38 38 0 0 1 70-6 30 30 0 0 1 46 20 20 20 0 0 1 4 38z"/></svg>
+  <svg class="far" viewBox="0 0 400 60" preserveAspectRatio="none"><path d="M0 60C40 60 50 22 96 20S150 44 190 40S250 0 300 6S360 60 400 60Z" fill="#5db592"/><path d="M190 60C230 58 250 24 300 22S360 60 400 60Z" fill="#4aa27f"/></svg>
+  <div class="sea"><i></i><i></i><i></i></div>
+  <svg class="foam" viewBox="0 0 1600 400" preserveAspectRatio="none"><path d="M0 70C260 10 520 0 800 14S1330 60 1600 18V400H0Z" fill="#fff" opacity=".85"/></svg>
+  <svg class="sand" viewBox="0 0 1600 400" preserveAspectRatio="none"><path d="M0 60C260 8 520 0 800 12S1330 52 1600 14V400H0Z" fill="#e9bd6c"/><path d="M0 92C260 40 520 30 800 42S1330 84 1600 44V400H0Z" fill="#ffdc92"/><path d="M0 250C300 190 620 220 900 250S1380 270 1600 220V400H0Z" fill="#ffd27c"/></svg>
+  <svg class="pm p2" viewBox="0 0 460 620"><g transform="translate(215 175)"><path d="M0 0C44-52 128-60 206 34L184 20L180 48L158 10L150 42L130 0L118 34L100-8L86 24L70-12L52 14L40-8L22 8Z" fill="#1c7d47" transform="scale(0.85 0.85) rotate(-52)"/><path d="M4 -2C48-42 124-46 196 26" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="4" stroke-linecap="round" transform="scale(0.85 0.85) rotate(-52)"/><path d="M0 0C44-52 128-60 206 34L184 20L180 48L158 10L150 42L130 0L118 34L100-8L86 24L70-12L52 14L40-8L22 8Z" fill="#1c7d47" transform="scale(-0.85 0.85) rotate(-50)"/><path d="M4 -2C48-42 124-46 196 26" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="4" stroke-linecap="round" transform="scale(-0.85 0.85) rotate(-50)"/><path d="M0 0C44-52 128-60 206 34L184 20L180 48L158 10L150 42L130 0L118 34L100-8L86 24L70-12L52 14L40-8L22 8Z" fill="#1c7d47" transform="scale(0.8 0.8) rotate(38)"/><path d="M4 -2C48-42 124-46 196 26" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="4" stroke-linecap="round" transform="scale(0.8 0.8) rotate(38)"/><path d="M0 0C44-52 128-60 206 34L184 20L180 48L158 10L150 42L130 0L118 34L100-8L86 24L70-12L52 14L40-8L22 8Z" fill="#1c7d47" transform="scale(-0.8 0.8) rotate(38)"/><path d="M4 -2C48-42 124-46 196 26" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="4" stroke-linecap="round" transform="scale(-0.8 0.8) rotate(38)"/></g><path d="M196 620C228 460 232 320 204 176L228 172C266 320 266 470 252 620Z" fill="#a8703c"/><path d="M228 172C266 320 266 470 252 620L232 620C246 470 248 320 216 174Z" fill="#8a5628"/><path d="M210 212L238 206M216 256L246 250M221 302L252 297M223 350L256 346M223 400L258 397M219 452L259 450M213 506L257 505M206 560L255 560" stroke="#6f431d" stroke-width="5" stroke-linecap="round" opacity=".55"/><path d="M150 632C176 604 200 600 226 602S282 606 306 632Z" fill="#ffdc92"/><g transform="translate(215 175)"><path d="M0 0C44-52 128-60 206 34L184 20L180 48L158 10L150 42L130 0L118 34L100-8L86 24L70-12L52 14L40-8L22 8Z" fill="#2fa35a" transform="scale(1 1) rotate(-26)"/><path d="M4 -2C48-42 124-46 196 26" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="4" stroke-linecap="round" transform="scale(1 1) rotate(-26)"/><path d="M0 0C44-52 128-60 206 34L184 20L180 48L158 10L150 42L130 0L118 34L100-8L86 24L70-12L52 14L40-8L22 8Z" fill="#2fa35a" transform="scale(-1 1) rotate(-24)"/><path d="M4 -2C48-42 124-46 196 26" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="4" stroke-linecap="round" transform="scale(-1 1) rotate(-24)"/><path d="M0 0C44-52 128-60 206 34L184 20L180 48L158 10L150 42L130 0L118 34L100-8L86 24L70-12L52 14L40-8L22 8Z" fill="#3dbb68" transform="scale(0.95 0.95) rotate(8)"/><path d="M4 -2C48-42 124-46 196 26" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="4" stroke-linecap="round" transform="scale(0.95 0.95) rotate(8)"/><path d="M0 0C44-52 128-60 206 34L184 20L180 48L158 10L150 42L130 0L118 34L100-8L86 24L70-12L52 14L40-8L22 8Z" fill="#3dbb68" transform="scale(-0.95 0.95) rotate(8)"/><path d="M4 -2C48-42 124-46 196 26" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="4" stroke-linecap="round" transform="scale(-0.95 0.95) rotate(8)"/><circle cx="-14" cy="14" r="14" fill="#7a4a1e"/><circle cx="14" cy="18" r="14" fill="#8d5a28"/><circle cx="0" cy="4" r="13" fill="#6b3f18"/></g></svg><svg class="pm p1" viewBox="0 0 460 620"><g transform="translate(215 175)"><path d="M0 0C44-52 128-60 206 34L184 20L180 48L158 10L150 42L130 0L118 34L100-8L86 24L70-12L52 14L40-8L22 8Z" fill="#1c7d47" transform="scale(0.85 0.85) rotate(-52)"/><path d="M4 -2C48-42 124-46 196 26" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="4" stroke-linecap="round" transform="scale(0.85 0.85) rotate(-52)"/><path d="M0 0C44-52 128-60 206 34L184 20L180 48L158 10L150 42L130 0L118 34L100-8L86 24L70-12L52 14L40-8L22 8Z" fill="#1c7d47" transform="scale(-0.85 0.85) rotate(-50)"/><path d="M4 -2C48-42 124-46 196 26" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="4" stroke-linecap="round" transform="scale(-0.85 0.85) rotate(-50)"/><path d="M0 0C44-52 128-60 206 34L184 20L180 48L158 10L150 42L130 0L118 34L100-8L86 24L70-12L52 14L40-8L22 8Z" fill="#1c7d47" transform="scale(0.8 0.8) rotate(38)"/><path d="M4 -2C48-42 124-46 196 26" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="4" stroke-linecap="round" transform="scale(0.8 0.8) rotate(38)"/><path d="M0 0C44-52 128-60 206 34L184 20L180 48L158 10L150 42L130 0L118 34L100-8L86 24L70-12L52 14L40-8L22 8Z" fill="#1c7d47" transform="scale(-0.8 0.8) rotate(38)"/><path d="M4 -2C48-42 124-46 196 26" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="4" stroke-linecap="round" transform="scale(-0.8 0.8) rotate(38)"/></g><path d="M196 620C228 460 232 320 204 176L228 172C266 320 266 470 252 620Z" fill="#a8703c"/><path d="M228 172C266 320 266 470 252 620L232 620C246 470 248 320 216 174Z" fill="#8a5628"/><path d="M210 212L238 206M216 256L246 250M221 302L252 297M223 350L256 346M223 400L258 397M219 452L259 450M213 506L257 505M206 560L255 560" stroke="#6f431d" stroke-width="5" stroke-linecap="round" opacity=".55"/><path d="M150 632C176 604 200 600 226 602S282 606 306 632Z" fill="#ffdc92"/><g transform="translate(215 175)"><path d="M0 0C44-52 128-60 206 34L184 20L180 48L158 10L150 42L130 0L118 34L100-8L86 24L70-12L52 14L40-8L22 8Z" fill="#2fa35a" transform="scale(1 1) rotate(-26)"/><path d="M4 -2C48-42 124-46 196 26" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="4" stroke-linecap="round" transform="scale(1 1) rotate(-26)"/><path d="M0 0C44-52 128-60 206 34L184 20L180 48L158 10L150 42L130 0L118 34L100-8L86 24L70-12L52 14L40-8L22 8Z" fill="#2fa35a" transform="scale(-1 1) rotate(-24)"/><path d="M4 -2C48-42 124-46 196 26" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="4" stroke-linecap="round" transform="scale(-1 1) rotate(-24)"/><path d="M0 0C44-52 128-60 206 34L184 20L180 48L158 10L150 42L130 0L118 34L100-8L86 24L70-12L52 14L40-8L22 8Z" fill="#3dbb68" transform="scale(0.95 0.95) rotate(8)"/><path d="M4 -2C48-42 124-46 196 26" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="4" stroke-linecap="round" transform="scale(0.95 0.95) rotate(8)"/><path d="M0 0C44-52 128-60 206 34L184 20L180 48L158 10L150 42L130 0L118 34L100-8L86 24L70-12L52 14L40-8L22 8Z" fill="#3dbb68" transform="scale(-0.95 0.95) rotate(8)"/><path d="M4 -2C48-42 124-46 196 26" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="4" stroke-linecap="round" transform="scale(-0.95 0.95) rotate(8)"/><circle cx="-14" cy="14" r="14" fill="#7a4a1e"/><circle cx="14" cy="18" r="14" fill="#8d5a28"/><circle cx="0" cy="4" r="13" fill="#6b3f18"/></g></svg>
+  <svg class="st" viewBox="0 0 100 100"><path d="M50 6L62 36L95 38L69 58L79 91L50 72L21 91L31 58L5 38L38 36Z" fill="#ff7a5c" stroke="#ff7a5c" stroke-width="9" stroke-linejoin="round"/></svg><svg class="st s2" viewBox="0 0 100 100"><path d="M50 6L62 36L95 38L69 58L79 91L50 72L21 91L31 58L5 38L38 36Z" fill="#ff7a5c" stroke="#ff7a5c" stroke-width="9" stroke-linejoin="round"/></svg>
+</div>
+
 <script>/* si alguna cosa falla mentre el joc arrenca, ho diem a la pantalla en lloc de quedar-nos en blanc */
 (function(){const box=t=>{if(window.__ok)return;let b=document.getElementById('bootErr');if(!b){b=document.createElement('div');b.id='bootErr';b.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;z-index:99;background:#fffdf6;color:#1f2d3d;border:4px solid #1f2d3d;border-radius:16px;padding:12px 14px;font:700 15px/1.35 sans-serif;text-align:center';document.body.appendChild(b)}b.innerHTML=t+'<br><button onclick="location.reload()" style="margin-top:8px;font:800 16px sans-serif;padding:8px 18px;border-radius:12px;border:3px solid #1f2d3d;background:#ffd166">Torna-ho a provar</button>'};
 addEventListener('error',e=>{const s=e.target&&e.target.tagName==='SCRIPT'?e.target.src.split('/').pop().split('?')[0]:null;if(s)box('No s\'ha pogut carregar el joc ('+s+'). Revisa la connexió.');else if(e.message)box('El joc ha fallat en aquest mòbil: '+e.message+' <small>('+String(e.filename||'').split('/').pop()+':'+e.lineno+':'+e.colno+')</small>')},true);
 setTimeout(()=>{if(!window.__ok)box('El joc està tardant molt a carregar. Si no avança, torna-ho a provar.')},25000)})();</script>
 <script src="lib/mqtt.min.js"></script>
-<script src="net.js?v=1538"></script>
+<script src="net.js?v=1540"></script>
 <script src="lib/qrcode.min.js"></script>
-<script src="chars.js?v=1538"></script>
+<script src="chars.js?v=1540"></script>
 <script src="lib/three.min.js"></script>
-<script src="audio.js?v=1538"></script>
-<script src="figures.js?v=1538"></script>
-<script src="persona.js?v=1538"></script>
-<script src="scan.js?v=1538"></script>
-<script src="mii3d.js?v=1538"></script>
-<script src="show.js?v=1538"></script>
-<script src="board3d.js?v=1538"></script>
-<script src="ai.js?v=1538"></script>
-<script src="mg3d.js?v=1538"></script>
-<script src="minigames.js?v=1538"></script>
-<script src="game.js?v=1538"></script>
+<script src="audio.js?v=1540"></script>
+<script src="figures.js?v=1540"></script>
+<script src="persona.js?v=1540"></script>
+<script src="scan.js?v=1540"></script>
+<script src="mii3d.js?v=1540"></script>
+<script src="show.js?v=1540"></script>
+<script src="board3d.js?v=1540"></script>
+<script src="ai.js?v=1540"></script>
+<script src="mg3d.js?v=1540"></script>
+<script src="minigames.js?v=1540"></script>
+<script src="game.js?v=1540"></script>
 <script>
 /* GitHub Pages deixa la pàgina guardada uns minuts: si n'hi ha una de més nova, la baixem i recarreguem (un sol cop) */
 (function(){const cur=(document.querySelector('script[src*="game.js"]').src.match(/v=(\d+)/)||[])[1];
@@ -264,7 +312,7 @@ function startTV(){
       const url=location.origin+location.pathname+'?sala='+c;
       $('#joinUrl').textContent=url.replace(/^https?:\/\//,'');
       $('#qr').innerHTML='';
-      if(window.QRCode)new QRCode($('#qr'),{text:url,width:240,height:240,correctLevel:QRCode.CorrectLevel.M});
+      if(window.QRCode)new QRCode($('#qr'),{text:url,width:480,height:480,correctLevel:QRCode.CorrectLevel.M});
       tvStatus('Esperant jugadors…');
       if(PROVES&&window.QRCode){$('#pvQr').innerHTML='';new QRCode($('#pvQr'),{text:url,width:300,height:300,correctLevel:QRCode.CorrectLevel.M});$('#pvCode').textContent=c}
       /* mode prova: un mòbil virtual a la cantonada que entra sol; així es juga des del mateix ordinador */
@@ -330,14 +378,18 @@ function hostP(){return players.find(p=>!p.bot&&p.conn)}
 let lastHost=null;function refreshHost(){const h=hostP();if(h===lastHost)return;if(lastHost&&lastHost.conn)try{lastHost.conn.send({t:'host',mode:'none'})}catch(e){}lastHost=h;if(h&&h.conn)setTimeout(()=>{try{h.conn.send({t:'host',mode:HMODE})}catch(e){}},400)}
 let HMODE='lobby';window.hostMode=m=>{HMODE=m;const h=hostP();lastHost=h;if(h&&h.conn)try{h.conn.send({t:'host',mode:m})}catch(e){}};
 function renderTV(){
-  let h='';const dr=[...drafts.values()];
+  /* cada jugador conserva el seu element: així només cau del cel la primera vegada */
+  const box=$('#slots'),dr=[...drafts.values()];
   for(let i=0;i<MAX;i++){
-    const p=players[i],q=!p&&dr[i-players.length];
-    if(q)h+=`<div class="slot on" style="opacity:.75">${avatarHTML(q)}<div class="nm">${esc(q.name||'…')}</div><small>Triant personatge…</small></div>`;
-    else if(p)h+=`<div class="slot on${p.online?'':' off'}" data-id="${esc(p.id)}">${avatarHTML(p)}<div class="nm">${p===hostP()?'👑 ':''}${esc(p.name)}</div>${p===hostP()?'<small>Amfitrió</small>':''}${p.online?'':'<small>Desconnectat</small>'}</div>`;
-    else h+=`<div class="slot"><small>Lloc lliure</small></div>`;
+    const p=players[i],q=!p&&dr[i-players.length],x=p||q,key=x?x.id:'buit'+i;let el=[...box.children].find(e=>e.dataset.id===key);
+    if(!el){el=document.createElement('div');el.dataset.id=key;el.className=x?'slot on drop':'slot';el.addEventListener('animationend',()=>el.classList.remove('drop','hop'))}
+    if(x){el.classList.toggle('off',!!p&&!p.online);el.classList.toggle('dr',!!q);el.style.setProperty('--c',x.color);
+      const f=avatarHTML(x),n=(p&&p===hostP()?'👑 ':'')+(x.name||'…'),t=q?'Triant…':p.online?'':'Desconnectat';
+      if(el._f!==f){const o=el.querySelector('.figbox'),w=document.createElement('div');w.innerHTML=f;if(o)o.replaceChildren(...w.firstChild.childNodes);else el.append(w.firstChild,Object.assign(document.createElement('div'),{className:'nm'}));el._f=f}
+      el.querySelector('.nm').textContent=n;let m=el.querySelector('small');if(!m)el.append(m=document.createElement('small'));m.innerHTML=t?`<b>${t}</b>`:''}
+    if(box.children[i]!==el)box.insertBefore(el,box.children[i]||null);
   }
-  $('#slots').innerHTML=h;
+  while(box.children.length>MAX)box.lastChild.remove();
   const on=players.filter(p=>p.online).length;
   $('#count').textContent=on+' de '+MAX+' jugadors'+(on<MIN?' · en falten '+(MIN-on):'');
   $('#bStart').disabled=started||on<MIN;
@@ -345,10 +397,10 @@ function renderTV(){
 }
 function hop(id){
   const el=[...document.querySelectorAll('.slot.on')].find(s=>s.dataset.id===id);
-  if(!el)return;el.classList.remove('hop');void el.offsetWidth;el.classList.add('hop');
+  if(!el||el.classList.contains('drop'))return;el.classList.remove('hop');void el.offsetWidth;el.classList.add('hop');
 }
 $('#bStart').addEventListener('click',()=>{
-  started=true;renderTV();
+  started=true;renderTV();setTimeout(()=>$('#isla').remove(),4000); /* el joc la tapa: que no gasti */
   for(const p of players)if(p.online&&p.conn)try{p.conn.send({t:'start'})}catch(e){}
   tvStatus('Partida començada!');
   Game.start(players.filter(p=>p.online||p.bot));
@@ -364,7 +416,7 @@ const AUTO=new URLSearchParams(location.search).get('auto');let autoSent=false; 
 if(AUTO){myId='prova-'+AUTO}
 /* el personatge que s'està creant; es guarda al mòbil per a la propera partida */
 const me=Object.assign({name:'',face:'guineu',look:'normal',color:COLORS[0]},(()=>{try{return JSON.parse(store.get('sp-me'))||{}}catch(e){return{}}})());me.photo=store.get('sp-photo')||null;if(me.photo&&me.photo.includes('#r=')){me.photo=null;if(me.face==='foto')me.face='guineu'} /* escaneig antic: cal tornar-lo a fer */
-function phView(id){for(const s of ['pJoin','pPick','pIn'])$('#'+s).hidden=s!==id;if(id==='pPick')Creator.open();else Creator.close()}
+function phView(id){for(const s of ['pJoin','pPick','pIn'])$('#'+s).hidden=s!==id;$('#phone').classList.toggle('pick',id==='pPick');if(id==='pPick')Creator.open();else Creator.close()}
 /* creador de personatge: vista 3D en gran, i tres passos (cara, skin i color) amb el nom a sota */
 const Creator=(()=>{
   let on=false,step=0,st=null,mii=null,yaw=.35,spin=0,raf=0,joyT=0,photoIm=null,tok=0;
@@ -375,27 +427,39 @@ const Creator=(()=>{
     try{conn.send({t:'draft',id:myId,name:$('#iName').value,face:f?'foto':me.face==='foto'?'guineu':me.face,look:me.look,color:me.color,photo:ph})}catch(e){}},250)};
   /* ---- vista 3D ---- */
   function build(joy){if(!st)return;if(mii){st.S.remove(mii.root);mii.root.traverse(o=>{if(o.isMesh)o.geometry.dispose()});if(mii.head.tx)mii.head.tx.dispose()}
-    mii=Mii3D.make(ch());mii.root.scale.setScalar(1);st.S.add(mii.root);ghosts();if(joy)joyT=performance.now()+1300}
+    mii=Mii3D.make(ch());mii.root.scale.setScalar(1);st.S.add(mii.root);if(joy)joyT=performance.now()+1300}
   function frame(now){if(!on)return;raf=requestAnimationFrame(frame);const cv=$('#cView'),w=cv.clientWidth,h=cv.clientHeight,d=Math.min(2,devicePixelRatio||1);if(!w)return;
     if(cv._w!==w||cv._h!==h){cv._w=w;cv._h=h;st.R.setPixelRatio(d);st.R.setSize(w,h,false);st.C.aspect=w/h;st.C.updateProjectionMatrix()}
     const t=now/1000,joy=now<joyT;if((mii.spr.material.map==='win')!==joy)mii.spr.material.map=joy?'win':'';
     yaw+=spin;spin*=.93;mii.anim(t,step===1&&!joy?.75:0);mii.root.rotation.y=yaw;mii.root.position.y=joy?Math.abs(Math.sin(t*9))*.12:0;
     const x=mii.wide*Math.cos(yaw)*.9;st.C.position.set(x,1.65,9.2);st.C.lookAt(x,1.2,0);st.R.render(st.S,st.C)}
   {const cv=$('#cView');let px=null;cv.addEventListener('pointerdown',e=>{px=e.clientX;cv.setPointerCapture(e.pointerId)});cv.addEventListener('pointermove',e=>{if(px===null)return;spin=(e.clientX-px)*.012;yaw+=spin;px=e.clientX});['pointerup','pointercancel'].forEach(k=>cv.addEventListener(k,()=>px=null))}
-  /* ---- opcions: fletxes al costat del cap (cara) i del cos (skin); la foto i el color, a sota ---- */
+  /* ---- opcions: tres pestanyes amb una graella cadascuna ---- */
   const nameOf=(L,v)=>(L.find(f=>f.id===v)||{}).name||'';
-  function label(){$('#cLbl').textContent=nameOf(Persona.FACES,me.face)+' · '+nameOf(Persona.SKINS,me.look);$('#bFoto').setAttribute('aria-pressed',me.face==='foto');$('#phBox').hidden=me.face!=='foto'}
+  function label(){$('#cLbl').textContent=nameOf(Persona.FACES,me.face)+' · '+nameOf(Persona.SKINS,me.look);$('#phBox').hidden=me.face!=='foto';grids()}
   /* si un altre ja ha agafat la teva cara, et passa a la següent lliure */
   const fTaken=id=>(lobby.faces||[]).includes(id),fList=()=>Persona.FACES.filter(f=>f.id!=='foto');
   function faceFix(){if(me.face==='foto'||!fTaken(me.face))return;const L=fList(),i=L.findIndex(f=>f.id===me.face);for(let k=1;k<=L.length;k++){const f=L[(i+k)%L.length];if(!fTaken(f.id)){me.face=f.id;label();build();save();return}}}
-  function cols(){faceFix();ghosts();const t=lobby.taken||[];if(t.includes(me.color)){const f=COLORS.find(c=>!t.includes(c));if(f){me.color=f;build()}}
+  function cols(){faceFix();grids();const t=lobby.taken||[];if(t.includes(me.color)){const f=COLORS.find(c=>!t.includes(c));if(f){me.color=f;build()}}
     $('#cols').innerHTML=COLORS.map(c=>`<button type="button" style="background:${c}" data-c="${c}" aria-label="Color${t.includes(c)?' agafat':''}" aria-pressed="${c===me.color}"${t.includes(c)?' disabled':''}></button>`).join('')}
-  /* la cara o la skin que ve en la direcció d (les cares agafades se salten) */
-  function nb(k,d){const L=k==='face'?fList():Persona.SKINS;let i=L.findIndex(f=>f.id===me[k]);for(let n=0;n<L.length;n++){i=(i+d+L.length)%L.length;if(k!=='face'||!fTaken(L[i].id))break}return L[i].id}
-  let ghT=0;function ghosts(){clearTimeout(ghT);ghT=setTimeout(()=>{if(!on)return;document.querySelectorAll('#cBox .gh').forEach(g=>{const k=g.classList.contains('h')?'face':'look',d=g.classList.contains('l')?-1:1,c=Object.assign(ch(),{[k]:nb(k,d)});
-    if(k==='face')c.photoIm=null;const u=Mii3D.shot(c,'',k==='face'?'head':'body');if(g._u!==u){g._u=u;g.innerHTML=`<img src="${u}" alt="">`}})},120)}
-  document.querySelectorAll('#cBox .ar').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.k;me[k]=nb(k,+b.dataset.d);if(k==='face')camStop();label();build(1);save()}));
-  $('#bFoto').addEventListener('click',()=>{if(me.face==='foto')return;me.face='foto';label();draw();$('#phBox').scrollIntoView({block:'nearest',behavior:'smooth'});build(!!photoIm);save()});
+  /* les graelles: les skins es veuen amb la teva cara. Els dibuixos es fan d'un en un perquè el mòbil no s'encalli */
+  const face0=$('#gFace'),look0=$('#gLook'),tile=(id,name)=>`<button type="button" data-v="${id}"><span></span><em style="font-style:normal"></em></button>`;
+  let thT=0;
+  function grids(){if(!face0.firstChild){face0.innerHTML=Persona.FACES.map(f=>tile(f.id)).join('');look0.innerHTML=Persona.SKINS.map(f=>tile(f.id)).join('')}
+    for(const [box,L,k] of [[face0,Persona.FACES,'face'],[look0,Persona.SKINS,'look']])[...box.children].forEach((b,i)=>{const id=L[i].id,no=k==='face'&&id!=='foto'&&fTaken(id);b.disabled=no;b.setAttribute('aria-pressed',me[k]===id);b.lastChild.textContent=no?'Agafada':L[i].name});
+    clearTimeout(thT);thT=setTimeout(thumbs,60)}
+  function thumbs(){if(!on||step>1)return;
+    for(const b of (step?look0:face0).children){const id=b.dataset.v,s=b.firstChild;
+      if(!step&&id==='foto'&&!photoIm){if(b._k!=='📸')s.textContent=b._k='📸';continue}
+      const c=step?Object.assign(ch(),{look:id}):{face:id,look:'normal',color:'#3a86ff',photoIm:id==='foto'?photoIm:null},k=[c.face,c.look,c.color,c.photoIm?c.photoIm.src.length+c.photoIm.src.slice(-40):''].join('|');
+      if(b._k===k)continue;b._k=k;s.innerHTML=`<img src="${Mii3D.shot(c,'',step?'body-s':'head-s')}" alt="">`;thT=setTimeout(thumbs,8);return}}
+  function tab(n){step=n;document.querySelectorAll('.pktabs button').forEach((b,i)=>{b.setAttribute('aria-selected',i===n);$('#s'+i).hidden=i!==n});if(n&&cam)camStop();grids();
+    const p=$('#s'+n),a=p.querySelector('[aria-pressed=true]');if(a&&!(n===0&&me.face==='foto'))p.scrollTop=a.offsetTop-p.offsetTop-p.clientHeight/2+a.offsetHeight/2}
+  document.querySelectorAll('.pktabs button').forEach((b,i)=>b.addEventListener('click',()=>tab(i)));
+  face0.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled||b.dataset.v===me.face)return;const f=b.dataset.v;if(f!=='foto')camStop();me.face=f;label();if(f==='foto'){draw();$('#s0').scrollTop=0}build(f!=='foto'||!!photoIm);save()});
+  look0.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;me.look=b.dataset.v;label();build(1);save()});
+  $('#bDice').addEventListener('click',()=>{const one=(L,v)=>{const M=L.filter(x=>x!==v);return M.length?M[Math.floor(Math.random()*M.length)]:v};camStop();
+    me.face=one(fList().map(f=>f.id).filter(f=>!fTaken(f)),me.face);me.look=one(Persona.SKINS.map(f=>f.id),me.look);me.color=one(COLORS.filter(c=>!(lobby.taken||[]).includes(c)),me.color);label();cols();build(1);save();tab(step)});
   $('#cols').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;me.color=b.dataset.c;cols();build(1);save()});
   /* ---- foto: es toquen els dos ulls i la boca, i es col·loca sola; després es pot afinar amb el dit i la barra ----
      el punt (ax,ay) de la imatge va a (px,py) del quadre, girat r, a escala s i estirat q en vertical */
@@ -457,19 +521,20 @@ const Creator=(()=>{
   $('#iName').addEventListener('input',()=>{me.name=$('#iName').value;save()});
   $('#pPick').addEventListener('submit',e=>{e.preventDefault();const msg=t=>$('#pMsg3').textContent=t;
     if(me.face==='foto'&&marks)return msg('Toca els ulls i la boca a la foto.');
-    if(me.face==='foto'&&!photoIm)return msg('Primer fes-te una foto, o tria una cara amb les fletxes.');
+    if(me.face==='foto'&&!photoIm)return msg('Primer fes-te una foto, o tria una altra cara.');
     me.name=$('#iName').value.trim();if(!me.name){$('#iName').focus();return msg('Escriu el teu nom.')}
     save();busy(true);setTimeout(()=>busy(false),6000);
     conn.send({t:'join',id:myId,name:me.name,face:me.face,look:me.look,color:me.color,photo:me.face==='foto'?me.photo:undefined})});
   return{busy,
     async open(){if(on)return;on=true;$('#iName').value=me.name||'';if(me.photo&&!photoIm)photoIm=await loadPhoto(me.photo).catch(()=>null);
-      if(!st)st=Mii3D.studio($('#cView'),300,300);busy(false);build();label();cols();$('#pMsg3').textContent='';raf=requestAnimationFrame(frame);draft()},
+      if(!st)st=Mii3D.studio($('#cView'),300,300);busy(false);build();label();cols();tab(0);$('#pMsg3').textContent='';raf=requestAnimationFrame(frame);draft()},
     close(){on=false;cancelAnimationFrame(raf);if(cam)camStop()},
     lobby(){cols();draft()}}
 })();
 function startPhone(code){
   show('phone');phView('pJoin');
   if(code)$('#iCode').value=code.toUpperCase();
+  if(code.length===4){$('#pJoin').classList.add('auto');setTimeout(()=>$('#pJoin').classList.remove('auto'),15000)}
   /* amb el codi a l'enllaç (QR) s'entra sol a la sala */
   if(AUTO||code.length===4)setTimeout(()=>$('#pJoin').requestSubmit(),200);
 }
@@ -491,7 +556,7 @@ $('#pJoin').addEventListener('submit',e=>{
   conn.on('error',err=>{
     if(opened)return;
     $('#bJoin').disabled=false;
-    $('#pMsg').textContent=err.type==='peer-unavailable'?'No trobo aquesta sala. Revisa el codi i que la tele estigui oberta.':'No hi ha connexió a internet.';
+    $('#pJoin').classList.remove('auto');$('#pMsg').textContent=err.type==='peer-unavailable'?'No trobo aquesta sala. Revisa el codi i que la tele estigui oberta.':'No hi ha connexió a internet.';
   });
 });
 function onPhone(d){
@@ -508,8 +573,8 @@ function onPhone(d){
     lobby=d;
     if(AUTO&&!autoSent&&!d.started){autoSent=true;const b=BOTS[5];conn.send({t:'join',id:myId,name:'Jo',face:b.face,look:b.look,color:COLORS[5]});return}
     if(!$('#pIn').hidden)return;
-    if(d.started){phView('pJoin');$('#pMsg').textContent='La partida ja ha començat.';$('#bJoin').disabled=false;return}
-    if(d.full){phView('pJoin');$('#pMsg').textContent='La sala és plena (màxim 6).';$('#bJoin').disabled=false;return}
+    if(d.started){phView('pJoin');$('#pJoin').classList.remove('auto');$('#pMsg').textContent='La partida ja ha començat.';$('#bJoin').disabled=false;return}
+    if(d.full){phView('pJoin');$('#pJoin').classList.remove('auto');$('#pMsg').textContent='La sala és plena (màxim 6).';$('#bJoin').disabled=false;return}
     if($('#pPick').hidden)phView('pPick');Creator.lobby();
   }
   if(d.t==='no'){phView('pPick');Creator.busy(false);$('#pMsg3').textContent=d.why}
@@ -551,7 +616,7 @@ function rotTip(){if(window.LOCKED||window.ROT)return;window.ROT=true;const ip=/
 $('#bWave').addEventListener('click',()=>{if(conn&&conn.open)conn.send({t:'wave'})});
 
 /* ---------- IA ---------- */
-function aiStatus(){$('#aiSum').textContent='IA de jutge: '+(window.AI&&AI.on()?'activada':'desactivada (es votarà entre vosaltres)')}
+function aiStatus(){$('#aiSum').textContent='IA de jutge: '+(window.AI&&AI.on()?'activada':'desactivada')}
 $('#aiSave').addEventListener('click',async()=>{$('#aiMsg').textContent='Comprovant la clau...';try{const m=await AI.setKey($('#aiKey').value);$('#aiMsg').textContent='Activada amb '+m;$('#aiKey').value=''}catch(e){$('#aiMsg').textContent=e.message}aiStatus()});
 $('#aiOff').addEventListener('click',async()=>{await AI.setKey('');$('#aiMsg').textContent='Desactivada';aiStatus()});
 aiStatus();
