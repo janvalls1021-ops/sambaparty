@@ -149,8 +149,6 @@ async function table(rows,title,ms){
   await sleep(ms||3200);
 }
 const nPts=n=>n+(n===1?' punt':' punts');
-/* jocs amb punts; als altres només compta l'ordre (el text de mgLabel hi serveix només per saber qui empata) */
-const PUNTS=new Set(['quiz','banderes','calcula','dibuixa','mentider','trilero']);
 /* files del resultat final sense punts: només l'ordre, i qui empata té el mateix número */
 const onlyOrder=ranked=>ranked.map(p=>({p,txt:'',n:ranked.findIndex(q=>q.mgLabel===p.mgLabel)+1}));
 const rankBy=(list,score)=>[...list].sort((a,b)=>score(b)-score(a));
@@ -1806,36 +1804,14 @@ async function bolos(list){
   return ranked;
 }
 
-/* =============== desempat amb dau =============== */
-const PIPS={1:[[50,50]],2:[[28,28],[72,72]],3:[[28,28],[50,50],[72,72]],4:[[28,28],[72,28],[28,72],[72,72]],5:[[28,28],[72,28],[50,50],[28,72],[72,72]],6:[[28,25],[72,25],[28,50],[72,50],[28,75],[72,75]]};
-const dieSVG=(v,col)=>`<svg viewBox="0 0 100 100" style="width:100%;height:100%"><rect x="4" y="4" width="92" height="92" rx="18" fill="#fff" stroke="${col||'#1f2d3d'}" stroke-width="6"/>${PIPS[v].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="9" fill="#1f2d3d"/>`).join('')}</svg>`;
-async function tieBreak(ranked,punts){
-  const lab=p=>p.mgTie||p.mgLabel;let i=0;const out=[];
-  while(i<ranked.length){let j=i+1;while(j<ranked.length&&lab(ranked[j])&&lab(ranked[j])===lab(ranked[i])&&lab(ranked[i])!=='—')j++;
+/* =============== empats =============== */
+/* grups de jugadors empatats, en ordre: el desempat es fa a la classificació, amb el dau 3D (podiumRow, a game.js) */
+function findTies(ranked){
+  const lab=p=>p.mgTie||p.mgLabel,out=[];
+  for(let i=0,j;i<ranked.length;i=j){for(j=i+1;j<ranked.length&&lab(ranked[j])&&lab(ranked[j])===lab(ranked[i]);)j++;
     /* els d'una mateixa parella (Minigol) no desempaten entre ells */
-    let grp=ranked.slice(i,j);if(grp.length>1&&!grp.every(p=>p.mgTeam&&p.mgTeam===grp[0].mgTeam))grp=await dieOff(grp,i);out.push(...grp);i=j}
-  ranked.forEach(p=>{delete p.mgTeam;delete p.mgTie;if(!punts)p.mgLabel=(p.mgLabel.match(/🎲\d/u)||[''])[0]});
-  return out;
-}
-async function rollAll(cur,pos,again){
-  const val=new Map(),rolled=new Set(),pool=shuffle([1,2,3,4,5,6]); /* cada un treu un número diferent: el dau no pot tornar a empatar */
-  body(`<div style="display:grid;gap:22px;justify-items:center;width:100%"><div class="big" style="font-size:44px">${again?'Torneu a empatar! 🎲':'Empat! 🎲'}</div><div style="font:800 22px Nunito;opacity:.9;max-width:900px;text-align:center">${cur.map(p=>esc(p.name)).join(', ')}: heu empatat${pos===0?' al 1r lloc':''}. Tireu el dau des del mòbil: qui tregui més queda per davant.</div>
-    <div style="display:flex;gap:30px;flex-wrap:wrap;justify-content:center">${cur.map(p=>`<div style="display:grid;justify-items:center;gap:8px">${headHTML(p,70)}<b style="font:400 24px 'Lilita One'">${esc(p.name)}</b><div id="die-${p.id}" style="width:110px;height:110px;transition:transform .15s;opacity:.5">${dieSVG(1,p.color)}</div></div>`).join('')}</div></div>`);
-  X.sfx('ready');
-  const roll=async p=>{if(rolled.has(p))return;rolled.add(p);mg(p,{g:'msg',msg:'Tirant... mira la tele!'});const el=()=>document.getElementById('die-'+p.id);const v=pool[cur.indexOf(p)%6];
-    for(let k=0;k<12;k++){const e=el();if(e){e.style.opacity=1;e.innerHTML=dieSVG(1+Math.floor(Math.random()*6),p.color);e.style.transform=`rotate(${(Math.random()-.5)*60}deg) scale(1.1)`}X.sfx('tick');await sleep(70+k*12)}
-    val.set(p,v);const e=el();if(e){e.innerHTML=dieSVG(v,p.color);e.style.transform='scale(1.15)'}X.sfx('good')};
-  cur.forEach(p=>mg(p,{g:'die'}));
-  listen((p,d)=>{if(d.a==='roll'&&cur.includes(p))roll(p)});
-  cur.filter(p=>p.bot).forEach(p=>setTimeout(()=>roll(p),800+Math.random()*1200));
-  const t0=Date.now();while(val.size<cur.length){if(Date.now()-t0>9000)cur.forEach(p=>roll(p));await sleep(150)}
-  stop();await sleep(1400);return val;
-}
-async function dieOff(grp,pos,again){
-  const val=await rollAll(grp,pos,again),vs=[...new Set(grp.map(p=>val.get(p)))].sort((a,b)=>b-a),out=[];
-  for(const v of vs){const g2=grp.filter(p=>val.get(p)===v);
-    if(g2.length===1){g2[0].mgLabel+=' · 🎲'+v;out.push(g2[0])}
-    else out.push(...await dieOff(g2,pos+out.length,true))}
+    const g=ranked.slice(i,j);if(g.length>1&&!g.every(p=>p.mgTeam&&p.mgTeam===g[0].mgTeam))out.push(g)}
+  ranked.forEach(p=>{delete p.mgTeam;delete p.mgTie});
   return out;
 }
 /* =============== instruccions i exemples animats =============== */
@@ -2292,8 +2268,8 @@ window.Minigames={
       if(r0!=='skip')setStage(g,list);
       if(r0!=='skip')ranked=await Promise.race([g.run(list).catch(e=>{if(e===SKIP)return'skip';throw e}),skipP]);else ranked='skip';
     }finally{window.setTimeout=oT;window.setInterval=oI;SEEN={};const b=$('#mgSkip');if(b)b.remove()}
-    if(ranked==='skip'){EPOCH++;timers.forEach(t=>{clearTimeout(t);clearInterval(t)});ranked=shuffle(list);ranked.forEach(p=>p.mgLabel='—');mgAll(list,{g:'msg',msg:'Joc saltat'})}
-    else{try{ranked=await tieBreak(ranked,PUNTS.has(g.id))}catch(e){if(e!==SKIP)throw e}}
+    if(ranked==='skip'){EPOCH++;timers.forEach(t=>{clearTimeout(t);clearInterval(t)});ranked=shuffle(list);ranked.forEach(p=>p.mgLabel='—');ranked.ties=[];mgAll(list,{g:'msg',msg:'Joc saltat'})}
+    else ranked.ties=findTies(ranked);
     stop();await iris(true);closeScreen();MG3D.end();iris(false);
     return ranked;
   },

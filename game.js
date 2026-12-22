@@ -438,17 +438,31 @@ async function reflex(list,title,color){
 }
 /* podi 3D a pantalla completa (mg3d.js) */
 /* enmig de la partida: els personatges 3D amb els daus que guanya cadascú (5,5 s, o fins que algú toca el mòbil) */
-async function podiumRow(ranked){
-  /* personatges 3D en ordre (el primer a l'esquerra) amb els daus guanyats girant a dalt; l'illa queda difuminada darrere */
-  const w=ranked.length*150;
-  center(`<div class="prow" style="flex-direction:column;gap:0"><div class="l3" style="width:${w}px;height:calc(300px + 50vh);margin-top:-50vh"></div><div class="pnum" style="width:${w}px;grid-template-columns:repeat(${ranked.length},1fr)">${ranked.map((p,i)=>`<span style="background:${['#ffc93c','#b9c4d0','#e0935a'][i]||'#a3afbb'}">${i+1}</span>`).join('')}</div></div>`);$('#board').classList.add('blr');Board3D.paused=true; /* l'illa de darrere es queda quieta: dibuixar-la i difuminar-la alhora feia anar el podi a batzegades */
-  MG3D.lineup($('#hCenter .l3'),ranked.map((p,i)=>({ch:charOf(p),dice:p.dice||[6],win:i===0})),1);
-  const hum=ranked.filter(p=>!p.bot);hum.forEach(p=>ui(p,'watch',{msg:'Mira la tele',skip:1}));
-  await Promise.race([sleep(5500),...hum.map(p=>waitAct(p,'skip',null,5600))]);
+async function podiumRow(ranked,noDice){
+  /* cauen tots de dalt amb la seva posició; els empatats tiren un dau 3D, es recol·loquen i llavors surten els daus guanyats.
+     L'illa queda difuminada darrere. Torna l'ordre definitiu */
+  const L=[...ranked],ties=ranked.ties||[],w=L.length*150,num=l=>l.map((p,i)=>{const t=ties.find(g=>g.includes(p));return t&&l===L?L.indexOf(t[0]):i});
+  const nums=a=>a.map(i=>`<span style="background:${['#ffc93c','#b9c4d0','#e0935a'][i]||'#a3afbb'}">${i+1}</span>`).join('');
+  center(`<div class="prow" style="flex-direction:column;gap:0"><div class="l3" style="width:${w}px;height:calc(300px + 50vh);margin-top:-50vh"></div><div class="pnum" style="width:${w}px;grid-template-columns:repeat(${L.length},1fr)">${nums(num(L))}</div></div>`);$('#board').classList.add('blr');Board3D.paused=true; /* l'illa de darrere es queda quieta: dibuixar-la i difuminar-la alhora feia anar el podi a batzegades */
+  const row=MG3D.lineup($('#hCenter .l3'),L.map((p,i)=>({ch:charOf(p),dice:noDice?[]:diceFor(i),win:i===0&&!(ties[0]&&ties[0][0]===p)})),1,{late:1});
+  L.forEach(p=>ui(p,'watch',{msg:'Mira la tele!'}));
+  await sleep(1300+L.length*300);
+  let out=L;
+  if(ties.length){
+    const msg=document.createElement('div');msg.className='ban';msg.style.cssText='position:absolute;left:50%;top:7%;translate:-50% 0;background:#7b61ff;white-space:nowrap';msg.textContent='Empat! Tireu el dau';$('#hCenter').appendChild(msg);Sfx.play('ready');
+    /* dins d'un grup cadascú treu un número diferent: el dau no pot tornar a empatar */
+    const val=new Map();ties.forEach(g=>{const v=[1,2,3,4,5,6].sort(()=>Math.random()-.5);g.forEach((p,k)=>val.set(p,v[k]))});
+    await Promise.all([...val.keys()].map(async p=>{const i=L.indexOf(p);row.ask(i);ui(p,'mg',{g:'die'});await waitAct(p,'roll',true,9000);ui(p,'watch',{msg:'Mira la tele!'});Sfx.play('roll');row.roll(i,val.get(p));await sleep(950);Sfx.play('land')}));
+    await sleep(1100);
+    out=[...L];ties.forEach(g=>{const at=L.indexOf(g[0]);out.splice(at,g.length,...[...g].sort((a,b)=>val.get(b)-val.get(a)))});
+    msg.remove();row.order(out.map(p=>L.indexOf(p)));Sfx.play('whoosh');await sleep(450);
+    const e=$('#hCenter .pnum');if(e)e.innerHTML=nums(num(out));await sleep(500);
+  }
+  if(!noDice){row.dice();Sfx.play('good')}
+  const hum=out.filter(p=>!p.bot&&p.online);out.forEach((p,i)=>ui(p,'watch',{msg:(i+1)+'è lloc! Mira la tele',skip:1}));
+  await Promise.race([sleep(noDice?1500:3600),...hum.map(p=>waitAct(p,'skip',null,3700))]);
   hum.forEach(p=>{const f=waiters.get(p.id+':skip');if(f)f(null);ui(p,'watch',{msg:'Mira la tele!'})});Board3D.paused=false;center('');$('#board').classList.remove('blr');
-}
-async function podium(ranked){
-  Sfx.jingle('classificacio');$('#hMsg').style.visibility='hidden';await MG3D.podium(ranked);$('#hMsg').style.visibility='';
+  return out;
 }
 
 /* ================= MOVIMENT ================= */
@@ -586,8 +600,8 @@ async function resolveTile(p,rank){
     ui(p,'pick',{title:'Tria el minijoc del duel',opts:opts.map(x=>({id:x.id,name:(x.icon||'')+' '+x.name}))});
     const mv=await waitAct(p,'pick',()=>opts[0].id,25000);ui(p,'watch',{msg:'Mira la tele!'});center('');
     Sfx.music(false);
-    const res=await Minigames.play([p,o],{ui,sfx:n=>Sfx.mgPlay(n),duel:true},(opts.find(x=>x.id===mv)||opts[0]).id);
-    Sfx.music(true);
+    let res=await Minigames.play([p,o],{ui,sfx:n=>Sfx.mgPlay(n),duel:true},(opts.find(x=>x.id===mv)||opts[0]).id);
+    Sfx.music(true);if(res.ties.length)res=await podiumRow(res,true); /* empat: es tira el dau */
     if(res[0].st)res[0].st.duel++;
     if(res[0]===p){await banner(p.name+' guanya el duel!','+5 per a '+p.name+' · −5 per a '+o.name,'#2ec4b6',1800);
       if(p.pos<LAST)await moveBy(p,Math.min(5,LAST-1-p.pos));if(o.pos>0&&o.pos<LAST&&!o.inV)await moveBy(o,-Math.min(5,o.pos))}
@@ -706,15 +720,14 @@ async function loop(){
       center(`<div class="ban" style="background:#ffc93c">${esc((opts.find(o=>o.id===pickMg)||opts[0]).name)}!</div>`);await sleep(1600);center('');setMe(null);
     }
     Sfx.music(false); /* la cançó només sona a l'illa */
-    const ranked=await Minigames.play(G.players,{ui,sfx:n=>Sfx.mgPlay(n),practice:!!PRACT,played:G.played},pickMg);
+    let ranked=await Minigames.play(G.players,{ui,sfx:n=>Sfx.mgPlay(n),practice:!!PRACT,played:G.played},pickMg);
     Sfx.music(true);
-    if(PRACT){$('#hMsg').style.visibility='';ranked.forEach((p,i)=>{p.dice=diceFor(i)});ranked.forEach((p,i)=>ui(p,'watch',{msg:(i+1)+'è lloc · ve la següent prova!'}));await podiumRow(ranked);continue}
+    if(PRACT){$('#hMsg').style.visibility='';await podiumRow(ranked);continue}
     $('#hMsg').style.visibility='';
+    ranked=await podiumRow(ranked); /* amb els empats ja desfets */
     ranked.forEach((p,i)=>p.dice=diceFor(i));if(ranked[0].st)ranked[0].st.wins++;if(ranked.length>1&&ranked[ranked.length-1].st)ranked[ranked.length-1].st.last++;
     G.players.filter(p=>!ranked.includes(p)).forEach(p=>p.dice=[6]);
     drawRank(null);
-    ranked.forEach((p,i)=>ui(p,'watch',{msg:(i+1)+'è lloc! Mira la tele'}));
-    await podiumRow(ranked);
     /* al tauler: qui ha guanyat la prova ho celebra, l'últim està trist */
     pose(ranked[0],'win',7000);if(ranked.length>1)pose(ranked[ranked.length-1],'sad',7000);
     for(let i=0;i<ranked.length&&!G.winner;i++){
@@ -896,7 +909,7 @@ window.Game={
     el.style.display='';el.innerHTML='<div id="board" style="height:100vh"><div class="hud" id="hCenter"></div><div class="hud" id="hMsg" style="visibility:hidden"></div></div>';
     Sfx.start();Sfx.music(false);
     const ranked=await Minigames.play(players,{ui,sfx:n=>Sfx.mgPlay(n),practice:true},id);
-    if(!ranked.every(p=>p.mgLabel==='—'))await podium(ranked); /* si s'ha sortit del joc, res de podi */
+    if(!ranked.every(p=>p.mgLabel==='—'))await podiumRow(ranked); /* si s'ha sortit del joc, res de podi */
     players.forEach(p=>ui(p,'watch',{msg:'Tria un altre joc a la tele 🎮'}));
     el.style.display='none';el.innerHTML='';
   },

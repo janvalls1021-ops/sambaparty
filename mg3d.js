@@ -1027,23 +1027,40 @@ function luGet(){if(LU)return LU;const THREE=T(),r=new THREE.WebGLRenderer({anti
   return LU={r,S,G,by:new Map(),tok:0,actor(ch){let a=this.by.get(ch);if(!a)this.by.set(ch,a=actor(G,ch,{bare:1}));else G.add(a.g);return a}}}
 /* es prepara mentre carrega l'illa, així el primer podi ja surt fi */
 function lineupWarm(chs){const U=luGet(),C=new (T().PerspectiveCamera)(26,1,.1,200);C.position.set(0,2,30);U.r.setSize(8,8,false);U.G.clear();chs.forEach(c=>{const a=U.actor(c);a.g.position.set(0,0,0);['sad','win',''].forEach(k=>{a.pose(k);a.step(.01,0);U.r.render(U.S,C)})});U.G.clear()}
-function lineup(el,L,drop){
+/* cara v del dau mirant a càmera (les cares van en l'ordre de LD[6]) */
+const DROT={1:[0,-Math.PI/2],6:[0,Math.PI/2],3:[Math.PI/2,0],4:[-Math.PI/2,0],2:[0,0],5:[0,Math.PI]};
+/* dice: daus guanyats de cada LLOC; amb opts.late no surten fins que es crida dice(). Torna els comandaments per al desempat:
+   ask(i) posa un dau sobre el personatge i, roll(i,v) el tira, order(l) recol·loca tothom (l = personatges per lloc) i dice() ensenya els daus guanyats */
+function lineup(el,L,drop,opts){
   const THREE=T(),n=L.length,SP=2.2,U=luGet(),{r}=U,S=U.G,tok=++U.tok,C=new THREE.PerspectiveCamera(26,1,.1,200);S.clear();r.setPixelRatio(PR());el.appendChild(r.domElement);
   const LD={6:[1,6,3,4,2,5],3:[1,1,2,2,3,3],2:[1,2,1,2,1,2]};
   const it=L.map((o,i)=>{const a=U.actor(o.ch),x=(i-(n-1)/2)*SP;a.g.position.set(x,0,0);a.g.rotation.y=-.18;
     const dz=(o.dice||[]).map((sd,k,arr)=>{const m=new THREE.Mesh(Board3D._dieGeo(),(LD[sd]||LD[6]).map(v=>Board3D._dieMat(v,k?sd:'w')));m.scale.setScalar(.11);m.position.set(x+((arr.length-1)/2-k)*-.72,3.3,0);m.rotation.set(Math.random()*6,Math.random()*6,0);S.add(m);return m});
-    return{a,o,dz}});
+    return{a,o,dz,x,win:o.win}});
+  const X=i=>(i-(n-1)/2)*SP;let shown=opts&&opts.late?0:-1; /* 0: encara no es veuen · -1: hi són des del principi · si no, quan han sortit */
   let last=performance.now(),t0=0,warm=0;r.domElement.style.opacity=0; /* els primers fotogrames (es preparen models i textures) no es veuen: la caiguda comença quan ja va fi */
   const f=now=>{if(tok!==U.tok)return;if(!el.isConnected){S.clear();return}
     const dt=Math.min(.05,(now-last)/1000);last=now;const w=el.clientWidth||1,h=el.clientHeight||1;if(w!==f.w||h!==f.h){f.w=w;f.h=h;r.setSize(w,h,false)}C.aspect=w/h;
     if(warm===3){warm=4;t0=now;r.domElement.style.opacity=1}const cold=warm<3;if(cold){warm++;t0=now}
     const D=(n*SP/2)/(Math.tan(C.fov*Math.PI/360)*C.aspect),vis=n*SP/C.aspect,cy=Math.max(1.55,vis/2-.12);C.position.set(0,cy,D);C.lookAt(0,cy,0);C.updateProjectionMatrix();
     /* drop: cauen de dalt de la pantalla, un darrere l'altre en ordre de classificació, i reboten una mica en tocar el podi */
-    it.forEach(({a,o,dz},i)=>{a.step(dt,0);a.pose(o.win?'win':o.sad?'sad':'');const u=drop&&!cold?Math.min(1,Math.max(0,((now-t0)/1000-.15-i*.3)/.5)):1,b=(now-t0)/1000-.65-i*.3,fy=u<1?(1-u*u)*(cy*2+4):b<.35?Math.sin(b/.35*Math.PI)*.35:0;
-      a.g.position.y=fy+(o.win&&u>=1&&b>=.35?Math.abs(Math.sin(now/180))*.18:0);
-      dz.forEach((m,k)=>{m.rotation.x+=dt*2.4;m.rotation.y+=dt*1.9;m.position.y=fy+3.3+Math.sin(now/300+k+i)*.07})});
+    it.forEach(({a,o,dz},i)=>{a.step(dt,0);const q=it[i];a.pose(q.win?'win':o.sad?'sad':'');const u=drop&&!cold?Math.min(1,Math.max(0,((now-t0)/1000-.15-i*.3)/.5)):1,b=(now-t0)/1000-.65-i*.3,fy=u<1?(1-u*u)*(cy*2+4):b<.35?Math.sin(b/.35*Math.PI)*.35:0;
+      a.g.position.y=fy+(q.win&&u>=1&&b>=.35?Math.abs(Math.sin(now/180))*.18:0);
+      /* canvi de lloc: un salt, i uns passen per davant i els altres per darrere */
+      if(q.mv){const k=Math.min(1,(now-q.mv.t)/750),e=k*k*(3-2*k),h=Math.sin(Math.PI*k);a.g.position.x=q.mv.a+(q.mv.b-q.mv.a)*e;a.g.position.y+=h*.7;a.g.position.z=h*(q.mv.b>q.mv.a?-1:1);if(k===1){q.x=q.mv.b;q.mv=null}}
+      if(q.td){const{m,t,v,out}=q.td,k=t?Math.min(1,(now-t)/950):0,z=out?Math.max(0,1-(now-out)/250):Math.min(1,(now-q.td.t0)/250),s=(1-k)*(1-k);
+        m.position.set(a.g.position.x,3.55+(t?Math.sin(Math.PI*k)*1.5:Math.sin(now/260+i)*.1),.3);
+        if(t){m.rotation.set(DROT[v][0]+s*15,DROT[v][1]+s*11,0)}else{m.rotation.x+=dt*2.2;m.rotation.y+=dt*1.7}
+        m.scale.setScalar(.2*z*(t&&k===1?1+.18*Math.max(0,1-(now-t-950)/250):1));if(!z){S.remove(m);q.td=null}}
+      const c=(now-shown)/1000-i*.18,p=!shown?(cold?1:0):shown<0?1:c<=0?0:c<.35?1-Math.pow(1-c/.35,3)+Math.sin(c/.35*Math.PI)*.25:1;
+      dz.forEach((m,k)=>{m.visible=p>0;m.scale.setScalar(.11*p);m.rotation.x+=dt*2.4;m.rotation.y+=dt*1.9;m.position.y=(shown<0?fy:0)+3.3+Math.sin(now/300+k+i)*.07})});
     r.render(U.S,C);requestAnimationFrame(f)};
-  requestAnimationFrame(f)}
+  requestAnimationFrame(f);
+  return{
+    ask(i){const m=new THREE.Mesh(Board3D._dieGeo(),LD[6].map(v=>Board3D._dieMat(v,'w')));m.scale.setScalar(0);m.rotation.set(1,.6,0);S.add(m);it[i].td={m,t0:performance.now()}},
+    roll(i,v){const d=it[i].td;d.v=v;d.t=performance.now()},
+    order(l){const t=performance.now();l.forEach((i,s)=>{const q=it[i];q.win=s===0;if(q.td)q.td.out=t;if(X(s)!==q.x)q.mv={a:q.x,b:X(s),t}})},
+    dice(){shown=performance.now()}}}
 window.MG3D={init(a){A=a;return{cegues,salta,trilero,drac,tren,punys,atura,memory,gel,golf}},podium,lineup,lineupWarm,phone,joy,tiltX,askMotion,end,open,get P3(){return P3},
   HOW:{
     cegues:{d:'run',t:['Posa el mòbil horitzontal. Mantén premut un botó per anar endavant o enrere, lent o ràpid. Si el deixes anar, t\'atures.','Hi ha cartells fins als 30 metres. A partir d\'allà, a ull!','Quan creguis que has arribat als metres que et demanen, prem JA HI SÓC. Guanya qui s\'hi acosti més.']},
