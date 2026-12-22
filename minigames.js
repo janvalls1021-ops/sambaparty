@@ -2266,7 +2266,7 @@ window.Minigames={
       if(r0!=='skip'){mgAll(list,{g:'msg',msg:'Comença la partida! Mira la tele',land:['cegues','punys','memory','gel','golf'].includes(g.id)});iris(false).then(()=>{const q=$('#iris');if(q)q.style.zIndex=8})}
       if(r0!=='skip'&&window.Sfx&&Sfx.mg)Sfx.mg(g.id); /* la música del minijoc comença quan es comença a jugar */
       if(r0!=='skip')setStage(g,list);
-      if(r0!=='skip')ranked=await Promise.race([g.run(list).catch(e=>{if(e===SKIP)return'skip';throw e}),skipP]);else ranked='skip';
+      if(r0!=='skip')ranked=await Promise.race([g.run(list).catch(e=>{if(e!==SKIP){console.error('minijoc',g.id,e);halt()}return'skip'}) /* un minijoc que falla es salta: no pot aturar la festa */,skipP]);else ranked='skip';
     }finally{window.setTimeout=oT;window.setInterval=oI;SEEN={};const b=$('#mgSkip');if(b)b.remove()}
     if(ranked==='skip'){EPOCH++;timers.forEach(t=>{clearTimeout(t);clearInterval(t)});ranked=shuffle(list);ranked.forEach(p=>p.mgLabel='—');ranked.ties=[];mgAll(list,{g:'msg',msg:'Joc saltat'})}
     else ranked.ties=findTies(ranked);

@@ -42,11 +42,17 @@ const ball=(a,b)=>new (T().SphereGeometry)(1,a||16,b||12);
 const ring=(r,t,a)=>new (T().TorusGeometry)(r,t,8,a||28);
 
 /* una articulació: ajunta peces de colors en una sola malla */
-function Part(){const THREE=T(),P=[],N=[],C=[],I=[],m=new THREE.Matrix4(),q=new THREE.Quaternion(),c=new THREE.Color(),V=(a,d)=>a===undefined?d.clone():typeof a==='number'?new THREE.Vector3(a,a,a):new THREE.Vector3(...a);
-  const api={add(geo,col,pos,o){o=o||{};const g=geo.clone();q.setFromEuler(new THREE.Euler(...(o.r||[0,0,0])));m.compose(V(pos,new THREE.Vector3()),q,V(o.s,new THREE.Vector3(1,1,1)));const raw=geo.attributes.position;g.applyMatrix4(m);
-      const a=g.attributes.position,n=g.attributes.normal,b=P.length/3;for(let i=0;i<a.count;i++){P.push(a.getX(i),a.getY(i),a.getZ(i));N.push(n.getX(i),n.getY(i),n.getZ(i));
-        c.set(typeof col==='function'?col(raw.getX(i),raw.getY(i),raw.getZ(i)):col);const k=o.flat?1:.84+.16*Math.min(1,n.getY(i)*.6+.75);C.push(c.r*k,c.g*k,c.b*k)}
-      if(g.index)for(let i=0;i<g.index.count;i++)I.push(g.index.getX(i)+b);else for(let i=0;i<a.count;i++)I.push(b+i);g.dispose();return api},
+const COLS=new Map(),colOf=s=>{let c=COLS.get(s);if(!c){if(COLS.size>20000)COLS.clear();COLS.set(s,c=new (T().Color)(s))}return c}; /* llegir un color escrit és lent: cada un, una sola vegada */
+function Part(){const THREE=T(),P=[],N=[],C=[],I=[],m=new THREE.Matrix4(),q=new THREE.Quaternion(),V=(a,d)=>a===undefined?d.clone():typeof a==='number'?new THREE.Vector3(a,a,a):new THREE.Vector3(...a);
+  const nm=new THREE.Matrix3(),fr=Math.fround;
+  const api={add(geo,col,pos,o){o=o||{};q.setFromEuler(new THREE.Euler(...(o.r||[0,0,0])));m.compose(V(pos,new THREE.Vector3()),q,V(o.s,new THREE.Vector3(1,1,1)));nm.getNormalMatrix(m);
+      /* directament sobre les llistes de números: es fa milers de vegades en carregar l'illa */
+      const p=geo.attributes.position.array,w=geo.attributes.normal.array,e=m.elements,h=nm.elements,b=P.length/3,n=geo.attributes.position.count,fn=typeof col==='function',c0=fn?null:colOf(col);
+      for(let i=0;i<n*3;i+=3){const x=p[i],y=p[i+1],z=p[i+2],u=w[i],v=w[i+1],t=w[i+2];
+        P.push(e[0]*x+e[4]*y+e[8]*z+e[12],e[1]*x+e[5]*y+e[9]*z+e[13],e[2]*x+e[6]*y+e[10]*z+e[14]);
+        const a=h[0]*u+h[3]*v+h[6]*t,d=h[1]*u+h[4]*v+h[7]*t,f=h[2]*u+h[5]*v+h[8]*t,l=1/(Math.sqrt(a*a+d*d+f*f)||1),ny=fr(d*l);N.push(a*l,ny,f*l);
+        const c=fn?colOf(col(x,y,z)):c0,k=o.flat?1:.84+.16*Math.min(1,ny*.6+.75);C.push(c.r*k,c.g*k,c.b*k)}
+      if(geo.index){const I0=geo.index.array;for(let i=0;i<I0.length;i++)I.push(I0[i]+b)}else for(let i=0;i<n;i++)I.push(b+i);return api},
     mesh(){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setIndex(I);const o=new THREE.Mesh(g,mat());o.castShadow=true;o.receiveShadow=true;return o}};
   return api}
 const tone=(c,k)=>'#'+new (T().Color)(c).lerp(new (T().Color)(k>0?0xffffff:0x1a1020),Math.abs(k)).getHexString();
