@@ -12,8 +12,10 @@ function make(ch,raw){
   /* root (gira en horitzontal) → lift (salts) → sq (aixafar des dels peus) → piv (girs, pel mig del cos) → body */
   const root=G(),lift=G(),sq=G(),pv=G(),body=G();root.add(lift);lift.add(sq);sq.add(pv);pv.add(body);
   const f=PS.makeHead(ch,x=>(PS.WEAR[ch.look]||PS.WEAR.normal)(ch.color||'#3a86ff',x)),W=f.wear,{arms,legs}=W;body.add(W.g);
-  const hp=G();hp.position.y=PS.CHIN;hp.add(f.root);body.add(hp);
-  let tail=null;if(f.tail){const P=Fig.kit.Part();f.tail.parts(P);tail=G();const m=P.mesh();tail.position.set(0,.5,-.16);m.position.set(0,-.5,.16);tail.add(m);body.add(tail)}
+  /* personatges baixets (gnom, nadó): s'encongeix tot des dels peus */
+  lift.scale.setScalar((f.size||1)*(W.size||1));
+  const hp=G();const chin=PS.CHIN+(W.up||0);hp.position.y=chin;hp.add(f.root);body.add(hp);
+  let tail=null;const TL=f.tail||W.tail,ta=W.tailAt||[0,0,0];if(TL){const P=Fig.kit.Part();TL.parts(P);tail=G();const m=P.mesh();tail.position.set(ta[0],.5+ta[1],-.16+ta[2]);m.position.set(0,-.5,.16);tail.add(m);(W.horse||body).add(tail)}
   /* parella agafada per l'espatlla */
   let mate=null;if(W.mate){mate=W.mate();mate.g.scale.setScalar(.42);mate.g.position.set(.62,0,-.02);body.add(mate.g)}
   /* animalons: van darrere amb un pèl de retard */
@@ -52,6 +54,8 @@ function make(ch,raw){
     body.rotation.set(ski&&free?.24*mv:0,diva&&free?Math.sin(t*9)*.22*mv+Math.sin(t*1.6)*.07:0,diva&&free?Math.sin(t*9)*.075*mv+Math.sin(t*2.2)*.03:k==='ferro'?w*.035*mv:0);
     body.position.x=diva&&free?Math.sin(t*2.2)*.02:0;body.position.z=0;
     act();
+    /* centaure: les potes del darrere van creuades amb les del davant, i quiet ensenya el cos de cavall de costat */
+    if(W.horse){W.hind.forEach((l,i)=>l.rotation.copy(legs[1-i].rotation));W.horse.rotation.y=-.6+.4*mv}
     hp.rotation.set(sad?.3:tied?.15:ski&&free?-.2*mv:up?-.08:0,diva&&free?Math.sin(t*1.6)*.16:Math.sin(t*.9+b0)*.07,sad?.08:tied?Math.sin(t*3)*.15:sit?Math.sin(t*5)*.12:diva&&free?Math.sin(t*2.2+1)*.06:up?Math.sin(t*8)*.06:0);
     {const q=(t+b0)%3.7,o=q<.13?Math.max(.08,Math.abs(q-.065)/.065):1;bl.forEach(e=>e.scale.y=o)}
     if(f.wag)f.wag.rotation.set(Math.sin(t*5)*.12+.25*mv,Math.sin(t*3.1)*.2,0);if(tail)tail.rotation.set(0,Math.sin(t*(up?14:4+6*mv))*.28,0);
@@ -73,7 +77,7 @@ function make(ch,raw){
       p.g.position.copy(p.w);root.worldToLocal(p.g.position);p.g.position.y+=Math.abs(Math.sin(t*16+i))*.05*p.mv;p.g.rotation.y=p.y-yaw-turn})}}
   /* menys peces per dibuixar: totes les peces d'un mateix material van en una sola malla, i cada peça segueix el seu lloc de sempre com si fos un os */
   if(!raw)bake(root,new Set([f.tears,...Object.values(f.mouths||{})]));
-  return{root,spr,update,anim,head:f,get wide(){return mate?.36:pets.length?.06:0}}}
+  return{root,spr,update,anim,head:f,chin,lift,get wide(){return mate?.36:pets.length?.06:0}}}
 function bake(root,skip){const THREE=T(),by=new Map();root.updateMatrixWorld(true);
   const shown=o=>{for(;o;o=o.parent)if(!o.visible)return false;return true};
   root.traverse(o=>{const m=o.material,g=o.geometry;if(!o.isMesh||o.isSkinnedMesh||o.isInstancedMesh||skip.has(o)||o.children.length||Array.isArray(m)||!m.vertexColors||m.map||m.transparent||!g.index||Object.keys(g.attributes).join()!=='position,normal,color'||!shown(o))return;
@@ -97,7 +101,7 @@ function shot(ch,pose,mode){mode=mode||'body';const k=keyOf(ch)+'|'+(pose||'')+'
   if(mode==='round')return SHOTS[k]=disc(ch,pose);
   const THREE=T(),[w,h]=mode==='head'?[440,440]:mode==='full'?[960,1160]:[600,1160];if(!ST)ST=studio(null,w,h);const{R,S,C}=ST;R.setSize(w,h,false);C.aspect=w/h;C.updateProjectionMatrix(); /* sense això, les figures sortien allargades */
   const m=make(ch,1);m.spr.material.map=pose||'';m.root.scale.setScalar(1);m.anim(.35,0);S.add(m.root);
-  if(mode==='head'){const H=m.head,c=Persona.CHIN+H.top*.5;m.root.traverse(o=>{if(o.isMesh)o.visible=false});H.root.traverse(o=>{if(o.isMesh)o.visible=true});const mo=H.mouths;if(mo)for(const q in mo)mo[q].visible=q===(pose==='win'?'happy':pose==='sad'?'sad':'normal');H.tears.visible=pose==='sad';C.position.set(0,c+.12,H.top*.62/Math.tan(.157)+.6);C.lookAt(0,c,0)}
+  if(mode==='head'){const H=m.head,c=m.chin+H.top*.5;m.lift.scale.setScalar(1);m.root.traverse(o=>{if(o.isMesh)o.visible=false});H.root.traverse(o=>{if(o.isMesh)o.visible=true});const mo=H.mouths;if(mo)for(const q in mo)mo[q].visible=q===(pose==='win'?'happy':pose==='sad'?'sad':'normal');H.tears.visible=pose==='sad';C.position.set(0,c+.12,H.top*.62/Math.tan(.157)+.6);C.lookAt(0,c,0)}
   else{if(mode==='body')m.root.children.slice(1).forEach(o=>o.visible=false);const x=mode==='full'?m.wide:0;m.root.rotation.y=.0;/* peus a 254/290, com la figura de sempre */const H=2.94,y=H*.5-(290-284)/290*H;C.position.set(x,y+.35,H/2/Math.tan(.157));C.lookAt(x,y,0)}
   R.render(S,C);const u=R.domElement.toDataURL('image/png');S.remove(m.root);m.root.traverse(o=>{if(o.isMesh)o.geometry.dispose()});return SHOTS[k]=u}
 /* foto de perfil rodona de veritat: el color omple tot el disc i el cap es retalla amb el cercle, sense franges */
