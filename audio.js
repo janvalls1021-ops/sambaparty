@@ -85,9 +85,9 @@ function scheduleBarWrap(t){const g=mus;return scheduleBar(t)}
 /* el navegador no deixa sonar música fins que algú toca la pantalla: al primer toc (o tecla), si la música està parada, la torna a engegar */
 ['pointerdown','keydown'].forEach(t=>document.addEventListener(t,()=>{const a=window.__bgm;if(a&&a.paused&&on&&musicOn!==false)a.play().then(()=>fade(a,curV)).catch(()=>{})},true));
 /* efectes en fitxer (audio/fx/): [fitxer, volum]. Al tauler, el dau; als minijocs, encert i error en lloc de les campanetes */
-const FILE={roll:['dau',.9],compte:['compte',.5],whoosh:['whoosh',.5],fall:['aterra',.8],crash:['cop',.6],cop:['cop',.6],foto:['foto',1],explosio:['explosio',.6]},MGF={good:['encert',.9],bad:['error',.6]},FF={};
+const FILE={roll:['dau',.9],compte:['compte',.5],whoosh:['whoosh',.5],fall:['aterra',.8],crash:['cop',.6],cop:['cop',.6],foto:['foto',1]},MGF={good:['encert',.9],bad:['error',.6]},FF={};
 function ffGet(f){return FF[f]||(FF[f]=Object.assign(new Audio('audio/fx/'+f+'.mp3?v=2'),{preload:'auto'}))}
-['dau','compte','encert','error','whoosh','aterra','cop','foto','explosio'].forEach(ffGet);
+['dau','compte','encert','error','whoosh','aterra','cop','foto'].forEach(ffGet);
 function ff(e){if(!on)return;const a=ffGet(e[0]);a.currentTime=0;a.volume=e[1];a.play().catch(()=>{})}
 window.Sfx={
   /* música de fons a l'illa: la cançó, fluixeta i en bucle */
