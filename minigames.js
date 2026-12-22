@@ -256,205 +256,6 @@ async function quies(list){
   const ranked=rankBy(list,p=>pts.get(p));ranked.forEach(p=>p.mgLabel=pts.get(p)+' pts');return ranked;
 }
 
-/* =============== 5. PREGUNTA RÀPIDA =============== */
-const QUIZ=[
-  /* geografia */
-  ['Quina és la capital d\'Austràlia?','Canberra|Sydney|Melbourne|Perth',2],
-  ['Quina és la capital del Canadà?','Ottawa|Toronto|Mont-real|Vancouver',2],
-  ['Quina és la capital de Mongòlia?','Ulan Bator|Astana|Bixkek|Taixkent',3],
-  ['Quin és el riu més llarg d\'Europa?','Volga|Danubi|Rin|Dnièper',3],
-  ['Quin és el país més gran d\'Àfrica?','Algèria|República Democràtica del Congo|Sudan|Líbia',3],
-  ['Quin és l\'oceà més profund?','Pacífic|Atlàntic|Índic|Àrtic',2],
-  ['Quin país té més illes del món?','Suècia|Indonèsia|Filipines|Noruega',3],
-  ['En quin país és Machu Picchu?','Perú|Bolívia|Xile|Equador',2],
-  ['Quin és el llac més gran d\'Àfrica?','Victòria|Tanganyika|Malawi|Txad',2],
-  ['Quina és la muntanya més alta de Catalunya?','Pica d\'Estats|Puigmal|Canigó|Aneto',2],
-  /* història */
-  ['En quin any va caure el mur de Berlín?','1989|1991|1985|1979',2],
-  ['En quin any va començar la Primera Guerra Mundial?','1914|1912|1917|1918',2],
-  ['En quin any es va prendre la Bastilla?','1789|1792|1776|1815',3],
-  ['Qui va ser el primer emperador romà?','August|Juli Cèsar|Neró|Calígula',2],
-  ['En quin any va arribar l\'home a la Lluna?','1969|1965|1972|1959',1],
-  ['Quina civilització va construir Tenochtitlan?','Asteca|Maia|Inca|Olmeca',2],
-  ['Quin any es va dissoldre la Unió Soviètica?','1991|1989|1993|1985',3],
-  /* ciència i cos humà */
-  ['Quin és el símbol químic del potassi?','K|P|Po|Pt',3],
-  ['Quin metall és líquid a temperatura ambient?','Mercuri|Gal·li|Cesi|Plom',2],
-  ['Quin és el gas més abundant a l\'atmosfera?','Nitrogen|Oxigen|Argó|Diòxid de carboni',2],
-  ['Quin és el planeta més calent del sistema solar?','Venus|Mercuri|Mart|Júpiter',3],
-  ['Quina velocitat té la llum, aproximadament?','300.000 km/s|30.000 km/s|3.000 km/s|3.000.000 km/s',2],
-  ['Quin és l\'os més petit del cos humà?','Estrep|Martell|Enclusa|Pisiforme',3],
-  ['Quin és el nervi més llarg del cos humà?','Ciàtic|Femoral|Vague|Radial',3],
-  ['Quin planeta té més llunes conegudes?','Saturn|Júpiter|Urà|Neptú',3],
-  ['Quina d\'aquestes lletres no surt a cap símbol de la taula periòdica?','J|W|X|Z',3],
-  /* natura i animals */
-  ['Quants cors té un pop?','3|1|2|4',2],
-  ['Quin és l\'animal terrestre més ràpid?','Guepard|Lleó|Antílop|Llebre',1],
-  ['Quin és el mamífer més gran del món?','Balena blava|Elefant africà|Orca|Catxalot',1],
-  ['Quantes potes té una aranya?','8|6|10|12',1],
-  ['Quin ocell no pot volar?','Kiwi|Albatros|Colibrí|Còndor',2],
-  /* art, literatura i música */
-  ['Qui va pintar "El jardí de les delícies"?','El Bosco|Brueghel|Dürer|Goya',3],
-  ['Qui va pintar la volta de la Capella Sixtina?','Miquel Àngel|Rafael|Leonardo da Vinci|Botticelli',2],
-  ['Qui va dissenyar el Palau de la Música Catalana?','Domènech i Montaner|Gaudí|Puig i Cadafalch|Jujol',3],
-  ['Qui va escriure "Tirant lo Blanc"?','Joanot Martorell|Ausiàs March|Ramon Llull|Jacint Verdaguer',2],
-  ['Qui va escriure "Cien años de soledad"?','Gabriel García Márquez|Mario Vargas Llosa|Julio Cortázar|Isabel Allende',2],
-  ['Qui va compondre "Les quatre estacions"?','Vivaldi|Bach|Mozart|Händel',2],
-  ['Quin pintor es va tallar un tros d\'orella?','Van Gogh|Gauguin|Picasso|Dalí',1],
-  ['Qui va escriure "1984"?','George Orwell|Aldous Huxley|Ray Bradbury|H. G. Wells',2],
-  ['De quin grup era Freddie Mercury?','Queen|The Rolling Stones|Led Zeppelin|The Who',1],
-  ['Quants instruments de corda té un quartet de corda?','4|3|5|6',1],
-  /* cinema i tele */
-  ['Quina pel·lícula va guanyar el primer Oscar d\'animació?','Shrek|Toy Story|Buscant en Nemo|El rei lleó',2],
-  ['Qui va dirigir "Parc Juràssic"?','Steven Spielberg|James Cameron|George Lucas|Ridley Scott',1],
-  ['Com es diu el cafè de la sèrie "Friends"?','Central Perk|Monk\'s Café|Luke\'s|The Max',2],
-  ['Quin actor fa de Jack a "Titanic"?','Leonardo DiCaprio|Brad Pitt|Matt Damon|Johnny Depp',1],
-  /* menjar i curiositats */
-  ['De quin país és originari el formatge feta?','Grècia|Turquia|Itàlia|Xipre',2],
-  ['Quina espècia és la més cara del món?','Safrà|Vainilla|Cardamom|Canyella',2],
-  ['De quina planta s\'obté el tequila?','Agave|Cactus|Canya de sucre|Blat de moro',2],
-  ['De quin país ve el kipferl, l\'avantpassat del croissant?','Àustria|França|Bèlgica|Suïssa',3],
-  /* tecnologia i llengua */
-  ['Què vol dir la "www" d\'una web?','World Wide Web|World Web Wire|Wide Web World|Web World Wide',1],
-  ['Quin any va sortir el primer iPhone?','2007|2005|2009|2010',2],
-  ['Quina llengua té més parlants nadius?','Xinès mandarí|Anglès|Castellà|Hindi',2],
-  ['Quantes lletres té l\'alfabet grec?','24|26|22|28',3],
-  /* esport (pocs) */
-  ['Quin és l\'únic esport que s\'ha practicat a la Lluna?','Golf|Beisbol|Futbol|Tennis',3],
-  ['Quants jugadors té un equip de vòlei a la pista?','6|5|7|8',2],
-  ['On es van fer els Jocs Olímpics de 1992?','Barcelona|Atlanta|Seül|Sydney',1],
-['Quina és la capital de Nova Zelanda?','Wellington|Auckland|Christchurch|Hamilton',2],
-  ['Quina és la capital del Brasil?','Brasília|Rio de Janeiro|São Paulo|Salvador',2],
-  ['Quina és la capital de Turquia?','Ankara|Istanbul|Esmirna|Antalya',2],
-  ['Quina és la capital del Marroc?','Rabat|Casablanca|Marràqueix|Fes',2],
-  ['Quina és la capital de Suïssa?','Berna|Zuric|Ginebra|Basilea',2],
-  ['Quina és la capital d\'Escòcia?','Edimburg|Glasgow|Aberdeen|Dundee',2],
-  ['Quina és la capital de Noruega?','Oslo|Bergen|Estocolm|Copenhaguen',1],
-  ['Quina és la capital del Vietnam?','Hanoi|Ho Chi Minh|Da Nang|Hue',2],
-  ['Quina és la capital de Kenya?','Nairobi|Mombasa|Kampala|Addis Abeba',2],
-  ['Quina és la capital de Colòmbia?','Bogotà|Medellín|Cali|Cartagena',2],
-  ['Quin país té forma de bota?','Itàlia|Grècia|Portugal|Croàcia',1],
-  ['Quin és el país més poblat d\'Àfrica?','Nigèria|Egipte|Etiòpia|Sud-àfrica',2],
-  ['Quin estret separa Europa d\'Àfrica?','Gibraltar|Bòsfor|Magallanes|Bering',1],
-  ['Quina serralada separa Europa d\'Àsia?','Urals|Alps|Carpats|Pirineus',2],
-  ['Quin és el país més petit del món?','Vaticà|Mònaco|San Marino|Liechtenstein',1],
-  ['Quin riu passa per Londres?','Tàmesi|Sena|Rin|Danubi',1],
-  ['Quin riu passa per Lleida?','Segre|Ebre|Ter|Llobregat',2],
-  ['Quina és la muntanya més alta d\'Àfrica?','Kilimanjaro|Mont Kenya|Atles|Ruwenzori',1],
-  ['Quin mar banya Croàcia?','Adriàtic|Egeu|Jònic|Tirrè',2],
-  ['Quantes comarques té Catalunya?','43|41|42|39',2],
-  ['Quina ciutat és coneguda com la Gran Poma?','Nova York|Chicago|Los Angeles|Boston',1],
-  ['On és l\'Alhambra?','Granada|Sevilla|Còrdova|Toledo',1],
-  ['Quin és el país més gran del món?','Rússia|Canadà|Xina|Estats Units',1],
-  ['En quin país hi ha la ciutat de Marràqueix?','Marroc|Algèria|Tunísia|Egipte',1],
-  ['Qui va ser el primer president dels Estats Units?','George Washington|Thomas Jefferson|Abraham Lincoln|John Adams',1],
-  ['En quin any va acabar la Segona Guerra Mundial?','1945|1944|1946|1943',1],
-  ['Qui va descobrir la penicil·lina?','Alexander Fleming|Louis Pasteur|Marie Curie|Robert Koch',2],
-  ['Quina reina va regnar 70 anys al Regne Unit?','Elisabet II|Victòria|Anna|Maria I',1],
-  ['En quin any va morir Franco?','1975|1973|1978|1970',2],
-  ['Quina ciutat va quedar sepultada pel Vesuvi l\'any 79?','Pompeia|Roma|Nàpols|Siracusa',1],
-  ['Qui va ser l\'últim tsar de Rússia?','Nicolau II|Alexandre III|Pere el Gran|Ivan el Terrible',3],
-  ['Quin poble va construir Machu Picchu?','Inques|Asteques|Maies|Olmeques',2],
-  ['De quin faraó es va descobrir la tomba el 1922?','Tutankamon|Ramsès II|Kheops|Akhenaton',2],
-  ['Quin any recorda la Diada de l\'11 de setembre?','1714|1640|1701|1808',2],
-  ['Quina expedició va fer la primera volta al món?','Magallanes i Elcano|Cristòfor Colom|Vasco da Gama|Marco Polo',2],
-  ['Qui va ser el primer humà a l\'espai?','Iuri Gagarin|Neil Armstrong|Buzz Aldrin|John Glenn',2],
-  ['En quin segle va viure Jaume I?','XIII|XI|XV|XII',3],
-  ['Quin és el símbol químic de l\'or?','Au|Ag|Or|Go',2],
-  ['Quin és el símbol químic del ferro?','Fe|F|Fr|Ir',1],
-  ['Quants cromosomes té una cèl·lula humana?','46|23|44|48',2],
-  ['Quin òrgan produeix la insulina?','Pàncrees|Fetge|Ronyó|Estómac',2],
-  ['Quin és l\'òrgan més gran del cos humà?','Pell|Fetge|Pulmons|Intestí',2],
-  ['En quina unitat es mesura la força?','Newton|Joule|Watt|Pascal',2],
-  ['Qui va formular la teoria de la relativitat?','Albert Einstein|Isaac Newton|Niels Bohr|Stephen Hawking',1],
-  ['Quantes dents té un adult amb els queixals del seny?','32|28|30|36',2],
-  ['De quin element està fet sobretot el Sol?','Hidrogen|Heli|Oxigen|Carboni',2],
-  ['A quina temperatura es congela l\'aigua en graus Fahrenheit?','32 °F|0 °F|100 °F|12 °F',3],
-  ['Quin grup sanguini és el donant universal?','0 negatiu|AB positiu|A positiu|B negatiu',3],
-  ['Què mesura un sismògraf?','Terratrèmols|Pluja|Vent|Pressió',1],
-  ['Quin és el metall més abundant a l\'escorça terrestre?','Alumini|Ferro|Coure|Or',3],
-  ['Quants planetes té el sistema solar?','8|9|7|10',1],
-  ['Quina vitamina fabrica el cos amb el sol?','Vitamina D|Vitamina C|Vitamina A|Vitamina B12',2],
-  ['Quin és l\'animal més gran que ha existit mai?','Balena blava|Argentinosaure|Megalodó|Mamut',1],
-  ['Quin és l\'únic mamífer que pot volar de veritat?','Ratpenat|Esquirol volador|Colugo|Petaure',1],
-  ['De què s\'alimenta sobretot el panda gegant?','Bambú|Eucaliptus|Peix|Fruita',1],
-  ['Quantes potes té un insecte?','6|8|4|10',1],
-  ['Quin és l\'ocell més gran del món?','Estruç|Emú|Albatros|Còndor',1],
-  ['Com es diu la cria del cavall?','Poltre|Vedell|Xai|Garrí',2],
-  ['Quin arbre fa glans?','Alzina|Pi|Faig|Castanyer',2],
-  ['On viuen els cangurs en llibertat?','Austràlia|Sud-àfrica|Argentina|Índia',1],
-  ['Quin animal té empremtes dactilars gairebé com les humanes?','Koala|Cangur|Ós rentador|Llúdriga',3],
-  ['Qui va escriure "Romeu i Julieta"?','William Shakespeare|Charles Dickens|Molière|Miguel de Cervantes',1],
-  ['Qui va pintar "Les senyoretes d\'Avinyó"?','Picasso|Miró|Dalí|Matisse',2],
-  ['Qui va pintar els rellotges tous de "La persistència de la memòria"?','Dalí|Magritte|Miró|Picasso',1],
-  ['Qui va escriure "Don Quixot"?','Miguel de Cervantes|Lope de Vega|Quevedo|Calderón de la Barca',1],
-  ['Qui va escriure "Harry Potter"?','J. K. Rowling|J. R. R. Tolkien|Roald Dahl|C. S. Lewis',1],
-  ['Qui va escriure "El Senyor dels Anells"?','J. R. R. Tolkien|C. S. Lewis|George R. R. Martin|J. K. Rowling',1],
-  ['On va néixer Beethoven?','Alemanya|Àustria|Itàlia|Polònia',2],
-  ['Quantes tecles té un piano estàndard?','88|76|92|64',3],
-  ['Quin artista té una fundació a Montjuïc?','Joan Miró|Salvador Dalí|Antoni Tàpies|Ramon Casas',2],
-  ['Qui va pintar "La nit estrellada"?','Van Gogh|Monet|Munch|Cézanne',1],
-  ['Qui va pintar "El crit"?','Edvard Munch|Gustav Klimt|Van Gogh|Kandinsky',2],
-  ['En quina ciutat hi ha el Teatre-Museu Dalí?','Figueres|Cadaqués|Girona|Barcelona',1],
-  ['Qui va escriure "La plaça del Diamant"?','Mercè Rodoreda|Montserrat Roig|Maria Aurèlia Capmany|Víctor Català',2],
-  ['A qui deien "el Rei del Rock"?','Elvis Presley|Chuck Berry|Little Richard|Jerry Lee Lewis',1],
-  ['Quin grup va cantar "Hey Jude"?','The Beatles|The Rolling Stones|Queen|The Beach Boys',1],
-  ['De quin país era el grup ABBA?','Suècia|Noruega|Dinamarca|Finlàndia',1],
-  ['Quin instrument tocava Jimi Hendrix?','Guitarra|Bateria|Baix|Piano',1],
-  ['Qui va pintar "Las Meninas"?','Velázquez|Goya|El Greco|Murillo',2],
-  ['Com es diu el protagonista de "El rei lleó"?','Simba|Mufasa|Nala|Scar',1],
-  ['Quina pel·lícula va guanyar 11 Oscars com Titanic i Ben-Hur?','El retorn del rei|Avatar|El Padrí|Forrest Gump',3],
-  ['Com es diu el vaquer de "Toy Story"?','Woody|Buzz|Jessie|Rex',1],
-  ['En quina ciutat viuen els Simpson?','Springfield|Shelbyville|Quahog|South Park',1],
-  ['Qui va dirigir "Pulp Fiction"?','Quentin Tarantino|Martin Scorsese|Francis Ford Coppola|Steven Spielberg',2],
-  ['Quin actor fa de Jack Sparrow?','Johnny Depp|Orlando Bloom|Brad Pitt|Tom Cruise',1],
-  ['Com es diu el mag que guia la Comunitat de l\'Anell?','Gandalf|Saruman|Dumbledore|Merlí',1],
-  ['A quina sèrie surt Walter White?','Breaking Bad|Narcos|Ozark|The Wire',1],
-  ['Quina sèrie va d\'un atracament a la Fàbrica de Moneda?','La casa de papel|Élite|Vis a vis|El ministerio del tiempo',1],
-  ['De quin color és la píndola que es pren Neo a Matrix?','Vermella|Blava|Verda|Groga',2],
-  ['De quin país és originari el sushi?','Japó|Xina|Corea|Tailàndia',1],
-  ['Quin és l\'ingredient principal del guacamole?','Alvocat|Pebrot|Tomàquet|Ceba',1],
-  ['De què es fa l\'hummus?','Cigrons|Llenties|Mongetes|Pèsols',2],
-  ['De quina fruita es fa la sidra?','Poma|Pera|Raïm|Préssec',1],
-  ['Quin formatge porta la pizza margarita?','Mozzarella|Parmesà|Gouda|Cheddar',1],
-  ['De quin país és el ceviche?','Perú|Mèxic|Xile|Argentina',2],
-  ['Quin fruit sec porta el torró de Xixona?','Ametlla|Avellana|Nou|Pinyó',2],
-  ['Quina beguda es fa amb llúpol?','Cervesa|Vi|Sidra|Rom',2],
-  ['De quina planta surt la xocolata?','Cacau|Cafè|Vainilla|Canyella',1],
-  ['Qui va fundar Microsoft?','Bill Gates|Steve Jobs|Elon Musk|Mark Zuckerberg',1],
-  ['Quina empresa fa la PlayStation?','Sony|Nintendo|Microsoft|Sega',1],
-  ['En quin any es va fundar Google?','1998|2001|1995|2004',2],
-  ['Quina xarxa social tenia un ocell blau de logotip?','Twitter|Facebook|Instagram|Snapchat',1],
-  ['Quants bits té un byte?','8|4|16|10',1],
-  ['Com es diu el germà de Mario a Super Mario?','Luigi|Wario|Toad|Yoshi',1],
-  ['Com es diu "gràcies" en japonès?','Arigatō|Konnichiwa|Sayōnara|Kanpai',2],
-  ['Quina és la llengua oficial del Brasil?','Portuguès|Castellà|Brasiler|Anglès',1],
-  ['Quantes llengües oficials té Suïssa?','4|3|2|5',2],
-  ['Com es diu "sandía" en català?','Síndria|Meló|Pinya|Préssec',1],
-  ['Quants anells té la bandera olímpica?','5|4|6|7',1],
-  ['Cada quants anys es fa el Mundial de futbol?','4|2|3|5',1]
-];
-async function quiz(list){
-  const pts=new Map(list.map(p=>[p,0])),tm=new Map(pts),qs=byLvl('quiz',QUIZ,2),L=['A','B','C','D'],LC=['#ff5a5f','#ffb400','#2ec4b6','#3a86ff'];
-  let n=0;
-  for(const [q,o] of qs){
-    n++;const opts=Array.isArray(o)?o:o.split('|');const right=opts[0];const sh=shuffle(opts);
-    info('Pregunta '+n+' de '+qs.length);foot(list,null,p=>nPts(pts.get(p)));
-    body(`<div style="display:grid;gap:22px;justify-items:center;width:100%"><div class="big" style="font-size:clamp(28px,3.4vw,48px);max-width:900px">${esc(q)}</div><div class="qopts">${sh.map((x,i)=>`<div id="qo${i}"><b style="background:${LC[i]}">${L[i]}</b>${esc(x)}</div>`).join('')}</div></div>`);
-    const ans=new Map(),t0=Date.now();
-    mgAll(list,{g:'quiz',title:q,opts:sh.map((x,i)=>({id:String(i),name:x}))});
-    listen((p,d)=>{if(d.a==='choice'&&!ans.has(p)){ans.set(p,{v:+d.v,t:Date.now()});mg(p,{g:'msg',msg:'Resposta enviada!'})}});
-    list.filter(p=>p.bot).forEach(p=>setTimeout(()=>{if(!ans.has(p))hit(p),ans.set(p,{v:Math.random()<.6?sh.indexOf(right):Math.floor(Math.random()*4),t:Date.now()})},1500+Math.random()*7000));
-    await timerBar(12000,()=>ans.size>=list.length);stop();
-    const ri=sh.indexOf(right);$('#qo'+ri).classList.add('ok');$('#qo'+ri).parentNode.classList.add('rev');
-    const got=[];list.forEach(p=>{const a=ans.get(p);if(a&&a.v===ri){pts.set(p,pts.get(p)+1);tm.set(p,tm.get(p)+a.t-t0);got.push(p)}});
-    foot(list,p=>got.includes(p)?'ok':(ans.has(p)?'bad':''),p=>nPts(pts.get(p)));if(MG3D.P3)MG3D.P3.cheer(got);X.sfx(got.length?'good':'bad');
-    mgAll(list,{g:'msg',msg:'Resposta: '+right});
-    await sleep(2600);
-  }
-  /* a igualtat d'encerts, davant qui ha trigat menys a encertar */
-  const ranked=[...list].sort((a,b)=>pts.get(b)-pts.get(a)||tm.get(a)-tm.get(b));ranked.forEach(p=>{p.mgLabel=nPts(pts.get(p));p.mgTie=pts.get(p)+'|'+tm.get(p)});return ranked;
-}
 
 /* =============== BANDERES =============== */
 /* [codi, nom, nivell, rivals que s'hi assemblen (opcional)] · imatges de flagcdn.com */
@@ -939,7 +740,7 @@ const LIAR=[
   ['bombers','policia',['foc','mànega','camió'],['sirena','multa','cotxe']]
 ];
 async function mentider(list){
-  if(list.length<3)return quiz(list);
+  if(list.length<3)return banderes(list);
   const pts=new Map(list.map(p=>[p,0])),rounds=PRAC?1:2,pairs=fresh('liar',LIAR,rounds),liars=[0,1].map(()=>list[Math.floor(Math.random()*list.length)]); /* l'impostor pot repetir */
   for(let r=0;r<rounds;r++){
     const [w,lw,wc,lc]=pairs[r],liar=liars[r],clue=new Map();
@@ -1758,7 +1559,6 @@ const HOW={
   memory:{d:'choice',t:['Per torns. Al mòbil tens les cartes a la mateixa posició que a la tele: toca\'n 2.','Si fan parella te les quedes i tornes a tirar; si no, passa el torn. Tens 7 s per triar.','Guanya qui tingui més parelles (8 si sou 2, 10 si sou més). Si hi ha empat, es tira el dau.']},
   duel:{d:'tap',t:['Hi ha un gos al mig i tothom té una corda lligada al gos. Toca el botó del mòbil tan ràpid com puguis durant 10 segons per estirar-lo cap a tu.','Qui tingui el gos més a prop quan s\'acabi el temps, se l\'emporta!','Punts: per ordre de qui té el gos més a prop.']},
   banderes:{d:'choice',t:['3 banderes: una de fàcil, una de mitjana i una d\'impossible. Tens 12 segons (l\'última, només 7).','Tria el país al mòbil.','1 punt per encert. Si hi ha empat, guanya qui ha respost més ràpid.']},
-  quiz:{d:'choice',t:['3 preguntes de cultura general amb 4 respostes: una fàcil, una mitjana i una difícil. Tens 12 segons.','Tria la bona al mòbil.','1 punt per encert. Si hi ha empat, guanya qui ha respost més ràpid.']},
   calcula:{d:'type',t:['3 preguntes amb resposta numèrica: una fàcil, una mitjana i una difícil. Tens 18 segons.','Escriu el número al mòbil.','A cada pregunta: 3 punts per a qui s\'hi acosta més, 2 per al segon i 1 per al tercer.']},
   surf:{d:'tilt',t:['Gira el mòbil com un volant per moure el surfista. Dura 60 segons.','Esquiva roques, taurons i parets de roca. Tens 3 vides.','Punts: guanya qui aguanta més. Si aguanteu tots, qui té més vides.']},
   dibuixa:{d:'draw',t:['Cadascú dibuixa una vegada una paraula secreta al mòbil, i es veu a la tele.','Tries entre 3 paraules. Els altres escriuen què creuen que és: 40 segons (30 si sou 6 o més).','2 punts per al primer que ho endevina i 1 per als altres. Qui dibuixa guanya 1 punt si algú ho encerta.']},
@@ -1816,7 +1616,7 @@ function demoHTML(type){
 function halt(){EPOCH++;stop();timers.forEach(t=>{clearTimeout(t);clearInterval(t)});timers.clear()}
 /* deixa la pantalla del joc a punt (els concursos, amb el plató) */
 function setStage(g,list){
-  const prop={quiz:'btn',banderes:'btn',mesmenys:'btn',calcula:'keys',mapa:'globe',color:'easel',dibuixa:'sign',mentider:'sign'}[g.id];
+  const prop={banderes:'btn',mesmenys:'btn',calcula:'keys',mapa:'globe',color:'easel',dibuixa:'sign',mentider:'sign'}[g.id];
   if(prop){$('#mg').classList.add('show');MG3D.open(list,{prop,ph:['dibuixa','mapa'].includes(g.id)?.27:.35})}else $('#mg').classList.remove('show')}
 /* pantalla d'explicació. A l'esquerra corre el joc de debò, en petit, i tothom el pot provar amb el mòbil tantes vegades com vulgui;
    quan tots han premut «Estic llest!» la prova s'atura i comença la partida. No compta cap punt */
@@ -1857,78 +1657,6 @@ async function readyScreen(g,list){
 }
 /* =============== catàleg =============== */
 /* ===== més repertori perquè no es repeteixi ===== */
-QUIZ.push(
-["Quin és l'oceà més gran del món?","Pacífic|Atlàntic|Índic|Àrtic",1],
-["Quin planeta és conegut com el planeta vermell?","Mart|Venus|Júpiter|Mercuri",1],
-["Quants ossos té un adult humà?","206|186|226|306",2],
-["Quin és l'animal terrestre més gran?","Elefant africà|Rinoceront|Hipopòtam|Girafa",1],
-["Qui va pintar la Mona Lisa?","Leonardo da Vinci|Miquel Àngel|Rafael|Botticelli",1],
-["Quin riu forma el delta més gran de Catalunya?","Ebre|Llobregat|Ter|Segre",1],
-["Quants costats té un hexàgon?","6|5|7|8",1],
-["Quin és el desert més gran del món (calent)?","Sàhara|Gobi|Kalahari|Atacama",1],
-["Quantes cordes té una guitarra clàssica?","6|5|7|12",2],
-["Quin gas respirem per viure?","Oxigen|Nitrogen|Heli|Hidrogen",1],
-["De quin país és la pizza?","Itàlia|Grècia|França|Espanya",1],
-["Quina és la capital de Portugal?","Lisboa|Porto|Coïmbra|Braga",1],
-["Quants jugadors té un equip de bàsquet a la pista?","5|6|7|4",1],
-["Com es diu el satèl·lit natural de la Terra?","La Lluna|Fobos|Europa|Titan",1],
-["Qui va inventar la bombeta elèctrica (la comercial)?","Edison|Tesla|Newton|Bell",2],
-["Quina és la moneda del Japó?","Ien|Won|Iuan|Rupia",1],
-["Quin color s'obté barrejant blau i groc?","Verd|Lila|Taronja|Marró",1],
-["Quin és l'instrument de Jordi Savall?","Viola de gamba|Violí|Piano|Guitarra",3],
-["En quina ciutat hi ha la Torre de Pisa?","Pisa|Florència|Roma|Siena",1],
-["Quin animal és el símbol de la WWF?","Panda|Tigre|Ós polar|Elefant",1],
-["Quina és la capital d'Itàlia?","Roma|Milà|Nàpols|Torí",1],
-["Quants mesos tenen 31 dies?","7|6|5|8",2],
-["Quina és la flor de Sant Jordi?","Rosa|Clavell|Tulipa|Lliri",1],
-["Quin és el punt més alt de la Terra?","Everest|K2|Kilimanjaro|Mont Blanc",1],
-["Com es diu la capital d'Andorra?","Andorra la Vella|Escaldes|Encamp|La Massana",1],
-["Quin és el país dels tulipes i els molins?","Països Baixos|Bèlgica|Dinamarca|Suïssa",1],
-["Quina és la capital de Grècia?","Atenes|Esparta|Salònica|Creta",1],
-["Quin animal fa mel?","Abella|Vespa|Formiga|Papallona",1],
-["Quantes hores té una setmana?","168|144|172|160",2],
-["Quin és el continent més poblat?","Àsia|Àfrica|Europa|Amèrica",1],
-["Com es diu el monstre del llac escocès?","Nessie|Yeti|Kraken|Bigfoot",1],
-["Quina ciutat té el Coliseu?","Roma|Atenes|Pompeia|Nàpols",1],
-["Quin és el nom del pintor de Figueres famós pels bigotis?","Dalí|Miró|Tàpies|Picasso",1],
-["Quin vi escumós és típic del Penedès?","Cava|Xampany|Prosecco|Lambrusco",1],
-["Quina festa catalana té el Caga Tió?","Nadal|Sant Joan|Carnaval|Pasqua",1],
-["Què celebrem la revetlla de Sant Joan?","El solstici d'estiu|L'any nou|La collita|La tardor",2],
-["Quin esport practica el Barça Patins?","Hoquei patins|Bàsquet|Handbol|Futbol sala",1],
-["Quants punts val un tir lliure en bàsquet?","1|2|3|0",1],
-["Quina és la capital de Suècia?","Estocolm|Oslo|Hèlsinki|Copenhaguen",2],
-["Quin és l'ocell que no vola i corre més ràpid?","Estruç|Emú|Pingüí|Kiwi",1],
-["Quin és l'idioma oficial d'Àustria?","Alemany|Austríac|Francès|Hongarès",1],
-["Quantes vegades ha guanyat el Mundial de futbol el Brasil?","5|4|3|6",2],
-["Quin és el número atòmic de l'hidrogen?","1|2|8|6",2],
-["Què mesura un termòmetre?","Temperatura|Pressió|Humitat|Pes",1],
-["Quina és la xifra romana de 50?","L|C|D|X",1],
-["Quin és el gentilici dels de Vilafranca del Penedès?","Vilafranquins|Vilafranquers|Penedesencs|Vilafrancs",2],
-["En quin mar hi ha les illes Balears?","Mediterrani|Cantàbric|Atlàntic|Negre",1],
-["Quina companyia va crear l'iPhone?","Apple|Samsung|Nokia|Google",1],
-["Quin és el nom científic de l'ésser humà?","Homo sapiens|Homo erectus|Homo habilis|Homo faber",1],
-["Quina és la ciutat dels canals a Itàlia?","Venècia|Gènova|Bolonya|Verona",1],
-["Qui va escriure 'Mecanoscrit del segon origen'?","Manuel de Pedrolo|Mercè Rodoreda|Joan Sales|Josep Pla",3],
-["Quants grams té un quilo?","1000|100|10000|500",1],
-["Quin és el gas que fa riure?","Òxid nitrós|Metà|Diòxid de carboni|Ozó",2],
-["Quina estrella és la més propera a la Terra?","El Sol|Pròxima Centauri|Sírius|Vega",1],
-["Com es diu el vent fred del nord a Catalunya?","Tramuntana|Garbí|Llevant|Mestral",1],
-["Quina és la capital de Bèlgica?","Brussel·les|Anvers|Bruges|Gant",1],
-["Quin és l'òrgan que bombeja la sang?","Cor|Fetge|Ronyó|Pulmó",1],
-["Quin és el riu que passa per París?","Sena|Loira|Roine|Garona",1],
-["Quantes cares té un dau normal?","6|8|4|12",1],
-["Quina fruita és famosa per la vitamina C?","Taronja|Plàtan|Poma|Raïm",1],
-["Quantes estrelles té la bandera de la UE?","12|15|27|10",2],
-["Quin és l'animal més ràpid de la Terra?","Falcó pelegrí|Guepard|Llebre|Tonyina",3],
-["Quin dia es menja tradicionalment la crema catalana?","Sant Josep|Sant Joan|Nadal|Sant Jordi",2],
-["Quin dels Beatles cantava 'Imagine'?","John Lennon|Paul McCartney|Ringo Starr|George Harrison",2],
-["Quina és la capital d'Irlanda?","Dublín|Cork|Belfast|Galway",1],
-["Quina part de la planta fa la fotosíntesi?","Les fulles|Les arrels|La tija|Les flors",1],
-["Quina és la temperatura d'ebullició de l'aigua al nivell del mar?","100 ºC|90 ºC|120 ºC|80 ºC",1],
-["Quin és el plat típic valencià amb arròs?","Paella|Fideuà|Risotto|Arròs negre",1],
-["Quin esport fa servir un volant (ploma)?","Bàdminton|Tennis|Esquaix|Pàdel",1],
-["Quin país va regalar l'Estàtua de la Llibertat als EUA?","França|Anglaterra|Espanya|Itàlia",2]
-);
 EST.push(
 ["En quin any va caure el mur de Berlín?",1989,"",1],
 
@@ -1976,7 +1704,6 @@ WORDS.push("eclipse solar","ressaca","efecte papallona","déjà-vu","gravetat ze
 
 const GAMES=[
   {id:'memory',icon:'🃏',name:'Memory',desc:'Troba les parelles: si encertes, tornes a tirar',color:'#e63946',run:J3.memory},
-  {id:'quiz',icon:'❓',name:'Preguntes',desc:'Cultura general: fàcil, mitjana i difícil',color:'#2ec4b6',run:quiz},
   {id:'calcula',icon:'🧮',name:'Calcula',desc:'Qui s\'acosta més al número guanya',color:'#ffb400',run:calcula},
   {id:'dibuixa',icon:'🎨',name:'Pinturillo',desc:'Un dibuixa al mòbil i els altres endevinen',color:'#ff8fab',run:dibuixa},
   {id:'mentider',icon:'🕵️',name:'L\'impostor',desc:'Tots teniu la paraula menys l\'impostor, que només té una pista',color:'#8338ec',run:mentider},
@@ -2018,61 +1745,6 @@ MM.push(
   {q:'Pes',u:'g',it:[['Bitllet d\'euro',1],['Llapis',6],['Ou',60],['Mòbil',200],['Pilota de futbol',430],['Pilota de bàsquet',600],['Ampolla d\'aigua d\'1 litre',1000],['Portàtil',1500],['Bombona de butà plena',25000]]}
 );
 /* Pregunta difícil: [pregunta, 'correcta|incorrecta|incorrecta|incorrecta'] */
-QUIZ.push(
-  ["Quina és la capital del Perú?","Lima|Quito|La Paz|Bogotà",2],
-  ["Quina és la capital de l'Argentina?","Buenos Aires|Córdoba|Rosario|Montevideo",1],
-  ["Quina és la capital d'Egipte?","El Caire|Alexandria|Luxor|Gizeh",1],
-  ["Quina és la capital de la Xina?","Pequín|Xangai|Hong Kong|Canton",1],
-  ["Quina és la capital de l'Índia?","Nova Delhi|Bombai|Calcuta|Bangalore",2],
-  ["Quina és la capital de Polònia?","Varsòvia|Cracòvia|Gdańsk|Praga",2],
-  ["Quina és la capital de Finlàndia?","Hèlsinki|Oslo|Tallinn|Estocolm",2],
-  ["Quina és la capital d'Hongria?","Budapest|Bucarest|Belgrad|Viena",2],
-  ["Quina és la capital de Xile?","Santiago|Valparaíso|Lima|Concepción",2],
-  ["Quin és el país amb més habitants del món?","Índia|Xina|Estats Units|Indonèsia",2],
-  ["Quin és el riu més llarg de la península Ibèrica?","Tajo|Ebre|Duero|Guadalquivir",2],
-  ["A quin país és el desert d'Atacama?","Xile|Mèxic|Austràlia|Namíbia",2],
-  ["Quina ciutat queda partida entre Europa i Àsia?","Istanbul|Atenes|Moscou|El Caire",2],
-  ["De quin país depèn Groenlàndia?","Dinamarca|Canadà|Noruega|Islàndia",2],
-  ["Quin és el llac més profund del món?","Baikal|Titicaca|Victòria|Superior",3],
-  ["Qui va dir 'Ciutadans de Catalunya, ja sóc aquí' el 1977?","Josep Tarradellas|Lluís Companys|Jordi Pujol|Francesc Macià",2],
-  ["Quin emperador va perdre la batalla de Waterloo?","Napoleó|Lluís XIV|Carlemany|Juli Cèsar",1],
-  ["Qui va construir les piràmides de Gizeh?","Els egipcis|Els romans|Els maies|Els grecs",1],
-  ["En quin any va començar la Guerra Civil espanyola?","1936|1931|1939|1923",2],
-  ["Qui va escriure el 'Manifest comunista' amb Engels?","Karl Marx|Lenin|Trotski|Stalin",2],
-  ["Quin vaixell es va enfonsar el 1912 en el seu primer viatge?","Titanic|Lusitania|Britannic|Queen Mary",1],
-  ["Quin és el símbol químic de la plata?","Ag|Pt|Au|Pl",3],
-  ["Quin planeta té els anells més visibles?","Saturn|Júpiter|Urà|Neptú",1],
-  ["Com es diu el pas de l'aigua líquida a vapor?","Evaporació|Condensació|Fusió|Sublimació",1],
-  ["Qui va descriure la llei de la gravitació universal?","Isaac Newton|Galileu|Kepler|Copèrnic",1],
-  ["En quina unitat es mesura la resistència elèctrica?","Ohm|Volt|Ampere|Watt",2],
-  ["Quants minuts triga, més o menys, la llum del Sol a arribar a la Terra?","8|1|30|60",3],
-  ["Quin mamífer pon ous i té bec d'ànec?","Ornitorinc|Koala|Cangur|Armadillo",2],
-  ["Quantes cavitats té l'estómac d'una vaca?","4|1|2|6",3],
-  ["Quin és el peix més gran del món?","Tauró balena|Tauró blanc|Manta|Peix lluna",2],
-  ["Com es diu la cria de l'ovella?","Xai|Cabrit|Vedell|Poltre",1],
-  ["Qui va escriure 'L'Odissea'?","Homer|Virgili|Sòfocles|Plató",2],
-  ["Qui va pintar 'La noia de la perla'?","Vermeer|Rembrandt|Rubens|Van Dyck",3],
-  ["Qui va fer la Casa Batlló?","Gaudí|Domènech i Montaner|Puig i Cadafalch|Le Corbusier",1],
-  ["Qui va escriure 'Canigó'?","Jacint Verdaguer|Àngel Guimerà|Joan Maragall|Narcís Oller",2],
-  ["Qui va escriure 'Terra baixa'?","Àngel Guimerà|Jacint Verdaguer|Mercè Rodoreda|Josep Pla",3],
-  ["Quin compositor era sord quan va escriure la Novena Simfonia?","Beethoven|Mozart|Bach|Chopin",2],
-  ["De quin país era Frida Kahlo?","Mèxic|Argentina|Espanya|Colòmbia",2],
-  ["Com es diu la princesa de 'Frozen' amb poders de gel?","Elsa|Anna|Rapunzel|Ariel",1],
-  ["A quina saga surt Darth Vader?","Star Wars|Star Trek|Dune|Matrix",1],
-  ["Quin superheroi és Peter Parker?","Spider-Man|Batman|Superman|Iron Man",1],
-  ["Com es diu el robot de Pixar que recull escombraries a la Terra?","WALL·E|EVE|R2-D2|Baymax",1],
-  ["A qui deien 'el Rei del Pop'?","Michael Jackson|Prince|Elvis Presley|Freddie Mercury",1],
-  ["De quin poble és la cantant Rosalía?","Sant Esteve Sesrovires|Sabadell|Badalona|Vilanova i la Geltrú",3],
-  ["En quin esport va destacar Rafa Nadal?","Tennis|Pàdel|Golf|Esquaix",1],
-  ["Quantes voltes a la pista són els 400 metres d'atletisme?","1|2|4|Mitja",2],
-  ["Quin país ha guanyat més Mundials de futbol masculins?","Brasil|Alemanya|Itàlia|Argentina",2],
-  ["En quin esport es fa un 'home run'?","Beisbol|Criquet|Rugbi|Golf",1],
-  ["De quin país és la feijoada?","Brasil|Portugal|Mèxic|Argentina",2],
-  ["Quin és l'ingredient principal del gaspatxo?","Tomàquet|Pebrot|Cogombre|Ceba",1],
-  ["De quin animal es fa el pernil ibèric?","Porc|Vaca|Xai|Cabra",1],
-  ["Qui va fundar Apple amb Steve Wozniak?","Steve Jobs|Bill Gates|Elon Musk|Mark Zuckerberg",1],
-  ["Quantes lletres té l'abecedari català?","26|27|24|29",2]
-);
 /* Calcula: [pregunta, resposta, unitat] */
 EST.push(
   ["Quantes cordes té un violí?",4,'',1],
@@ -2131,7 +1803,7 @@ WORD1.push('avió','bicicleta','cavall','cotxe','gelat','guitarra','hamburguesa'
 /* fora repetits (la mateixa pregunta o paraula dues vegades) */
 {const dedup=(a,k)=>{const s=new Set(),o=a.filter(x=>{const t=k(x);if(s.has(t))return false;s.add(t);return true});a.length=0;a.push(...o)};
  const nk=t=>String(t).toLowerCase().replace(/[‘’'"«»]/g,'').replace(/\s+/g,' ').trim();
- [QUIZ,EST].forEach(a=>dedup(a,x=>nk(x[0])));dedup(WORD1,nk);dedup(LIAR,x=>[nk(x[0]),nk(x[1])].sort().join('/'));[CITY_E,CITY_M,CITY_H].forEach(a=>dedup(a,x=>nk(x[0])))}
+ dedup(EST,x=>nk(x[0]));dedup(WORD1,nk);dedup(LIAR,x=>[nk(x[0]),nk(x[1])].sort().join('/'));[CITY_E,CITY_M,CITY_H].forEach(a=>dedup(a,x=>nk(x[0])))}
 
 /* proves guardades per més endavant: reflexos, memòria, qui és */
 const SPARE={reflexos,memoria,quies,cursa,tir,pintura,paraules,ordena,rara,equilibri,sumo,meteorits};
