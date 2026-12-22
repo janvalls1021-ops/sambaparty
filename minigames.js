@@ -1719,7 +1719,7 @@ const GAMES=[
   {id:'tren',icon:'🚂',name:'El tren ple',desc:'Compta quants passatgers hi van',color:'#e8484f',run:J3.tren},
   {id:'banderes',icon:'🏳️',name:'Banderes',desc:'Endevina de quin país és la bandera',color:'#3a86ff',run:banderes},
   {id:'mapa',icon:'🌍',name:'GeoGuesser',desc:'Marca la ciutat al mapa del món',color:'#19b5c9',run:mapa},
-  {id:'golf',icon:'⛳',name:'Minigol',desc:'Per parelles: porteu la vostra pilota fins a la porteria',color:'#3fae57',run:J3.golf},
+  {id:'golf',icon:'⛳',name:'Minigol',desc:'Per parelles: porteu la pilota al peu i xuteu a porteria',color:'#3fae57',run:J3.golf},
   {id:'cadires',icon:'🪑',name:'Cadires musicals',desc:'Quan pari la música, corre a seure: sempre falta una cadira',color:'#ff7a3d',run:J3.cadires}
 ];
 /* =============== MÉS REPERTORI (desembre 2026) =============== */
