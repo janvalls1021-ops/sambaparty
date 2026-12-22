@@ -76,18 +76,40 @@ iaia(){const g=G(),P=Part(),S='#f2c3a0',H='#d9d3e6',at=sz(.94,.98,.88);
   blush(P,at,.58,-.3,'#f5888c');P.add(ball(14,10),tone(S,-.05),at(0,-.16,.06),{s:[.14,.12,.13]});
   g.add(P.mesh());return{g,skin:S,eyes:eyes(g,at,.06,.35,{w:.15,h:.18,iris:'#4a7fb5',lash:1}),brows:brows(g,at,.4,.35,'#b9b2c8',.04,-.1),mouths:mouths(g,at,-.5,.3,'#c93a52',{d:.02}),hat:{y:.04,s:1.1}}},
 
-ninja(ch){const THREE=T(),g=G(),P=Part(),S='#eebb91',D='#2b2e3d',C=ch.color||'#e8504e',at=sz(.93,.97,.88),R=1.08;
-  P.add(skull(.93,.97,.88,.16),S);
-  const sh=(a,b,c,d)=>new THREE.SphereGeometry(1,40,18,a,b,c,d),sc={s:[.93*R,.97*R,.88*R]};
-  P.add(sh(0,TAU,0,Math.PI*.4),D,[0,0,0],sc);P.add(sh(0,TAU,Math.PI*.6,Math.PI*.4),D,[0,0,0],sc);P.add(sh(Math.PI-.5,Math.PI+1,Math.PI*.38,Math.PI*.24),D,[0,0,0],sc);
-  /* vores de la caputxa */
-  for(const q of[.4,.6]){const y=Math.cos(q*Math.PI)*.97*R,r=Math.sin(q*Math.PI)*R;P.add(tube(Array.from({length:13},(_,k)=>{const a=-.42+k/12*(Math.PI+.84);return[Math.cos(a)*.93*r,y,Math.sin(a)*.88*r,.05]}),{seg:7}),tone(D,.12))}
-  P.add(tube([[-.5,-.34,.9,.02],[0,-.42,1.0,.03],[.5,-.34,.9,.02]],{seg:6}),tone(D,-.3));
-  /* cinta del color del jugador, amb placa i dos caps al vent */
-  P.add(loft([[.42,1.0,.95],[.45,1.04,.99],[.66,.96,.91],[.69,.9,.85]],{seg:40,sub:3}),C);P.add(block(.62,.24,.08,.05),'#cfd6de',[0,.56,.96],{r:[-.28,0,0]});for(const s of[-1,1])P.add(ball(8,6),'#8a939e',[s*.24,.56,1.01],{s:.03});P.add(ball(12,8),'#8a939e',[0,.56,1.0],{s:[.07,.07,.03]});
-  P.add(ball(12,10),C,[0,.5,-1.0],{s:[.17,.14,.12]});g.add(P.mesh());
-  const tails=piv(Part().add(tube([[.04,.5,-1.0,.1],[.3,.42,-1.3,.15],[.5,.2,-1.5,.13],[.8,.12,-1.62,.02]],{seg:10,flat:.22}),C).add(tube([[-.04,.48,-1.0,.1],[.1,.22,-1.28,.15],[.22,-.1,-1.4,.14],[.46,-.3,-1.5,.02]],{seg:10,flat:.22}),tone(C,-.12)),[0,.5,-1.0],g);
-  return{g,skin:S,glove:D,eyes:eyes(g,at,.0,.36,{w:.17,h:.17,iris:'#3c2a20',lid:'#3a2a22'}),brows:brows(g,at,.235,.36,'#2a1d18',.06,.34),wag:tails,pac:[[0,-.44,1.0,.9]],hat:{y:.03,s:1.1}}},
+/* ninja: cabell fosc pentinat enrere amb cua alta, màscara de roba que marca el nas, i bandana del color del jugador amb la placa de metall de l'illa (una palmera) */
+ninja(ch){const THREE=T(),g=G(),P=Part(),S='#eebb91',D='#3d4569',C=ch.color||'#e8504e',HR='#262338',at=sz(.93,.97,.88);
+  const rr=y=>Math.sqrt(Math.max(0,1-(y/.97)**2)),pt=(a,y,o)=>{const r=rr(y),k=y<0?1-.16*(y/.97)**2:1;return[Math.sin(a)*(.93*r*k+o),y,Math.cos(a)*(.88*r*k+o)]};
+  P.add(skull(.93,.97,.88,.16),S);for(const s of[-1,1]){P.add(ball(14,12),S,[s*.93,.02,-.04],{s:[.1,.2,.14],r:[0,s*.3,0]});P.add(ball(10,8),tone(S,-.2),[s*.985,.02,.0],{s:[.04,.11,.07],r:[0,s*.3,0]})}
+  /* closca que segueix el cap entre dues vores que depenen de l'angle (0 = davant) */
+  const shell=(y0,y1,o)=>{const NU=64,NV=18,pos=[],ix=[];for(let j=0;j<=NV;j++)for(let i=0;i<=NU;i++){const a=i/NU*TAU-Math.PI,t0=Math.acos(Math.min(1,y0(a)/.97)),t1=Math.acos(Math.max(-1,y1(a)/.97)),y=.97*Math.cos(t0+(t1-t0)*j/NV);const q=pt(a,y,o*Math.min(1,rr(y)*3));q[1]+=o*y/.97;pos.push(...q)}
+    for(let j=0;j<NV;j++)for(let i=0;i<NU;i++){const a=j*(NU+1)+i,b=a+1,c=a+NU+1,d=c+1;ix.push(a,c,b,b,c,d)}const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));q.setIndex(ix);q.computeVertexNormals();return q};
+  /* màscara: puja pel pont del nas i cap a les orelles */
+  const me=a=>-.2+.16*Math.exp(-((a/.2)**2))+.1*smooth(.5,1.3,Math.abs(a))-.3*smooth(1.7,2.6,Math.abs(a));
+  P.add(shell(me,()=>-.97,.045),D);P.add(ball(18,14),D,[0,-.2,.85],{s:[.14,.2,.13],r:[-.25,0,0]});
+  P.add(tube(Array.from({length:49},(_,k)=>{const a=(k/48-.5)*TAU;return[...pt(a,me(a),.045),.024]}),{seg:7,sub:2}),tone(D,.16));
+  for(const s of[-1,1])for(const [y0,y1] of[[-.3,-.18],[-.46,-.4],[-.62,-.62]])P.add(tube([[...pt(s*.28,y0-.02,.045),.004],[...pt(s*.6,(y0+y1)/2-.03,.05),.016],[...pt(s*1.05,y1,.045),.003]],{seg:6}),tone(D,-.28));
+  /* cabell arran de cap, tapat pel davant per la bandana */
+  P.add(shell(()=>.97,a=>.6-1.0*smooth(1.45,2.0,Math.abs(a)),.05),(x,y)=>y<.2?tone(HR,-.1):HR);
+  for(const s of[-1,1])for(const [a,l,w] of[[1.2,-.42,.085],[1.36,-.28,.08]])P.add(tube([[...pt(s*a,.42,.03),.07],[...pt(s*a,.1,.07),w],[...pt(s*(a-.06),l+.18,.09),w*.7],[...pt(s*(a-.12),l,.08),.004]],{seg:9,flat:.55}),HR);
+  for(let k=0;k<9;k++){const a=Math.PI+(k-4)*.27;P.add(tube([[...pt(a,.35,.03),.13],[...pt(a,-.05,.08),.16],[...pt(a,-.42,.13),.11],[...pt(a+(k%2?.1:-.1),-.72-.08*(k%3),.24),.005]],{seg:9,flat:.6}),k%2?HR:tone(HR,.03))}
+  /* bandana amb vores */
+  P.add(shell(()=>.69,()=>.37,.085),C);for(const y of[.375,.69])P.add(tube(Array.from({length:41},(_,k)=>[...pt(k/40*TAU,y,.075),.026]),{seg:7,sub:2}),tone(C,-.16));
+  /* placa corbada, reblons i palmera gravada */
+  const plate=(o,A,y0,y1)=>{const n=20,m=5,pos=[],ix=[];for(let j=0;j<=m;j++)for(let i=0;i<=n;i++)pos.push(...pt((i/n*2-1)*A,y1+(y0-y1)*j/m,o));for(let j=0;j<m;j++)for(let i=0;i<n;i++){const a=j*(n+1)+i,b=a+1,c=a+n+1,d=c+1;ix.push(a,c,b,b,c,d)}const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));q.setIndex(ix);q.computeVertexNormals();return q};
+  P.add(plate(.125,.56,.41,.655),'#d3dae3',[0,0,0],{flat:1});
+  {const L=[];for(let k=0;k<=12;k++)L.push([...pt((k/6-1)*.56,.655,.11),.022]);for(let k=0;k<=12;k++)L.push([...pt((1-k/6)*.56,.41,.11),.022]);L.push(L[0]);P.add(tube(L,{seg:7,sub:2}),'#98a3b1')}
+  for(const s of[-1,1])for(const y of[.46,.535,.61])P.add(ball(8,6),'#7d8896',pt(s*.49,y,.13),{s:.019});
+  const ln=(L)=>P.add(tube(L.map(([x,y,w])=>[...pt(x,.533+y,.128),w]),{seg:6}),'#3a4454',[0,0,0],{flat:1});
+  ln([[-.05,-.085,.014],[-.015,-.02,.013],[.02,.035,.011]]);for(const [x,y] of[[-.15,-.005],[-.12,.06],[.0,.095],[.13,.07],[.17,.005]])ln([[.02,.035,.008],[.02+(x-.02)*.55,.035+(y-.035)*.5+.028,.014],[x,y,.003]]);ln([[-.16,-.09,.004],[-.04,-.082,.012],[.1,-.09,.004]]);
+  /* nus al clatell */
+  P.add(ball(14,12),C,pt(Math.PI,.52,.16),{s:[.16,.14,.12]});g.add(P.mesh());
+  const N=pt(Math.PI,.52,.2),tails=piv(Part().add(tube([[.04,N[1],N[2],.08],[.26,N[1]-.1,N[2]-.24,.15],[.44,N[1]-.34,N[2]-.4,.14],[.7,N[1]-.46,N[2]-.5,.02]],{seg:12,flat:.2}),C).add(tube([[-.04,N[1],N[2],.08],[-.02,N[1]-.28,N[2]-.2,.15],[-.12,N[1]-.62,N[2]-.3,.14],[.02,N[1]-.86,N[2]-.4,.02]],{seg:12,flat:.2}),tone(C,-.12)),N,g);
+  /* flocs pentinats enrere i cua alta; s'amaguen sota els barrets */
+  const Q=Part();for(let k=0;k<11;k++){const a=(k-5)*.27,s=Math.sin(a),c=Math.cos(a);Q.add(tube([[...pt(a,.7,.04),.07],[s*.66,.9,c*.52,.15],[s*.44,1.08,c*.2-.08,.15],[s*.12,1.12,-.3,.06]],{seg:10,flat:.7}),k%2?HR:tone(HR,.035))}
+  Q.add(tube([[0,1.04,-.26,.14],[0,1.16,-.36,.13]],{seg:14,sub:3}),C);
+  for(let k=0;k<8;k++){const a=k/8*TAU,x=Math.cos(a),y=Math.sin(a),l=k%2?1:.82;Q.add(tube([[x*.05,1.12,-.33,.07],[x*.17,1.42+y*.08,-.5+y*-.05,.13],[x*.25,1.38*l+y*.14,-.92*l,.12],[x*.3,.98+y*.16,-1.2*l,.08],[x*.24,.66+y*.12,-1.26*l,.004]],{seg:9,flat:.7}),k%3?HR:tone(HR,.04))}
+  const knot=Q.mesh();g.add(knot);
+  return{g,skin:S,glove:D,stem:knot,eyes:eyes(g,at,.12,.35,{w:.16,h:.155,iris:'#3f6fa8',lid:'#2a1f26',tilt:.1}),brows:brows(g,at,.315,.35,HR,.05,.26),wag:tails,pac:[[0,-.46,1.0,.9]],hat:{y:.03,s:1.06},up:1.6}},
 
 castor(){const g=G(),P=Part(),B='#8a5430',L='#d9ab78',D='#4a2a18',at=sz(1.0,.94,.9);
   P.add(skull(1.0,.94,.9,.12,.14),(x,y,z)=>z>.2&&Math.hypot(x*.9,y+.02)<.0?L:y>.6?tone(B,.06):B);
@@ -117,13 +139,21 @@ pesols(){const g=G(),V='#4f9e2e',P=Part(),LG='#9bd34a',E=G();
   const stem=SP.mesh();g.add(P.mesh(),stem);g.add(E);for(const k in M){g.add(M[k]);M[k].visible=k==='normal'}
   return{g,skin:LG,glove:LG,blink:E.children,brows:Br,mouths:M,stem,pac:[1.02,0,-1.02].map((y,i)=>[0,y-.2,[.72,.79,.72][i],.62]),hat:{y:1.0,s:.64},bottom:1.72,s:.385}},
 
-/* gripau: cap ample i aplanat, ulls grossos a dalt de tot, boca d'orella a orella */
-gripau(){const g=G(),P=Part(),V='#5fae3c',Y='#e3ec9a',D='#2f6b22',at=sz(1.14,.8,.92);
-  P.add(skull(1.14,.8,.92,.08,.2),(x,y,z)=>z>.2&&y<-.28+.1*Math.abs(x)?Y:Math.sin(x*7+1)+Math.sin(y*8)+Math.sin(z*6+x*3)>1.7?D:y>.5?tone(V,.06):V);
-  const E=(x,y,d)=>{const dx=Math.abs(x)-.46,dy=y-.6;return[x,y,.4+Math.sqrt(Math.max(0,.13-dx*dx-dy*dy))+(d||0)]};
-  for(const s of[-1,1]){P.add(ball(20,16),V,[s*.46,.6,.4],{s:.36});P.add(ball(8,6),'#2a3a18',at(s*.16,-.02,.0),{s:[.035,.025,.02],flat:1})}
-  blush(P,at,.7,-.2,'#f39a8a');g.add(P.mesh());
-  return{g,skin:V,glove:V,eyes:eyes(g,E,.6,.46,{w:.22,h:.24,iris:'#e0b02a',turn:.25,lid:D}),brows:brows(g,E,.92,.46,D,.045,-.08),mouths:mouths(g,at,-.36,.62,'#2a4a1a',{noTeeth:1}),hat:{y:.12,s:1.08,big:{gilaba:{y:.42,s:1.3},cavaller:{y:.4,s:1.25}}}}},
+/* gripau: cara ben grassona, amb galtes inflades i papada; ulls grossos a dalt de tot i boca d'orella a orella */
+gripau(){const g=G(),P=Part(),V='#5fae3c',Y='#e6efa2',D='#3f8a2b',B=[[0,.02,0,1.16,.8,.94],[.6,-.32,.3,.72,.56,.66],[-.6,-.32,.3,.72,.56,.66],[0,-.52,.2,.9,.46,.76]];
+  /* una sola superfície: cap, dues galtes i papada fosos (radi en cada direcció des del centre) */
+  const R=(x,y,z)=>{let s=0;for(const [a,b,c,X,Y1,Z] of B){const A=(x/X)**2+(y/Y1)**2+(z/Z)**2,H=(x*a)/X**2+(y*b)/Y1**2+(z*c)/Z**2,C=(a/X)**2+(b/Y1)**2+(c/Z)**2-1,q=H*H-A*C;if(q>0){const t=(H+Math.sqrt(q))/A;if(t>0)s+=t**9}}return s**(1/9)};
+  const at=(x,y,d)=>{let a=0,b=1.6;for(let k=0;k<22;k++){const m=(a+b)/2,l=Math.hypot(x,y,m)||1;l<R(x/l,y/l,m/l)?a=m:b=m}return[x,y,a+(d||0)]};
+  const q=ball(64,48),p=q.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),r=R(x,y,z);p.setXYZ(i,x*r,y*r,z*r)}q.computeVertexNormals();
+  P.add(q,(x,y,z)=>mix(y>.45?tone(V,.06):V,Y,smooth(-.3,-.42,y-.1*x*x)*smooth(-.1,.25,z)));
+  for(const [x,y,r] of[[0,.52,.1],[-.2,.42,.065],[.21,.45,.075],[.95,.2,.09],[-.95,.22,.08],[1.02,.02,.06],[-1.04,.0,.065]]){const e=at(x,y,-.015);P.add(ball(12,8),D,e,{s:[r,r*.8,.035],r:[-y*.7,x*.95,0],flat:1})}
+  const E=(x,y,d)=>{const dx=Math.abs(x)-.5,dy=y-.7;return[x,y,.36+Math.sqrt(Math.max(0,.16-dx*dx-dy*dy))+(d||0)]};
+  for(const s of[-1,1]){P.add(ball(24,18),V,[s*.5,.7,.36],{s:.4});P.add(ball(8,6),'#2a3a18',at(s*.13,.1,.0),{s:[.035,.025,.02],flat:1});
+    /* plec al final del somriure: marca la galta */P.add(tube([[...at(s*.74,-.02,.0),.006],[...at(s*.84,-.13,.008),.024],[...at(s*.82,-.27,.0),.006]],{seg:7}),tone(V,-.3),[0,0,0],{flat:1});
+    P.add(ball(14,10),'#f39a8a',at(s*.98,-.2,-.03),{s:[.17,.12,.06],r:[0,s*.95,0],flat:1})}
+  /* plec de la papada */P.add(tube([[...at(-.5,-.66,.0),.004],[...at(-.25,-.74,.006),.018],[...at(0,-.765,.006),.022],[...at(.25,-.74,.006),.018],[...at(.5,-.66,.0),.004]],{seg:7}),tone(Y,-.2),[0,0,0],{flat:1});
+  g.add(P.mesh());
+  return{g,skin:V,glove:V,eyes:eyes(g,E,.7,.5,{w:.24,h:.26,iris:'#e0b02a',turn:.25,lid:D}),brows:brows(g,E,1.04,.5,D,.045,-.08),mouths:mouths(g,at,-.2,.7,'#2a4a1a',{noTeeth:1}),hat:{y:.2,s:1.14,big:{gilaba:{y:.42,s:1.42},cavaller:{y:.44,s:1.32}}},up:1.2}},
 
 /* tronc: un cilindre d'escorça amb el tall de dalt, anells i una branqueta amb fulla */
 tronc(){const g=G(),P=Part(),B='#7a5232',W='#e8c58a',q=ball(36,28),p=q.attributes.position;
