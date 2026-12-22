@@ -6,6 +6,8 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* --- per poder saltar un joc a mig fer: cada joc té una "època"; si canvia, tot s'atura --- */
 let EPOCH=0;const SKIP={skip:true};
+/* prova jugable de la pantalla d'explicació: PRAC = {ready} mentre dura; SEEN = preguntes que ja hi han sortit */
+let PRAC=null,SEEN={},onReady=null;const rawT=window.setTimeout.bind(window),rawI=window.setInterval.bind(window);
 const sleep=ms=>new Promise((r,j)=>{const e=EPOCH;setTimeout(()=>e===EPOCH?r():j(SKIP),ms)});
 const hash01=i=>{const x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x)};
 const pickOne=a=>a[Math.floor(Math.random()*a.length)];
@@ -17,9 +19,13 @@ function byLvl(key,arr,i){return [1,2,3].map(l=>fresh(key+l,arr.filter(x=>x[i]==
 function fresh(key,arr,n){
   let used=[];try{used=JSON.parse(localStorage.getItem('sp-used-'+key)||'[]')}catch(e){}
   used=used.filter(i=>i<arr.length);
-  let av=arr.map((x,i)=>i).filter(i=>!used.includes(i));
-  if(av.length<n){used=[];av=arr.map((x,i)=>i)}
-  const pick=shuffle(av).slice(0,n);used=used.concat(pick);
+  const hid=SEEN[key]||[],all=arr.map((x,i)=>i);
+  let av=all.filter(i=>!used.includes(i)&&!hid.includes(i));
+  if(av.length<n){used=[];av=all.filter(i=>!hid.includes(i));if(av.length<n)av=all}
+  const pick=shuffle(av).slice(0,n);
+  /* el que surt a la prova no compta com a vist, però tampoc torna a sortir a la partida de debò */
+  if(PRAC){SEEN[key]=hid.concat(pick);return pick.map(i=>arr[i])}
+  used=used.concat(pick);
   try{localStorage.setItem('sp-used-'+key,JSON.stringify(used))}catch(e){}
   return pick.map(i=>arr[i]);
 }
@@ -31,7 +37,7 @@ let X=null; /* context de game.js: {ui, players, sfx, listen} */
 let handler=null;
 function listen(fn){handler=fn}
 function stop(){handler=null}
-function mg(p,data){X.ui(p,'mg',data)}
+function mg(p,data){X.ui(p,'mg',PRAC?Object.assign({},data,{prac:1,rd:PRAC.ready.has(p)}):data)}
 function mgAll(list,data){list.forEach(p=>mg(p,data))}
 
 /* ---------- pantalla de la prova a la tele ---------- */
@@ -39,7 +45,7 @@ function css(){
   if($('#mgCss'))return;const st=document.createElement('style');st.id='mgCss';st.textContent=`
 #mg{position:fixed;inset:0;z-index:40;display:grid;grid-template-rows:minmax(0,1fr) auto;background:linear-gradient(160deg,rgba(11,40,60,.92),rgba(20,70,95,.9));color:#fff;font-family:Nunito,sans-serif}
 /* el joc ocupa tota la pantalla: ni títol a dalt ni peu a baix (als concursos hi ha els concursants) */
-#mg>h2{display:none!important}#mg:not(.show) .mgFoot,#mg.intro .mgFoot{display:none!important}#mg.show .mgBody{padding:24px 20px 8px}#mg.show .mgFoot{padding:0 14px 10px}
+#mg>h2{display:none!important}#mg:not(.show) .mgFoot{display:none!important}#mg.show .mgBody{padding:24px 20px 8px}#mg.show .mgFoot{padding:0 14px 10px}
 #mg h2{margin:0;font:400 clamp(28px,3.4vw,44px) "Lilita One",sans-serif;paint-order:stroke fill;-webkit-text-stroke:6px #1f2d3d;text-shadow:0 4px 0 rgba(31,45,61,.35);display:flex;justify-content:space-between;align-items:center;gap:12px}
 #mg h2 small{font:800 16px Nunito,sans-serif;opacity:.8}
 #mg .mgBody{min-height:0;display:grid;place-items:center;position:relative}
@@ -59,17 +65,23 @@ function css(){
 .zoomBox{width:min(380px,52vh);aspect-ratio:1;border-radius:30px;overflow:hidden;background:#fff3d1;border:6px solid #fff;box-shadow:0 10px 0 rgba(0,0,0,.3)}
 .zoomBox img{width:100%;height:100%;object-fit:contain;transition:transform 9s linear}
 .qopts{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:min(900px,100%)}
-#mg.intro{background:repeating-conic-gradient(from 0deg at 50% 45%,rgba(255,255,255,.08) 0 10deg,transparent 10deg 20deg),radial-gradient(circle at 50% 40%,#5fd0ff,#1c6fd6)!important}
-#mg .icard{position:relative;width:min(1100px,96%);background:#fff8e8;border:4px solid #1f2d3d;border-radius:26px;box-shadow:0 8px 0 rgba(31,45,61,.35);padding:64px 30px 26px;color:#1f2d3d;display:grid;gap:20px;justify-items:center;margin-top:30px}
-#mg .iban{position:absolute;left:50%;top:-44px;transform:translateX(-50%) rotate(-2deg);white-space:nowrap;font:400 clamp(40px,4.6vw,64px) "Lilita One",sans-serif;color:#fff;paint-order:stroke fill;-webkit-text-stroke:8px #1f2d3d;background:#ffc93c;border:4px solid #1f2d3d;border-radius:20px;padding:2px 40px;box-shadow:0 7px 0 rgba(31,45,61,.35)}
-#mg .irow{display:grid;grid-template-columns:1.4fr 1fr;gap:18px;align-items:stretch;width:100%}#mg .ivid{position:relative;aspect-ratio:16/9;border:4px solid #1f2d3d;border-radius:18px;overflow:hidden;background:#1c6fd6;box-shadow:0 5px 0 rgba(31,45,61,.3);display:grid;place-items:center}#mg .ivid video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}#mg .irules{display:flex;flex-direction:column;gap:12px}#mg .irules .irule{display:flex;align-items:center;gap:12px}#mg .irules .irule b{flex:none;margin:0}
-#mg .irule{flex:1;background:#fff;border:4px solid #1f2d3d;border-radius:18px;box-shadow:0 5px 0 rgba(31,45,61,.3);padding:14px;font:800 clamp(15px,1.4vw,20px) Nunito;text-align:left}
-#mg .irule b{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:#ff5a5f;color:#fff;border:3px solid #1f2d3d;font:400 22px "Lilita One";margin-bottom:8px}
-#mg .iplayers{display:flex;gap:18px;flex-wrap:wrap;justify-content:center}
-#mg .ipl{display:grid;justify-items:center;gap:6px}
-#mg .ihd{width:70px;height:70px;border-radius:50%;border:4px solid #1f2d3d;overflow:hidden;}
-#mg .itag{font:800 13px Nunito;background:#d9dde6;border:3px solid #1f2d3d;border-radius:9px;padding:1px 8px}#mg .itag.ok{background:#6fd34e}
-#mg .ibtn{font:400 22px "Lilita One",sans-serif;background:#ff5a5f;color:#fff;border:4px solid #1f2d3d;border-radius:18px;box-shadow:inset 0 -6px 0 rgba(0,0,0,.18),0 6px 0 #1f2d3d;min-height:52px;padding:0 26px}
+#mgi{position:absolute;inset:0;z-index:39;display:grid;place-items:center;font-family:Nunito,sans-serif;background:repeating-conic-gradient(from 0deg at 50% 45%,rgba(255,255,255,.08) 0 10deg,transparent 10deg 20deg),radial-gradient(circle at 50% 40%,#5fd0ff,#1c6fd6)}
+#mgi .icard{position:relative;box-sizing:border-box;width:96vw;background:#fff8e8;border:4px solid #1f2d3d;border-radius:26px;box-shadow:0 8px 0 rgba(31,45,61,.35);padding:52px 24px 18px;color:#1f2d3d;display:grid;gap:26px;margin-top:34px}
+#mgi .iban{position:absolute;left:50%;top:-40px;transform:translateX(-50%) rotate(-2deg);white-space:nowrap;font:400 clamp(36px,4.4vw,64px) "Lilita One",sans-serif;color:#fff;paint-order:stroke fill;-webkit-text-stroke:8px #1f2d3d;background:#ffc93c;border:4px solid #1f2d3d;border-radius:20px;padding:2px 40px;box-shadow:0 7px 0 rgba(31,45,61,.35)}
+#mgi .irow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px;align-items:stretch}
+/* el requadre té la mateixa forma que la pantalla: el joc de debò hi cap sencer, només que més petit */
+#mgi .ivid{position:relative;box-sizing:content-box;width:60vw;height:60vh;border:5px solid #1f2d3d;border-radius:20px;overflow:hidden;background:#1c6fd6;box-shadow:0 6px 0 rgba(31,45,61,.3);display:grid;place-items:center}#mgi .ivid video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#mgi .irules{display:flex;flex-direction:column;gap:12px}
+#mgi .ifoot{display:flex;align-items:center;justify-content:space-between;gap:20px}#mgi .ihint{flex:1;text-align:center;font:400 clamp(18px,1.9vw,30px)/1.15 "Lilita One",sans-serif}#mgi .ihint small{display:block;font:800 clamp(13px,1.15vw,18px) Nunito,sans-serif;opacity:.75}
+#ibadge{position:absolute;z-index:41;transform:translate(-50%,-32%);background:#ff5a5f;color:#fff;border:4px solid #1f2d3d;border-radius:99px;padding:1px 22px;font:400 clamp(17px,1.6vw,26px) "Lilita One",sans-serif;box-shadow:0 4px 0 rgba(31,45,61,.35);white-space:nowrap}
+#mg.prac{overflow:hidden;transform-origin:0 0}#board:has(#mgi) #mgSkip{top:8px;bottom:auto!important}
+#mgi .irule{flex:1;background:#fff;border:4px solid #1f2d3d;border-radius:18px;box-shadow:0 5px 0 rgba(31,45,61,.3);padding:8px 14px;font:800 clamp(14px,1.3vw,22px)/1.25 Nunito;text-align:left;display:flex;align-items:center;gap:12px}
+#mgi .irule b{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:#ff5a5f;color:#fff;border:3px solid #1f2d3d;font:400 22px "Lilita One";flex:none}
+#mgi .iplayers{display:flex;gap:18px;flex-wrap:wrap;justify-content:center}
+#mgi .ipl{display:grid;justify-items:center;gap:6px}
+#mgi .ihd{width:70px;height:70px;border-radius:50%;border:4px solid #1f2d3d;overflow:hidden;}
+#mgi .itag{font:800 13px Nunito;background:#d9dde6;border:3px solid #1f2d3d;border-radius:9px;padding:1px 8px}#mgi .itag.ok{background:#6fd34e}
+#mgi .ibtn{font:400 22px "Lilita One",sans-serif;background:#ff5a5f;color:#fff;border:4px solid #1f2d3d;border-radius:18px;box-shadow:inset 0 -6px 0 rgba(0,0,0,.18),0 6px 0 #1f2d3d;min-height:52px;padding:0 26px}
 #mg.show{background:radial-gradient(ellipse 30% 70% at 18% 0%,rgba(255,230,150,.28),transparent 70%),radial-gradient(ellipse 30% 70% at 82% 0%,rgba(150,200,255,.28),transparent 70%),radial-gradient(ellipse 60% 25% at 50% 100%,rgba(255,90,140,.35),transparent 70%),linear-gradient(180deg,#2a1450 0%,#1a0d38 60%,#12082a 100%)!important}
 #mg.show::before{content:'';position:absolute;left:0;right:0;top:0;height:14px;background:radial-gradient(circle,#ffe38a 0 4px,rgba(255,227,138,.25) 5px,transparent 7px) 0 0/28px 14px;animation:bulbs 1.2s steps(2) infinite;pointer-events:none}
 @keyframes bulbs{50%{filter:hue-rotate(120deg) brightness(1.3)}}
@@ -90,6 +102,13 @@ function css(){
 .tbl{display:grid;gap:8px;width:min(720px,100%)}
 .tbl div{display:grid;grid-template-columns:50px minmax(0,1fr) auto;gap:12px;align-items:center;background:rgba(255,255,255,.12);border-radius:14px;padding:6px 14px;font:400 24px "Lilita One"}
 /* mòbil */
+/* mentre es prova un joc, la tira de dalt té el botó «Estic llest!»; als jocs apaïsats gira amb el comandament */
+body.prac #pHdr,body.prac .lnd span{display:none!important}
+#pbar{flex:none;display:flex;align-items:center;gap:10px;box-sizing:border-box;height:58px;padding:5px 6px 5px 14px;border-radius:18px;background:#1f2d3d;color:#fff;font:400 18px/1.05 "Lilita One",sans-serif;-webkit-user-select:none;user-select:none}
+#pbar b{flex:1;font-weight:400;text-align:left}#pbar small{display:block;font:800 12px Nunito,sans-serif;opacity:.8}
+#pbar button{flex:1.25;height:48px;min-height:0;padding:0 8px;border-radius:14px;background:#2ec4b6;box-shadow:none;font:400 20px "Lilita One",sans-serif;touch-action:manipulation}#pbar button.ok{background:#6fd34e;color:#1f2d3d}
+#pbar.l{position:fixed;z-index:16;left:8px;top:8px;width:calc(100vw - 16px)}body.prac .lnd{padding-top:76px}
+@media(orientation:portrait){#pbar.l{left:calc(100% - 8px);top:8px;width:calc(100vh - 16px);width:calc(var(--H,100dvh) - 16px);transform:rotate(90deg);transform-origin:0 0}}
 .mgp .grid4{display:grid;grid-template-columns:1fr 1fr;gap:12px}.mgp .grid4 button{min-height:0;border-radius:26px}
 `;document.head.appendChild(st)}
 function screen(title,sub,color){
@@ -783,7 +802,7 @@ const WORDS=['efecte dòmino','apagada','tsunami','embussament','jet lag','selfi
 /* paraules de nivell mitjà: fàcils de dibuixar però que no et vénen al cap de seguida */
 const WORD1=['abella','aranya','arc de sant martí','arpa','aspiradora','astronauta','balena','banyera','barca','bigoti','bomber','bombeta','bruixa','bufanda','cactus','cadenat','cafetera','calaix','camell','cangur','cargol','carretó','castell','cistella','clau','cocodril','coet','cometa','corona','croissant','cuiner','cullera','drac','dutxa','eclipsi','endoll','eriçó','escala','escombra','espantaocells','esquelet','esquirol','fantasma','far','flamenc','foguera','formiga','girafa','granota','grapadora','gronxador','grua','hamaca','helicòpter','iglú','imant','jardí','llapis','mag','malabarista','maleta','medusa','mirall','molinet','monopatí','motxilla','mussol','ninot','niu','pagès','pallasso','papallona','paracaigudes','paraigua','patinet','petxina','pingüí','pinta','pinya','pinzell','pirata','piràmide','pissarra','planxa','pop','raqueta','ratpenat','rellotge','robot','semàfor','sirena','sobre','sofà','submarí','tambor','tauró','tenda','termòmetre','tireta','tisores','tobogan','tornado','tortuga','tractor','trompeta','tsunami','unicorn','vampir','ventilador','volcà','xiulet','xurro','àncora'].filter(w=>!w.includes(' '));
 async function dibuixa(list){
-  const pts=new Map(list.map(p=>[p,0])),order=shuffle(list);let n=0;
+  const pts=new Map(list.map(p=>[p,0])),hum=list.filter(p=>!p.bot),order=shuffle(PRAC&&hum.length?hum:list);let n=0;
   for(const dr of order){
     n++;const botDraw=dr.bot?DRAW[Math.floor(Math.random()*DRAW.length)]:null;let word=botDraw?botDraw.w[0]:null;
     if(!word){ /* el dibuixant tria entre 3 paraules (10 s; si no tria, la primera) */
@@ -797,7 +816,7 @@ async function dibuixa(list){
     body(`<div style="display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:10px;width:100%"><canvas id="dc" width="900" height="600" style="width:min(720px,100%);aspect-ratio:3/2;background:#fffdf6;border-radius:24px;box-shadow:0 10px 0 rgba(0,0,0,.3)"></canvas></div>`);
     const c=$('#dc'),g=c.getContext('2d');g.lineCap='round';g.lineJoin='round';
     let last=null;
-    const got=new Map(),t0=Date.now(),D=list.length>=6?30000:40000;
+    const got=new Map(),t0=Date.now(),D=PRAC?20000:list.length>=6?30000:40000;
     /* pista: quantes lletres té, i cada 10 s se'n destapa una */
     const shown=new Set();const hintEl=document.createElement('div');hintEl.style.cssText="position:fixed;right:7.5vw;top:9vh;z-index:5;background:#fff;border-radius:16px;padding:10px 14px;box-shadow:0 5px 0 rgba(0,0,0,.2);font:400 22px 'Lilita One',sans-serif;letter-spacing:.25em;color:#1f2d3d;white-space:nowrap";
     const drawHint=()=>{hintEl.textContent=[...word].map((ch,i)=>ch===' '?'\u00a0':shown.has(i)?ch.toUpperCase():'_').join('')};drawHint();$('#mg').appendChild(hintEl);
@@ -1879,29 +1898,48 @@ function demoHTML(type){
   }
   return '';
 }
+/* atura el joc que hi hagi en marxa: tot el que esperava queda tallat i els seus temporitzadors, esborrats */
+function halt(){EPOCH++;stop();timers.forEach(t=>{clearTimeout(t);clearInterval(t)});timers.clear()}
+/* deixa la pantalla del joc a punt (els concursos, amb el plató) */
+function setStage(g,list){
+  const prop={quiz:'btn',banderes:'btn',mesmenys:'btn',bomba:'btn',calcula:'keys',mapa:'globe',color:'easel',dibuixa:'sign',mentider:'sign'}[g.id];
+  if(prop){$('#mg').classList.add('show');MG3D.open(list,{prop,ph:['dibuixa','mapa'].includes(g.id)?.27:.35})}else $('#mg').classList.remove('show')}
+/* pantalla d'explicació. A l'esquerra corre el joc de debò, en petit, i tothom el pot provar amb el mòbil tantes vegades com vulgui;
+   quan tots han premut «Estic llest!» la prova s'atura i comença la partida. No compta cap punt */
 async function readyScreen(g,list){
   const h=HOW[g.id]||{d:'tap',t:[g.desc]};if(window.Sfx&&Sfx.jingle)Sfx.jingle('entrada');
   if(!$('#demoCss')){const st=document.createElement('style');st.id='demoCss';st.textContent=DEMO_CSS;document.head.appendChild(st)}
-  const ready=new Set();
-  $('#mg').classList.add('intro');
+  const ready=new Set(),M=$('#mg'),B=$('#board'),land=['cegues','punys','memory','gel','golf'].includes(g.id); /* es juguen amb el mòbil horitzontal */
   const pl=()=>list.map(p=>`<div class="ipl"><span class="ihd" style="background:${p.color}">${charOf(p)?`<img src="${charOf(p).round}" alt="" style="width:100%;height:100%;display:block">`:esc(p.name[0])}</span><span class="itag ${ready.has(p)?'ok':''}">${ready.has(p)?'LLEST ✓':esc(p.name)}</span></div>`).join('');
-  /* a l'esquerra el vídeo del joc (si no hi és, l'exemple animat), a la dreta com es juga; es dibuixa un cop perquè el vídeo no torni a començar */
-  body(`<div class="icard">
-    <div class="iban">${esc(g.name)}!</div>
-    <div class="irow"><div class="ivid"><div class="demo">${demoHTML(h.d)}</div><video src="mgv/${g.id}.mp4?v=1" autoplay muted loop playsinline></video></div><div class="irules">${h.t.map((x,i)=>`<div class="irule"><b>${i+1}</b>${esc(x)}</div>`).join('')}</div></div>
-    <div class="iplayers">${pl()}</div>
-    <button id="rdGo" class="ibtn">Començar igualment</button>
-  </div>`);
-  const v=$('#mg .ivid video');if(v)v.onerror=()=>v.remove();
-  const draw=()=>{const e=$('#mg .iplayers');if(e)e.innerHTML=pl()};
-  let go,over=false;const done=new Promise(r=>go=r);
-  const upd=()=>{if(over)return; /* un bot que es prepara tard no ha de tapar el joc */draw();const b=$('#rdGo');if(b)b.onclick=()=>go();if(list.every(p=>ready.has(p)||(!p.bot&&!p.online)))setTimeout(go,900)};
-  const land=['cegues','punys','memory','gel','golf'].includes(g.id); /* es juguen amb el mòbil horitzontal: ja s'avisa aquí */
-  list.forEach(p=>mg(p,{g:'ready',name:g.name,how:h.t,land}));
-  listen((p,d)=>{if(d.a==='ready'&&!ready.has(p)){ready.add(p);X.sfx('ready');mg(p,{g:'msg',msg:'Llest! Esperant els altres...',land});upd()}});
-  list.filter(p=>p.bot).forEach(p=>setTimeout(()=>{if(!ready.has(p)){ready.add(p);upd()}},1200+Math.random()*2500));
+  const I=document.createElement('div');I.id='mgi';
+  /* sota la prova hi ha el vídeo del joc (o l'exemple animat): es veu mentre carrega, o si la prova fallés */
+  I.innerHTML=`<div class="icard"><div class="iban">${esc(g.name)}!</div>
+    <div class="irow"><div class="ivid"><div class="demo">${demoHTML(h.d)}</div><video src="mgv/${g.id}.mp4?v=1" autoplay muted loop playsinline></video></div><div class="irules">${h.t.map((x,i)=>`<div class="irule"><b>${i+1}</b><span>${esc(x)}</span></div>`).join('')}</div></div>
+    <div class="ifoot"><div class="iplayers">${pl()}</div><div class="ihint">Proveu-lo amb el mòbil!<small>Quan ho tingueu clar, premeu «Estic llest!»</small></div><button id="rdGo" class="ibtn">Començar ja</button></div></div>`;
+  B.appendChild(I);const v=I.querySelector('video');v.onerror=()=>v.remove();
+  const bd=document.createElement('div');bd.id='ibadge';bd.textContent='🎮 PROVA · no compta';B.appendChild(bd);
+  /* el joc es dibuixa a mida de pantalla i s'encongeix sencer fins a encaixar al requadre */
+  const place=()=>{const q=I.querySelector('.ivid'),r=q.getBoundingClientRect(),b=B.getBoundingClientRect(),x=r.left+q.clientLeft,y=r.top+q.clientTop,k=q.clientWidth/innerWidth;
+    M.style.transform=`translate(${x}px,${y}px) scale(${k},${q.clientHeight/innerHeight})`;M.style.borderRadius=15/k+'px';bd.style.left=x-b.left+q.clientWidth/2+'px';bd.style.top=r.bottom-b.top+'px'};
+  M.classList.add('prac');place();addEventListener('resize',place);
+  PRAC={ready};SEEN={};MG3D.q=.7;
+  let go,over=false,tm=0;const done=new Promise(r=>go=r);
+  const upd=()=>{if(over)return;I.querySelector('.iplayers').innerHTML=pl();
+    const all=list.every(p=>ready.has(p)||(!p.bot&&!p.online));if(all&&!tm)tm=rawT(go,900);else if(!all&&tm){clearTimeout(tm);tm=0}};
+  /* qui prem «Estic llest!» pot continuar provant mentre espera, i desdir-se'n */
+  onReady=(p,on)=>{if(over||!list.includes(p)||ready.has(p)===on)return;if(on){ready.add(p);X.sfx('ready')}else ready.delete(p);if(p.lastUI)p.lastUI.rd=on;upd()};
+  $('#rdGo').onclick=()=>go();
+  list.filter(p=>p.bot).forEach(p=>rawT(()=>onReady&&onReady(p,true),1200+Math.random()*2500));
+  const iv=rawI(upd,1000); /* si algú es desconnecta, no s'ha d'esperar per sempre */
+  (async()=>{while(!over){
+    try{mgAll(list,{g:'msg',msg:'Ara el pots provar! Mira la tele',land});setStage(g,list);await g.run(list)}
+    catch(e){if(over||e===SKIP)return;console.warn('prova',g.id,e);halt();MG3D.end();M.style.visibility='hidden';bd.remove();mgAll(list,{g:'msg',msg:'Mira la tele: aviat comencem',land});return}
+    if(over)return;halt();MG3D.end();screen(g.name,g.desc,g.color)}})();
   upd();
-  await done;over=true;stop();$('#mg').classList.remove('intro');
+  return{done,
+    /* treu la prova i deixa la pantalla neta per a la partida */
+    close(){over=true;clearInterval(iv);clearTimeout(tm);removeEventListener('resize',place);halt();MG3D.end();PRAC=onReady=null;MG3D.q=1;I.remove();bd.remove();
+      list.forEach(p=>{delete p.mgLabel;delete p.mgTeam});M.classList.remove('prac','show');M.style.transform=M.style.borderRadius=M.style.visibility='';screen(g.name,g.desc,g.color)}};
 }
 /* =============== catàleg =============== */
 /* ===== més repertori perquè no es repeteixi ===== */
@@ -2236,27 +2274,31 @@ window.Minigames={
     last=[g.id,...last].slice(0,2);
     X.sfx('zone');await iris(true,g.name+'!');screen(g.name,g.desc,g.color);await iris(false);
     let skipRes;const skipP=new Promise(r=>skipRes=r);
-    const doSkip=()=>{EPOCH++;stop();timers.forEach(t=>{clearTimeout(t);clearInterval(t)});timers.clear();skipRes('skip')};
-    if(ctx.practice){const b=document.createElement('button');b.textContent='✖ Sortir del joc';b.id='mgSkip';b.style.cssText='position:absolute;bottom:14px;left:18px;z-index:5;min-height:44px;padding:0 18px;font-size:18px;background:#1f2d3d';b.onclick=doSkip;$('#mg').appendChild(b)}
+    const doSkip=()=>{halt();skipRes('skip')};
+    const quit=()=>{if(!ctx.practice)return;const o=$('#mgSkip');if(o)o.remove();const b=document.createElement('button');b.textContent='✖ Sortir del joc';b.id='mgSkip';b.style.cssText='position:absolute;bottom:14px;left:18px;z-index:42;min-height:44px;padding:0 18px;font-size:18px;background:#1f2d3d';b.onclick=doSkip;$('#board').appendChild(b)};quit();
     /* pantalla de preparació: instruccions, exemple animat i qui està llest */
     const oT=window.setTimeout,oI=window.setInterval;timers=new Set();
     /* els temporitzadors de la xarxa (mqtt/net.js) no s'han d'esborrar en sortir del joc, o el mòbil es queda sense connexió */
-    const mine=()=>!/mqtt|net\.js/.test(new Error().stack||'');
+    const mine=()=>!/mqtt|net\.js|audio\.js/.test(new Error().stack||'');
     window.setTimeout=(f,ms,...a)=>{const id=oT(f,ms,...a);if(mine())timers.add(id);return id};window.setInterval=(f,ms,...a)=>{const id=oI(f,ms,...a);if(mine())timers.add(id);return id};
     let ranked;
     try{
-      const r0=await Promise.race([readyScreen(g,list),skipP]);
+      const rs=await readyScreen(g,list);let r0;
+      try{r0=await Promise.race([rs.done,skipP]);
+        /* cercle negre per damunt de tot: es veu clar que la prova s'ha acabat i ara va de debò */
+        if(r0!=='skip'){const w=iris(true,'Ara va de debò!'),q=$('#iris');q.style.zIndex=50;await w}}finally{rs.close()}
+      if(r0!=='skip'){mgAll(list,{g:'msg',msg:'Comença la partida! Mira la tele',land:['cegues','punys','memory','gel','golf'].includes(g.id)});iris(false).then(()=>{const q=$('#iris');if(q)q.style.zIndex=8})}
       if(r0!=='skip'&&window.Sfx&&Sfx.mg)Sfx.mg(g.id); /* la música del minijoc comença quan es comença a jugar */
-      const prop={quiz:'btn',banderes:'btn',mesmenys:'btn',bomba:'btn',calcula:'keys',mapa:'globe',color:'easel',dibuixa:'sign',mentider:'sign'}[g.id];
-      if(prop){$('#mg').classList.add('show');MG3D.open(list,{prop,ph:['dibuixa','mapa'].includes(g.id)?.27:.35})}else $('#mg').classList.remove('show');
+      if(r0!=='skip')setStage(g,list);
       if(r0!=='skip')ranked=await Promise.race([g.run(list).catch(e=>{if(e===SKIP)return'skip';throw e}),skipP]);else ranked='skip';
-    }finally{window.setTimeout=oT;window.setInterval=oI}
+    }finally{window.setTimeout=oT;window.setInterval=oI;SEEN={};const b=$('#mgSkip');if(b)b.remove()}
     if(ranked==='skip'){EPOCH++;timers.forEach(t=>{clearTimeout(t);clearInterval(t)});ranked=shuffle(list);ranked.forEach(p=>p.mgLabel='—');mgAll(list,{g:'msg',msg:'Joc saltat'})}
     else{try{ranked=await tieBreak(ranked,PUNTS.has(g.id))}catch(e){if(e!==SKIP)throw e}}
     stop();await iris(true);closeScreen();MG3D.end();iris(false);
     return ranked;
   },
-  onAct(p,d){if(['choice','number','color','map','text'].includes(d.a))hit(p);if(!handler)return false;
+  onAct(p,d){if(['choice','number','color','map','text'].includes(d.a))hit(p);
+    if(d.a==='ready'&&onReady){onReady(p,!!d.v);return true}if(!handler)return false;
     /* joystick: el mòbil repeteix la posició sovint; si calla de cop (sense cobertura), el personatge s'atura */
     if(d.a==='mv'){clearTimeout(p._mv);if(Array.isArray(d.v)&&(d.v[0]||d.v[1]))p._mv=setTimeout(()=>{if(handler)handler(p,{a:'mv',v:[0,0]})},1500)}
     handler(p,d);return true},
@@ -2266,6 +2308,13 @@ window.Minigames={
     const LC=['#ff5a5f','#f29d00','#1fa99b','#3a86ff','#7b61ff','#f77f00'],n=opts.length,long=Math.max(...opts.map(o=>String(o.name).length)),c=n>10?'many':n>6||(n===4&&long<=9)?'two':'';
     box.innerHTML=`${title?`<h2>${esc(title)}</h2>`:''}<div class="opts ${c}">${opts.map((o,i)=>`<button data-id="${esc(o.id)}" style="background:${LC[i%6]}">${esc(o.name)}</button>`).join('')}</div>`;box.scrollTop=0;
     const L=box.querySelector('.opts');L.querySelectorAll('button').forEach(b=>b.onclick=()=>{L.classList.add('sent');L.querySelectorAll('.me').forEach(x=>x.classList.remove('me'));b.classList.add('me');try{navigator.vibrate(25)}catch(e){}pick(b.dataset.id)})},
+  /* tira de la prova: «Estic llest!» sempre a mà, sense tapar els comandaments. Fora de la prova, es treu */
+  pracBar(d,send,box){
+    let e=$('#pbar');const on=!!(d.mode==='mg'&&d.prac);document.body.classList.toggle('prac',on);if(!on){if(e)e.remove();return}
+    css();if(!e){box.insertAdjacentHTML('beforebegin','<div id="pbar"><b>PROVA<small>no compta</small></b><button type="button"></button></div>');e=$('#pbar');
+      const turn=()=>e.classList.toggle('l',!!box.querySelector('.lnd')),ob=new MutationObserver(()=>e.isConnected?turn():ob.disconnect());ob.observe(box,{childList:true,subtree:true});turn()}
+    const b=e.querySelector('button'),set=v=>{b.className=v?'ok':'';b.textContent=v?'LLEST ✓':'Estic llest!';e.querySelector('small').textContent=v?'esperant els altres':'no compta'};
+    set(!!d.rd);b.onclick=()=>{const v=!b.className;set(v);send('ready',v?1:0);try{navigator.vibrate(30)}catch(x){}}},
   phone(d,send,box){
     css();box.classList.add('mgp');if(MG3D.phone(d,send,box))return;
     /* el memory es juga amb el mòbil horitzontal: les cartes queden igual que a la tele */
@@ -2273,8 +2322,6 @@ window.Minigames={
       box.querySelectorAll('button[data-i]').forEach(b=>b.onclick=()=>{send('pick',+b.dataset.i);b.disabled=true;b.style.opacity=.4});return}
     if(d.g==='msg'){const h=`<h2 style="font-size:34px;line-height:1.15">${esc(d.msg)}</h2>`;box.innerHTML=d.land?`<div class="lnd" style="display:grid;place-items:center;grid-template-columns:1fr">${h}<span>📱↻ Gira el mòbil</span></div>`:h;return}
     if(d.g==='die'){box.innerHTML=`<h2>Empat! 🎲</h2><p>Tira el dau per desempatar</p><button class="big fill" id="dieB" style="background:#7b61ff">🎲 TIRA!</button>`;$('#dieB').addEventListener('pointerdown',e=>{e.preventDefault();send('roll',1);try{navigator.vibrate(40)}catch(z){}box.innerHTML='<h2>🎲</h2><p>Mira la tele!</p>'});return}
-    if(d.g==='ready'&&d.land){box.innerHTML=`<div class="lnd"><div style="overflow:auto;padding-top:34px"><h2 style="margin:0 0 6px">${esc(d.name)}</h2><ol style="text-align:left;font-weight:800;font-size:17px;line-height:1.3;padding-left:22px;margin:0">${(d.how||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ol></div><button id="rdyB" style="background:#2ec4b6">Llest!</button><span>📱↻ Gira el mòbil: es juga en horitzontal</span></div>`;$('#rdyB').onclick=()=>{send('ready',1);box.innerHTML='<div class="lnd" style="display:grid;place-items:center;grid-template-columns:1fr"><h2>Llest! Esperant els altres...</h2></div>'};return}
-    if(d.g==='ready'){box.innerHTML=`<h2>${esc(d.name)}</h2><ol style="text-align:left;font-weight:800;font-size:19px;line-height:1.35;padding-left:24px;margin:0">${(d.how||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ol><button class="big fill" id="rdyB" style="background:#2ec4b6">Llest!</button>`;$('#rdyB').onclick=()=>{send('ready',1);box.innerHTML='<h2>Llest!</h2><p>Esperant els altres...</p>'};return}
     if(d.g==='reflex'){
       if(d.phase==='wait'){box.innerHTML=`<h2>Reflexos</h2><p>Encara no!</p><button class="big fill wait" id="rb" style="background:#ff5a5f">Espera...</button>`;$('#rb').onclick=()=>{send('press',{early:true});box.innerHTML='<h2>Massa d\'hora!</h2>'}}
       else{const t0=performance.now();box.innerHTML=`<h2>ARA!</h2><button class="big fill" id="rb" style="background:#2ec4b6">PREM!</button>`;$('#rb').addEventListener('pointerdown',()=>{const ms=Math.round(performance.now()-t0);send('press',ms);box.innerHTML=`<h2>${ms} ms</h2><p>Mira la tele!</p>`},{once:true});try{navigator.vibrate(60)}catch(e){}}

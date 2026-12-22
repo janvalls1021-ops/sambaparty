@@ -914,7 +914,7 @@ window.Game={
     /* capçalera amb la teva cara i el teu nom */
     const me=window.ME_INFO;if(me&&!$('#pHdr')){const c=charOf(me);box.insertAdjacentHTML('beforebegin',`<div id="pHdr" class="card"><span class="hc" style="background:${me.color}">${c?`<img src="${c.round}" alt="">`:''}</span><b>${esc(me.name)}</b></div>`)}
     phoneInit(box);requestAnimationFrame(()=>box._fit());
-    if(d.mode==='mg'){Minigames.phone(d,sendAct,box);return}
+    Minigames.pracBar(d,sendAct,box);if(d.mode==='mg'){Minigames.phone(d,sendAct,box);return}
     if(d.mode==='ready'){box.innerHTML=`<h2>Hola, ${esc(d.name||'')}!</h2><p>Quan estiguis a punt, prem el botó</p><button class="big fill" id="rdyB" style="background:#2ec4b6">Estic llest!</button>`;$('#rdyB').onclick=()=>{sendAct('ready',1);box.innerHTML='<h2>Llest!</h2><p>Esperant els altres...</p>'};return}
     if(d.mode==='watch'){box.innerHTML=`<h2>SambaParty</h2><p>${esc(d.msg||'Mira la tele!')}</p>${d.skip?'<button class="big fill" id="skB" style="background:#2ec4b6">Continua ▶</button>':''}`;if(d.skip)$('#skB').onclick=()=>{sendAct('skip',1);$('#skB').remove()}}
     else if(d.mode==='reflex'){

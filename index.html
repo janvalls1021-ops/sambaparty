@@ -192,21 +192,21 @@ input{font:800 18px Nunito,system-ui,sans-serif;width:100%;min-height:52px;paddi
 addEventListener('error',e=>{const s=e.target&&e.target.tagName==='SCRIPT'?e.target.src.split('/').pop().split('?')[0]:null;if(s)box('No s\'ha pogut carregar el joc ('+s+'). Revisa la connexió.');else if(e.message)box('El joc ha fallat en aquest mòbil: '+e.message+' <small>('+String(e.filename||'').split('/').pop()+':'+e.lineno+':'+e.colno+')</small>')},true);
 setTimeout(()=>{if(!window.__ok)box('El joc està tardant molt a carregar. Si no avança, torna-ho a provar.')},25000)})();</script>
 <script src="lib/mqtt.min.js"></script>
-<script src="net.js?v=1534"></script>
+<script src="net.js?v=1535"></script>
 <script src="lib/qrcode.min.js"></script>
-<script src="chars.js?v=1534"></script>
+<script src="chars.js?v=1535"></script>
 <script src="lib/three.min.js"></script>
-<script src="audio.js?v=1534"></script>
-<script src="figures.js?v=1534"></script>
-<script src="persona.js?v=1534"></script>
-<script src="scan.js?v=1534"></script>
-<script src="mii3d.js?v=1534"></script>
-<script src="show.js?v=1534"></script>
-<script src="board3d.js?v=1534"></script>
-<script src="ai.js?v=1534"></script>
-<script src="mg3d.js?v=1534"></script>
-<script src="minigames.js?v=1534"></script>
-<script src="game.js?v=1534"></script>
+<script src="audio.js?v=1535"></script>
+<script src="figures.js?v=1535"></script>
+<script src="persona.js?v=1535"></script>
+<script src="scan.js?v=1535"></script>
+<script src="mii3d.js?v=1535"></script>
+<script src="show.js?v=1535"></script>
+<script src="board3d.js?v=1535"></script>
+<script src="ai.js?v=1535"></script>
+<script src="mg3d.js?v=1535"></script>
+<script src="minigames.js?v=1535"></script>
+<script src="game.js?v=1535"></script>
 <script>
 /* GitHub Pages deixa la pàgina guardada uns minuts: si n'hi ha una de més nova, la baixem i recarreguem (un sol cop) */
 (function(){const cur=(document.querySelector('script[src*="game.js"]').src.match(/v=(\d+)/)||[])[1];
@@ -539,7 +539,7 @@ document.addEventListener('visibilitychange',()=>{if(wl&&!document.hidden)wake()
 document.addEventListener('click',e=>{if($('#phone').hidden||!$('#pJoin').hidden||(!$('#pPick').hidden&&!e.target.closest('#bNext')))return;
   MG3D.askMotion();wake();const d=document.documentElement;
   /* dins d'un joc no: la pantalla saltaria just després del primer toc i el dit cauria a un altre lloc (mapa, barres, teclat) */
-  if(matchMedia('(pointer:coarse)').matches&&!document.fullscreenElement&&!e.target.closest('#pGame.mgp')&&d.requestFullscreen)d.requestFullscreen().then(()=>screen.orientation.lock('portrait')).then(()=>{window.LOCKED=true;const t=$('#rotTip');if(t)t.remove()}).catch(()=>{})},true)}
+  if(matchMedia('(pointer:coarse)').matches&&!document.fullscreenElement&&!e.target.closest('#pGame.mgp,#pbar')&&d.requestFullscreen)d.requestFullscreen().then(()=>screen.orientation.lock('portrait')).then(()=>{window.LOCKED=true;const t=$('#rotTip');if(t)t.remove()}).catch(()=>{})},true)}
 /* cap web pot activar el bloqueig de gir de l'iPhone: es demana un cop en entrar i, si la pantalla encara gira, l'avís ho diu */
 function rotTip(){if(window.LOCKED||window.ROT)return;window.ROT=true;const ip=/iP(hone|ad|od)/.test(navigator.userAgent);
   document.body.insertAdjacentHTML('beforeend',`<div id="rotTip" role="dialog" aria-label="Bloqueja el gir de la pantalla"><div class="card">
