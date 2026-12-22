@@ -54,8 +54,10 @@ function make(ch,raw){
     body.rotation.set(ski&&free?.24*mv:0,diva&&free?Math.sin(t*9)*.22*mv+Math.sin(t*1.6)*.07:0,diva&&free?Math.sin(t*9)*.075*mv+Math.sin(t*2.2)*.03:k==='ferro'?w*.035*mv:0);
     body.position.x=diva&&free?Math.sin(t*2.2)*.02:0;body.position.z=0;
     act();
-    /* centaure: les potes del darrere van creuades amb les del davant, i quiet ensenya el cos de cavall de costat */
-    if(W.horse){W.hind.forEach((l,i)=>l.rotation.copy(legs[1-i].rotation));W.horse.rotation.y=-.6+.4*mv}
+    /* centaure: trota amb les potes creuades i els genolls doblegats; quan guanya s'alça de potes; quiet, ensenya el cos de cavall de costat */
+    if(W.horse){const K=W.knees,tr=free&&!spr.act&&!spr.air?mv:0,re=up&&!spr.air?1:0,c=Math.cos(t*13);W.hind.forEach((l,i)=>{l.rotation.copy(legs[1-i].rotation);if(re)l.rotation.set(.34,0,0)});
+      legs.forEach((l,i)=>{const s=i?1:-1;if(re)l.rotation.set(-.75+Math.sin(t*9+i*2.4)*.35,0,0);K[i].rotation.x=re?1.15+Math.sin(t*9+i*2.4+1)*.4:tr*1.15*Math.max(0,-s*c)+(spr.air?.9*spr.air*i:sit?.2:0);K[2+i].rotation.x=-tr*.7*Math.max(0,s*c)});
+      const ya=-.55+.35*mv;W.horse.rotation.set(-.34*re,ya,0);W.horse.position.set(Math.sin(ya)*.3*re,.05*re,Math.cos(ya)*.3*re); /* gira per la cintura */body.position.y=-mid+.24*re+tr*.035*Math.abs(c)}
     hp.rotation.set(sad?.3:tied?.15:ski&&free?-.2*mv:up?-.08:0,diva&&free?Math.sin(t*1.6)*.16:Math.sin(t*.9+b0)*.07,sad?.08:tied?Math.sin(t*3)*.15:sit?Math.sin(t*5)*.12:diva&&free?Math.sin(t*2.2+1)*.06:up?Math.sin(t*8)*.06:0);
     {const q=(t+b0)%3.7,o=q<.13?Math.max(.08,Math.abs(q-.065)/.065):1;bl.forEach(e=>e.scale.y=o)}
     if(f.wag)f.wag.rotation.set(Math.sin(t*5)*.12+.25*mv,Math.sin(t*3.1)*.2,0);if(tail)tail.rotation.set(0,Math.sin(t*(up?14:4+6*mv))*.28,0);
