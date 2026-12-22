@@ -657,8 +657,8 @@ async function arrived(p){
   await topRoll(p,[6]);return true;
 }
 async function turn(p,rank){
-  drawRank(p);setMe(p);let gl=null;if(window.Board3D&&Board3D.ready&&!p.inV)gl=Board3D.glideTo(p);else camOn(p);
-  await sleep(1300);if(gl){await gl;await sleep(400)} /* primer s'enfoca bé el personatge, després els daus */
+  drawRank(p);setMe(p);if(window.Board3D&&Board3D.ready)await Board3D.glideTo(p);
+  await sleep(300); /* primer s'enfoca bé el personatge, després els daus */
   /* bruixa: lligat a la foguera, tira dos daus: amb dobles s'escapa i avança; si no, s'hi queda. Al tercer intent fallat l'alliberen (surt a la ronda següent) */
   let esc0=0;
   if(p.burn){const still=LAYOUT[p.pos]==='Y';const due=p.burn<=G.round;

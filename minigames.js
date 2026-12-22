@@ -647,32 +647,20 @@ async function rara(list){
     if(!entries.length){body('<div class="big">Ningú ha respost!</div>');await sleep(1500);continue}
     const L='ABCDEFGH';
     body(`<div style="display:grid;gap:10px;width:min(900px,100%)">${entries.map(([p,t],i)=>`<div style="background:rgba(255,255,255,.14);border-radius:16px;padding:12px 18px;font:400 28px 'Lilita One'"><b style="color:#ffd166">${L[i]}</b> · ${esc(t)}</div>`).join('')}</div>`);
-    let order=null,comment='';
-    if(window.AI&&AI.on()){
-      info('La IA està decidint...');
-      const r=await AI.json(`Ets el jutge d'un joc de festa entre amics catalans. La consigna era: "${q}". Cada jugador havia d'escriure UNA paraula que COMPLEIXI la consigna de veritat i que sigui com més rara i inesperada millor.
-Respostes:\n${entries.map(([p,t],i)=>L[i]+': '+t).join('\n')}
-Criteris, en aquest ordre:
-1) VALIDESA (sigues estricte): una resposta és vàlida només si de veritat encaixa amb la consigna en el món real. Descarta-la si no hi encaixa, si és inventada, si és un acudit sense sentit o si està molt fora de context. Accepta faltes d'ortografia petites i paraules en castellà o anglès si són correctes.
-2) RARESA (entre les vàlides): guanya la que menys gent pensaria però que és 100% correcta i enginyosa. Les respostes òbvies o més típiques van al final. Una resposta rara però incorrecta NO pot guanyar mai.
-Respon NOMÉS amb JSON: {"ordre":["lletres de les vàlides, de la més rara a la més típica"],"no_valides":["lletres"],"motius":{"lletra":"per què no val, molt curt"},"comentari":"una frase curta i graciosa en català sobre la guanyadora"}`);
-      if(r&&Array.isArray(r.ordre)){order=r.ordre.map(x=>L.indexOf(String(x).trim().toUpperCase()[0])).filter(i=>i>=0&&i<entries.length);entries.forEach((_,i)=>{if(!order.includes(i))order.push(i)});comment=r.comentari||'';const bad=(r.no_valides||[]).map(x=>L.indexOf(String(x).trim().toUpperCase()[0]));bad.forEach(i=>{if(i>=0){entries[i].bad=true;const m=r.motius&&(r.motius[L[i]]||r.motius[L[i].toLowerCase()]);if(m)entries[i].why=String(m).slice(0,60)}});order=order.filter(i=>!entries[i].bad).concat(order.filter(i=>entries[i].bad))}
-    }
-    if(!order){ /* votació entre vosaltres */
-      info('Voteu al mòbil la resposta més rara (no pots votar la teva)');
-      const votes=new Map();
-      list.forEach(p=>mg(p,{g:'choice',title:'Quina és la més rara?',opts:entries.map(([q2,t],i)=>({id:String(i),name:L[i]+' · '+t})).filter((o,i)=>entries[i][0]!==p)}));
-      listen((p,d)=>{if(d.a==='choice'&&!votes.has(p)){votes.set(p,+d.v);mg(p,{g:'msg',msg:'Vot enviat!'})}});
-      list.filter(p=>p.bot).forEach(p=>setTimeout(()=>{if(!votes.has(p)){const c=entries.map((e,i)=>i).filter(i=>entries[i][0]!==p);votes.set(p,c[Math.floor(Math.random()*c.length)])}},1500+Math.random()*6000));
-      await timerBar(20000,()=>votes.size>=list.length);stop();
-      const cnt=entries.map((_,i)=>[...votes.values()].filter(v=>v===i).length);
-      order=entries.map((_,i)=>i).sort((a,b)=>cnt[b]-cnt[a]);
-      comment=cnt[order[0]]+' vots';
-    }
-    order.forEach((i,k)=>{const p=entries[i][0];if(!entries[i].bad)pts.set(p,pts.get(p)+Math.max(1,list.length-k)*10)});
+    /* votació entre vosaltres */
+    info('Voteu al mòbil la resposta més rara (no pots votar la teva)');
+    const votes=new Map();
+    list.forEach(p=>mg(p,{g:'choice',title:'Quina és la més rara?',opts:entries.map(([q2,t],i)=>({id:String(i),name:L[i]+' · '+t})).filter((o,i)=>entries[i][0]!==p)}));
+    listen((p,d)=>{if(d.a==='choice'&&!votes.has(p)){votes.set(p,+d.v);mg(p,{g:'msg',msg:'Vot enviat!'})}});
+    list.filter(p=>p.bot).forEach(p=>setTimeout(()=>{if(!votes.has(p)){const c=entries.map((e,i)=>i).filter(i=>entries[i][0]!==p);votes.set(p,c[Math.floor(Math.random()*c.length)])}},1500+Math.random()*6000));
+    await timerBar(20000,()=>votes.size>=list.length);stop();
+    const cnt=entries.map((_,i)=>[...votes.values()].filter(v=>v===i).length);
+    const order=entries.map((_,i)=>i).sort((a,b)=>cnt[b]-cnt[a]);
+    const comment=cnt[order[0]]+' vots';
+    order.forEach((i,k)=>{const p=entries[i][0];pts.set(p,pts.get(p)+Math.max(1,list.length-k)*10)});
     const w=entries[order[0]];X.sfx('fanfare');
     mgAll(list,{g:'msg',msg:'Guanya '+w[0].name+': '+w[1]});
-    await table(order.map(i=>({p:entries[i][0],txt:entries[i][1]+(entries[i].bad?' ✗ no val'+(entries[i].why?': '+entries[i].why:''):'')})),'Guanya '+w[0].name+(comment?' · '+comment:''),4800);
+    await table(order.map(i=>({p:entries[i][0],txt:entries[i][1]})),'Guanya '+w[0].name+' · '+comment,4800);
   }
   const ranked=rankBy(list,p=>pts.get(p));ranked.forEach(p=>p.mgLabel=pts.get(p)+' pts');return ranked;
 }
@@ -696,17 +684,10 @@ async function paraules(list){
     await timerBar(60000,()=>res.size>=list.length);stop();
     mgAll(list,{g:'msg',msg:'Temps! Mira la tele'});
     const entries=[...res.entries()];
-    let valid=new Map(entries.map(([p])=>[p,{ok:true,why:''}]));
-    if(entries.length&&window.AI&&AI.on()){
-      info('La IA revisa les cadenes...');
-      body('<div class="big">La IA revisa les cadenes...</div>');
-      const r=await AI.json(`Joc de paraules en català. Cada jugador havia d'anar de "${a}" a "${b}" amb paraules on cada parella consecutiva estigui clarament relacionada (significat, associació habitual, part-tot, lloc, etc.). Sigues just però generós. Cadenes:\n${entries.map(([p,r],i)=>(i+1)+': '+[a,...r.c,b].join(' → ')).join('\n')}\nRespon NOMÉS JSON: {"resultats":[{"n":1,"valida":true,"motiu":"frase curta en català"}]}`);
-      if(r&&Array.isArray(r.resultats))r.resultats.forEach(x=>{const e=entries[(x.n|0)-1];if(e)valid.set(e[0],{ok:!!x.valida,why:x.motiu||''})});
-    }
-    const ord=entries.sort((x,y)=>{const vx=valid.get(x[0]).ok,vy=valid.get(y[0]).ok;if(vx!==vy)return vx?-1:1;return x[1].c.length-y[1].c.length||x[1].t-y[1].t});
-    ord.forEach(([p],k)=>{if(valid.get(p).ok)pts.set(p,pts.get(p)+Math.max(1,list.length-k)*10+20)});
+    const ord=entries.sort((x,y)=>x[1].c.length-y[1].c.length||x[1].t-y[1].t);
+    ord.forEach(([p],k)=>{pts.set(p,pts.get(p)+Math.max(1,list.length-k)*10+20)});
     X.sfx('fanfare');
-    body(`<div style="display:grid;gap:10px;width:min(980px,100%)">${ord.map(([p,r])=>{const v=valid.get(p);return `<div style="display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;background:${v.ok?'rgba(46,196,182,.35)':'rgba(255,90,95,.3)'};border-radius:16px;padding:10px 16px">${headHTML(p,40)}<span style="font:400 22px 'Lilita One'">${esc([a,...r.c,b].join(' → '))}${v.why?`<br><small style="font:700 14px Nunito;opacity:.85">${esc(v.why)}</small>`:''}</span><b style="font:400 24px 'Lilita One'">${v.ok?r.c.length+' paraules':'no val'}</b></div>`}).join('')||'<div class="big">Ningú ha enviat cap cadena</div>'}</div>`);
+    body(`<div style="display:grid;gap:10px;width:min(980px,100%)">${ord.map(([p,r])=>`<div style="display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;background:rgba(46,196,182,.35);border-radius:16px;padding:10px 16px">${headHTML(p,40)}<span style="font:400 22px 'Lilita One'">${esc([a,...r.c,b].join(' → '))}</span><b style="font:400 24px 'Lilita One'">${r.c.length} paraules</b></div>`).join('')||'<div class="big">Ningú ha enviat cap cadena</div>'}</div>`);
     await sleep(6500);
   }
   const ranked=rankBy(list,p=>pts.get(p));ranked.forEach(p=>p.mgLabel=pts.get(p)+' pts');return ranked;
