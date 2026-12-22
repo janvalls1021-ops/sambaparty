@@ -123,7 +123,9 @@ input{font:800 18px Nunito,system-ui,sans-serif;width:100%;min-height:52px;paddi
 #phone h2{font-size:26px;text-align:center}
 #pJoin>button{width:100%;margin-top:20px}
 #pPick{padding:14px 14px 18px}#pPick h2{margin:0 0 2px}
-#cBox{position:relative}.ar{position:absolute;width:54px;height:54px;min-height:0;padding:0;border-radius:50%;font-size:26px;line-height:1;background:#fff;color:var(--ink);box-shadow:0 4px 0 rgba(31,45,61,.2);z-index:3}.ar.l{left:8px}.ar.r{right:8px}.ar.h{top:20%}.ar.b{top:58%}
+#cBox{position:relative}.ar{position:absolute;width:54px;height:54px;min-height:0;padding:0;border-radius:50%;font-size:26px;line-height:1;background:rgba(255,255,255,.75);color:var(--ink);box-shadow:0 4px 0 rgba(31,45,61,.2);z-index:3}.ar.l{left:8px}.ar.r{right:8px}.ar.h{top:20%}.ar.b{top:58%}
+/* fantasmes: la cara i la skin que vindran, mig transparents als costats */
+.gh{position:absolute;width:30%;overflow:hidden;opacity:.4;filter:blur(1.2px) saturate(.8);pointer-events:none;z-index:1}.gh.l{left:-4%}.gh.r{right:-4%}.gh.h{top:16%;aspect-ratio:1}.gh.b{top:50%;aspect-ratio:.9}.gh img{display:block;width:100%}.gh.b img{margin-top:-88%}
 #cLbl{position:absolute;left:0;right:0;bottom:8px;text-align:center;font:400 18px 'Lilita One',sans-serif;color:var(--ink);pointer-events:none}
 #bFoto{width:100%;min-height:48px;font-size:17px;margin-top:10px;background:#e4eef2;color:var(--ink);box-shadow:none}#bFoto[aria-pressed=true]{background:var(--ink);color:#fff}
 #pPick .cols button{width:46px;height:46px;font-size:18px;border-radius:14px}
@@ -161,6 +163,7 @@ input{font:800 18px Nunito,system-ui,sans-serif;width:100%;min-height:52px;paddi
       <div id="cBox"><canvas id="cView" aria-label="El teu personatge. Arrossega per girar-lo."></canvas>
         <button type="button" class="ar l h" data-k="face" data-d="-1" aria-label="Cara anterior">◀</button><button type="button" class="ar r h" data-k="face" data-d="1" aria-label="Cara següent">▶</button>
         <button type="button" class="ar l b" data-k="look" data-d="-1" aria-label="Skin anterior">◀</button><button type="button" class="ar r b" data-k="look" data-d="1" aria-label="Skin següent">▶</button>
+        <div class="gh l h" aria-hidden="true"></div><div class="gh r h" aria-hidden="true"></div><div class="gh l b" aria-hidden="true"></div><div class="gh r b" aria-hidden="true"></div>
         <div id="cLbl" aria-live="polite"></div></div>
       <div class="cols" id="cols"></div>
       <div id="s0"><button type="button" id="bFoto" aria-pressed="false">📸 Posa-hi la teva cara</button>
@@ -189,21 +192,21 @@ input{font:800 18px Nunito,system-ui,sans-serif;width:100%;min-height:52px;paddi
 addEventListener('error',e=>{const s=e.target&&e.target.tagName==='SCRIPT'?e.target.src.split('/').pop().split('?')[0]:null;if(s)box('No s\'ha pogut carregar el joc ('+s+'). Revisa la connexió.');else if(e.message)box('El joc ha fallat en aquest mòbil: '+e.message+' <small>('+String(e.filename||'').split('/').pop()+':'+e.lineno+':'+e.colno+')</small>')},true);
 setTimeout(()=>{if(!window.__ok)box('El joc està tardant molt a carregar. Si no avança, torna-ho a provar.')},25000)})();</script>
 <script src="lib/mqtt.min.js"></script>
-<script src="net.js?v=1526"></script>
+<script src="net.js?v=1527"></script>
 <script src="lib/qrcode.min.js"></script>
-<script src="chars.js?v=1526"></script>
+<script src="chars.js?v=1527"></script>
 <script src="lib/three.min.js"></script>
-<script src="audio.js?v=1526"></script>
-<script src="figures.js?v=1526"></script>
-<script src="persona.js?v=1526"></script>
-<script src="scan.js?v=1526"></script>
-<script src="mii3d.js?v=1526"></script>
-<script src="show.js?v=1526"></script>
-<script src="board3d.js?v=1526"></script>
-<script src="ai.js?v=1526"></script>
-<script src="mg3d.js?v=1526"></script>
-<script src="minigames.js?v=1526"></script>
-<script src="game.js?v=1526"></script>
+<script src="audio.js?v=1527"></script>
+<script src="figures.js?v=1527"></script>
+<script src="persona.js?v=1527"></script>
+<script src="scan.js?v=1527"></script>
+<script src="mii3d.js?v=1527"></script>
+<script src="show.js?v=1527"></script>
+<script src="board3d.js?v=1527"></script>
+<script src="ai.js?v=1527"></script>
+<script src="mg3d.js?v=1527"></script>
+<script src="minigames.js?v=1527"></script>
+<script src="game.js?v=1527"></script>
 <script>
 /* GitHub Pages deixa la pàgina guardada uns minuts: si n'hi ha una de més nova, la baixem i recarreguem (un sol cop) */
 (function(){const cur=(document.querySelector('script[src*="game.js"]').src.match(/v=(\d+)/)||[])[1];
@@ -273,6 +276,8 @@ function startTV(){
     onError(){tvStatus('No hi ha connexió a internet')},
     onConn(conn){
       conns.add(conn);
+      /* un jugador que torna després d'un tall (encara que no digui hola): sense això la tele ignorava tot el que tocava */
+      const bk=players.find(p=>p.id===conn.id);if(bk&&bk.conn!==conn){bk.conn=conn;bk.online=true;renderTV();if(bk.lastUI)conn.send(bk.lastUI)}
       conn.on('data',d=>onTV(conn,d));
       conn.on('close',()=>{conns.delete(conn);if(drafts.has(conn)){dropDraft(conn);renderTV()}const p=players.find(p=>p.conn===conn);if(p){p.online=false;renderTV()}});
     }
@@ -353,6 +358,7 @@ $('#bStart').addEventListener('click',()=>{
 /* ---------- MÒBIL ---------- */
 let myId=store.get('sp-id');
 if(!myId){myId=Math.random().toString(36).slice(2,10);store.set('sp-id',myId)}
+let uiN=0; /* última pantalla rebuda: si torna a arribar la mateixa (reconnexió), no es refà i no es perd el que feies */
 let conn=null,phPeer=null,lobby={taken:[]};
 const AUTO=new URLSearchParams(location.search).get('auto');let autoSent=false; /* mòbil virtual del mode prova: tria personatge sol */
 if(AUTO){myId='prova-'+AUTO}
@@ -369,7 +375,7 @@ const Creator=(()=>{
     try{conn.send({t:'draft',id:myId,name:$('#iName').value,face:f?'foto':me.face==='foto'?'guineu':me.face,look:me.look,color:me.color,photo:ph})}catch(e){}},250)};
   /* ---- vista 3D ---- */
   function build(joy){if(!st)return;if(mii){st.S.remove(mii.root);mii.root.traverse(o=>{if(o.isMesh)o.geometry.dispose()});if(mii.head.tx)mii.head.tx.dispose()}
-    mii=Mii3D.make(ch());mii.root.scale.setScalar(1);st.S.add(mii.root);if(joy)joyT=performance.now()+1300}
+    mii=Mii3D.make(ch());mii.root.scale.setScalar(1);st.S.add(mii.root);ghosts();if(joy)joyT=performance.now()+1300}
   function frame(now){if(!on)return;raf=requestAnimationFrame(frame);const cv=$('#cView'),w=cv.clientWidth,h=cv.clientHeight,d=Math.min(2,devicePixelRatio||1);if(!w)return;
     if(cv._w!==w||cv._h!==h){cv._w=w;cv._h=h;st.R.setPixelRatio(d);st.R.setSize(w,h,false);st.C.aspect=w/h;st.C.updateProjectionMatrix()}
     const t=now/1000,joy=now<joyT;if((mii.spr.material.map==='win')!==joy)mii.spr.material.map=joy?'win':'';
@@ -382,10 +388,13 @@ const Creator=(()=>{
   /* si un altre ja ha agafat la teva cara, et passa a la següent lliure */
   const fTaken=id=>(lobby.faces||[]).includes(id),fList=()=>Persona.FACES.filter(f=>f.id!=='foto');
   function faceFix(){if(me.face==='foto'||!fTaken(me.face))return;const L=fList(),i=L.findIndex(f=>f.id===me.face);for(let k=1;k<=L.length;k++){const f=L[(i+k)%L.length];if(!fTaken(f.id)){me.face=f.id;label();build();save();return}}}
-  function cols(){faceFix();const t=lobby.taken||[];if(t.includes(me.color)){const f=COLORS.find(c=>!t.includes(c));if(f){me.color=f;build()}}
+  function cols(){faceFix();ghosts();const t=lobby.taken||[];if(t.includes(me.color)){const f=COLORS.find(c=>!t.includes(c));if(f){me.color=f;build()}}
     $('#cols').innerHTML=COLORS.map(c=>`<button type="button" style="background:${c}" data-c="${c}" aria-label="Color${t.includes(c)?' agafat':''}" aria-pressed="${c===me.color}"${t.includes(c)?' disabled':''}></button>`).join('')}
-  document.querySelectorAll('#cBox .ar').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.k,L=k==='face'?fList():Persona.SKINS,d=+b.dataset.d;let i=L.findIndex(f=>f.id===me[k]);
-    for(let n=0;n<L.length;n++){i=(i+d+L.length)%L.length;if(k!=='face'||!fTaken(L[i].id))break}me[k]=L[i].id;if(k==='face')camStop();label();build(1);save()}));
+  /* la cara o la skin que ve en la direcció d (les cares agafades se salten) */
+  function nb(k,d){const L=k==='face'?fList():Persona.SKINS;let i=L.findIndex(f=>f.id===me[k]);for(let n=0;n<L.length;n++){i=(i+d+L.length)%L.length;if(k!=='face'||!fTaken(L[i].id))break}return L[i].id}
+  let ghT=0;function ghosts(){clearTimeout(ghT);ghT=setTimeout(()=>{if(!on)return;document.querySelectorAll('#cBox .gh').forEach(g=>{const k=g.classList.contains('h')?'face':'look',d=g.classList.contains('l')?-1:1,c=Object.assign(ch(),{[k]:nb(k,d)});
+    if(k==='face')c.photoIm=null;const u=Mii3D.shot(c,'',k==='face'?'head':'body');if(g._u!==u){g._u=u;g.innerHTML=`<img src="${u}" alt="">`}})},120)}
+  document.querySelectorAll('#cBox .ar').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.k;me[k]=nb(k,+b.dataset.d);if(k==='face')camStop();label();build(1);save()}));
   $('#bFoto').addEventListener('click',()=>{if(me.face==='foto')return;me.face='foto';label();draw();$('#phBox').scrollIntoView({block:'nearest',behavior:'smooth'});build(!!photoIm);save()});
   $('#cols').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;me.color=b.dataset.c;cols();build(1);save()});
   /* ---- foto: es toquen els dos ulls i la boca, i es col·loca sola; després es pot afinar amb el dit i la barra ----
@@ -494,7 +503,7 @@ function onPhone(d){
     if(!bs)return;
     document.body.insertAdjacentHTML('beforeend',`<div id="hostBar" style="position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;padding:10px;background:#1f2d3d;z-index:20"><span style="color:#fff;font:800 13px Nunito;align-self:center">👑 Amfitrió</span>${bs}</div>`);
     document.querySelectorAll('#hostBar button').forEach(b=>b.onclick=()=>{if(conn&&conn.open)conn.send({t:'hostcmd',cmd:b.dataset.c})});document.body.style.paddingBottom='80px';document.body.classList.add('hb');return}
-  if(d.t==='ui'){if(window.Game)Game.phone(d,(a,v)=>{if(conn&&conn.open)conn.send({t:'act',a,v})});return}
+  if(d.t==='ui'){if(d.n&&d.n===uiN)return;uiN=d.n||0;if(window.Game)Game.phone(d,(a,v)=>{if(conn&&conn.open)conn.send({t:'act',a,v})});return}
   if(d.t==='lobby'){
     lobby=d;
     if(AUTO&&!autoSent&&!d.started){autoSent=true;const b=BOTS[5];conn.send({t:'join',id:myId,name:'Jo',face:b.face,look:b.look,color:COLORS[5]});return}
@@ -506,6 +515,10 @@ function onPhone(d){
   if(d.t==='no'){phView('pPick');Creator.busy(false);$('#pMsg3').textContent=d.why}
   if(d.t==='ok'){
     store.set('sp-room',($('#iCode').value.trim().toUpperCase())+'|'+Date.now());
+    if(uiN)return; /* ja s'està jugant: només ha tornat la connexió */
+    /* el gest de tornar enrere (lliscar des de la vora) no treu de la partida */
+    if(!window.BACK){window.BACK=1;try{history.pushState(1,'')}catch(e){}addEventListener('popstate',()=>{try{history.pushState(1,'')}catch(e){}})}
+    new Image().src='world.svg'; /* el mapa pesa: que ja hi sigui quan toqui jugar-hi */
     if(d.face==='foto'&&!d.photo)d.photo=me.photo;
     addChar(Object.assign({},d,{id:d.char})).then(()=>{phView('pIn');setAvatar($('#pAv'),d)}); /* el mòbil també veu el teu personatge */
     window.ME_INFO=d;document.body.classList.add('ingame');document.body.style.setProperty('--me',d.color||'#ff5a5f');
