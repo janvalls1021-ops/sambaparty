@@ -1823,7 +1823,7 @@ function setStage(g,list){
 async function readyScreen(g,list){
   const h=HOW[g.id]||{d:'tap',t:[g.desc]};if(window.Sfx&&Sfx.jingle)Sfx.jingle('entrada');
   if(!$('#demoCss')){const st=document.createElement('style');st.id='demoCss';st.textContent=DEMO_CSS;document.head.appendChild(st)}
-  const ready=new Set(),M=$('#mg'),B=$('#board'),land=['cegues','punys','memory','gel','golf'].includes(g.id); /* es juguen amb el mòbil horitzontal */
+  const ready=new Set(),M=$('#mg'),B=$('#board'),land=['cegues','punys','memory','gel','golf','cadires'].includes(g.id); /* es juguen amb el mòbil horitzontal */
   const pl=()=>list.map(p=>`<div class="ipl"><span class="ihd" style="background:${p.color}">${charOf(p)?`<img src="${charOf(p).round}" alt="" style="width:100%;height:100%;display:block">`:esc(p.name[0])}</span><span class="itag ${ready.has(p)?'ok':''}">${ready.has(p)?'LLEST ✓':esc(p.name)}</span></div>`).join('');
   const I=document.createElement('div');I.id='mgi';
   /* sota la prova hi ha el vídeo del joc (o l'exemple animat): es veu mentre carrega, o si la prova fallés */
@@ -1992,7 +1992,8 @@ const GAMES=[
   {id:'tren',icon:'🚂',name:'El tren ple',desc:'Compta quants passatgers hi van',color:'#e8484f',run:J3.tren},
   {id:'banderes',icon:'🏳️',name:'Banderes',desc:'Endevina de quin país és la bandera',color:'#3a86ff',run:banderes},
   {id:'mapa',icon:'🌍',name:'GeoGuesser',desc:'Marca la ciutat al mapa del món',color:'#19b5c9',run:mapa},
-  {id:'golf',icon:'⛳',name:'Minigol',desc:'Per parelles: porteu la vostra pilota fins a la porteria',color:'#3fae57',run:J3.golf}
+  {id:'golf',icon:'⛳',name:'Minigol',desc:'Per parelles: porteu la vostra pilota fins a la porteria',color:'#3fae57',run:J3.golf},
+  {id:'cadires',icon:'🪑',name:'Cadires musicals',desc:'Quan pari la música, corre a seure: sempre falta una cadira',color:'#ff7a3d',run:J3.cadires}
 ];
 /* =============== MÉS REPERTORI (desembre 2026) =============== */
 /* On és?: més ciutats de cada nivell, repartides per tot el món */
@@ -2166,7 +2167,7 @@ window.Minigames={
       try{r0=await Promise.race([rs.done,skipP]);
         /* cercle negre per damunt de tot: es veu clar que la prova s'ha acabat i ara va de debò */
         if(r0!=='skip'){const w=iris(true,'Ara va de debò!'),q=$('#iris');q.style.zIndex=50;await w}}finally{rs.close()}
-      if(r0!=='skip'){mgAll(list,{g:'msg',msg:'Comença la partida! Mira la tele',land:['cegues','punys','memory','gel','golf'].includes(g.id)});iris(false).then(()=>{const q=$('#iris');if(q)q.style.zIndex=8})}
+      if(r0!=='skip'){mgAll(list,{g:'msg',msg:'Comença la partida! Mira la tele',land:['cegues','punys','memory','gel','golf','cadires'].includes(g.id)});iris(false).then(()=>{const q=$('#iris');if(q)q.style.zIndex=8})}
       if(r0!=='skip'&&window.Sfx&&Sfx.mg)Sfx.mg(g.id); /* la música del minijoc comença quan es comença a jugar */
       if(r0!=='skip')setStage(g,list);
       if(r0!=='skip')ranked=await Promise.race([g.run(list).catch(e=>{if(e!==SKIP){console.error('minijoc',g.id,e);halt()}return'skip'}) /* un minijoc que falla es salta: no pot aturar la festa */,skipP]);else ranked='skip';

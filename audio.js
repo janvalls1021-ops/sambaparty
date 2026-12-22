@@ -4,7 +4,7 @@
 'use strict';
 /* músiques en fitxers a audio/: tauler, minijoc i victoria (en bucle) i entrada i classificacio (curtes).
    Si un fitxer no hi és, sona la cançó d'abans (music.mp3) al tauler i res als minijocs. VOL: volum de cada peça */
-const BGV=.01,VOL={menu:.25,tauler:.25,minijoc:.25,'minijoc-calma1':.2,'minijoc-calma2':.2,'minijoc-accio':.2,victoria:.3,entrada:.45,classificacio:.45},AU={};let curV=BGV,want=null;
+const BGV=.01,VOL={menu:.25,tauler:.25,minijoc:.25,'minijoc-calma1':.2,'minijoc-calma2':.2,'minijoc-accio':.2,victoria:.3,entrada:.45,classificacio:.45},AU={};let curV=BGV,want=null,held=false;
 function fade(a,to,done,ms){if(!a)return;clearInterval(a._ft);const from=a.volume,t0=performance.now(),d=ms||1500;a._ft=setInterval(()=>{const k=Math.min(1,(performance.now()-t0)/d);a.volume=Math.max(0,Math.min(1,from+(to-from)*k));if(k>=1){clearInterval(a._ft);if(done)done()}},40)}
 const fadeBgm=(to,done,ms)=>fade(window.__bgm,to,done,ms);
 /* carrega una sola vegada; cb(null) si el fitxer no existeix */
@@ -16,7 +16,7 @@ function track(n){if(n==='tauler')n='menu'; /* de moment, a l'illa sona la matei
   if(!a){if(n==='victoria')return; /* sense fitxer de victòria, segueix la que sonava */
     if(n==='tauler'){el=AU.music||(AU.music=new Audio('audio/music.mp3'));v=BGV}else el=null}
   const old=window.__bgm;if(old&&old!==el)fade(old,0,()=>old.pause(),900);window.__bgm=el;curV=v;if(!el)return;
-  el.loop=true;if(el!==old){if(n!=='menu')el.currentTime=0;el.volume=0}if(on&&musicOn!==false){el.play().catch(()=>{});fade(el,v)}})}
+  el.loop=true;if(el!==old){if(n!=='menu')el.currentTime=0;el.volume=0}if(on&&musicOn!==false&&!held){el.play().catch(()=>{});fade(el,v)}})}
 let ctx=null,master=null,fx=null,mus=null,lp=null,on=true,musicOn=true,timer=null;
 function ac(){
   if(!ctx){
@@ -83,7 +83,7 @@ function scheduleBar(t){
 function tick(){if(!ctx||!musicOn)return;while(nextT<ctx.currentTime+1.5)nextT+=scheduleBarWrap(nextT)}
 function scheduleBarWrap(t){const g=mus;return scheduleBar(t)}
 /* el navegador no deixa sonar música fins que algú toca la pantalla: al primer toc (o tecla), si la música està parada, la torna a engegar */
-['pointerdown','keydown'].forEach(t=>document.addEventListener(t,()=>{const a=window.__bgm;if(a&&a.paused&&on&&musicOn!==false)a.play().then(()=>fade(a,curV)).catch(()=>{})},true));
+['pointerdown','keydown'].forEach(t=>document.addEventListener(t,()=>{const a=window.__bgm;if(a&&a.paused&&on&&musicOn!==false&&!held)a.play().then(()=>fade(a,curV)).catch(()=>{})},true));
 /* efectes en fitxer (audio/fx/): [fitxer, volum]. Al tauler, el dau; als minijocs, encert i error en lloc de les campanetes */
 const FILE={roll:['dau',.9],compte:['compte',.5],whoosh:['whoosh',.5],fall:['aterra',.8],crash:['cop',.6],cop:['cop',.6],foto:['foto',1]},MGF={good:['encert',.9],bad:['error',.6]},FF={};
 function ffGet(f){return FF[f]||(FF[f]=Object.assign(new Audio('audio/fx/'+f+'.mp3?v=2'),{preload:'auto'}))}
@@ -99,11 +99,13 @@ window.Sfx={
   play(n,k){if(FILE[n])return ff(FILE[n]);if(!on||!ac()||!FX[n])return;try{FX[n](ctx.currentTime+.01,k)}catch(e){}},
   /* so d'un minijoc: encert/error en fitxer, la resta com sempre */
   mgPlay(n,k){if(MGF[n])return ff(MGF[n]);Sfx.play(n,k)},
-  toggle(){on=!on;if(ac())master.gain.value=on?.8:0;if(window.__bgm){if(on&&musicOn!==false)window.__bgm.play().catch(()=>{});else window.__bgm.pause()}return on},
+  toggle(){on=!on;if(ac())master.gain.value=on?.8:0;if(window.__bgm){if(on&&musicOn!==false&&!held)window.__bgm.play().catch(()=>{});else window.__bgm.pause()}return on},
   /* true: música del tauler; false: la del minijoc */
   music(v){track(v?'tauler':null)},
   /* música de cada minijoc, quan comença a jugar-se: el drac en silenci; els altres, una de les dues cançons a l'atzar */
   mg(id){track(id==='drac'?null:'minijoc-calma'+(1+Math.floor(Math.random()*2)))},
+  /* talla la música en sec (true) i la torna a engegar on era (false): cadires musicals */
+  hold(v){held=v;const a=window.__bgm;if(!a)return;if(v)a.pause();else if(on&&musicOn!==false){a.play().catch(()=>{});fade(a,curV,null,60)}},
   duck(v){const a=window.__bgm;if(a&&!a.paused)fadeBgm(v?curV*.35:curV,null,300)}
 };
 })();
