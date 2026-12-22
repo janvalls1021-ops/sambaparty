@@ -419,6 +419,121 @@ async function gel(list){
   const ord=[...cs].sort((a,b)=>(b.out?b.tOut:1e9)-(a.out?a.tOut:1e9)),nth=n=>n+(['','r','n','r','t'][n]||'è'),win=c=>al.includes(c);
   ord.forEach((c,i)=>c.p.mgLabel=win(c)?(al.length===1?'Guanyador':'Dret'):nth(i+1)+' lloc');await results(st,ord.map((c,i)=>({p:c.p,txt:win(c)?(al.length===1?'Guanyador!':'Dret'):nth(i+1)+' lloc'})),3600,tick);return ord.map(c=>c.p)}
 
+/* =============== CADIRES MUSICALS: mentre sona la música es volta; quan para, corre i seu. Cada ronda en cau un (amb dos jugadors, el millor de tres) =============== */
+async function cadires(list){
+  const THREE=T(),kit=K(),n=list.length,RW=k=>4.6+k*.42,FR=RW(n)+1.7,st=stage({shadow:FR+9,sky:'#9fdcf7',fog:[60,190],fov:36,sun:[-12,30,18]}),{S,C}=st,SEAT=.78;
+  /* ---- plaça de festa major: empedrat, cases, escenari amb altaveus i banderetes ---- */
+  {const fl=new THREE.Mesh(new THREE.CircleGeometry(FR,72),new THREE.MeshStandardMaterial({roughness:.95,map:canvasTex(1024,1024,(g,w)=>{g.fillStyle='#d9b98c';g.fillRect(0,0,w,w);const c=w/2;for(let r=c,k=0;r>14;r-=30,k++){const m=Math.max(6,Math.round(r*TAU/46));for(let i=0;i<m;i++){const a=(i+(k%2)/2)/m*TAU,b=TAU/m;g.fillStyle=k%6===2?pick(['#e58a6b','#dd7d60']):pick(['#f3dcb4','#eed3a6','#f7e4c2','#e9cc9d']);g.beginPath();g.arc(c,c,r-2,a+2/r,a+b-2/r);g.arc(c,c,Math.max(1,r-27),a+b-2/r,a+2/r,true);g.closePath();g.fill()}}})}));fl.rotation.x=-Math.PI/2;fl.position.y=.01;fl.receiveShadow=true;S.add(fl);
+    const P=kit.Part();P.add(new THREE.CircleGeometry(150,48),'#e6c99a',[0,-.3,0],{r:[-Math.PI/2,0,0],flat:1});P.add(cyl(FR+.5,FR+.7,.3,72),'#c98f5f',[0,-.16,0]);
+    const HC=['#ffb27a','#ffe08a','#f58f7c','#9fd8c4','#ffd0b0','#a9c8f0','#f7b7c5'],Z0=-FR-7;
+    for(let i=0;i<11;i++){const x=(i-5)*6.1,h=rnd(8,12),z=Z0-3+Math.abs(i-5)*.35,c=HC[i%7];
+      P.add(box(6,h,5),c,[x,h/2-.3,z]);P.add(box(6.4,.35,5.6),'#fff3d8',[x,h-.3,z]);P.add(new THREE.CylinderGeometry(.01,4.6,2.2,4),'#d2643f',[x,h+.95,z],{r:[0,Math.PI/4,0],s:[.98,1,.85]});
+      for(let f=0;f<2;f++)for(const s of[-1,1]){const wx=x+s*1.45,wy=3.9+f*3;if(wy+1.2>h)continue;P.add(box(1.25,1.8,.12),'#fff8e8',[wx,wy,z+2.52]);P.add(box(.95,1.5,.14),'#4d7fa8',[wx,wy,z+2.56]);for(const q of[-1,1])P.add(box(.5,1.8,.12),kit.tone(['#3d9a7a','#3a6fb0','#b8503f'][i%3],0),[wx+q*.9,wy,z+2.56]);
+        if(f===0){P.add(box(2.1,.16,.7),'#8a5a35',[wx,wy-1.05,z+2.85]);for(let q=0;q<5;q++)P.add(kit.ball(7,5),['#ff5a5f','#ffc93c','#ff8fab'][q%3],[wx-.8+q*.4,wy-.82,z+2.95],{s:.24})}}
+      P.add(box(1.5,2.6,.16),'#7a4a2c',[x,1,z+2.54])}
+    /* escenari */
+    const sz=-FR-1.9;P.add(box(9,1,3.4),'#a8683c',[0,.2,sz]);P.add(box(9.3,.18,3.7),'#d9995e',[0,.75,sz]);for(let i=0;i<9;i++)P.add(cone(.52,.75,3),['#ff5a5f','#ffc93c','#2ec4b6'][i%3],[-4.2+i*1.05,.3,sz+1.88],{r:[Math.PI,0,0],s:[1,1,.12]});
+    /* fanals i arbres */
+    for(const s of[-1,1]){const x=s*(FR+1.6);P.add(cyl(.12,.17,7,10),'#3b4a5c',[x,3.2,-FR*.55]);P.add(kit.ball(12,9),'#fff1b8',[x,6.9,-FR*.55],{s:.45});P.add(cyl(.12,.17,7,10),'#3b4a5c',[s*5.4,3.2,sz-.4]);tree(P,s*(FR+5),-.3,-FR*.2,1.25,s>0?1:0);tree(P,s*(FR+7),-.3,-FR*.75,1.5,2)}
+    /* banderetes de pal a pal */
+    const str=(a,b,sag)=>{const A3=new THREE.Vector3(...a),B3=new THREE.Vector3(...b),m=Math.round(A3.distanceTo(B3)/.75),at=u=>{const v=A3.clone().lerp(B3,u);v.y-=Math.sin(u*Math.PI)*sag;return v};P.add(kit.tube(Array.from({length:9},(_,i)=>{const v=at(i/8);return[v.x,v.y,v.z,.03]}),{seg:5}),'#5b4636');for(let i=1;i<m;i++){const v=at(i/m);P.add(cone(.27,.6,3),['#ff5a5f','#ffc93c','#2ec4b6','#3a86ff','#ff8fab'][i%5],[v.x,v.y-.32,v.z],{r:[Math.PI,0,0],s:[1,1,.15]})}};
+    str([-FR-1.6,6.6,-FR*.55],[-5.4,6.6,sz-.4],1);str([5.4,6.6,sz-.4],[FR+1.6,6.6,-FR*.55],1);str([-5.4,6.6,sz-.4],[5.4,6.6,sz-.4],.9);
+    S.add(P.mesh())}
+  /* altaveus: el con batega mentre hi ha música */
+  const cones=[];for(const s of[-1,1]){const P=kit.Part();P.add(box(1.7,3,1.3),'#2b3440',[0,1.5,0]);P.add(box(1.5,2.8,.06),'#3d4a5a',[0,1.5,.66]);const m=P.mesh();m.position.set(s*3.2,.84,-FR-2.1);S.add(m);for(const[y,r]of[[.95,.6],[2.2,.38]]){const Q=kit.Part();Q.add(new THREE.CylinderGeometry(r,r*.45,.25,24),'#ff5a5f',[0,0,0],{r:[Math.PI/2,0,0]});Q.add(kit.ball(12,9),'#fff3d8',[0,0,.08],{s:r*.36});const c=Q.mesh();c.position.set(0,y,.72);m.add(c);cones.push(c)}}
+  /* notes que volen des dels altaveus */
+  const ntx=['♪','♫'].map(t=>canvasTex(128,128,g=>{g.font='900 104px sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=14;g.lineJoin='round';g.strokeStyle='#1f2d3d';g.strokeText(t,64,66);g.fillStyle='#fff';g.fillText(t,64,66)})),NC=['#ffd166','#ff8fab','#7ee0d2','#9cc4ff'],
+    notes=Array.from({length:14},(_,i)=>{const m=new THREE.Sprite(new THREE.SpriteMaterial({map:ntx[i%2],color:NC[i%4],transparent:true,depthWrite:false,toneMapped:false}));m.visible=false;S.add(m);return{m,l:0}});
+  /* ---- cadires ---- */
+  const CC=['#ff5a5f','#3a86ff','#ffb400','#2ec4b6','#b06cff'],spot=(i,k)=>{if(k===1)return[0,0,0];const a=i/k*TAU+(k===2?0:Math.PI/2),r=.75+k*.24;return[Math.cos(a)*r,Math.sin(a)*r,Math.atan2(Math.cos(a),Math.sin(a))]};
+  const mkChair=(i,k)=>{const P=kit.Part(),c=CC[i%5],w='#a9693d';P.add(box(1.16,.14,1.06),c,[0,SEAT-.07,0]);for(const x of[-1,1]){P.add(cyl(.065,.055,SEAT-.1,8),w,[x*.48,(SEAT-.1)/2,.42]);P.add(cyl(.065,.055,1.95,8),w,[x*.48,.97,-.46])}for(const y of[1.18,1.5,1.82])P.add(box(.98,.17,.08),y>1.7?c:w,[0,y,-.46]);const m=P.mesh(),[x,z,yaw]=spot(i,k);m.position.set(x,9,z);m.rotation.y=yaw;S.add(m);return{m,x,z,yaw,by:null,t:-.12*i,y:9,off:0}};
+  let chairs=[];
+  const cs=list.map((p,i)=>{const a=actor(S,A.charOf(p),{}),col=p.color||'#3a86ff',g=a.g,h=i/n*TAU+Math.PI/2;
+    const rg=new THREE.Mesh(new THREE.RingGeometry(.7,.92,32),new THREE.MeshBasicMaterial({color:col}));rg.rotation.x=-Math.PI/2;rg.position.y=.05;g.add(rg);
+    const nm=tag(p.name,{bg:col,col:'#fff',h:.75});nm.position.y=3.7;g.add(nm);
+    return{p,a,g,rg,nm,x:Math.cos(h)*RW(n),z:Math.sin(h)*RW(n),y:0,yaw:0,jx:0,jz:0,kx:0,kz:0,v:0,slot:h,trip:0,seat:null,out:false,wins:0,cheer:0,sk:rnd(.82,.93),flop:0}}),of=new Map(cs.map(c=>[c.p,c]));
+  st.add(`<div class="scb">${cs.map((c,i)=>`<div class="pill" id="py${i}">${A.headHTML(c.p,36)}<span></span></div>`).join('')}</div>`);
+  const hud=()=>cs.forEach((c,i)=>{const e=$('#py'+i);if(e){e.lastElementChild.textContent=c.out?'fora':n===2&&c.wins?'★'.repeat(c.wins):'';e.style.opacity=c.out?.35:1}});
+  const fm={},fx=[],bg=kit.ball(10,8),puff=(x,y,z,c,k)=>{for(let i=0;i<k;i++){const m=new THREE.Mesh(bg,fm[c]||(fm[c]=new THREE.MeshBasicMaterial({color:c})));m.userData.keep=1;m.position.set(x,y,z);m.scale.setScalar(rnd(.08,.2));S.add(m);fx.push({m,v:new THREE.Vector3(rnd(-3,3),rnd(2,5),rnd(-3,3)),l:rnd(.3,.6)})}};
+  /* mode: 'volta' (sona la música), 'corre' (ha parat) o '' (entre rondes). fals: para un moment i torna */
+  let mode='',fals=false,snd=false,dir=1,tt=0,zoom=0,nt=0;const live=()=>cs.filter(c=>!c.out);
+  const music=v=>{snd=v;if(window.Sfx&&Sfx.hold)Sfx.hold(!v)};
+  const sit=(c,h)=>{c.seat=h;h.by=c;c.x=h.x;c.z=h.z;c.yaw=h.yaw;c.kx=c.kz=c.v=c.trip=0;c.y=.5;h.t=0;h.sq=1;A.sfx('ready');puff(h.x,SEAT,h.z,'#ffffff',7);A.mg(c.p,{g:'buzz'})};
+  const free=()=>chairs.filter(h=>!h.by),near=(c,L)=>L.reduce((b,h)=>{const d=Math.hypot(h.x-c.x,h.z-c.z);return!b||d<b.d?{h,d}:b},null);
+  const turn=(c,w,dt,k)=>{c.yaw+=Math.atan2(Math.sin(w-c.yaw),Math.cos(w-c.yaw))*Math.min(1,dt*(k||14))};
+  const think=(c,dt)=>{ /* els bots triguen a reaccionar, com tothom, i volten les cadires si els fan nosa */
+    if(c.wait>0){c.wait-=dt;c.jx=c.jz=0;return}const q=near(c,free());if(!q){c.jx=c.jz=0;return}
+    let dx=q.h.x-c.x,dz=q.h.z-c.z;const r=Math.hypot(c.x,c.z),df=Math.atan2(q.h.z,q.h.x)-Math.atan2(c.z,c.x),da=Math.atan2(Math.sin(df),Math.cos(df));
+    if(chairs.length>1&&Math.abs(da)>.7&&r<4){const s=Math.sign(da);dx=-c.z*s+c.x*.25;dz=c.x*s+c.z*.25}
+    const d=Math.hypot(dx,dz)||1;c.jx=dx/d*c.sk;c.jz=dz/d*c.sk};
+  const step=dt=>{tt+=dt;const al=live();
+    cs.forEach(c=>{c.cheer=Math.max(0,c.cheer-dt);c.v=0;
+      if(c.out){ /* cau de cul i després se'n va a la vora, a mirar */
+        if(c.flop>0){c.flop-=dt;return}if(c.goal){const dx=c.goal[0]-c.x,dz=c.goal[1]-c.z,d=Math.hypot(dx,dz);if(d>.15){c.v=Math.min(6,d*4);c.x+=dx/d*c.v*dt;c.z+=dz/d*c.v*dt;turn(c,Math.atan2(dx,dz),dt)}else turn(c,Math.atan2(-c.x,-c.z),dt,6)}return}
+      if(c.seat){c.y+=(0-c.y)*Math.min(1,dt*12);return}
+      c.trip=Math.max(0,c.trip-dt);const j=Math.min(1,Math.hypot(c.jx,c.jz)),f=Math.exp(-5*dt);
+      if(mode==='volta'&&!fals){
+        /* moure el joystick mentre sona la música: entrebancada, i no s'aixeca fins que el deixa anar */
+        if(j>.45){if(!c.trip){A.sfx('cop');puff(c.x,.3,c.z,'#e9cc9d',9);A.mg(c.p,{g:'buzz'})}c.trip=1;if(c.p.bot)c.jx=c.jz=0}
+        if(!c.trip){const R=RW(al.length),tx=Math.cos(c.slot)*R,tz=Math.sin(c.slot)*R,dx=tx-c.x,dz=tz-c.z,d=Math.hypot(dx,dz);if(d>.02){c.v=Math.min(5.5,d/Math.max(dt,.001));c.x+=dx/d*c.v*dt;c.z+=dz/d*c.v*dt;turn(c,Math.atan2(dx,dz),dt,10)}}}
+      else if((mode==='corre'||fals)&&!c.trip){
+        if(c.p.bot&&(mode==='corre'||c.bite))think(c,dt);
+        const l=Math.hypot(c.jx,c.jz);if(l>.12){const k=Math.min(1,l);c.v=6*k*(Math.hypot(c.kx,c.kz)>2?.3:1);c.x+=c.jx/l*c.v*dt;c.z+=c.jz/l*c.v*dt;turn(c,Math.atan2(c.jx,c.jz),dt,18)}}
+      c.x+=c.kx*dt;c.z+=c.kz*dt;c.kx*=f;c.kz*=f;const r=Math.hypot(c.x,c.z),L=FR-.6;if(r>L){c.x*=L/r;c.z*=L/r}});
+    if(mode==='volta')al.forEach(c=>c.slot+=dir*dt*.42*(fals?0:1));
+    if(mode==='corre'){A.shuffle(al).forEach(c=>{if(c.seat||c.trip)return;const q=near(c,free());if(q&&q.d<.95)sit(c,q.h)})}
+    /* els cossos no es travessen; si hi vas corrent, empenys */
+    if(mode){for(let i=0;i<al.length;i++)for(let k=0;k<i;k++){const a=al[i],b=al[k];if(a.seat||b.seat)continue;const dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz)||.01;if(d<1.15){const m=(1.15-d)/2/d;a.x-=dx*m;a.z-=dz*m;b.x+=dx*m;b.z+=dz*m;
+          if(mode==='corre'&&tt-(a.bT||0)>.5&&tt-(b.bT||0)>.5&&a.v+b.v>4){a.bT=b.bT=tt;const q=a.v+b.v;a.kx-=dx/d*7*b.v/q;a.kz-=dz/d*7*b.v/q;b.kx+=dx/d*7*a.v/q;b.kz+=dz/d*7*a.v/q;A.sfx('cop');puff((a.x+b.x)/2,1.3,(a.z+b.z)/2,'#ffffff',7);[a,b].forEach(c=>A.mg(c.p,{g:'buzz'}))}}}
+      al.forEach(c=>{if(!c.seat)chairs.forEach(h=>{if(!h.by&&mode==='corre'&&!c.trip)return;const dx=c.x-h.x,dz=c.z-h.z,d=Math.hypot(dx,dz)||.01;if(d<1.15){c.x=h.x+dx/d*1.15;c.z=h.z+dz/d*1.15}})})}
+    for(let i=fx.length-1;i>=0;i--){const f=fx[i];f.l-=dt;f.m.position.addScaledVector(f.v,dt);f.v.y-=14*dt;if(f.l<=0){S.remove(f.m);fx.splice(i,1)}}};
+  const draw=dt=>{
+    chairs.forEach(h=>{h.t+=dt;if(h.off){h.y+=h.off*dt*14;h.m.rotation.y+=dt*9;h.m.position.y=h.y;return}const u=clamp(h.t/.4,0,1);if(h.y>0){h.y=9*(1-u*u);if(u===1){h.y=0;h.sq=1;h.t=0;puff(h.x,.15,h.z,'#f3dcb4',5);A.sfx('hop')}}h.sq=Math.max(0,(h.sq||0)-dt*3.2);const q=Math.sin(h.sq*9)*h.sq*.16;h.m.scale.set(1+q,1-q,1+q);h.m.position.set(h.x,h.y,h.z)});
+    cones.forEach((c,i)=>c.scale.setScalar(1+(snd?Math.abs(Math.sin(tt*7+i))*.16:0)));
+    if(snd&&(nt-=dt)<=0){nt=.22;const o=notes.find(o=>o.l<=0);if(o){const s=Math.random()<.5?-1:1;o.l=1.8;o.m.position.set(s*3.2+rnd(-.5,.5),3,-FR-1.2);o.vx=s*rnd(.2,1.6);o.ph=rnd(0,6)}}
+    notes.forEach(o=>{if(snd)o.l-=dt;else if(o.l>0)o.l-=dt*5;o.m.visible=o.l>0;if(!o.m.visible)return;const k=1.8-o.l;o.m.position.x+=(o.vx+Math.sin(tt*4+o.ph))*dt;o.m.position.y+=dt*1.7;o.m.position.z+=dt*.8;o.m.scale.setScalar(Math.min(1,k*4,o.l*2)*1.1+.001)});
+    cs.forEach(c=>{const z=c.a.m.lift.scale.y,sq=c.seat?SEAT-.5*z+.12+c.y:0;c.g.position.set(c.x,Math.max(0,sq),c.z);c.rg.visible=c.nm.visible=!c.out;c.rg.position.y=.05-c.g.position.y;
+      const dn=c.trip>0?Math.min(1,(1-c.trip)*7)*Math.min(1,c.trip*4):c.out&&c.flop>0?clamp((1.5-c.flop)*4-1,0,1)*Math.min(1,c.flop*4):0;
+      c.g.rotation.set(0,c.yaw,0);c.a.step(dt,c.v);if(c.trip>0){c.a.m.root.rotation.x=1.35*dn;c.a.m.root.position.y=.28*dn}
+      c.a.pose(c.trip>0?'tied':c.cheer>0?'win':c.seat?'sit':c.out?(c.flop>0?'tied':'sad'):'');
+      /* assegut a la cadira o a terra: cames endavant */
+      const w=c.a.m.head.wear,s=c.seat?1:c.out?dn:0;if(s>0&&!w.horse)w.legs.forEach((l,i)=>{l.rotation.x=-1.4*s;l.rotation.z=(i?1:-1)*.14*s});if(c.out&&c.flop>0)c.a.m.root.position.y=-.36*z*dn});
+    const k=Math.tan(C.fov*Math.PI/360),D=Math.max((FR+1.2)/k/C.aspect,FR*.96/k)*(1-.42*ease(zoom));C.position.set(Math.sin(tt*.15)*1.2,D*.58+zoom*.8,D*.82);C.lookAt(0,.6+zoom*.9,-1.2*(1-zoom));st.render()};
+  const tick=dt=>{step(dt);draw(dt)},wait=ms=>play(ms,tick);
+  const setup=k=>{chairs.forEach(h=>S.remove(h.m));chairs=Array.from({length:k},(_,i)=>mkChair(i,k));const al=live();al.sort((a,b)=>Math.atan2(a.z,a.x)-Math.atan2(b.z,b.x));const b0=al.length?Math.atan2(al[0].z,al[0].x):0;al.forEach((c,i)=>{c.slot=b0+i/al.length*TAU;c.seat=null;c.trip=0;c.y=0})};
+  const pad=()=>live().forEach(c=>{c.jx=c.jz=0;A.mg(c.p,{g:'golf'})});
+  const order=[];hud();setup(n-1);
+  A.listen((p,d)=>{const c=of.get(p);if(c&&d.a==='mv'&&Array.isArray(d.v)){c.jx=clamp(+d.v[0]||0,-1,1);c.jz=clamp(+d.v[1]||0,-1,1)}});
+  if(MG3D.q<1&&window.Sfx&&!window.__bgm)Sfx.mg('cadires'); /* a la sala de proves no hi ha cap música posada */
+  try{
+    pad();await count(st,tick);
+    for(let r=1;;r++){
+      const k=live().length,last=k===2;if(r>1){pad();await wait(900)}
+      dir=r%2?1:-1;live().forEach(c=>{c.jx=c.jz=0});mode='volta';music(true);
+      await wait(rnd(3200,6500));
+      /* de vegades la música fa veure que para: qui es llança s'entrebanca (mai a la primera ronda) */
+      if(r>1&&Math.random()<.55){fals=true;music(false);live().forEach(c=>{c.bite=c.p.bot&&Math.random()<.22;c.wait=.2});await wait(rnd(380,480));fals=false;music(true);await wait(rnd(2400,4800))}
+      music(false);mode='corre';live().forEach(c=>{c.wait=rnd(.3,.62)});let off=null,late=0;
+      await play(8000,(dt,el)=>{tick(dt);if(!off&&el>520){off=title(st,'Seieu!');$('#s3 .ttl3').style.top='15%';A.sfx('go')}if(off&&!late&&el>1300){late=1;off()}return free().length>0});
+      /* si ningú no hi arriba (mòbils aturats), seu qui és més a prop */
+      while(free().length){const L=live().filter(c=>!c.seat).map(c=>({c,q:near(c,free())})).sort((a,b)=>a.q.d-b.q.d);if(L.length<2)break;sit(L[0].c,L[0].q.h)}
+      mode='';if(off&&!late)off();const lo=live().find(c=>!c.seat);if(!lo)break;live().forEach(c=>{if(c.seat)c.cheer=1.8});
+      const seated=live().filter(c=>c.seat);let done=last;if(n===2){seated[0].wins++;done=seated[0].wins===2||MG3D.q<1}
+      const fora=n!==2||done;lo.trip=0;lo.kx=lo.kz=0;
+      if(fora){lo.out=true;lo.flop=1.5;order.unshift(lo);const i=order.length-1;lo.goalN=[(i%2?1:-1)*(FR-.2-Math.floor(i/2)*.1)*.98,-FR*.3+Math.floor(i/2)*2.1];A.mg(lo.p,{g:'msg',msg:done?'Segon! Mira la tele':'T\'has quedat sense cadira! Mira la tele'})}
+      hud();if(fora)setTimeout(()=>A.sfx('bad'),350);else A.sfx('good');
+      const t2=title(st,`<small>${fora?A.esc(lo.p.name)+' es queda sense cadira!':'Punt per a '+A.esc(seated[0].p.name)+'!'}</small>`);$('#s3 .ttl3').style.top='16%';await wait(1700);t2();if(fora)lo.goal=lo.goalN;
+      if(done||MG3D.q<1)break;
+      /* s'aixequen, vola una cadira i les altres es recol·loquen */
+      if(n!==2){const h=pick(chairs);seated.forEach(c=>{const r=Math.hypot(c.x,c.z)||1;c.seat=null;c.y=0;const a=r>.1?Math.atan2(c.z,c.x):0;c.x=Math.cos(a)*(r+1.3);c.z=Math.sin(a)*(r+1.3)});chairs.forEach(q=>q.by=null);h.off=1;A.sfx('whoosh');await wait(600)}
+      else{const c=seated[0];c.seat=null;c.y=0;c.z+=1.3}
+      setup(n===2?1:chairs.length-1)}
+  }finally{music(true)} /* passi el que passi, la música torna */
+  const rest=live().sort((a,b)=>!!b.seat-!!a.seat),ord=[...rest,...order];A.stop();const w=ord[0];
+  if(!(MG3D.q<1)){w.cheer=9;A.mg(w.p,{g:'msg',msg:'Has guanyat!'});rest.slice(1).forEach(c=>A.mg(c.p,{g:'msg',msg:'Mira la tele'}));A.sfx('win');const off=title(st,`<small>${A.esc(w.p.name)} guanya la cadira!</small>`);$('#s3 .ttl3').style.top='14%';await play(2300,dt=>{zoom=Math.min(1,zoom+dt*1.6);tick(dt)});off()}
+  const nth=k=>k+(['','r','n','r','t'][k]||'è');ord.forEach((c,i)=>c.p.mgLabel=i?nth(i+1)+' lloc':'Guanyador');
+  await results(st,ord.map((c,i)=>({p:c.p,txt:i?nth(i+1)+' lloc':'Guanyador!'})),3600,tick);return ord.map(c=>c.p)}
+
 /* =============== MINIGOL: per parelles. Recorreguts de minigolf amb una porteria al final; cada parella empeny la seva pilota caminant.
    El cercle dels peus és el cos: la pilota surt en línia recta des del centre del cercle cap al punt on l'has tocada.
    A cada partida surt un recorregut a l'atzar. Cada lletra és un quadre d'1,25 m: '.' gespa, 'S' sortida, 'G' porteria, '#' parterre, '~' estany, ' ' prat.
@@ -926,14 +1041,15 @@ function tiltX(cb,o){let zero=null;const flip=/iP(hone|ad|od)/.test(navigator.us
    const g=(screen.orientation&&screen.orientation.angle)||window.orientation||0,r=(g===90?a.y:(g===-90||g===270)?-a.y:-a.x)*flip;if(zero==null)zero=clamp(r,-2,2);cb(r-zero)};
   addEventListener('devicemotion',on);return()=>removeEventListener('devicemotion',on)}
 /* joystick flotant: el centre és allà on poses el dit. cb(x,y) de -1 a 1, i es repeteix per si se'n perd cap */
-function joy(pad,cb){const ll=pad.closest('.lnd'),R=ll?Math.min(innerWidth,innerHeight)*.16:Math.min(innerWidth*.17,innerHeight*.13,90),
+function joy(pad,cb,hx){hx=hx||.5; /* hx: on descansa el joystick, d'esquerra (0) a dreta (1); tocant, surt on hi ha el dit */
+  const ll=pad.closest('.lnd'),R=ll?Math.min(innerWidth,innerHeight)*.16:Math.min(innerWidth*.17,innerHeight*.13,90),
   /* comandament apaïsat amb la pantalla encara dreta: el CSS el gira 90°, i els eixos del dit també */
   rot=()=>ll&&matchMedia('(orientation:portrait)').matches;Object.assign(pad.style,{position:'relative',borderRadius:'26px',border:'4px solid #1f2d3d',background:'radial-gradient(circle,#fff,#dbe7ee)',touchAction:'none',overflow:'hidden'});
   const c=(s,css)=>`<i style="position:absolute;width:${s*2}px;height:${s*2}px;margin:-${s}px 0 0 -${s}px;border-radius:50%;left:50%;top:50%;pointer-events:none;${css}"></i>`;pad.innerHTML=c(R,'background:#c4d3dd;border:4px solid #1f2d3d;box-sizing:border-box')+c(R*.5,'background:#ff5a5f;border:5px solid #fff;box-shadow:0 4px 0 rgba(0,0,0,.3);box-sizing:border-box');
   const[b,k]=pad.children;let x=0,y=0,id=null,ox=0,oy=0,lx=0,ly=0,lt=0,tm=null;
-  const show=()=>{const r=pad.getBoundingClientRect(),q=rot(),X=id===null?pad.clientWidth/2:q?oy-r.top:ox-r.left,Y=id===null?pad.clientHeight/2:q?r.right-ox:oy-r.top;b.style.left=X+'px';b.style.top=Y+'px';k.style.left=X+x*R+'px';k.style.top=Y+y*R+'px'};
+  const show=()=>{if(id===null){for(const e of[b,k]){e.style.left=hx*100+'%';e.style.top='50%'}return} /* en tant per cent: segueix al seu lloc si es gira el mòbil */const r=pad.getBoundingClientRect(),q=rot(),X=q?oy-r.top:ox-r.left,Y=q?r.right-ox:oy-r.top;b.style.left=X+'px';b.style.top=Y+'px';k.style.left=X+x*R+'px';k.style.top=Y+y*R+'px'};
   /* cada canvi s'envia de seguida (com a molt un cada 45 ms; si no, just quan toca) */
-  const push=f=>{const n=performance.now(),X=Math.round(x*100)/100,Y=Math.round(y*100)/100;if(!f&&X===lx&&Y===ly&&n-lt<300)return;if(f||n-lt>=45){clearTimeout(tm);tm=null;lx=X;ly=Y;lt=n;cb(X,Y)}else if(!tm)tm=setTimeout(()=>{tm=null;push(1)},45-(n-lt))};
+  show();const push=f=>{const n=performance.now(),X=Math.round(x*100)/100,Y=Math.round(y*100)/100;if(!f&&X===lx&&Y===ly&&n-lt<300)return;if(f||n-lt>=45){clearTimeout(tm);tm=null;lx=X;ly=Y;lt=n;cb(X,Y)}else if(!tm)tm=setTimeout(()=>{tm=null;push(1)},45-(n-lt))};
   const mov=e=>{let dx=(e.clientX-ox)/R,dy=(e.clientY-oy)/R;const m=Math.hypot(dx,dy);
     /* si el dit va més enllà del cercle, el centre el segueix: en canviar de sentit respon a l'instant */
     if(m>1){dx/=m;dy/=m;ox=e.clientX-dx*R;oy=e.clientY-dy*R}if(rot())[dx,dy]=[dy,-dx];if(m<.08)dx=dy=0;x=dx;y=dy;show();push()};
@@ -975,7 +1091,7 @@ function phone(d,send,box){const q=s=>box.querySelector(s),live=e=>document.body
     /* es mesura el retard de la connexió perquè la foto surti de l'instant del toc, no de quan arriba a la tele */
     let best=400,k=0;const b=q('#snb');PONG=t=>{best=Math.min(best,(performance.now()-t)/2)};const iv=setInterval(()=>{if(!live(b)||k++>7){clearInterval(iv);return}send('ping',performance.now())},260);
     b.addEventListener('pointerdown',e=>{e.preventDefault();send('snap',Math.round(best===400?60:best));buzz(30);box.innerHTML='<h2>Clic!</h2><p>Mira la tele</p>'},{once:true});return true}
-  if(d.g==='golf'){box.innerHTML=`<div class="lnd" style="grid-template-columns:1fr"><div id="rj"></div><span>Gira el mòbil</span></div>`;joy(q('#rj'),(x,y)=>send('mv',[x,y]));return true} /* només joystick */
+  if(d.g==='golf'){box.innerHTML=`<div class="lnd" style="grid-template-columns:1fr"><div id="rj"></div><span>Gira el mòbil</span></div>`;joy(q('#rj'),(x,y)=>send('mv',[x,y]),.24);return true} /* només joystick: dibuixat a l'esquerra, però respon a tota la pantalla */
   if(d.g==='punys'||d.g==='gel'){
     /* apaïsat: joystick per al polze esquerre, botó per al dret */
     box.innerHTML=`<div class="lnd"><div id="rj"></div><button id="rf">${d.g==='gel'?'SALTA!':'PUNY!'}</button><span>Gira el mòbil</span></div>`;
@@ -1060,7 +1176,7 @@ function lineup(el,L,drop,opts){
     roll(i,v){const d=it[i].td;d.v=v;d.t=performance.now()},
     order(l){const t=performance.now();l.forEach((i,s)=>{const q=it[i];q.win=s===0;if(q.td)q.td.out=t;if(X(s)!==q.x)q.mv={a:q.x,b:X(s),t}})},
     dice(){shown=performance.now()}}}
-window.MG3D={init(a){A=a;return{cegues,salta,trilero,drac,tren,punys,atura,memory,gel,golf}},podium,lineup,lineupWarm,phone,joy,tiltX,askMotion,end,open,get P3(){return P3},
+window.MG3D={init(a){A=a;return{cegues,salta,trilero,drac,tren,punys,atura,memory,gel,golf,cadires}},podium,lineup,lineupWarm,phone,joy,tiltX,askMotion,end,open,get P3(){return P3},
   HOW:{
     cegues:{d:'run',t:['Posa el mòbil horitzontal. Mantén premut un botó per anar endavant o enrere, lent o ràpid. Si el deixes anar, t\'atures.','Hi ha cartells fins als 30 metres. A partir d\'allà, a ull!','Quan creguis que has arribat als metres que et demanen, prem JA HI SÓC. Guanya qui s\'hi acosti més.']},
     salta:{d:'tilt',t:['Saltes sol! Inclina el mòbil a esquerra i dreta (o mantén premudes les fletxes ◀ ▶) per caure a les plataformes.','Els bolets et fan volar i els coets encara més. La fusta esquerdada es trenca!','Tens 40 segons. Guanya qui arribi més amunt.']},
@@ -1069,5 +1185,6 @@ window.MG3D={init(a){A=a;return{cegues,salta,trilero,drac,tren,punys,atura,memor
     punys:{d:'joy',t:['Gira el mòbil: joystick a l\'esquerra i puny a la dreta. El puny surt cap on mires.','PUNY! surt disparat i torna. Si toques algú per darrere, el fas fora de cop.','De cara només recula, però a la vora cau. Als 20 s el camp es fa petit: guanya l\'últim que quedi dret.']},
     gel:{d:'joy',t:['Gira el mòbil: joystick a l\'esquerra per caminar i SALTA! a la dreta.','Cada bloc de gel s\'esquerda el primer cop que el trepitges i es trenca el segon. Si et quedes quiet, també s\'esquerda! Als 30 s el gel es desfà sol.','Salta per sobre dels forats: si caus a l\'aigua, quedes eliminat. Guanya l\'últim pingüí dret.']},
     golf:{d:'joy',t:['Per parelles! Cada parella té una pilota del seu color. Gira el mòbil: només hi ha el joystick, per caminar.','Empeny la pilota amb el cercle dels peus: surt cap on l\'empenys, des del centre del cercle. Porta-la pel recorregut fins a la porteria.','També pots empènyer les pilotes dels rivals. Guanya qui marca primer; als 60 s, qui té la pilota més a prop de la porteria.']},
+    cadires:{d:'joy',t:['Mentre sona la música, volteu sols. No toquis el joystick o t\'entrebancaràs!','Quan pari, gira\'t cap a una cadira lliure amb el joystick i corre a seure. Pots empènyer els altres!','Compte: de vegades la música fa veure que para. Cada ronda, qui es queda dret queda eliminat.']},
     tren:{d:'tap',t:['Passa un tren llarg ple de personatges. Compta\'ls!','Després, posa el número al mòbil. Compte: alguns canvien de finestra!','Guanya qui s\'equivoca de menys persones.']}}};
 })();

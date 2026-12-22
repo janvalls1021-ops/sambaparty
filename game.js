@@ -595,7 +595,7 @@ async function resolveTile(p,rank){
     const o=others.find(c=>c.id===v)||others[0];
     center(`<div class="vs" style="animation:banIn .5s">${figOf(p)}<b>VS</b>${figOf(o)}</div>`);await sleep(2000);
     /* tria un minijoc 1 contra 1 entre 3 opcions */
-    let pool=Minigames.GAMES.filter(x=>['atura','cegues','salta','trilero','drac','punys','tren','gel'].includes(x.id)) /* curts i d'un contra un */;const opts=pool.sort(()=>Math.random()-.5).slice(0,3);
+    let pool=Minigames.GAMES.filter(x=>['atura','cegues','salta','trilero','drac','punys','tren','gel','cadires'].includes(x.id)) /* curts i d'un contra un */;const opts=pool.sort(()=>Math.random()-.5).slice(0,3);
     center(`<div class="toy" style="padding:24px 30px;text-align:center;pointer-events:auto"><div class="ttl" style="font-size:42px">${esc(p.name)} tria el duel!</div><div style="font-weight:800;margin:6px 0 16px">Si ${esc(p.name)} guanya: +5 per a ell i −5 per a ${esc(o.name)}</div>${gameCards(opts)}</div>`);
     ui(p,'pick',{title:'Tria el minijoc del duel',opts:opts.map(x=>({id:x.id,name:(x.icon||'')+' '+x.name}))});
     const mv=await waitAct(p,'pick',()=>opts[0].id,25000);ui(p,'watch',{msg:'Mira la tele!'});center('');
