@@ -1939,7 +1939,7 @@ async function readyScreen(g,list){
   return{done,
     /* treu la prova i deixa la pantalla neta per a la partida */
     close(){over=true;clearInterval(iv);clearTimeout(tm);removeEventListener('resize',place);halt();MG3D.end();PRAC=onReady=null;MG3D.q=1;I.remove();bd.remove();
-      list.forEach(p=>{delete p.mgLabel;delete p.mgTeam});M.classList.remove('prac','show');M.style.transform=M.style.borderRadius=M.style.visibility='';screen(g.name,g.desc,g.color)}};
+      list.forEach(p=>{delete p.mgLabel;delete p.mgTeam;delete p.mgTie});M.classList.remove('prac','show');M.style.transform=M.style.borderRadius=M.style.visibility='';screen(g.name,g.desc,g.color)}};
 }
 /* =============== catàleg =============== */
 /* ===== més repertori perquè no es repeteixi ===== */
