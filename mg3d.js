@@ -746,27 +746,32 @@ async function tren(list){
   /* vagó cobert: només es veuen per les tres finestres */
   const wagon=c=>{const P=kit.Part(),d=kit.tone(c,-.15);P.add(box(6.4,.3,2.9),'#39434f',[0,.85,0]);P.add(box(6.4,3.3,.14),'#ffe9c4',[0,2.6,-1.4]);P.add(box(6.4,1.1,.16),c,[0,1.5,1.35]);P.add(box(6.4,.42,.16),c,[0,4.1,1.35]);for(const x of[-3.07,-1.05,1.05,3.07])P.add(box(.26,2,.16),c,[x,3,1.35]);for(const s of[-1,1])P.add(box(.16,3.4,2.8),d,[s*3.13,2.6,0]);
     P.add(box(6.5,.12,.3),'#fff3d8',[0,2.05,1.4]);P.add(box(6.5,.12,.22),'#fff3d8',[0,3.9,1.4]);P.add(box(6.7,.22,3.2),'#fff3d8',[0,4.4,0]);P.add(box(6.3,.2,2.2),d,[0,4.6,0]);for(const s of[-1,1])for(const x of[-2.1,2.1])P.add(cyl(.45,.45,.18,20),'#ffd166',[x,.55,s*1.2],{r:[Math.PI/2,0,0]});P.add(box(.7,.14,.2),'#39434f',[3.45,.85,0]);return P.mesh()};
-  const err=new Map(list.map(p=>[p,999])); /* de quantes persones s'equivoca cadascú */let off=title(st,'<small>El tren passa de pressa...<br>Compta els passatgers!</small>');await play(60,()=>st.render());
+  const err=new Map(list.map(p=>[p,999])); /* de quantes persones s'equivoca cadascú */let off=title(st,'<small>El tren passa de pressa...<br>Compta els passatgers!</small>');await play(60,()=>{});
   const build=tot=>{const g=new THREE.Group();g.add(loco());const ps=[];let x=-3.4-WL/2,w=0;while(ps.length<tot){const c=Math.min(tot-ps.length,int(1,3)),m=wagon(COL[w++%6]),sl=A.shuffle([-1,0,1]),car=[];m.position.x=x;g.add(m);for(let j=0;j<c;j++){const a=actor(g,{face:pick(FC).id,look:pick(LK),color:pick(COL)},{bare:1});a.g.scale.setScalar(1.1);a.cx=x;a.sl=sl[j];a.car=car;car.push(a);a.g.position.set(x+a.sl*2.1,1,.35);a.g.rotation.y=rnd(-.3,.3);a.pose(pick(['','win','']));ps.push(a)}x-=WL}g.len=-x;S.add(g);return{g,ps}};
   {
-    const right=int(15,21),V=15.5,{g,ps}=build(right),ans=new Map();g.visible=false;
-    A.mgAll(list,{g:'msg',msg:'Compta els passatgers del tren!'});await play(2700,()=>st.render());off();off=null;
-    const X=13,dist=X*2+g.len+4,tp=dist/V*1000;
+    const right=int(15,21),V=15.5,{g,ps}=build(right),ans=new Map(),X=13;
+    /* tot el tren es carrega mentre es llegeix el títol, fora de pantalla i un passatger per fotograma: si no, la imatge es quedava gelada quan apareixia */
+    let up=0;g.position.x=-X-6;ps.forEach(a=>a.g.visible=false);g.children.forEach(m=>{if(m.isMesh)m.frustumCulled=false});
+    A.mgAll(list,{g:'msg',msg:'Compta els passatgers del tren!'});await play(9000,(dt,el)=>{if(st.ok&&up<ps.length)ps[up++].g.visible=true;st.render();return up<ps.length||el<2700});off();off=null;
+    g.children.forEach(m=>{if(m.isMesh)m.frustumCulled=true});
+    /* només es mouen i es dibuixen els passatgers que es veuen */
+    const crowd=dt=>{const w=Math.tan(C.fov*Math.PI/360)*C.position.z*C.aspect+3;ps.forEach(a=>{if(!(a.g.visible=Math.abs(a.g.position.x+g.position.x)<w))return;a.ph+=dt;a.m.anim(a.ph,a.mv?.8:0)})};
+    const dist=X*2+g.len+4,tp=dist/V*1000;
     /* per liar: en alguns vagons, just quan són davant teu, un passatger passa a la finestra del costat per darrere del que hi hagi */
     const cars=A.shuffle([...new Set(ps.map(a=>a.car))]).sort((a,b)=>(b.length>1)-(a.length>1)).slice(0,5).map(c=>({c,x:rnd(-4.8,-3.2)})),go=(a,to,back)=>{a.mv={x0:a.sl*2.1,x1:to*2.1,k:0,back};a.sl=to},mix=dt=>{cars.forEach(q=>{if(q.ok||q.c[0].cx+g.position.x<q.x)return;q.ok=1;
         const op=q.c.flatMap(a=>[-1,1].map(d=>({a,to:a.sl+d,o:q.c.find(b=>b.sl===a.sl+d)}))).filter(m=>Math.abs(m.to)<2),m=pick(op.some(m=>m.o)?op.filter(m=>m.o):op);if(m.o)go(m.o,m.a.sl,false);go(m.a,m.to,true)});
-      ps.forEach(a=>{const m=a.mv;if(!m)return;m.k=Math.min(1,m.k+dt/.6);const u=m.k*m.k*(3-2*m.k);a.g.position.x=a.cx+lerp(m.x0,m.x1,u);a.g.position.z=.35-(m.back?1.1:0)*Math.sin(Math.PI*u);a.g.rotation.y=Math.sign(m.x1-m.x0)*.8*Math.sin(Math.PI*u);if(m.k===1)a.mv=null})};A.sfx('rumble');g.visible=true;const sm=[];let ls=0;
+      ps.forEach(a=>{const m=a.mv;if(!m)return;m.k=Math.min(1,m.k+dt/.6);const u=m.k*m.k*(3-2*m.k);a.g.position.x=a.cx+lerp(m.x0,m.x1,u);a.g.position.z=.35-(m.back?1.1:0)*Math.sin(Math.PI*u);a.g.rotation.y=Math.sign(m.x1-m.x0)*.8*Math.sin(Math.PI*u);if(m.k===1)a.mv=null})};A.sfx('rumble');const sm=[];let ls=0;
     const steam=dt=>{ls-=dt;if(ls<0){ls=.09;const c=new THREE.Mesh(cloud.b,cloud.m);c.userData.keep=1;c.position.set(g.position.x+1.4,4.3,0);c.scale.setScalar(.3);S.add(c);sm.push({c,l:1})}for(let i=sm.length-1;i>=0;i--){const s=sm[i];s.l-=dt;s.c.position.y+=dt*2;s.c.scale.addScalar(dt*.9);if(s.l<0){S.remove(s.c);sm.splice(i,1)}}};
-    await play(tp,(dt,el)=>{g.position.x=-X+dist*el/tp;g.position.y=Math.abs(Math.sin(el/70))*.04;ps.forEach(a=>{a.ph+=dt;a.m.anim(a.ph,a.mv?.8:0)});mix(dt);steam(dt);st.render()});g.visible=false;sm.forEach(s=>S.remove(s.c));
+    await play(tp,(dt,el)=>{g.position.x=-X+dist*el/tp;g.position.y=Math.abs(Math.sin(el/70))*.04;crowd(dt);mix(dt);steam(dt);st.render()});g.visible=false;sm.forEach(s=>S.remove(s.c));
     off=title(st,`<small>Quants passatgers hi havia?</small>`);
     list.forEach(p=>A.mg(p,{g:'count',title:'Quants passatgers?'}));A.listen((p,d)=>{if(d.a==='number'&&err.has(p)&&!ans.has(p)){ans.set(p,clamp(Math.round(+d.v)||0,0,99));A.sfx('ready');A.mg(p,{g:'msg',msg:'Enviat! Mira la tele'})}});
     list.filter(p=>p.bot).forEach(p=>setTimeout(()=>{if(!ans.has(p))ans.set(p,Math.max(0,right+pick([0,0,0,1,-1,2,-2])))},rnd(1200,4500)));const clk=clock(st);await play(12000,(dt,el)=>{clk(12-el/1000);st.render();return ans.size<n});A.stop();off();off=null;$('#s3 .clk').remove();
     /* recompte: el tren torna a poc a poc i cada passatger rep el seu número */
     g.visible=true;g.position.y=0;let k=0;ps.forEach(a=>{a.mv=null;a.g.position.set(a.cx+a.sl*2.1,1,.35);a.g.rotation.y=0});ps.sort((a,b)=>b.g.position.x-a.g.position.x);const cnt=st.add('<div class="ttl3" style="top:14%">0</div>'),ms=2600+ps.length*380;const x1=g.len-6;
-    await play(ms,(dt,el)=>{const u=Math.min(1,el/(ms-500));g.position.x=lerp(2,x1,u);view(Math.min(1,el/500));ps.forEach(a=>{a.ph+=dt;a.m.anim(a.ph,0)});const w=ps[k];if(w&&w.g.position.x+g.position.x>-2){k++;{w.pose('win');const c=k,t=tag(String(c),{bg:'#ffd166',h:.8});t.position.set(0,4.4,0);w.g.add(t);cnt.textContent=c;A.sfx('hop')}}st.render()});cnt.textContent=right;
+    await play(ms,(dt,el)=>{const u=Math.min(1,el/(ms-500));g.position.x=lerp(2,x1,u);view(Math.min(1,el/500));crowd(dt);const w=ps[k];if(w&&w.g.position.x+g.position.x>-2){k++;{w.pose('win');const c=k,t=tag(String(c),{bg:'#ffd166',h:.8});t.position.set(0,4.4,0);w.g.add(t);cnt.textContent=c;A.sfx('hop')}}st.render()});cnt.textContent=right;
     list.forEach(p=>{const a=ans.get(p);if(a!=null)err.set(p,Math.abs(a-right))});A.sfx('good');
     const pan=st.add(`<div style="position:absolute;left:0;right:0;bottom:24px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap">${list.map(p=>{const a=ans.get(p),ok=a===right;return `<div class="pill" style="position:static;background:${ok?'#6fd34e':'#fff8e8'}">${A.headHTML(p,44)}<span style="font-size:30px">${a==null?'—':a}</span></div>`}).join('')}</div>`);
-    await play(2800,dt=>{ps.forEach(a=>{a.ph+=dt;a.m.anim(a.ph,0)});st.render()});pan.remove();cnt.remove();g.traverse(o=>{if(o.isMesh&&!o.userData.keep)o.geometry.dispose()});S.remove(g)}
+    await play(2800,dt=>{crowd(dt);st.render()});pan.remove();cnt.remove();g.traverse(o=>{if(o.isMesh&&!o.userData.keep)o.geometry.dispose()});S.remove(g)}
   const ord=[...list].sort((a,b)=>err.get(a)-err.get(b));ord.forEach(p=>p.mgLabel='±'+err.get(p));await results(st,onlyOrder(ord),3400,()=>st.render());return ord}
 
 /* =============== EL PLATÓ: els concursos, amb els ninots de debò darrere de faristols ===============
@@ -817,24 +822,18 @@ function open(list,o){
     /* qui dibuixa s'enfila a l'escala, al costat del llenç */
     if(art){art.x=x-w*.405;lad.h=y-h/2+.5;lad.g.position.set(art.x,0,-2);lad.g.scale.set(1,lad.h,1);art.g.position.set(0,0,0);art.g.scale.setScalar(1);art.a.g.position.set(art.x,lad.h,-2);art.a.g.scale.setScalar(Math.min(2.1,h*.22));art.a.g.rotation.set(0,.75,0)}};
   const sz=st.size;st.size=()=>{sz();fit()};st.size();
-  /* la bomba: es posa al faristol de qui la té i vola d'un a l'altre */
-  let bomb=null,tt=0,shake=0;const mkBomb=()=>{const P=kit.Part(),g=new THREE.Group();P.add(kit.ball(26,20),'#232a3a',[0,.62,0],{s:.62});P.add(cyl(.2,.24,.22,16),'#4a5468',[0,1.25,0]);P.add(kit.ball(10,8),'#8b96ad',[-.24,.9,.46],{s:[.14,.1,.05]});for(const x of[-.2,.2]){P.add(kit.ball(12,10),'#fff',[x,.68,.55],{s:[.14,.18,.08]});P.add(kit.ball(8,6),'#1f2d3d',[x*.85,.67,.63],{s:.07});P.add(box(.26,.06,.06),'#1f2d3d',[x,.92,.55],{r:[0,0,x>0?.45:-.45]})}const b=P.mesh();g.add(b);
-    const F=kit.Part();F.add(kit.tube([[0,0,0,.05],[.1,.22,0,.05],[.34,.36,0,.045]],{seg:8}),'#c8a165',[0,1.34,0]);g.fu=F.mesh();g.add(g.fu);g.sp=new THREE.Mesh(kit.ball(8,6),new THREE.MeshBasicMaterial({color:'#ffb52e',toneMapped:false}));g.add(g.sp);S.add(g);return{g,at:null,from:null,k:1,f:1}};
-  const top=s=>new THREE.Vector3(s.x-.68*s.g.scale.x,1.15*s.g.scale.x,1.2);
-  const step=dt=>{tt+=dt;shake=Math.max(0,shake-dt);C.position.x=Math.sin(tt*61)*shake*.4;
+  let tt=0;
+  const step=dt=>{tt+=dt;
     bulbs[0].color.set(Math.floor(tt*2.4)%2?'#fff6cf':'#ff9d3c');bulbs[1].color.set(Math.floor(tt*2.4)%2?'#ff9d3c':'#fff6cf');
     seats.forEach(s=>{const a=s.a,m=a.m;a.ph+=dt;s.hit+=dt;s.jump+=dt;m.spr.act=s.hit<HIT?press(s.hit):null;if(s===art){s.br=Math.max(0,s.br-dt);const u=s.br>0?1:0;s.bx+=(s.tx-s.bx)*Math.min(1,dt*10);s.by+=(s.ty-s.by)*Math.min(1,dt*10);m.spr.act={kind:'paint',x:s.bx*.5+Math.sin(tt*15)*.07*u,y:s.by*.8+Math.cos(tt*13)*.1*u}}
       if(s.btn)s.btn.cap.position.y=.14-(s.hit>.16&&s.hit<.36?.1:0);if(s.glb)s.glb.rotation.y+=dt*(s.hit<2?9*(1-s.hit/2):.25);
       let y=.34;if(s.jump<1.6)y+=Math.abs(Math.sin(s.jump*Math.PI*2.5))*.75*(1-s.jump/2);
       m.spr.air=s.jump<1.6?.35:0;
       if(s.out==='drop'){s.vy-=20*dt;s.y+=s.vy*dt;y+=s.y;a.g.rotation.y+=dt*4;if(s.y<-5)a.g.visible=false}
-      else if(s.out==='fly'){s.k+=dt;a.g.position.x=s.dir*s.k*3;a.g.position.z=s.k*9;y+=s.k*13-s.k*s.k*13;a.g.rotation.z-=dt*9*s.dir;if(s.k>1.5)a.g.visible=false}
       a.g.position.y=s===art?y-.34+lad.h:y;m.anim(a.ph,0)});
-    if(bomb){const b=bomb;if(b.at){b.k=Math.min(1,b.k+dt/.42);const q=top(b.at);if(b.from)q.lerpVectors(top(b.from),q,ease(b.k)).setY(q.y+Math.sin(Math.PI*b.k)*2.6);b.g.position.copy(q);b.g.rotation.z=b.k<1?-b.k*TAU*Math.sign(b.at.x-(b.from?b.from.x:0)||1):Math.sin(tt*(5+(1-b.f)*22))*.07;const z=1+Math.sin(tt*(6+(1-b.f)*26))*(.03+.09*(1-b.f));b.g.scale.setScalar(z*.85*b.at.g.scale.x)}
-      b.g.fu.scale.set(1,.25+.75*b.f,1);b.g.sp.position.set(.34,1.34+.36*(.25+.75*b.f),0);b.g.sp.scale.setScalar(.09+Math.random()*.12);if(Math.random()<dt*9)fx.burst(b.g.position.x+.35,b.g.position.y+1.6,b.g.position.z,1,['#ffd166','#ff9d3c'],.5)}
     fx.step(dt);st.render()};
   const reset=s=>{s.out=null;s.y=s.vy=0;s.hole.visible=false;s.step.visible=true;s.a.g.visible=true;s.a.g.position.set(s.ax,.34,0);s.a.g.rotation.set(0,0,0)};
-  const go=(s,k)=>{if(!s||s.out)return;s.out=k;s.y=s.vy=0;s.k=0;s.dir=s.x>0?1:-1;s.a.pose('tied');if(k==='drop'){s.hole.visible=true;s.step.visible=false;s.vy=2.5}};
+  const go=(s,k)=>{if(!s||s.out)return;s.out=k;s.y=s.vy=0;s.a.pose('tied');if(k==='drop'){s.hole.visible=true;s.step.visible=false;s.vy=2.5}};
   let last=performance.now();const tick=now=>{if(CUR!==st)return;step(Math.min(.05,Math.max(0,(now-last)/1000)));last=now;requestAnimationFrame(tick)};requestAnimationFrame(tick);
   return P3={
     foot(l,cls,extra){l.forEach(p=>{const s=of.get(p);if(!s)return;const c=cls?cls(p):'';plate(s,extra?String(extra(p)):'',s.paint);s.lamp.material.color.set(c==='ok'?'#4be05c':c==='bad'?'#ff3b45':c==='out'?'#4a5468':'#ffd166');
@@ -848,10 +847,7 @@ function open(list,o){
       const s=of.get(p);if(!lad){const P=kit.Part();for(const q of[-.8,.8])P.add(box(.16,1,.16),'#a5713f',[q,.5,.5]),P.add(box(.16,1,.16),'#8a5a35',[q,.5,-.4]);for(let i=1;i<6;i++)P.add(box(1.6,.025,.2),'#c98f56',[0,i/6,.5]);P.add(box(2.3,.04,1.5),'#ffc93c',[0,.98,0]);lad={g:P.mesh(),h:1};S.add(lad.g)}
       const P=kit.Part();P.add(kit.tube([[0,0,0,.05],[0,-.95,0,.04]],{seg:8}),'#a5713f');P.add(cyl(.075,.06,.16,10),'#c6ced8',[0,-1,0]);P.add(kit.loft([[-1.4,.01,.01],[-1.25,.08,.08],[-1.07,.08,.08]],{seg:10}),'#ff5a5f');
       const W=s.a.m.head.wear,b=s.brush=P.mesh();W.arms[W.fixArm?0:1].add(b);b.position.set(0,-.35,0);all(s).forEach(m=>m.visible=false);Object.assign(s,{br:0,bx:0,by:0,tx:0,ty:0});art=s;fit()},
-    stroke(x,y){if(art){art.br=.35;art.tx=x-.5;art.ty=y-.5}},
-    bomb(p){const s=of.get(p);if(!bomb)bomb=mkBomb();bomb.from=bomb.at;bomb.at=s;bomb.k=bomb.from?0:1;bomb.g.visible=true},
-    fuse(k){if(bomb)bomb.f=k},
-    boom(p){const s=of.get(p);if(bomb){bomb.g.visible=false;bomb.at=null}shake=.6;fx.burst(s.x,2,1.4,60,['#ff5a5f','#ffb400','#ffd166','#fff'],1.7);fx.burst(s.x,2,1.4,24,['#3a4252','#6b7280'],2.2);go(s,'fly')}}}
+    stroke(x,y){if(art){art.br=.35;art.tx=x-.5;art.ty=y-.5}}}}
 
 /* =============== ATURA EL TEMPS =============== */
 /* cadascú dalt d'una torre amb el seu cronòmetre: al segon 3 baixa la persiana i s'ha de comptar de cap */
