@@ -96,7 +96,7 @@ function bake(root,skip){const THREE=T(),by=new Map();root.updateMatrixWorld(tru
     const m=new THREE.SkinnedMesh(g,L[0].material);m.castShadow=L[0].castShadow;m.receiveShadow=L[0].receiveShadow;m.frustumCulled=false;root.add(m);m.bind(new THREE.Skeleton(bones,bones.map(()=>new THREE.Matrix4())),new THREE.Matrix4())}}
 
 /* ---------- estudi de fotos: un llenç petit a part, amb la mateixa llum que l'illa ---------- */
-function studio(canvas,w,h){const THREE=T(),R=new THREE.WebGLRenderer({canvas:canvas||document.createElement('canvas'),alpha:true,antialias:true,preserveDrawingBuffer:!canvas});R.setSize(w,h,false);R.toneMapping=THREE.NeutralToneMapping;
+function studio(canvas,w,h){const THREE=T(),R=new THREE.WebGLRenderer({canvas:canvas||document.createElement('canvas'),alpha:true,antialias:true,preserveDrawingBuffer:!canvas});R.debug.checkShaderErrors=false;R.setSize(w,h,false);R.toneMapping=THREE.NeutralToneMapping;
   const S=new THREE.Scene();S.add(new THREE.HemisphereLight(0xdfeaff,0xe6c49a,1.9));const a=new THREE.DirectionalLight(0xfff0d6,2.5);a.position.set(3,5,6);S.add(a);const b=new THREE.DirectionalLight(0xbfd8ff,1);b.position.set(-4,3,-4);S.add(b);
   return{R,S,C:new THREE.PerspectiveCamera(18,w/h,.1,60)}}
 let ST=null;const SHOTS={};let uid=0;

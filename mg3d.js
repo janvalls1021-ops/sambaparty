@@ -5,7 +5,7 @@
 const T=()=>window.THREE,TAU=Math.PI*2,$=s=>document.querySelector(s);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,k)=>a+(b-a)*k,ease=k=>k*k*(3-2*k),rnd=(a,b)=>a+Math.random()*(b-a),int=(a,b)=>Math.floor(rnd(a,b+1));
 const pick=a=>a[Math.floor(Math.random()*a.length)],dec=v=>v.toFixed(1).replace('.',',');
-let A=null,R=null,CUR=null;const PR=()=>window.Board3D?Board3D.pr():Math.min(2,devicePixelRatio||1);
+let A=null,R=null,CUR=null;const PR=()=>window.Board3D?Board3D.pr('m'):Math.min(2,devicePixelRatio||1),SPR=()=>PR()*(window.MG3D&&MG3D.q||1); /* MG3D.q: la prova en petit, a menys resolució */
 
 /* ---------- escenari: un sol motor per a tots els jocs ---------- */
 function css(){if($('#s3css'))return;const st=document.createElement('style');st.id='s3css';st.textContent=`
@@ -26,19 +26,22 @@ function css(){if($('#s3css'))return;const st=document.createElement('style');st
 function end(){if(!CUR)return;const c=CUR;CUR=null;P3=null;const M=$('#mg');if(M)M.classList.remove('p3');c.ro.disconnect();c.S.traverse(o=>{if(o.isMesh&&!o.userData.keep)o.geometry.dispose()});if(window.Board3D)Board3D.paused=false}
 function stage(o){
   const THREE=T(),H3='<div id="s3"><div class="hud"></div></div>';end();css();if(o.into)o.into.innerHTML=H3;else if(o.host){$('#mg').classList.add('p3');$('#mg').insertAdjacentHTML('afterbegin',H3)}else A.body(H3);const el=(o.into||document).querySelector('#s3');
-  if(!R){R=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});R.toneMapping=THREE.NeutralToneMapping;R.shadowMap.type=THREE.PCFSoftShadowMap}
-  R.shadowMap.enabled=!!o.shadow;R.setScissorTest(false);R.setPixelRatio(PR()*(MG3D.q||1));el.prepend(R.domElement);if(window.Board3D)Board3D.paused=true; /* el tauler no es veu: que no gasti */
+  if(!R){R=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});R.toneMapping=THREE.NeutralToneMapping;R.shadowMap.type=THREE.PCFShadowMap;R.debug.checkShaderErrors=false}
+  R.shadowMap.enabled=!!o.shadow;R.setScissorTest(false);R.setPixelRatio(SPR());el.prepend(R.domElement);if(window.Board3D)Board3D.paused=true; /* el tauler no es veu: que no gasti */
   const S=new THREE.Scene(),C=new THREE.PerspectiveCamera(o.fov||40,1,.1,600),sky=new THREE.Color(o.sky||'#9edcf7');S.background=sky;if(o.fog)S.fog=new THREE.Fog(sky,o.fog[0],o.fog[1]);
   S.add(new THREE.HemisphereLight(0xd8ebff,0xd9b98a,1.7));const sun=new THREE.DirectionalLight(0xffecc8,2.7);sun.position.set(...(o.sun||[14,26,18]));S.add(sun);
   if(o.shadow){const q=o.shadow;sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-q,right:q,top:q,bottom:-q,near:1,far:120});sun.shadow.bias=-.0006;sun.shadow.normalBias=.04}
   const st={S,C,el,sun,sky,hud:el.querySelector('.hud'),W:1,H:1,
     size(){const w=el.clientWidth||1280,h=el.clientHeight||720;st.W=w;st.H=h;R.setSize(w,h,false);C.aspect=w/h;C.updateProjectionMatrix()},
-    render(){R.render(S,C)},
+    /* el primer cop, els materials es preparen tots alhora i de fons; mentrestant es veu el cel del fons i res no s'encalla */
+    warm(){if(st.ok===undefined){st.ok=false;const z=()=>{st.ok=true};R.compileAsync(S,C).then(z,z);setTimeout(z,4000)}return st.ok},
+    render(){if(st.warm())R.render(S,C)},
     /* pantalla partida: un requadre per jugador (x,y,w,h en tant per 1, des de dalt a l'esquerra) */
-    view(x,y,w,h){const X=x*st.W,Y=(1-y-h)*st.H;R.setScissorTest(true);R.setViewport(X,Y,w*st.W,h*st.H);R.setScissor(X,Y,w*st.W,h*st.H);C.aspect=w*st.W/(h*st.H);C.updateProjectionMatrix();R.render(S,C)},
+    view(x,y,w,h){if(!st.warm())return;const X=x*st.W,Y=(1-y-h)*st.H;R.setScissorTest(true);R.setViewport(X,Y,w*st.W,h*st.H);R.setScissor(X,Y,w*st.W,h*st.H);C.aspect=w*st.W/(h*st.H);C.updateProjectionMatrix();R.render(S,C)},
     full(){R.setScissorTest(false);R.setViewport(0,0,st.W,st.H);C.aspect=st.W/st.H;C.updateProjectionMatrix()},
     add(h){st.hud.insertAdjacentHTML('beforeend',h);return st.hud.lastElementChild}};
-  CUR=st;st.size();st.ro=new ResizeObserver(()=>{if(CUR===st)st.size()});st.ro.observe(el);return st}
+  CUR=st;st.size();st.ro=new ResizeObserver(()=>{if(CUR===st)st.size()});st.ro.observe(el);
+  const tk=()=>{if(CUR!==st)return;if(window.Board3D&&(MG3D.q||1)===1)Board3D.tune('m',()=>{R.setPixelRatio(SPR());st.size()});requestAnimationFrame(tk)};requestAnimationFrame(tk);return st}
 const title=(st,h)=>{const e=st.add(`<div class="ttl3">${h}</div>`);return()=>e.remove()};
 const play=(ms,fn)=>A.loop(ms,fn);
 async function count(st,fn){for(const n of['3','2','1','Som-hi!']){A.sfx(n==='Som-hi!'?'go':'tick');const off=title(st,n);await play(n==='Som-hi!'?450:700,fn);off()}}
@@ -244,7 +247,7 @@ async function drac(list){
     A.stop();A.mgAll(list,{g:'msg',msg:'Mira les fotos a la tele!'});
     /* revelat: es torna a dibuixar l'escena a l'instant exacte de cada foto */
     const W=st.W,H=st.H,rows=list.map(p=>{const at=snap.get(p);if(at==null)return{p,s:0,msg:'Sense foto'};const t=(at-t0)/1000,x=place(t);R.setPixelRatio(1);R.setSize(520,Math.round(520/C.aspect),false);st.render();const u=R.domElement.toDataURL('image/jpeg',.82),q=dr.visible?Math.max(0,Math.round(100*(1-Math.abs(x)/(hw+3)))):0;if(q)off0.set(p,Math.abs(x));return{p,u,s:q,msg:t<0?'Massa d\'hora!':q>85?'Ben centrat!':q?'Gairebé!':'Ja havia passat!'}});
-    R.setPixelRatio(PR());st.size();dr.visible=false;rows.sort((a,b)=>off0.get(a.p)-off0.get(b.p));
+    R.setPixelRatio(SPR());st.size();dr.visible=false;rows.sort((a,b)=>off0.get(a.p)-off0.get(b.p));
     const c=n<=3?n:n<=8?Math.ceil(n/2):4,w=Math.min(400,(W-80)/c-24,((H-60)/Math.ceil(n/c)-70)*C.aspect);
     const pan=st.add(`<div style="position:absolute;inset:0;background:rgba(20,40,60,.35);display:flex;flex-wrap:wrap;gap:18px;justify-content:center;align-content:center;padding:20px">${rows.map((q,i)=>`<div class="pol" style="width:${w}px;rotate:${(i%2?1:-1)*(1+i%3)}deg;animation-delay:${i*.25}s">${q.u?`<img src="${q.u}" alt="" style="width:100%;display:block">`:`<div style="aspect-ratio:${C.aspect};background:#33414f"></div>`}<span style="display:flex;align-items:center;gap:8px;justify-content:space-between"><span style="display:flex;gap:8px;align-items:center">${A.headHTML(q.p,34)}${A.esc(q.p.name)}</span><b style="font:inherit;color:${q.s>60?'#2ea84f':q.s?'#e08a00':'#e8484f'}">${q.msg}</b></span></div>`).join('')}</div>`);
     rows.forEach((q,i)=>setTimeout(()=>A.sfx('hop'),i*250));await play(4600+n*250,dt=>{calm(dt);st.render()});pan.remove()}
@@ -1022,7 +1025,7 @@ async function podium(ranked){
    Cada personatge ocupa la mateixa amplada, així es pot alinear amb columnes HTML a sota. S'atura sol quan el requadre surt de la pantalla. */
 /* un sol dibuixant i uns sols ninots per a tota la partida: refer-los a cada podi encallava la pantalla un parell de segons */
 let LU=null;
-function luGet(){if(LU)return LU;const THREE=T(),r=new THREE.WebGLRenderer({antialias:true,alpha:true});r.toneMapping=THREE.NeutralToneMapping;r.setClearColor(0,0);r.domElement.style.cssText='width:100%;height:100%;display:block';
+function luGet(){if(LU)return LU;const THREE=T(),r=new THREE.WebGLRenderer({antialias:true,alpha:true});r.debug.checkShaderErrors=false;r.toneMapping=THREE.NeutralToneMapping;r.setClearColor(0,0);r.domElement.style.cssText='width:100%;height:100%;display:block';
   const S=new THREE.Scene();S.add(new THREE.HemisphereLight(0xd8ebff,0xd9b98a,1.8));const sun=new THREE.DirectionalLight(0xffecc8,2.6);sun.position.set(-6,10,12);S.add(sun);const G=new THREE.Group();S.add(G);
   return LU={r,S,G,by:new Map(),tok:0,actor(ch){let a=this.by.get(ch);if(!a)this.by.set(ch,a=actor(G,ch,{bare:1}));else G.add(a.g);return a}}}
 /* es prepara mentre carrega l'illa, així el primer podi ja surt fi */
