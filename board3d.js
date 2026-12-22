@@ -60,6 +60,8 @@ const GN=421,GC=2,G0=-420;let HG=null,PG=null,DG=null,LG=null;
 let HP=null,TF=null,SUM=0,PIT=null,CAVEP=null,TRAP=null;
 function gs(A,x,z){if(!A)return 0;let fx=(x-G0)/GC,fz=(z-G0)/GC;if(fx<0||fz<0||fx>=GN-1||fz>=GN-1)return A===HG?-12:A===DG?99:0;
   const i=Math.floor(fx),j=Math.floor(fz),u=fx-i,v=fz-j,k=j*GN+i;return A[k]*(1-u)*(1-v)+A[k+1]*u*(1-v)+A[k+GN]*(1-u)*v+A[k+GN+1]*u*v}
+/* alçada del terreny com si no hi hagués el forat de la liana */
+function H0(x,z){return PIT?gs(PIT.H0,x,z):H(x,z)}
 function H(x,z){return HG?gs(HG,x,z):baseH(x,z)}
 function zoneP(x,z){return gs(PG,x,z)}
 function zoneAt(x,z){const p=zoneP(x,z);let k=0;for(let i=1;i<ZS.length;i++)if(p>=ZS[i]-.5)k=i;return k}
@@ -111,7 +113,7 @@ function buildPath(n,zoneStarts,gateIdx){
     if(xi+2<n){const P=out[xi+1],Q=out[xi+2],dx=Q.x-P.x,dz=Q.z-P.z,L=Math.hypot(dx,dz)||1;let sx=-dz/L,sz=dx/L;if(sx*(VC.x-P.x)+sz*(VC.z-P.z)<0){sx=-sx;sz=-sz}
       const fy=hpAt(P.t)-.6;CAVEP={x:P.x+sx*20,z:P.z+sz*20,y:fy,sx,sz};
       for(let gj=0;gj<GN;gj++)for(let gi=0;gi<GN;gi++){const x=G0+gi*GC,z=G0+gj*GC,k=gj*GN+gi,d=Math.hypot(x-CAVEP.x,z-CAVEP.z);if(d<26){const w=1-sstep(13,25,d);HG[k]=HG[k]*(1-w)+Math.min(HG[k],fy)*w}}}}
-  if(PIT){for(let gj=0;gj<GN;gj++)for(let gi=0;gi<GN;gi++){const x=G0+gi*GC,z=G0+gj*GC,k=gj*GN+gi,d=Math.hypot(x-PIT.x,z-PIT.z);if(d<14){const w=1-sstep(9,13,d);HG[k]=HG[k]*(1-w)+(PIT.y-26)*w;LG[k]=w}}}
+  if(PIT){PIT.H0=HG.slice();for(let gj=0;gj<GN;gj++)for(let gi=0;gi<GN;gi++){const x=G0+gi*GC,z=G0+gj*GC,k=gj*GN+gi,d=Math.hypot(x-PIT.x,z-PIT.z);if(d<16){const w=1-sstep(13.2,14.8,d);HG[k]=HG[k]*(1-w)+(PIT.y-40)*w;LG[k]=w}}}
   out.forEach(p=>{p.y=hpAt(p.t)+1.2});out[n-1].y=SUM-1.2+1.6;
   return out;
 }
@@ -531,8 +533,8 @@ function matKey(m){return[Math.round(m.roughness*3),m.metalness,m.side,m.flatSha
 const MERGED_MATS=new Map();
 /* rendiment: el mar i el gronxar de les palmeres els calcula la targeta gràfica (abans el processador movia milers de punts cada fotograma) */
 const OCEAN_T={value:0},SWAY_T={value:0};
-function oceanWaves(m){m.onBeforeCompile=sh=>{sh.uniforms.oT=OCEAN_T;sh.vertexShader='uniform float oT;\n'+sh.vertexShader
-  .replace('#include <beginnormal_vertex>','float wa=position.x*.05+oT*1.2,wb=position.z*.06+oT,wc=(position.x+position.z)*.11+oT*2.1;vec3 objectNormal=normalize(vec3(-(.03*cos(wa)+.0198*cos(wc)),1.,-(-.03*sin(wb)+.0198*cos(wc))));')
+function oceanWaves(m){m.onBeforeCompile=sh=>{sh.uniforms.oT=OCEAN_T;sh.uniforms.oP={value:PIT?new (T().Vector2)(PIT.x,PIT.z):new (T().Vector2)(9999,9999)};sh.fragmentShader='uniform vec2 oP;varying vec2 vOx;\n'+sh.fragmentShader.replace('void main() {','void main() {\nif(distance(vOx,oP)<15.)discard;');sh.vertexShader='uniform float oT;varying vec2 vOx;\n'+sh.vertexShader
+  .replace('#include <beginnormal_vertex>','float wa=position.x*.05+oT*1.2,wb=position.z*.06+oT,wc=(position.x+position.z)*.11+oT*2.1;vOx=position.xz;vec3 objectNormal=normalize(vec3(-(.03*cos(wa)+.0198*cos(wc)),1.,-(-.03*sin(wb)+.0198*cos(wc))));')
   .replace('#include <begin_vertex>','vec3 transformed=vec3(position);transformed.y+=sin(wa)*.6+cos(wb)*.5+sin(wc)*.18;')};return m}
 function swayMat(m){m.onBeforeCompile=sh=>{sh.uniforms.sT=SWAY_T;sh.vertexShader='uniform float sT;attribute vec4 sw;attribute vec3 sax;\nvec3 swr(vec3 r,float a){return r*cos(a)+cross(sax,r)*sin(a)+sax*dot(sax,r)*(1.-cos(a));}\n'+sh.vertexShader
   .replace('#include <beginnormal_vertex>','float sa=dot(sax,sax)>0.?sin(sT*1.3+sw.w)*.03:0.;vec3 objectNormal=swr(normal,sa);')
@@ -652,7 +654,7 @@ function road(){
   for(let i=0;i<pts.length;i++){
     const p=pts[i],q=pts[Math.min(pts.length-1,i+1)],o=pts[Math.max(0,i-1)];let tx=q.x-o.x,tz=q.z-o.z;const L=Math.hypot(tx,tz)||1;tx/=L;tz/=L;const nx=-tz,nz=tx;
     if(i)along+=Math.hypot(p.x-pts[i-1].x,p.z-pts[i-1].z);
-    const ground=H(p.x,p.z),pit=PIT&&Math.hypot(p.x-PIT.x,p.z-PIT.z)<12,bridge=!pit&&ground<p.y-1.4;
+    const ground=H0(p.x,p.z),pit=PIT&&Math.hypot(p.x-PIT.x,p.z-PIT.z)<12,bridge=!pit&&ground<p.y-1.4;
     p.nx=nx;p.nz=nz;p.br=bridge;p.pit=pit;
     const Wp=TRAP&&Math.hypot(p.x-TRAP.c.x,p.z-TRAP.c.z)<26?2:W; /* camí estret */
     /* secció: vora baixa, cantell, superfície, cantell, vora baixa */
@@ -704,50 +706,117 @@ function road(){
    que hi estén una branca. D'allà penja una liana de veritat: una corda de punts amb física (verlet) que es corba, es gronxa i té fulles */
 let LIANA=null;
 function pitMesh(){
-  if(!PIT)return null;const THREE=T(),g=new THREE.Group(),{Part,tube,mix}=Fig.kit,V=(x,y,z)=>new THREE.Vector3(x,y,z);
+  if(!PIT)return null;const THREE=T(),g=new THREE.Group(),{Part,tube,loft,ball,block,mix,smooth}=Fig.kit,V=(x,y,z)=>new THREE.Vector3(x,y,z),TAU=Math.PI*2;
   const a=PIT.a,b=PIT.b,dx=b.x-a.x,dz=b.z-a.z,L=Math.hypot(dx,dz),nx=-dz/L,nz=dx/L,side=(PIT.x*nx+PIT.z*nz)>0?-1:1; /* arbre cap a la muntanya, perquè la càmera el vegi darrere el forat */
+  const bx=nx*side,bz=nz*side; /* del forat cap a l'arbre */
   let sd=5;const rr=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};
-  const tx=PIT.x+nx*side*25,tz=PIT.z+nz*side*25,ty=H(tx,tz)-1,top=V(PIT.x,PIT.y+40,PIT.z);
-  /* arbre: tot en una malla amb l'escorça pintada als vèrtexs */
-  const bark=(x,y,z)=>mix(mix('#4a2f1d','#7a5236',.5+.5*Math.sin(Math.atan2(z,x)*9+y*.35)),'#4f7a2e',(1-Math.min(1,Math.max(0,(y+1)/5)))*.55);
+  const tx=PIT.x+bx*25,tz=PIT.z+bz*25,ty=H(tx,tz)-1,top=V(PIT.x,PIT.y+40,PIT.z),still=[],add=m=>{still.push(m);return m};
+  /* ---- arbre gegant: tronc de cordes retorçades, arrels d'esperó, molsa a baix ---- */
+  const bark=(x,y,z)=>{const w=.5+.5*Math.sin(Math.atan2(z,x)*7+y*.17+Math.sin(y*.4)*.5);return mix(mix(mix('#3d2618','#8c6240',w),'#a87c52',smooth(.8,1,w)*.6),'#5f8f35',(1-smooth(0,9,y+Math.sin(x*2+z)*2))*.75)};
   const B=Part();
-  B.add(tube([[0,-3,0,8.5],[0,4,0,6.2],[1.2,14,.5,5],[-.8,24,-.4,4.3],[.3,32,0,3.7],[.8,40,.3,2.6],[0,48,0,.6]],{seg:18,sub:5}),bark);
-  for(let k=0;k<7;k++){const q=k/7*Math.PI*2+.3,c=Math.cos(q),s=Math.sin(q);B.add(tube([[c*2,7,s*2,2.8],[c*7,2,s*7,2],[c*11.5,-.4,s*11.5,1.1],[c*15,-1.8,s*15,.2]],{seg:9}),bark)}
-  /* branca que s'arqueja fins sobre el forat */
-  const tl=V(top.x-tx,top.y-ty,top.z-tz),h=V(tl.x,0,tl.z).normalize(),at=(u,up)=>[tl.x*u,30+(tl.y+1.5-30)*u+Math.sin(u*Math.PI)*up,tl.z*u];
-  B.add(tube([[...at(0,0),3.4],[...at(.3,7),2.5],[...at(.65,6),1.8],[...at(1,0),1.2],[tl.x+h.x*7,tl.y+3.5,tl.z+h.z*7,.35]],{seg:10,sub:6}),bark);
-  B.add(tube([[...at(.4,7),1.1],[tl.x*.4-h.z*6,36,tl.z*.4+h.x*6,.7],[tl.x*.35-h.z*10,39,tl.z*.35+h.x*10,.2]],{seg:7}),bark);
-  const tree=B.mesh();tree.position.set(tx,ty,tz);g.add(tree);
-  /* capçada enorme */
-  const can=[[0,49,0,13],[8,46,4,10],[-8,47,-4,10.5],[4,53,-7,9],[-5,54,5,9.5],[0,44,-9,8]];for(let k=0;k<4;k++){const u=.35+k*.2,p=at(u,7);can.push([p[0]+(rr()-.5)*4,p[1]+5,p[2]+(rr()-.5)*4,6-k*.6])}
-  can.forEach(([x,y,z,r],k)=>{const l=lump(r,[0x2f7a34,0x3f9a3c,0x55ad40][k%3],rr);l.scale.y*=.72;l.position.set(tx+x,ty+y,tz+z);g.add(l)});
-  /* molsa penjant de la capçada */
-  const MP=Part();for(let k=0;k<7;k++){const q=rr()*6.28,r=4+rr()*7,x=Math.cos(q)*r,z=Math.sin(q)*r,y=41+rr()*4;MP.add(tube([[x,y,z,.25],[x+.4,y-4,z,.2],[x-.3,y-8-rr()*4,z+.3,.05]],{seg:5}),'#5b8f35')}
-  const mo=MP.mesh();mo.position.set(tx,ty,tz);g.add(mo);
-  /* vora: roques grosses, arrels que hi cauen i un parell de taulons trencats */
-  for(let k=0;k<20;k++){const q=k/20*Math.PI*2+rr()*.15,r=13.2+rr()*1.4,x=PIT.x+Math.cos(q)*r,z=PIT.z+Math.sin(q)*r,s=lump(1.5+rr()*1.4,[0x8f8372,0x7a6e60,0xa39684][k%3],rr,true);s.scale.y*=.7;s.position.set(x,H(x,z)+.3,z);g.add(s)}
-  const RP=Part();for(let k=0;k<10;k++){const q=k/10*Math.PI*2+.2,c=Math.cos(q),s=Math.sin(q),y=PIT.y;RP.add(tube([[c*13.5,y+.6,s*13.5,.55],[c*11.8,y-3,s*11.8,.45],[c*11.2,y-8-(k%3)*2,s*11.2,.25],[c*10.4,y-12-(k%3)*2,s*10.4,.04]],{seg:6}),k%2?'#5a3a22':'#6b4a2c')}
-  const ro=RP.mesh();ro.position.set(PIT.x,0,PIT.z);g.add(ro);
-  for(const s of[-1,1]){const pl=new THREE.Mesh(new THREE.BoxGeometry(6,.5,1.6),M(0x8a5a32));pl.position.set(PIT.x+dx/L*s*11.5,PIT.y+.1,PIT.z+dz/L*s*11.5);pl.lookAt(PIT.x,PIT.y-2,PIT.z);pl.rotateY(Math.PI/2);pl.castShadow=true;g.add(pl)}
-  /* foscor que s'empassa el fons */
-  const rad=canvasTex(64,64,(c,w,h)=>{const q=c.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2);q.addColorStop(0,'#fff');q.addColorStop(.75,'#bbb');q.addColorStop(1,'#000');c.fillStyle=q;c.fillRect(0,0,w,h)});
-  for(const [y,r,o] of[[-14,12.5,.75],[-20,11,.95]]){const d=new THREE.Mesh(new THREE.CircleGeometry(r,32),new THREE.MeshBasicMaterial({color:0x080504,alphaMap:rad,transparent:true,opacity:o,depthWrite:false}));d.rotation.x=-Math.PI/2;d.position.set(PIT.x,PIT.y+y,PIT.z);d.userData.noRay=1;g.add(d)}
-  const sign=new THREE.Mesh(new THREE.BoxGeometry(3.4,1.6,.3),M(0xffd166));sign.position.set(PIT.x+nx*side*-16,PIT.y+2.6,PIT.z+nz*side*-16);sign.lookAt(a.x,PIT.y+2.6,a.z);g.add(sign);
-  /* la liana: N punts amb verlet, penjada de la branca; 'pin' lliga l'últim punt a la mà del jugador */
-  const N=16,len=28,seg=len*1.05/(N-1),pts=[],prev=[];for(let i=0;i<N;i++){pts.push(V(top.x,top.y-i*seg,top.z));prev.push(pts[i].clone())}
-  const vm=new THREE.MeshStandardMaterial({color:0x7bb03a,roughness:.8}),vine=new THREE.Mesh(new THREE.BufferGeometry(),vm);vine.castShadow=true;vine.userData.noRay=1;g.add(vine);
-  const leafG=new THREE.SphereGeometry(1,8,6);leafG.scale(1,.25,.55);const leaves=[];for(let i=2;i<N;i+=2){const lf=new THREE.Mesh(leafG,M(i%4?0x4caf50:0x6cc04a,{roughness:.7}));lf.userData.noRay=1;g.add(lf);leaves.push([lf,i,i%4?1:-1])}
-  const knot=new THREE.Mesh(new THREE.SphereGeometry(.75,10,8),vm);g.add(knot);
-  const gv=V(0,-70,0),tmp=V(0,0,0);let acc=0;
-  LIANA={top,dir:V(dx/L,0,dz/L),rot:V(nx,0,nz),back:V(nx*side,0,nz*side),len,busy:false,pin:null,pts,
-    tick(dt,t){acc=Math.min(acc+dt,.1);const h=1/60;
-      while(acc>=h){acc-=h;const wind=this.busy?0:Math.sin(t*1.1)*9+Math.sin(t*2.7)*3;
-        for(let i=1;i<N;i++){const p=pts[i],q=prev[i];tmp.copy(p).sub(q).multiplyScalar(.985);q.copy(p);p.add(tmp).addScaledVector(gv,h*h).addScaledVector(this.dir,wind*h*h*(i/N))}
-        for(let it=0;it<14;it++){pts[0].copy(top);if(this.pin)pts[N-1].copy(this.pin);
+  B.add(loft([[-4,11.5,10.5],[0,9.2,8.8],[5,7,6.8,.2],[13,5.9,5.6,.9],[23,5.3,5.1,-.5],[32,5.8,5.5,.2],[39,4.6,4.4,.4],[47,2,2],[52,.4,.4]],{seg:42,sub:5,mod:(q,k)=>1+.13*Math.sin(q*7+k*9.5)+.06*Math.sin(q*13-k*6)}),bark);
+  for(let k=0;k<9;k++){const q=k/9*TAU+.25,c=Math.cos(q),s=Math.sin(q),l=.9+rr()*.3;if(c*-bx+s*-bz>.55)continue;B.add(tube([[c*3,10,s*3,2.4],[c*7,4.6,s*7,2.3],[c*10.5*l,1.4,s*10.5*l,1.6],[c*14*l,.2,s*14*l,.9],[c*17*l,-1.4,s*17*l,.15]],{seg:9}),bark)}
+  for(const [q,l,y,r] of[[1.1,15,37,1.9],[2.6,14,40,1.7],[4.2,15,36,1.9],[5.4,12,42,1.5]]){const c=Math.cos(q),s=Math.sin(q);B.add(tube([[c*2,y-7,s*2,r*1.25],[c*l*.5,y+1,s*l*.5,r],[c*l,y+7,s*l,r*.4]],{seg:8}),bark)}
+  {const m=B.mesh();m.position.set(tx,ty,tz);add(m)}
+  /* arrels grosses que surten del tronc, s'agafen a la vora i cauen dins el forat */
+  const RT=Part(),gy=(x,z)=>Math.max(H0(x,z),PIT.y-1.5);
+  for(const [o,r,dep] of[[-13,.75,11],[-10,1.15,20],[-6.4,.6,9],[-3.6,1.35,15],[.6,.7,24],[3.4,1.1,12],[7,1.3,21],[10.2,.65,14],[13,.9,9]]){const px=-bz,pz=bx,P=[],w1=(rr()-.5)*3,w2=(rr()-.5)*.22;
+    for(const [u,w,h2] of[[21,.42,2.4],[17.8,.7,.5]]){const x=PIT.x+bx*u+px*(o*w+w1*(1-w)),z=PIT.z+bz*u+pz*(o*w+w1*(1-w));P.push([x,gy(x,z)+h2,z,r*1.25])}
+    const f=Math.sqrt(Math.max(1,190-o*o)),q=Math.atan2(bz*f+pz*o,bx*f+px*o),C=(rad,y,rd,t)=>[PIT.x+Math.cos(q+t)*rad,PIT.y+y,PIT.z+Math.sin(q+t)*rad,rd];
+    P.push(C(13.6,.35,r,w2),C(11.6,-1.6,r*.9,0),C(11,-5,r*.75,-w2),C(10.4,-dep*.65,r*.45,w2*1.4),C(9.4,-dep,.05,0));
+    RT.add(tube(P,{seg:8}),(x,y,z)=>mix(mix(mix('#5b3c26','#8c6240',.5+.5*Math.sin(x*1.7+y*.9+z*1.3)),'#6f9a3a',smooth(.55,1,Math.sin(x*.8+z*.7))*.6*smooth(-3,1,y-PIT.y)),'#1a1713',smooth(3,24,PIT.y-y)*.85))
+    if(r>1)RT.add(tube([C(11.5,-2,r*.6,0),C(10.8,-5,r*.42,.16),C(10.3,-9,.22,.24),C(9.8,-12.5,.03,.2)],{seg:6}),'#5f4029')}
+  for(let k=0;k<16;k++){const q=rr()*TAU,c=Math.cos(q),s=Math.sin(q),y=PIT.y,l=5+rr()*11;RT.add(tube([[PIT.x+c*12.6,y+.3,PIT.z+s*12.6,.3],[PIT.x+c*11.2,y-1.8,PIT.z+s*11.2,.27],[PIT.x+c*(10.8-rr()),y-l*.6,PIT.z+s*10.8,.17],[PIT.x+c*10.6,y-l,PIT.z+s*(10.6-rr()),.03]],{seg:5}),k%3?'#7a5434':'#6f9a3a')}
+  add(RT.mesh());
+  /* capçada per pisos: fosca i blavosa a baix, clara a dalt; una part va amb la branca */
+  const can=[[0,50,0,11.5,1],[1,66,0,6.5,3]];for(const [n,R0,y,r,c,o] of[[8,13.5,45,7.6,0,.2],[7,10,52.5,8.2,1,.6],[5,6,60,7.2,2,.1]])for(let k=0;k<n;k++){const q=o+k/n*TAU;can.push([Math.cos(q)*R0*(.9+rr()*.2),y+rr()*2.5,Math.sin(q)*R0*(.9+rr()*.2),r*(.88+rr()*.25),c])}
+  const LC=[0x3f9a48,0x5bb344,0x84cb4c,0xaee05f],leafy=(x,y,z,r,c)=>{const l=lump(r,LC[c],rr);l.scale.y*=.74;l.position.set(x,y,z);return l};
+  can.forEach(([x,y,z,r,c])=>add(leafy(tx+x,ty+y,tz+z,r,c)));
+  /* lianes i molsa que pengen de la capçada */
+  {const MP=Part();for(let k=0;k<18;k++){const q=rr()*TAU,r=6+rr()*13,x=tx+Math.cos(q)*r,z=tz+Math.sin(q)*r,y=ty+41,l=7+rr()*12;if(Math.hypot(x-PIT.x,z-PIT.z)<9)continue;MP.add(tube([[x,y+3,z,.24],[x+.5,y-l*.5,z,.2],[x-.3,y-l,z+.4,.05]],{seg:5}),k%3?'#5b8f35':'#79ab42');for(let j=1;j<4;j++)MP.add(ball(6,4),'#6fb23e',[x+(j%2?.6:-.5),y-l*j/4,z],{s:[.75,.22,.5],r:[0,j,.3]})}add(MP.mesh())}
+  /* ---- branca: peça a part, perquè es dobla quan la liana aguanta pes ---- */
+  const bough=new THREE.Group(),P0=V(tx,ty+31,tz),bl=Math.hypot(top.x-tx,top.z-tz),rise=top.y+1.4-P0.y,at=(u,up)=>[-bx*bl*u,rise*u+Math.sin(Math.min(1,u)*Math.PI)*up,-bz*bl*u];bough.position.copy(P0);
+  {const Q=Part();Q.add(tube([[bx*3,-3,bz*3,4],[...at(.16,3.5),3.5],[...at(.4,5.5),2.7],[...at(.7,4.2),2.1],[...at(1,0),1.3],[...at(1.14,-1),.7],[...at(1.26,-1),.12]],{seg:12,sub:6}),(x,y,z)=>mix(mix('#4a2f1d','#8c6240',.5+.5*Math.sin(x*1.1+z*1.3+y*2)),'#6f9f3a',smooth(.2,.9,Math.sin(x*.9-z*.8+1))*.5));
+    Q.add(tube([[...at(.45,6),1.5],[-bx*bl*.6+bz*6,rise*.6+10,-bz*bl*.6-bx*6,.9],[-bx*bl*.65+bz*11,rise*.6+13,-bz*bl*.65-bx*11,.2]],{seg:7}),bark);
+    for(const t of[-.5,.1,.7])Q.add(new THREE.TorusGeometry(1.75,.42,6,16),t>.5?'#7bb03a':'#8fc24a',[-bx*(bl+t),rise+.1,-bz*(bl+t)],{r:[0,Math.atan2(-bx,-bz),t*.3]});
+    const l=[Q.mesh()];for(const [u,s2,y,r,c] of[[.42,5,9,6,0],[.55,-5,10,5.6,1],[.72,3,11,5,2],[1.2,-4.2,-1.5,4.6,2],[1.22,3.8,-1.2,4.8,1],[1.36,-.4,-2,4.2,2],[1.02,-5.8,3,4.4,1],[1,5.8,3.4,4.6,2],[1.1,.2,3.6,5,3],[.6,10.5,14,4.8,2]])l.push(leafy(-bx*bl*u+bz*s2,rise*u+y,-bz*bl*u-bx*s2,r,c));
+    l.forEach(m=>m.updateMatrixWorld(true));mergeMeshes(l).forEach(m=>bough.add(m));g.add(bough)}
+  const rope0=top.clone().sub(P0),bAx=V(-bz,0,bx); /* eix de la branca: girar-hi en positiu abaixa la punta */
+  if(rope0.clone().applyAxisAngle(bAx,.1).y>rope0.y)bAx.negate();
+  /* ---- avenc de roca: capes amb lleixes que s'enfosqueixen, vora trencada ---- */
+  const rin=q=>12.1+1.5*(fbm(Math.cos(q)*2+7,Math.sin(q)*2+3,3)-.5),DEP=34;
+  {const NA=72,Y=[];for(let y=0;y>-DEP;y-=1.05)Y.push(y);Y.push(-DEP);const pos=[],col=[],idx=[],c=new THREE.Color(),c2=new THREE.Color(),RK=[0xb39a78,0x8f7c66,0xa78b6a,0x7d6f62,0x9c8268];
+    const push=(q,r,y,hex,k)=>{pos.push(PIT.x+Math.cos(q)*r,y,PIT.z+Math.sin(q)*r);c.setHex(hex);c.multiplyScalar(k);col.push(c.r,c.g,c.b)};
+    /* de fora cap a dins: prat, terra, vora i paret */
+    const RO=[[19.4,-.4,0x8fd03c],[17.3,.3,0x93d63f],[15.6,.35,0x9ac04c],[14.1,.75,0x8a6a44]],NJ=RO.length+Y.length;
+    for(let i=0;i<=NA;i++){const q=(i%NA)/NA*TAU,ri=rin(q),wb=fbm(Math.cos(q)*3,Math.sin(q)*3+5,2);
+      RO.forEach(([r,h2,hx],j)=>{const rq=r+(j?(wb-.5)*1.2:0),x=PIT.x+Math.cos(q)*rq,z=PIT.z+Math.sin(q)*rq;push(q,rq,H0(x,z)+h2-(r>16?smooth(.75,.9,Math.abs(Math.cos(q)*dx+Math.sin(q)*dz)/L)*1.5:0),hx,1)});
+      const yr=H0(PIT.x+Math.cos(q)*ri,PIT.z+Math.sin(q)*ri)+.45;
+      Y.forEach((y,j)=>{const sl=-y+wb*2.4,lay=Math.floor(sl/3.7),fr=sl/3.7-lay,n=fbm(Math.cos(q)*4+lay*3.1,Math.sin(q)*4-y*.12,3)-.5,r=ri-1.15*fr*(j?1:0)+n*1.9*Math.min(1,j*.4)-j*.035;
+        const dk=1-smooth(3,25,-y)*.93;push(q,r,yr+y,j<2?0x7a5a3a:RK[(lay+5)%5],(j<2?1:.82+.3*(1-fr)+n*.5)*dk);if(j>1){const o=col.length;col[o-3]*=1-.12*(1-dk);col[o-1]*=1+.25*(1-dk)}})}
+    for(let i=0;i<NA;i++)for(let j=0;j<NJ-1;j++){const A=i*NJ+j,D=A+NJ;idx.push(A,D,A+1,A+1,D,D+1)}
+    const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));geo.setIndex(idx);
+    const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95,flatShading:true,side:THREE.DoubleSide}));m.receiveShadow=true;g.add(m)}
+  /* roques a la vora, sense tapar el camí, i falgueres que hi pengen */
+  for(let k=0;k<18;k++){const q=k/18*TAU+rr()*.2,c=Math.cos(q),s=Math.sin(q);if(Math.abs(c*dx/L+s*dz/L)>.86)continue;const r=13.6+rr()*1.6,x=PIT.x+c*r,z=PIT.z+s*r,m=lump(1.1+rr()*1.5,[0x9a8a74,0x857664,0xb09c80][k%3],rr,true);m.scale.y*=.75;m.position.set(x,H0(x,z)+.7,z);add(m)}
+  {const fm=[0x4fa03a,0x6bb840,0x3b8c44].map(c=>M(c,{side:THREE.DoubleSide,flatShading:true}));
+    for(let k=0;k<15;k++){const q=k/15*TAU+.12+rr()*.2,c=Math.cos(q),s=Math.sin(q);if(Math.abs(c*dx/L+s*dz/L)>.86)continue;const low=k%4===3,r=low?10.6:13.2,x=PIT.x+c*r,z=PIT.z+s*r,y=low?PIT.y-5-rr()*4:H0(x,z)+.8;
+      for(let j=0;j<6;j++){const f=new THREE.Mesh(frond2(),fm[(k+j)%3]);f.position.set(x,y,z);f.rotation.y=-q+Math.PI+(j-2.5)*(low?.45:1.05);f.rotation.z=.2+rr()*.3;f.scale.setScalar(.42+rr()*.16);add(f)}}}
+  /* cartell de perill */
+  {const S1=Part();S1.add(tube([[0,-1,0,.3],[.1,4.6,0,.24]],{seg:7}),'#7a5230');const sh=new THREE.Shape();sh.moveTo(-1.9,0);sh.lineTo(1.9,0);sh.lineTo(0,3.2);const ex=(k,z)=>{const e=new THREE.ExtrudeGeometry(sh,{depth:.25,bevelEnabled:false});e.translate(0,-1.1,0);e.scale(k,k,1);e.translate(0,4.6,z);return e};S1.add(ex(1.22,.1),'#5e3d27');S1.add(ex(.95,.25),'#ffc83d');S1.add(block(.36,1.05,.2,.05),'#3a2418',[0,4.95,.52]);S1.add(ball(8,6),'#3a2418',[0,4.05,.55],{s:[.23,.23,.12]});
+    const m=S1.mesh(),x=PIT.x+bx*10+dx/L*14.5,z=PIT.z+bz*10+dz/L*14.5;m.position.set(x,H0(x,z),z);m.rotation.y=Math.atan2(-bx,-bz);add(m)}
+  still.forEach(m=>m.updateMatrixWorld(true));mergeMeshes(still).forEach(m=>g.add(m));
+  /* ---- fons: negre, boira que gira a poc a poc i dos parells d'ulls que miren cap amunt ---- */
+  const fx=[],flat=(geo,m,y)=>{const o=new THREE.Mesh(geo,m);o.rotation.x=-Math.PI/2;o.position.set(PIT.x,PIT.y+y,PIT.z);o.userData.noRay=1;g.add(o);return o};
+  flat(new THREE.CircleGeometry(13,32),new THREE.MeshBasicMaterial({color:0x04090a,fog:false}),-DEP+1);
+  const mt=canvasTex(256,256,(c,w,h)=>{c.clearRect(0,0,w,h);for(let k=0;k<46;k++){const q=rr()*TAU,d=Math.sqrt(rr())*78,x=w/2+Math.cos(q)*d,y=h/2+Math.sin(q)*d,r=20+rr()*28,e=c.createRadialGradient(x,y,0,x,y,r);e.addColorStop(0,'rgba(255,255,255,.17)');e.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=e;c.fillRect(0,0,w,h)}});
+  for(const [y,o,s] of[[-15.5,.34,.09],[-19,.42,-.06],[-23,.5,.04]])fx.push([flat(new THREE.CircleGeometry(12.4,32),new THREE.MeshBasicMaterial({map:mt,color:0x8fc9bd,transparent:true,opacity:o,depthWrite:false,fog:false}),y),s,o]);
+  const eyes=[];for(const [o,y,s,ph] of[[-3.2,-12.2,1,0],[4.8,-15.4,.72,2.3]]){const e=new THREE.Group(),em=new THREE.MeshBasicMaterial({color:0xffd23a,fog:false,toneMapped:false}),pm=new THREE.MeshBasicMaterial({color:0x120a05,fog:false}),hm=new THREE.MeshBasicMaterial({color:0x050807,fog:false});
+    const hd=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),hm);hd.scale.set(3.1,2.3,1.4);hd.position.z=-1;e.add(hd);const lid=new THREE.Group();e.add(lid);
+    for(const k of[-1,1]){const w=new THREE.Mesh(new THREE.SphereGeometry(.92,14,10),em),p=new THREE.Mesh(new THREE.SphereGeometry(.4,10,8),pm);w.scale.set(1,1.1,.5);w.position.set(k*1.2,0,.4);p.scale.set(.55,1.25,.4);p.position.set(k*1.15,0,.85);lid.add(w,p)}
+    e.position.set(PIT.x+bx*8.6-bz*o,PIT.y+y,PIT.z+bz*8.6+bx*o);e.lookAt(PIT.x-bx*22,PIT.y+20,PIT.z-bz*22);e.scale.setScalar(s);e.traverse(q=>q.userData.noRay=1);g.add(e);eyes.push([lid,ph])}
+  /* ---- la liana: dues tiges trenades, amb física (verlet). 'pin' lliga la punta; 'str' l'estira i 'load' (0–1) doblega la branca ---- */
+  const N=20,len=28,seg0=len*1.04/(N-1),pts=[],prev=[];for(let i=0;i<N;i++){pts.push(V(top.x,top.y-i*seg0,top.z));prev.push(pts[i].clone())}
+  const RS=76,RD=7,vp=new Float32Array(2*(RS+1)*RD*3),vn=new Float32Array(vp.length),vc=new Float32Array(vp.length),vi=[],cA=new THREE.Color(0x5f9632),cB=new THREE.Color(0x9acb4c);
+  for(let s=0;s<2;s++)for(let i=0;i<=RS;i++)for(let j=0;j<RD;j++){const o=((s*(RS+1)+i)*RD+j)*3,k=.8+.25*Math.sin(i*1.9+s*2),c=s?cB:cA;vc[o]=c.r*k;vc[o+1]=c.g*k;vc[o+2]=c.b*k;if(i<RS){const A=(s*(RS+1)+i)*RD+j,D=(s*(RS+1)+i)*RD+(j+1)%RD;vi.push(A,A+RD,D,D,A+RD,D+RD)}}
+  const vg=new THREE.BufferGeometry();vg.setAttribute('position',new THREE.BufferAttribute(vp,3));vg.setAttribute('normal',new THREE.BufferAttribute(vn,3));vg.setAttribute('color',new THREE.BufferAttribute(vc,3));vg.setIndex(vi);
+  const vine=new THREE.Mesh(vg,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.75,side:THREE.DoubleSide}));vine.castShadow=true;vine.frustumCulled=false;vine.userData.noRay=1;g.add(vine);
+  const lfG=new THREE.BufferGeometry();lfG.setAttribute('position',new THREE.Float32BufferAttribute([0,0,0,.9,.18,.62,1.05,-.05,0, 1.05,-.05,0,.9,.18,.62,2.3,-.25,0, 0,0,0,1.05,-.05,0,.9,.18,-.62, 1.05,-.05,0,2.3,-.25,0,.9,.18,-.62],3));lfG.computeVertexNormals();
+  const NL=26,NF=16,lm=new THREE.MeshStandardMaterial({roughness:.7,side:THREE.DoubleSide}),lvs=new THREE.InstancedMesh(lfG,lm,NL),fal=new THREE.InstancedMesh(lfG,lm,NF);[lvs,fal].forEach(m=>{m.frustumCulled=false;m.userData.noRay=1;g.add(m)});lvs.castShadow=true;
+  for(let i=0;i<NL;i++)lvs.setColorAt(i,new THREE.Color([0x5fb63c,0x86cc4c,0x479f3c][i%3]));for(let i=0;i<NF;i++)fal.setColorAt(i,new THREE.Color([0x7cc244,0xa8d653,0xe0c24a][i%3]));
+  const knot=new THREE.Mesh(new THREE.TorusKnotGeometry(.62,.3,36,7),new THREE.MeshStandardMaterial({color:0x86bb45,roughness:.8}));knot.castShadow=true;knot.userData.noRay=1;g.add(knot);
+  const F=Array.from({length:NF},(_,i)=>({t:i<4?-i*2.5:1e9,p:V(0,0,0),v:V(0,0,0),r:rr()*6}));
+  const gv=V(0,-70,0),tmp=V(0,0,0),tan=V(0,0,0),bn=V(0,0,0),q0=V(0,0,0),q1=V(0,0,0),ob=new THREE.Object3D(),crv=new THREE.CatmullRomCurve3(pts),rot=V(nx,0,nz);let acc=0,bend=0,bv=0,blink=0;
+  LIANA={top,dir:V(dx/L,0,dz/L),rot,back:V(bx,0,bz),len,busy:false,pin:null,pts,str:1,load:0,
+    /* fuetada en deixar-se anar: la punta rep una empenta contrària i el tros de baix es recargola */
+    whip(v){for(let i=1;i<N;i++)prev[i].addScaledVector(v,-Math.pow(i/(N-1),3))},
+    leaves(n){for(const f of F)if(n>0&&(f.t>4||f.t<0)){f.t=0;n--;f.p.set(top.x+(rr()-.5)*16,top.y+4+rr()*5,top.z+(rr()-.5)*16);f.v.set((rr()-.5)*5,-2-rr()*4,(rr()-.5)*5)}},
+    blink(s){blink=s},
+    tick(dt,t){
+      /* la branca és una molla: baixa amb el pes i rebota quan queda lliure */
+      const n0=Math.max(1,Math.ceil(dt/.012));for(let k=0;k<n0;k++){const h=dt/n0;bv+=((this.load*.085+(this.busy?0:Math.sin(t*.9)*.006))-bend)*190*h;bv*=Math.exp(-7*h);bend+=bv*h}
+      bough.quaternion.setFromAxisAngle(bAx,bend);top.copy(rope0).applyAxisAngle(bAx,bend).add(P0);
+      const seg=seg0*this.str;acc=Math.min(acc+dt,.1);const h=1/60;
+      while(acc>=h){acc-=h;const gust=this.busy?0:Math.sin(t*1.05)*11+Math.sin(t*2.7)*4,cr=this.busy?0:Math.sin(t*.7+1)*5;
+        for(let i=1;i<N;i++){const p=pts[i],q=prev[i];tmp.copy(p).sub(q).multiplyScalar(.988);q.copy(p);p.add(tmp).addScaledVector(gv,h*h).addScaledVector(this.dir,gust*h*h*(i/N)).addScaledVector(rot,cr*h*h*(i/N))}
+        for(let it=0;it<18;it++){pts[0].copy(top);if(this.pin)pts[N-1].copy(this.pin);
           for(let i=0;i<N-1;i++){const p=pts[i],q=pts[i+1];tmp.copy(q).sub(p);const d=tmp.length()||1e-4,e=(d-seg)/d;
-            if(i===0){q.addScaledVector(tmp,-e)}else if(i===N-2&&this.pin){p.addScaledVector(tmp,e)}else{p.addScaledVector(tmp,e*.5);q.addScaledVector(tmp,-e*.5)}}}}
-      vine.geometry.dispose();vine.geometry=new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),48,.6,8,false);
-      leaves.forEach(([lf,i,s])=>{const p=pts[i],q=pts[i-1];lf.position.set(p.x+this.rot.x*s*.9,p.y,p.z+this.rot.z*s*.9);lf.lookAt(q);lf.rotateZ(s*.6)});knot.position.copy(pts[N-1])}};
+            if(i===0)q.addScaledVector(tmp,-e);else if(i===N-2&&this.pin)p.addScaledVector(tmp,e);else{p.addScaledVector(tmp,e*.5);q.addScaledVector(tmp,-e*.5)}}}}
+      const thin=1/Math.sqrt(this.str);
+      for(let i=0;i<=RS;i++){const u=i/RS,x=u*(N-1),k=Math.min(N-2,Math.floor(x)),f=x-k,pa=pts[Math.max(0,k-1)],pb=pts[k],pc=pts[k+1],pd=pts[Math.min(N-1,k+2)];
+        for(const c of['x','y','z']){const A=pa[c],B2=pb[c],C2=pc[c],D=pd[c];q0[c]=.5*(2*B2+(C2-A)*f+(2*A-5*B2+4*C2-D)*f*f+(3*B2-A-3*C2+D)*f*f*f);tan[c]=.5*((C2-A)+2*(2*A-5*B2+4*C2-D)*f+3*(3*B2-A-3*C2+D)*f*f)}
+        tan.normalize();bn.crossVectors(tan,rot).normalize();q1.crossVectors(bn,tan);
+        const w=(.95-.42*u)*thin;for(let s=0;s<2;s++){const tw=u*46+s*Math.PI,ox=Math.cos(tw)*.52*w,oy=Math.sin(tw)*.52*w;
+          for(let j=0;j<RD;j++){const an=j/RD*TAU,cx=Math.cos(an),cy=Math.sin(an),o=((s*(RS+1)+i)*RD+j)*3,r=.6*w;for(let c=0;c<3;c++){const B3=bn.getComponent(c),Q3=q1.getComponent(c);vn[o+c]=B3*cx+Q3*cy;vp[o+c]=q0.getComponent(c)+B3*(ox+cx*r)+Q3*(oy+cy*r)}}}}
+      vg.attributes.position.needsUpdate=vg.attributes.normal.needsUpdate=true;
+      for(let i=0;i<NL;i++){const x=(.06+.9*i/NL)*(N-1),k=Math.floor(x),f=x-k;ob.position.copy(pts[k]).lerp(pts[k+1],f);ob.rotation.set(0,i*2.4,-.35+Math.sin(t*2.2+i)*.12);ob.scale.setScalar(.75+.45*((i*7)%5)/5);ob.updateMatrix();lvs.setMatrixAt(i,ob.matrix)}lvs.instanceMatrix.needsUpdate=true;
+      knot.position.copy(pts[N-1]);tmp.copy(pts[N-1]).sub(pts[N-2]).normalize();knot.quaternion.setFromUnitVectors(q0.set(0,-1,0),tmp);
+      /* fulles que cauen: unes poques sempre, i un grapat quan la branca rebota */
+      F.forEach((f,i)=>{f.t+=dt;if(i<4&&(f.t>6.5||f.t>=0&&f.p.y===0)){f.t=0;f.p.set(top.x+(rr()-.5)*24,top.y+3,top.z+(rr()-.5)*24);f.v.set(1.5,-4.5,1)}
+        const on=f.t>=0&&f.t<(i<4?6.5:4);if(on){f.p.addScaledVector(f.v,dt);f.p.x+=Math.sin(t*2.4+f.r)*dt*5;f.p.z+=Math.cos(t*2+f.r)*dt*4;f.v.y=Math.max(-9,f.v.y-dt*6)}
+        ob.position.copy(f.p);ob.rotation.set(t*2+f.r,f.r*3+t,Math.sin(t*3+f.r));ob.scale.setScalar(on?.7:0);ob.updateMatrix();fal.setMatrixAt(i,ob.matrix)});fal.instanceMatrix.needsUpdate=true;
+      fx.forEach(([m,s])=>m.rotation.z=t*s);
+      blink=Math.max(0,blink-dt);eyes.forEach(([l,ph])=>{const c=(t+ph)%4.6;l.scale.y=blink>0?(Math.sin(t*26)>0?1.25:.08):c<.16?Math.max(.06,Math.abs(c-.08)/.08):1})}};
   return g;
 }
 /* anell de muntanyes verdes a l'horitzó i illots de roca a la llacuna */
@@ -1918,55 +1987,64 @@ window.Board3D={
       cam.pos.set(c.x+o.x*40,c.y+8,c.z+o.y*40).lerp(new THREE.Vector3(S0.x+o.x*56,S0.y+24,S0.z+o.y*56),e);cam.look.copy(c).lerp(new THREE.Vector3(S0.x,S0.y+8,S0.z),e);cam.tpos.copy(cam.pos);cam.tlook.copy(cam.look)});
     X.forEach(x=>{x.q.g.scale.set(1,1,1);x.q.spr.air=0});players.forEach(q=>{q.ring.visible=true;this.pose(q,'')});await sleep(200);this.place();await this.cine(0);
   },
-  /* LIANA: la liana (de física, es corba) ve cap al jugador, salta i s'hi agafa, gran gronxada sobre l'avenc vista de costat.
-     ok=true: es deixa anar i vola fins a 'to'. ok=false: li rellisca la mà, cau a la foscor i s'enfila fins a 'to' */
+  /* LIANA. Jugador i càmera, tot seguit i sense talls (uns 4 s):
+     ok=true: agafa impuls enrere, gran gronxada amb la càmera arran del forat, un instant congelat a dalt i surt disparat fins a 'to'.
+     ok=false: al mig li rellisca la mà, es queda un moment a l'aire, cau a la boira, i la liana baixa i el torna a dalt d'una estirada */
   async lianaSwing(p,ok,to){
     const THREE=T();if(!LIANA||!PIT){if(ok)return this.fly(p,to,34,1300);return this.fall(p,to)}
-    const V=(x,y,z)=>new THREE.Vector3(x,y,z),Lv=LIANA,rot=Lv.rot,top=Lv.top,end=th=>V(0,-Lv.len,0).applyAxisAngle(rot,th).add(top);Lv.busy=true;
-    const shot=(px,py,pz,lx,ly,lz)=>{cam.pos.set(px,py,pz);cam.look.set(lx,ly,lz);cam.tpos.copy(cam.pos);cam.tlook.copy(cam.look)},go=(A,B2,e)=>shot(...A.map((v,i)=>v+(B2[i]-v)*e));cam.mode='follow';
-    const cs=Lv.back.clone().negate().addScaledVector(Lv.dir,.45).normalize(); /* de cara a l'arbre (una mica de biaix perquè el tronc no tapi), amb el forat davant */
-    const s0=p.g.position.clone(),sg=end(.7).distanceTo(s0)<end(-.7).distanceTo(s0)?1:-1,thA=.78*sg,thB=-1.02*sg;
-    const c0=[cam.pos.x,cam.pos.y,cam.pos.z,cam.look.x,cam.look.y,cam.look.z],wide=[PIT.x+cs.x*70,PIT.y+24,PIT.z+cs.z*70,PIT.x,PIT.y+13,PIT.z];
-    /* 1. la liana ve cap al jugador mentre la càmera es posa de costat */
-    const e0=Lv.pts[Lv.pts.length-1].clone();Lv.pin=e0.clone();
-    await anim(650,k=>{const e=ease(k);Lv.pin.copy(e0).lerp(end(thA),e);go(c0,wide,e)});
-    /* 2. salta i s'hi agafa */
-    const grab=end(thA);Sfx.play('hop');
-    await anim(360,k=>{const e=ease(k);p.g.position.set(s0.x+(grab.x-s0.x)*e,s0.y+(grab.y-11-s0.y)*e+Math.sin(k*Math.PI)*5,s0.z+(grab.z-s0.z)*e)});
-    const hang=th=>{const e2=end(th);Lv.pin.copy(e2);p.g.position.set(e2.x,e2.y-11,e2.z);p.spr.material.rotation=th*.45};
-    if(ok){
-      /* 3. gran gronxada: baixa accelerant fins al fons de l'arc i puja a l'altra banda */
+    const V=(x,y,z)=>new THREE.Vector3(x,y,z),Lv=LIANA,rot=Lv.rot,s=p.spr,W=s.scale.x,HH=s.scale.y,up0=V(PIT.x,PIT.y+40,PIT.z),end=(th,l)=>V(0,-Lv.len*(l||1),0).applyAxisAngle(rot,th).add(up0);Lv.busy=true;Lv.str=1;
+    const cs=Lv.back.clone().negate(),sr=rot.dot(cs)>0?1:-1,from=p.pos,s0=p.g.position.clone(),sg=end(.7).distanceTo(s0)<end(-.7).distanceTo(s0)?1:-1,thA=.7*sg,thP=.98*sg,thB=-1.08*sg,ax=th=>Math.sin(th)*-1; /* ax: signe del costat */
+    const shot=(P,Q)=>{cam.pos.copy(P);cam.look.copy(Q);cam.tpos.copy(P);cam.tlook.copy(Q)},a0=V(0,0,0),b0=V(0,0,0),go=(A,B,P,Q,e)=>shot(a0.copy(A).lerp(P,e),b0.copy(B).lerp(Q,e)),cut=()=>[cam.pos.clone(),cam.look.clone()];cam.mode='follow';
+    const view=(d,h,x)=>V(PIT.x,PIT.y+h,PIT.z).addScaledVector(cs,d).addScaledVector(Lv.dir,x||0);
+    /* penjat: el cos segueix la liana, amb les mans a la punta */
+    const hang=(th,l)=>{const e2=end(th,l),dn=V(0,-1,0).applyAxisAngle(rot,th*.75),m=7;Lv.pin=e2;Lv.str=Math.max(1,l||1);p.g.position.copy(e2).addScaledVector(dn,14.2-m);p.g.position.y-=m;s.material.rotation=sr*th*.75};
+    try{
+      /* 1. la liana ve cap al jugador, que s'ajup; la càmera es posa de costat, amb tot l'arbre a la vista */
+      let [c,l]=cut();const e0=Lv.pts[Lv.pts.length-1].clone();Lv.pin=e0.clone();const W1=view(66,17),L1=view(0,17);
+      await anim(520,k=>{const e=ease(k);Lv.pin.lerpVectors(e0,end(thA),e);go(c,l,W1,L1,e);const q=Math.max(0,k-.6)/.4;s.scale.set(W*(1+.12*q),HH*(1-.2*q),1)});
+      /* 2. salta i s'hi agafa; el pes doblega la branca */
+      hang(thA,1);const gp=p.g.position.clone(),gr=s.material.rotation;Sfx.play('hop');s.scale.set(W,HH,1);s.air=1;
+      await anim(260,k=>{const e=k*(2-k);p.g.position.lerpVectors(s0,gp,e);p.g.position.y+=Math.sin(k*Math.PI)*3;s.material.rotation=gr*e});
+      s.air=0;s.hang=0;Lv.load=.7;Lv.leaves(5);
+      /* 3. agafa impuls enrere */
+      const pull=ok?thP:.85*sg;await anim(300,k=>{const e=Math.sin(k*Math.PI/2);hang(thA+(pull-thA)*e,1+.03*e);s.hang=-.5*e});
       Sfx.play('whoosh');
-      await anim(1050,k=>{const u=.5-.5*Math.cos(k*Math.PI);hang(thA+(thB-thA)*u);const q=p.g.position;shot(PIT.x+cs.x*68,PIT.y+23,PIT.z+cs.z*68,PIT.x+(q.x-PIT.x)*.35,PIT.y+13+(q.y-PIT.y)*.2,PIT.z+(q.z-PIT.z)*.35)});
-      /* 4. es deixa anar i vola; la liana torna sola, corbant-se */
-      Lv.pin=null;const f=p.g.position.clone(),T2=this.slot(Object.assign({},p,{pos:to})),tt=V(T2.x,T2.y,T2.z),c1=[cam.pos.x,cam.pos.y,cam.pos.z,cam.look.x,cam.look.y,cam.look.z];Sfx.play('whoosh');
-      await anim(1100,k=>{const e=ease(k),x=f.x+(tt.x-f.x)*e,y=f.y+(tt.y-f.y)*e+Math.sin(k*Math.PI)*16,z=f.z+(tt.z-f.z)*e;p.g.position.set(x,y,z);p.spr.material.rotation=thB*.45-sg*k*Math.PI*2;
-        go(c1,[x+cs.x*62,y+12,z+cs.z*62,x,y+4,z],ease(Math.min(1,k*1.6)))});
-      p.spr.material.rotation=0;cam.shake=.4;Sfx.play('fall');this.burst(tt.x,tt.y+1,tt.z,{n:8,col:0xd9c7a0,speed:7,g:6,size:.9,life:.5});p.pos=to;
-    }else{
-      /* 3. es gronxa cap al mig… i li rellisca la mà */
-      await anim(620,k=>hang(thA*(1-Math.sin(k*Math.PI/2))*.9+thA*.1));
-      Lv.pin=null;const f=p.g.position.clone(),c1=[cam.pos.x,cam.pos.y,cam.pos.z,cam.look.x,cam.look.y,cam.look.z],down=[PIT.x+cs.x*34,PIT.y+28,PIT.z+cs.z*34,PIT.x,PIT.y-12,PIT.z];
-      /* 4. cau a la foscor girant; la càmera s'asoma a l'avenc */
-      await anim(800,k=>{p.g.position.set(f.x+(PIT.x-f.x)*k*.5,f.y-(f.y-(PIT.y-24))*k*k,f.z+(PIT.z-f.z)*k*.5);p.spr.material.rotation=k*Math.PI*3;go(c1,down,ease(Math.min(1,k*1.5)))});
-      cam.shake=.6;await sleep(350);
-      /* 5. baixa una escala de fusta per la paret de l'avenc, cap a la casella on ha de sortir; hi puja graó a graó */
-      const T2=this.slot(Object.assign({},p,{pos:to})),tt=V(T2.x,T2.y,T2.z),u=V(tt.x-PIT.x,0,tt.z-PIT.z).normalize(),bot=V(PIT.x+u.x*5,PIT.y-24,PIT.z+u.z*5),rim=V(PIT.x+u.x*12.6,PIT.y+3,PIT.z+u.z*12.6);
-      const lad=new THREE.Group(),wd=M(0x8a5a32),ll=rim.distanceTo(bot);for(const s of[-1,1]){const r=new THREE.Mesh(new THREE.CylinderGeometry(.32,.32,ll+2,6),wd);r.position.set(s*2,0,0);r.castShadow=true;lad.add(r)}
-      for(let k=0;k<Math.floor(ll/2.6);k++){const r=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,4,6),M(0xa8743f));r.rotation.z=Math.PI/2;r.position.y=-ll/2+1.4+k*2.6;lad.add(r)}
-      lad.position.copy(bot).lerp(rim,.5);lad.lookAt(rim.x+(rim.x-bot.x),rim.y+(rim.y-bot.y),rim.z+(rim.z-bot.z));lad.rotateX(Math.PI/2);root.add(lad);
-      const lt=lad.position.clone();Sfx.play('whoosh');await anim(380,k=>{lad.position.copy(lt).addScaledVector(V(0,1,0),(1-ease(k))*30);go(down,[PIT.x-u.x*30+cs.x*30,PIT.y+16,PIT.z-u.z*30+cs.z*30,rim.x,PIT.y-6,rim.z],ease(k))});
-      const b0=p.g.position.clone();p.spr.material.rotation=0;await anim(260,k=>p.g.position.copy(b0).lerp(V(bot.x,bot.y-2,bot.z),ease(k)));
-      const cl=[cam.pos.x,cam.pos.y,cam.pos.z,cam.look.x,cam.look.y,cam.look.z];
-      await anim(1300,k=>{const st=Math.floor(k*9),f2=k*9-st,e=(st+ease(f2))/9,q=V(bot.x,bot.y-2,bot.z).lerp(V(rim.x,rim.y-2,rim.z),e);p.g.position.copy(q);p.spr.material.rotation=Math.sin(k*Math.PI*9)*.12;if(f2<.05&&st>0)Sfx.play('tick');
-        go(cl,[q.x-u.x*28+cs.x*26,q.y+12,q.z-u.z*28+cs.z*26,q.x,q.y+6,q.z],ease(Math.min(1,k*2)))});
-      /* 6. surt d'un saltet a la casella i l'escala desapareix */
-      const b1=p.g.position.clone();p.spr.material.rotation=0;Sfx.play('hop');
-      await anim(420,k=>{const e=ease(k);p.g.position.set(b1.x+(tt.x-b1.x)*e,b1.y+(tt.y-b1.y)*e+Math.sin(k*Math.PI)*6,b1.z+(tt.z-b1.z)*e);lad.scale.setScalar(Math.max(.01,1-k))});
-      root.remove(lad);lad.traverse(m=>{if(m.isMesh)m.geometry.dispose()});Sfx.play('fall');
-      p.pos=to;
-    }
-    Lv.busy=false;this.place();this.focus(p);
+      if(ok){
+        /* 4. la gran gronxada: s'estira al fons de l'arc i la càmera hi va enganxada, arran del forat */
+        [c,l]=cut();const q=V(0,0,0);
+        await anim(880,k=>{const u=.5-.5*Math.cos(k*Math.PI),low=Math.sin(k*Math.PI);hang(pull+(thB-pull)*u,1+.13*low*low);Lv.load=.35+.65*low;s.hang=.9*low-.5*(1-k);q.copy(p.g.position);
+          const x=q.clone().sub(up0).dot(Lv.dir);go(c,l,view(47-6*low,15-7*low,x*.5),V(q.x,q.y+9+2*low,q.z),ease(Math.min(1,k*2.4)))});
+        /* 5. a dalt de tot, un instant congelat */
+        [c,l]=cut();s.material.map='win';const fz=p.g.position.clone();await anim(190,k=>{hang(thB,1);s.hang=.6;p.g.position.y=fz.y+Math.sin(k*Math.PI/2)*1.1;cam.pos.lerpVectors(c,l,.1*k);cam.tpos.copy(cam.pos)});
+        /* 6. surt disparat; la branca rebota i la liana fa la fuetada */
+        Lv.pin=null;Lv.load=0;Lv.str=1;Lv.whip(V(0,.9,0).addScaledVector(Lv.dir,(end(thB).sub(up0).dot(Lv.dir)>0?-1:1)*1.5));Lv.leaves(12);s.hang=undefined;s.air=1;
+        const f=p.g.position.clone(),T2=this.slot(Object.assign({},p,{pos:to})),tt=V(T2.x,T2.y,T2.z),r0=s.material.rotation,sp=-Math.sign(r0||1)*Math.PI*2,D=f.distanceTo(tt),ms=Math.min(1050,760+D*2.4),h=12+D*.06,sdv=V(tt.x-f.x,0,tt.z-f.z).normalize();[c,l]=cut();
+        const cd=V(-sdv.z,0,sdv.x);if(cd.dot(cs)<0)cd.negate();cd.addScaledVector(sdv,-.35).normalize();Sfx.play('whoosh');this._wave(f.x,f.y+7,f.z,0xffffff,9,320);
+        await anim(ms,k=>{const e=k*(2-k)*.45+k*.55,x=V(0,0,0).lerpVectors(f,tt,e);x.y+=Math.sin(k*Math.PI)*h;p.g.position.copy(x);const u=ease(Math.min(1,k/.8));s.material.rotation=r0*(1-u)+sp*u;
+          const cx=V(x.x+cd.x*44,0,x.z+cd.z*44);cx.y=Math.max(x.y+9,H(cx.x,cx.z)+13);const mv=x.clone().sub(f);go(c.clone().add(mv),l.clone().add(mv),cx,V(x.x,x.y+6,x.z),ease(Math.min(1,k*1.6)))});
+        s.air=0;s.material.rotation=0;p.pos=to;cam.shake=.45;Sfx.play('fall');this.burst(tt.x,tt.y+1,tt.z,{n:9,col:0xd9c7a0,speed:8,g:6,size:.9,life:.5});this._pop('+'+(to-from),tt.x,tt.y+20,tt.z,{col:'#ffd166',size:8,ms:900});
+        await anim(260,k=>{const q2=Math.sin(k*Math.PI);s.scale.set(W*(1+.16*q2),HH*(1-.22*q2),1)});
+      }else{
+        /* 4. arriba al mig i li rellisca la mà */
+        [c,l]=cut();await anim(560,k=>{const u=ease(k);hang(pull*(1-u),1+.12*u);Lv.load=.5+.5*u;s.hang=.7*Math.sin(k*Math.PI);go(c,l,view(42,17),V(PIT.x,PIT.y+10,PIT.z),u)});
+        Lv.pin=null;Lv.load=0;Lv.str=1;Lv.whip(V(0,1.4,0).addScaledVector(Lv.dir,-sg*.7));Lv.leaves(10);s.hang=undefined;s.material.map='sad';s.air=1;Sfx.play('hop');
+        /* 5. un moment a l'aire, pedalant */
+        const f=p.g.position.clone();[c,l]=cut();await anim(430,k=>{p.g.position.copy(f);p.g.position.y+=Math.sin(k*Math.PI)*1.6;s.air=.45+.55*Math.sin(k*30);s.material.rotation=Math.sin(k*22)*.1;go(c,l,view(33,19),V(PIT.x,PIT.y+8,PIT.z),ease(k))});
+        /* 6. cau a la boira; la càmera s'aboca al forat */
+        [c,l]=cut();const A2=view(25,33),B2=view(-5,-13);Sfx.play('whoosh');await anim(470,k=>{p.g.position.set(f.x+(PIT.x-f.x)*k,f.y-(f.y-PIT.y+36)*k*k,f.z+(PIT.z-f.z)*k);s.air=1;s.material.rotation=k*Math.PI*1.4;go(c,l,A2,B2,ease(Math.min(1,k*1.25)))});
+        cam.shake=.6;this._wave(PIT.x,PIT.y-15,PIT.z,0xbfe8dd,10,520);Lv.blink(.75);await sleep(480);
+        /* 7. la liana baixa a buscar-lo i el treu d'una estirada */
+        const e1=Lv.pts[Lv.pts.length-1].clone(),bot=V(PIT.x,PIT.y-15,PIT.z),hi=V(PIT.x,PIT.y+19,PIT.z);Lv.pin=e1.clone();s.material.rotation=0;s.air=0;s.hang=0;Sfx.play('whoosh');
+        const st=y=>Math.max(1,(up0.y-y)/Lv.len);await anim(230,k=>{Lv.pin.lerpVectors(e1,bot,ease(k));Lv.str=st(Lv.pin.y);p.g.position.set(PIT.x,bot.y-14.2,PIT.z)});
+        Lv.load=1;[c,l]=cut();const T2=this.slot(Object.assign({},p,{pos:to})),tt=V(T2.x,T2.y,T2.z);
+        await anim(480,k=>{const e=k*k*(3-2*k);Lv.pin.lerpVectors(bot,hi,e);Lv.str=st(Lv.pin.y);p.g.position.set(PIT.x,Lv.pin.y-14.2,PIT.z);s.scale.set(W*(1-.1*Math.sin(k*Math.PI)),HH*(1+.16*Math.sin(k*Math.PI)),1);go(c,l,view(46,19),V(PIT.x,PIT.y+9,PIT.z),e)});
+        s.scale.set(W,HH,1);Lv.pin=null;Lv.load=0;Lv.str=1;Lv.whip(V(0,-1,0));s.hang=undefined;s.air=1;const b1=p.g.position.clone();Sfx.play('hop');
+        await anim(430,k=>{const e=k*.6+k*k*.4;p.g.position.lerpVectors(b1,tt,e);p.g.position.y+=Math.sin(k*Math.PI)*6;s.material.rotation=Math.sin(k*Math.PI)*.4*sg*sr});
+        s.air=0;s.material.rotation=0;p.pos=to;cam.shake=.4;Sfx.play('fall');this.burst(tt.x,tt.y+1,tt.z,{n:7,col:0xd9c7a0,speed:7,g:6,size:.9,life:.45});
+        await anim(240,k=>{const q2=Math.sin(k*Math.PI);s.scale.set(W*(1+.16*q2),HH*(1-.22*q2),1)});
+      }
+    }finally{Lv.busy=false;Lv.pin=null;Lv.load=0;Lv.str=1;s.hang=undefined;s.air=0;s.scale.set(W,HH,1);s.material.rotation=0;s.material.map='';p.pos=to}
+    this.place();this.focus(p);
   },
   /* LIMUSINA, ràpida: arriba frenant, el jugador surt pel sostre saludant, recorre el camí (una nota per casella), baixa d'un salt i el cotxe marxa */
   async limo(p,to){

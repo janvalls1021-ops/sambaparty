@@ -50,6 +50,8 @@ function make(ch,raw){
     if(spr.talk&&!W.fixArms){arms[0].rotation.set(-.45-.35*Math.sin(t*3.1),0,-(.45+.3*Math.sin(t*2.3)));arms[1].rotation.set(-.95+.35*Math.sin(t*4.1),0,.7+.5*Math.sin(t*2.7));setFace(Math.sin(t*17)+Math.sin(t*11)>0?'happy':'normal')}
     /* en ple salt: braços enlaire i cames obertes */
     if(spr.air&&!tied){const j=spr.air;legs.forEach((l,i)=>{l.rotation.x=(i?.75:-.55)*j;l.rotation.z=(i?1:-1)*.12*j});if(!W.fixArms)arms.forEach((a,i)=>{if(!(W.fixArm&&i)){a.rotation.x*=1-j;a.rotation.z+=((i?1:-1)*2.1-a.rotation.z)*j}})}
+    /* penjat d'una liana: braços amunt i les cames van al darrere (spr.hang = quant es queden enrere) */
+    if(spr.hang!==undefined&&!tied){legs.forEach((l,i)=>l.rotation.set((i?.35:-.2)+spr.hang*.5,0,(i?1:-1)*.08));if(!W.fixArms)arms.forEach((a,i)=>{if(!(W.fixArm&&i))a.rotation.set(0,0,(i?1:-1)*2.95)})}
     /* cos: l'esquiador s'ajup, el d'estil balanceja els malucs */
     body.rotation.set(ski&&free?.24*mv:0,diva&&free?Math.sin(t*9)*.22*mv+Math.sin(t*1.6)*.07:0,diva&&free?Math.sin(t*9)*.075*mv+Math.sin(t*2.2)*.03:k==='ferro'?w*.035*mv:0);
     body.position.x=diva&&free?Math.sin(t*2.2)*.02:0;body.position.z=0;
