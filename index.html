@@ -246,24 +246,24 @@ window.QRIN=/[?&]sala=[^&]{4}(&|$)/.test(location.search)&&!/[?&]proves\b/.test(
 addEventListener('error',e=>{const s=e.target&&e.target.tagName==='SCRIPT'?e.target.src.split('/').pop().split('?')[0]:null;if(s)box('No s\'ha pogut carregar el joc ('+s+'). Revisa la connexió.');else if(e.message)box('El joc ha fallat en aquest mòbil: '+e.message+' <small>('+String(e.filename||'').split('/').pop()+':'+e.lineno+':'+e.colno+')</small>')},true);
 setTimeout(()=>{if(!window.__ok)box('El joc està tardant molt a carregar. Si no avança, torna-ho a provar.')},25000)})();</script>
 <script src="lib/mqtt.min.js"></script>
-<script src="net.js?v=1588"></script>
+<script src="net.js?v=1589"></script>
 <script src="lib/qrcode.min.js"></script>
-<script src="chars.js?v=1588"></script>
+<script src="chars.js?v=1589"></script>
 <script src="lib/three.min.js"></script>
-<script src="audio.js?v=1588"></script>
-<script src="lod.js?v=1588"></script>
-<script src="figures.js?v=1588"></script>
-<script src="persona.js?v=1588"></script>
-<script src="scan.js?v=1588"></script>
-<script src="gestos.js?v=1588"></script>
-<script src="mii3d.js?v=1588"></script>
-<script src="show.js?v=1588"></script>
-<script src="board3d.js?v=1588"></script>
-<script src="figs.js?v=1588"></script>
-<script src="mg3d.js?v=1588"></script>
-<script src="records.js?v=1588"></script>
-<script src="minigames.js?v=1588"></script>
-<script src="game.js?v=1588"></script>
+<script src="audio.js?v=1589"></script>
+<script src="lod.js?v=1589"></script>
+<script src="figures.js?v=1589"></script>
+<script src="persona.js?v=1589"></script>
+<script src="scan.js?v=1589"></script>
+<script src="gestos.js?v=1589"></script>
+<script src="mii3d.js?v=1589"></script>
+<script src="show.js?v=1589"></script>
+<script src="board3d.js?v=1589"></script>
+<script src="figs.js?v=1589"></script>
+<script src="mg3d.js?v=1589"></script>
+<script src="records.js?v=1589"></script>
+<script src="minigames.js?v=1589"></script>
+<script src="game.js?v=1589"></script>
 <script>
 /* GitHub Pages deixa la pàgina guardada uns minuts: si n'hi ha una de més nova, la baixem i recarreguem (un sol cop) */
 (function(){const cur=(document.querySelector('script[src*="game.js"]').src.match(/v=(\d+)/)||[])[1];
@@ -314,6 +314,7 @@ function startTV(){
   if(demo&&!players.length){players=BOTS.slice(0,Math.min(demo,MAX)).map((b,i)=>({id:'bot-'+i,char:'bot-'+i,name:b.name,face:b.face,look:b.look,color:COLORS[i],bot:true,online:true}));players.forEach(p=>addChar(p));renderTV()}
   if(typeof SPNet==='undefined'||typeof mqtt==='undefined'){tvStatus('Sense connexió per als mòbils');return}
   let c=null;try{c=sessionStorage.getItem('sp-tvroom');sessionStorage.removeItem('sp-tvroom')}catch(e){}const old=!c&&!PROVA&&!PROVES&&!new URLSearchParams(location.search).has('cine')&&Game.saved();if(old&&(!demo||old.players.every(p=>p.bot))){c=old.room;askBack(old)}c=c||newCode();window.__room=c; /* «tornar a jugar» manté la mateixa sala */
+  if(!PROVA&&!PROVES&&!new URLSearchParams(location.search).has('cine'))setTimeout(()=>Game.preIntro(),1500);
   tvStatus('Connectant…');
   SPNet.host(c,{
     onReady(){
