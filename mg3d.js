@@ -946,32 +946,34 @@ async function corda(list){
   await results(st,ord.map(c=>({p:c.p,txt:(c.e===W?'★ ':'')+c.p.mgRes+' a temps',n:c.e===W?1:2})),PR0?2000:4200,tick);return Object.assign(ord.map(c=>c.p),{team:true})}
 
 /* =============== CASTELLERS: cadascú aixeca la seva torre. Un casteller penja d'una corda i va d'un costat a l'altre; amb un toc al mòbil es deixa caure.
-   Com més tort cau, més trontolla la torre (el trontoll es calma si s'espera una mica). Massa tort, o torre massa inclinada, i s'ensorra. Guanya el castell més alt =============== */
-/* OK/BE: error màxim (m) per a «Perfecte!» i per aguantar-se amb la torre quieta; TRON: quant de marge treu cada metre de trontoll, que es calma en uns TAU segons (per això pot sortir a compte esperar); TOMB: inclinació total que aguanta la torre; PER: segons d'anada i tornada, al primer pis i a l'últim; AMP: fins on arriba la corda; LAG: retard de la tele i la xarxa (ms) */
-const CAST={PIS:10,SECS:60,OK:.17,BE:.48,TOMB:1.05,PER:[4.2,2.2],TAU:2.2,TRON:.7,AMP:1.7,LAG:60,H:1.5,HIP:.78};
-/* peces d'un casteller, amb els peus a 0 i les espatlles a 1,5: pantalons blancs, faixa i camisa del color de la colla. v tria la cara i el cabell; v<0, sense cap */
-function castPeces(col,v,skin){const kit=K(),P=kit.Part(),b=kit.ball(20,16),s8=kit.ball(12,9),sk=skin||['#f2bd94','#d99a6c','#f6cba6','#a86f48'][v&3],hr=['#3a241a','#1f1a1c','#c98a3a','#6b3a20'][v&3],W='#fbf7ee',F=v===9?'#c2303c':'#15131a';
-  P.add(kit.loft([[.64,.1,.1],[.69,.21,.16],[.8,.24,.18]],{seg:22}),W);
-  P.add(kit.loft([[.8,.24,.18],[1,.27,.19],[1.2,.34,.2],[1.36,.42,.2],[1.45,.39,.18],[1.5,.24,.14],[1.52,.1,.1]],{seg:26}),col);
-  P.add(kit.loft([[.75,.23,.17],[.77,.27,.205],[1.02,.285,.21],[1.04,.25,.18]],{seg:26,sub:3}),F);
-  P.add(kit.tube([[.2,.95,.17,.05],[.28,.8,.2,.055],[.3,.62,.17,.05]],{seg:8,flat:.5}),F);
+   Cada un empeny la torre cap on ha caigut: empenta = desviament x pes x alçada. La inclinació creix sola i s'ha de compensar tirant cap a l'altra banda.
+   S'ensorra si s'inclina massa o si el que cau no toca les espatlles del de sota. Guanya el castell més alt =============== */
+/* BE: desviament màxim (m) per tocar les espatlles; EMP: quant inclina (sobre 100) un metre de desviament d'un casteller normal al desè pis; PES: prim, normal i gros; CREIX: com de pressa se'n va sola (per segon, al desè pis);
+   PER: segons d'anada i tornada, al primer pis i a l'últim; AMP: fins on arriba la corda; LAG: retard de la tele i la xarxa (ms) */
+const CAST={PIS:10,SECS:60,BE:.64,EMP:280,PES:[.5,1,1.8],CREIX:.3,PER:[3.7,1.9],AMP:1.7,LAG:60,H:1.5,HIP:.78};
+/* peces d'un casteller, amb els peus a 0 i les espatlles a 1,5: pantalons blancs, faixa i camisa del color de la colla. v tria la cara i el cabell; v<0, sense cap. b: 0 prim, 1 normal, 2 gros */
+function castPeces(col,v,skin,b0){const g3=b0===undefined?1:b0,wx=[.56,1,1.95][g3],wz=[.6,1,2.2][g3],hx=[.8,1,1.2][g3],ax=[.58,1,1.65][g3],kit=K(),P=kit.Part(),b=kit.ball(20,16),s8=kit.ball(12,9),sk=skin||['#f2bd94','#d99a6c','#f6cba6','#a86f48'][v&3],hr=['#3a241a','#1f1a1c','#c98a3a','#6b3a20'][v&3],W='#fbf7ee',F=v===9?'#c2303c':'#15131a';
+  P.add(kit.loft([[.64,.1*wx,.1*wz],[.69,.21*wx,.16*wz],[.8,.24*wx,.18*wz]],{seg:22}),W);
+  {const m=(k,q)=>1+(q-1)*k; /* les espatlles gairebé no canvien: el pes es veu a la panxa */P.add(kit.loft([[.8,.24*wx,.18*wz],[1,.27*wx,.19*wz,g3>1?.05:0],[1.2,.34*m(.75,wx),.2*m(.8,wz),g3>1?.04:0],[1.36,.42*m(.22,wx),.2*m(.5,wz)],[1.45,.39*m(.2,wx),.18*m(.4,wz)],[1.5,.24,.14],[1.52,.1,.1]],{seg:26}),col)}
+  P.add(kit.loft([[.75,.23*wx,.17*wz],[.77,.27*wx,.205*wz],[1.02,.285*wx,.21*wz,g3>1?.05:0],[1.04,.25*wx,.18*wz,g3>1?.05:0]],{seg:26,sub:3}),F);
+  P.add(kit.tube([[.2*wx,.95,.17*wz,.05],[.28*wx,.8,.2*wz,.055],[.3*wx,.62,.17*wz,.05]],{seg:8,flat:.5}),F);
   P.add(kit.tube([[-.1,1.5,.12,.03],[0,1.4,.2,.035],[.1,1.5,.12,.03]],{seg:6}),kit.tone(col,-.3));P.add(kit.loft([[1.44,.09,.09],[1.62,.085,.085]],{seg:12}),sk);
-  if(v>=0){const y=1.85,z=.05;P.add(b,sk,[0,y,z],{s:[.29,.3,.28]});for(const s of[-1,1]){P.add(s8,sk,[s*.29,y-.02,z],{s:[.05,.075,.05]});P.add(s8,'#1f2d3d',[s*.1,y+.03,z+.265],{s:[.032,.045,.02],flat:1});P.add(s8,'#ffffff',[s*.1+.012,y+.047,z+.284],{s:.011,flat:1});P.add(s8,'#f08a78',[s*.175,y-.07,z+.22],{s:[.045,.03,.02]});P.add(kit.tube([[s*.05,y+.1,z+.265,.008],[s*.1,y+.118,z+.262,.012],[s*.15,y+.1,z+.245,.006]],{seg:6}),hr)}
+  if(v>=0){const y=1.85,z=.05;P.add(b,sk,[0,y,z],{s:[.29*hx,.3,.28]});if(g3>1){P.add(b,sk,[0,y-.13,z+.03],{s:[.35,.2,.29]});P.add(s8,kit.tone(sk,-.08),[0,y-.26,z+.12],{s:[.17,.07,.12]})}for(const s of[-1,1]){P.add(s8,sk,[s*.29*hx,y-.02,z],{s:[.05,.075,.05]});P.add(s8,'#1f2d3d',[s*.1,y+.03,z+.265],{s:[.032,.045,.02],flat:1});P.add(s8,'#ffffff',[s*.1+.012,y+.047,z+.284],{s:.011,flat:1});P.add(s8,'#f08a78',[s*.175,y-.07,z+.22],{s:[.045,.03,.02]});P.add(kit.tube([[s*.05,y+.1,z+.265,.008],[s*.1,y+.118,z+.262,.012],[s*.15,y+.1,z+.245,.006]],{seg:6}),hr)}
     P.add(s8,kit.tone(sk,-.08),[0,y-.03,z+.285],{s:[.035,.03,.03]});P.add(kit.tube([[-.07,y-.105,z+.262,.008],[0,y-.135,z+.268,.014],[.07,y-.105,z+.262,.008]],{seg:6}),'#8f2f38');
     /* v=9: l'enxaneta, amb casc. Els altres, cabell curt, cua o mocador al cap */
     if(v===9){P.add(kit.loft([[y+.06,.315,.31],[y+.1,.33,.325],[y+.22,.28,.28],[y+.33,.13,.13],[y+.345,.01,.01]],{seg:24}),(x,q)=>q<y+.1?'#1f2d3d':'#fff8e8',[0,0,z]);for(const s of[-1,1])P.add(kit.tube([[s*.29,y+.08,z+.08,.014],[s*.22,y-.16,z+.12,.014],[0,y-.29,z+.12,.014]],{seg:6}),'#1f2d3d')}
     else{P.add(kit.loft([[y-.12,.2,.12,-.14],[y,.3,.2,-.09],[y+.13,.305,.26,-.035],[y+.24,.225,.215,-.01],[y+.32,.08,.08,0],[y+.325,.01,.01,0]],{seg:22}),v===3||v===4?(x,q)=>q>y+.03?(Math.sin(x*30)*Math.sin(q*34)>.62?'#ffffff':'#d8323c'):hr:hr,[0,0,z]);
       if(v===2)P.add(kit.tube([[0,y+.05,z-.27,.07],[0,y-.08,z-.4,.085],[0,y-.3,z-.38,.02]],{seg:10}),hr);else if(v<2)P.add(kit.tube([[-.2,y+.16,z+.16,.05],[0,y+.22,z+.2,.07],[.17,y+.17,z+.17,.03]],{seg:9}),hr)}}
-  const arm=[-1,1].map(s=>{const Q=kit.Part();Q.add(kit.tube([[0,-.33,.01,.075],[0,-.26,.01,.1],[0,-.05,0,.115],[-s*.04,.05,0,.09],[-s*.06,.08,0,.02]],{seg:12}),col);Q.add(kit.tube([[0,-.62,.03,.05],[0,-.5,.03,.058],[0,-.3,.01,.066]],{seg:10}),sk);Q.add(s8,sk,[0,-.68,.035],{s:[.066,.085,.06]});return Q.mesh().geometry});
-  return{body:P.mesh().geometry,arm}}
+  const arm=[-1,1].map(s=>{const Q=kit.Part();Q.add(kit.tube([[0,-.33,.01,.075],[0,-.26,.01,.1],[0,-.05,0,.115],[-s*.04,.05,0,.09],[-s*.06,.08,0,.02]],{seg:12}),col);Q.add(kit.tube([[0,-.62,.03,.05],[0,-.5,.03,.058],[0,-.3,.01,.066]],{seg:10}),sk);Q.add(s8,sk,[0,-.68,.035],{s:[.066,.085,.06]});return Q.mesh().geometry.scale(ax,1,ax)});
+  return{body:P.mesh().geometry,arm,b:g3}}
 /* les dues cames, penjades del maluc. La deformació les doblega pels genolls sense moure els peus de lloc */
-function castCames(){const kit=K(),THREE=T(),P=kit.Part(),H=CAST.HIP;for(const s of[-1,1]){P.add(kit.tube([[s*.375,-H+.06,0,.075],[s*.395,-.52,0,.09],[s*.385,-.36,.02,.105],[s*.24,-.1,0,.135],[s*.12,.04,0,.13]],{seg:12}),'#fbf7ee');P.add(kit.ball(14,10),'#f0dfba',[s*.385,-H+.05,.05],{s:[.09,.055,.16]});P.add(ringG(kit),'#25232c',[s*.378,-H+.11,0],{r:[Math.PI/2,0,0]})}
+function castCames(b){const q=[.6,1,1.6][b],kit=K(),THREE=T(),P=kit.Part(),H=CAST.HIP;for(const s of[-1,1]){P.add(kit.tube([[s*.375,-H+.06,0,.075*(q+1)/2],[s*.395,-.52,0,.09*q],[s*.385,-.36,.02,.105*q],[s*.24*(q+1)/2,-.1,0,.135*q],[s*.12*q,.04,0,.13*q]],{seg:12}),'#fbf7ee');P.add(kit.ball(14,10),'#f0dfba',[s*.385,-H+.05,.05],{s:[.09,.055,.16]});P.add(ringG(kit),'#25232c',[s*.378,-H+.11,0],{r:[Math.PI/2,0,0]})}
   const g=P.mesh().geometry,p=g.attributes.position,m=new Float32Array(p.count*3);for(let i=0;i<p.count;i++){const y=p.getY(i),k=clamp(-y/H,0,1),q=Math.sin(k*Math.PI);m[i*3]=Math.sign(p.getX(i))*.06*q;m[i*3+1]=y<0?k*.3:0;m[i*3+2]=.2*q}
   g.morphAttributes.position=[new THREE.BufferAttribute(m,3)];g.morphTargetsRelative=true;return g}
 const ringG=kit=>kit.ring(.078,.016,14);
 /* un casteller: els peus a l'origen. flex(d) l'ajup; pose = 'hold' (aguanta el de sobre), 'free' (a dalt, fent equilibris), 'hang', 'fall', 'sit' i 'ala' (l'enxaneta aixeca la mà) */
 function casteller(ps,cames){const THREE=T(),m=K().Part().mesh().material,mk=(g,p)=>{const q=new THREE.Mesh(g,m);q.castShadow=q.receiveShadow=true;p.add(q);return q},g=new THREE.Group(),up=new THREE.Group();g.add(up);mk(ps.body,up);
-  const arms=ps.arm.map((a,i)=>{const q=mk(a,up);q.position.set((i?1:-1)*.42,1.36,0);return q}),legs=mk(cames,g),c={g,up,arms,legs,pose:'free',az:[1.4,1.4],ax:[0,0],lx:0,ph:Math.random()*9,d:0,sit:0};
+  const arms=ps.arm.map((a,i)=>{const q=mk(a,up);q.position.set((i?1:-1)*.42,1.36,0);return q}),legs=mk(cames[ps.b],g),c={g,up,arms,legs,pose:'free',az:[1.4,1.4],ax:[0,0],lx:0,ph:Math.random()*9,d:0,sit:0};
   c.step=(dt,t,un)=>{const k=Math.min(1,dt*11),w=t*7+c.ph,sit=c.pose==='sit',up1=c.pose==='ala';c.sit+=((sit?1:0)-c.sit)*Math.min(1,dt*16);
     for(let i=0;i<2;i++){const z=c.pose==='hold'?2.72:c.pose==='hang'?1.15+Math.sin(w+i*2)*.3:c.pose==='fall'?2.1+Math.sin(w*3+i*2)*.7:sit?.5:up1?(i?2.75+Math.sin(t*9)*.16:.5):1.35+Math.sin(w*(.6+un)+i*3)*(.12+un*.6),x=sit?.5:c.pose==='hang'?Math.sin(w*.8+i)*.25:0;c.az[i]+=(z-c.az[i])*k;c.ax[i]+=(x-c.ax[i])*k;arms[i].rotation.set(c.ax[i],0,(i?1:-1)*c.az[i])}
     const lx=c.pose==='hang'?Math.sin(w*.7)*.22:c.pose==='fall'?Math.sin(w*2.4)*.5:0;c.lx+=(lx-c.lx)*k;legs.rotation.x=c.lx-1.45*c.sit;legs.morphTargetInfluences[0]=c.d/.3;const dn=c.d+.63*c.sit;up.position.y=-dn;legs.position.y=CAST.HIP-dn;up.rotation.x=c.d*.5};
@@ -994,14 +996,16 @@ function placa(S,w){const THREE=T(),kit=K(),COL=['#f2c98a','#e99b77','#f6e3b8','
   for(let k=0;k<11;k++)cloud(S,-60+k*12,21+(k%4)*5,-58-(k%3)*6,2.4+k%3)}
 async function castellers(list){
   const THREE=T(),kit=K(),PR0=MG3D.q<1,n=list.length,PIS=PR0?4:CAST.PIS,SECS=PR0?45:CAST.SECS,H=CAST.H,st=stage({shadow:Math.max(18,n*5.4),sky:'#86cdf4',fov:24,sun:[-15,27,21]}),{S,C}=st,fx=sparks(S),now=()=>performance.now()/1000,PUF=['#efe2cb','#ffffff','#d9c5a6'];
-  let G=9;placa(S,n*G);const cames=castCames(),ropeG=new THREE.CylinderGeometry(.035,.035,1,7),ropeM=new THREE.MeshStandardMaterial({color:'#d8b06a',roughness:.9}),TAN=Math.tan(C.fov*Math.PI/360);ropeG.translate(0,.5,0);
-  const cs=list.map((p,i)=>{const g=new THREE.Group(),col=p.color||'#3a86ff';S.add(g);
+  let G=9;placa(S,n*G);const cames=[0,1,2].map(castCames),ropeG=new THREE.CylinderGeometry(.035,.035,1,7),ropeM=new THREE.MeshStandardMaterial({color:'#d8b06a',roughness:.9}),TAN=Math.tan(C.fov*Math.PI/360);ropeG.translate(0,.5,0);
+  /* l'ordre dels pesos és a l'atzar però igual per a tothom; el primer és normal i l'enxaneta, lleugera */
+  const PES=PR0?[1,2,0]:[1,...A.shuffle([0,0,1,1,2,2,2]),0],UP=k=>.3+.7*(PR0?(k-2)/2:(k-2)/(CAST.PIS-2));
+  const cs=list.map((p,i)=>{const g=new THREE.Group(),col=p.color||'#3a86ff',ks={};S.add(g);
     /* el de baix porta el cap del jugador; la resta, quatre cares que es repeteixen, i a dalt de tot l'enxaneta */
-    const m=Mii3D.make(A.charOf(p)||{face:'huma',look:'normal',color:col},1),hd=m.head.root,vs=[0,1,2,3].map(v=>castPeces(col,v)),L=[casteller(castPeces(col,-1,m.head.skin),cames)];hd.removeFromParent();const hh=new THREE.Group();hh.scale.setScalar(.4);hh.position.y=1.53;hh.add(hd);L[0].up.add(hh);hd.traverse(o=>{if(o.isMesh)o.castShadow=true});
-    for(let k=1;k<PIS;k++){const e=k===PIS-1;L.push(casteller(e?castPeces(col,9):vs[(k+i)%4],cames));if(e)L[k].g.scale.setScalar(.8)}L.forEach(c=>g.add(c.g));
+    const m=Mii3D.make(A.charOf(p)||{face:'huma',look:'normal',color:col},1),hd=m.head.root,vs=(v,b)=>ks[v+'_'+b]||(ks[v+'_'+b]=castPeces(col,v,null,b)),L=[casteller(castPeces(col,-1,m.head.skin),cames)];hd.removeFromParent();const hh=new THREE.Group();hh.scale.setScalar(.4);hh.position.y=1.53;hh.add(hd);L[0].up.add(hh);hd.traverse(o=>{if(o.isMesh)o.castShadow=true});
+    for(let k=1;k<PIS;k++){const e=k===PIS-1;L.push(casteller(e?castPeces(col,9):vs((k+i)%4,PES[k-1]),cames));if(e)L[k].g.scale.setScalar(.8)}L.forEach(c=>g.add(c.g));
     const rope=new THREE.Mesh(ropeG,ropeM);g.add(rope);g.add(Object.assign(blob(.9),{renderOrder:1}));
-    return{p,i,g,m,L,rope,col,off:1e15,cy:0,shake:0,sk:rnd(.09,.15)}}),of=new Map(cs.map(c=>[c.p,c]));
-  const reset=c=>{Object.assign(c,{N:1,xs:[0],X:0,amp:0,fl:0,ex:0,ph:0,top:0,ty:H,mode:'wait',next:now()+.5,side:pick([-1,1]),out:false,done:false,t:0,land:-9,lk:0,rag:null,rx:0,ry:30});c.L.forEach((q,k)=>{q.g.visible=k===0;q.pose='free';q.d=0;q.g.rotation.set(0,0,0);q.g.position.set(0,0,0);q.sit=0});c.m.spr.material.map=''};cs.forEach(reset);
+    return{p,i,g,m,L,rope,col,off:1e15,cy:0,shake:0,sk:rnd(.08,.14),cp:rnd(.5,1)}}),of=new Map(cs.map(c=>[c.p,c]));
+  const reset=c=>{Object.assign(c,{N:1,xs:[0],of:[0],X:0,amp:0,ex:0,lean:0,lv:0,top:0,ty:H,mode:'wait',next:now()+.5,side:pick([-1,1]),out:false,done:false,t:0,land:-9,lk:0,rag:null,rx:0,ry:30});c.L.forEach((q,k)=>{q.g.visible=k===0;q.pose='free';q.d=0;q.g.rotation.set(0,0,0);q.g.position.set(0,0,0);q.sit=0});c.m.spr.material.map=''};cs.forEach(reset);
   /* ---- pantalla partida: una columna per jugador ---- */
   cs.forEach((c,i)=>{if(i)st.add(`<div class="cst" style="position:absolute;left:${i/n*100}%;top:0;bottom:0;width:6px;margin-left:-3px;background:#1f2d3d"></div>`);
     c.pl=st.add(`<div class="cst" style="position:absolute;left:${i/n*100}%;width:${100/n}%;bottom:16px;display:grid;justify-items:center;gap:6px"><div class="cn" style="font:400 ${n>4?46:58}px/1 'Lilita One';color:#fff;paint-order:stroke fill;-webkit-text-stroke:9px #1f2d3d"></div><div class="pill" style="position:static;max-width:92%;box-sizing:border-box;font-size:${n>4?18:22}px">${A.headHTML(c.p,n>4?32:40)}<span style="overflow:hidden;text-overflow:ellipsis">${A.esc(c.p.name)}</span></div></div>`);
@@ -1009,31 +1013,38 @@ async function castellers(list){
   const pis=v=>v+(v===1?' pis':' pisos'),hud=c=>{c.pl.firstElementChild.textContent=pis(c.N)};cs.forEach(hud);
   const say=(c,t,col,s)=>{c.say.textContent=t;c.say.style.color=col;c.sy=s||.9;c.say.style.animation='none';void c.say.offsetWidth;c.say.style.animation='t3s .25s cubic-bezier(.2,1.6,.4,1)'};st.add('<style>@keyframes t3s{from{transform:scale(.3)}}</style>');
   /* ---- moviment: tot surt de l'hora, així un toc es pot jutjar al moment exacte en què s'ha fet ---- */
-  const W0=2.5,xTop=(c,t)=>c.X+c.amp*Math.sin(t*W0+c.i),xRope=(c,t)=>CAST.AMP*c.side*Math.cos((t-c.t0)/c.P*TAU),perOf=k=>PR0?CAST.PER[0]:lerp(CAST.PER[0],CAST.PER[1],(k-1)/(CAST.PIS-2));
-  const hang=c=>{const t=now();c.mode='swing';c.t0=t;c.P=perOf(c.N);c.side*=-1;const q=c.h=c.L[c.N];q.g.visible=true;q.pose='hang';q.d=0;
-    if(c.p.bot){/* el bot espera que passi pel mig (de vegades deixa passar una volta) i s'equivoca una mica en el temps */let w=Math.random()<(c.amp>.25?.7:.2)?1:0,a=xRope(c,t+.3)-xTop(c,t+.3);c.bt=t+c.P;for(let u=.32;u<c.P*2;u+=.01){const b=xRope(c,t+u)-xTop(c,t+u);if(a*b<=0&&!w--){c.bt=t+u;break}a=b}c.bt+=(Math.random()+Math.random()+Math.random()-1.5)*c.sk}};
-  const drop=(c,tm)=>{if(c.mode!=='swing'||tm<c.t0+.12)return;const t=now();c.mode='fall';c.e=xRope(c,tm)-xTop(c,tm);c.tol=CAST.BE-c.amp*CAST.TRON;c.f0=t;c.fx=xRope(c,t);c.h.pose='fall';A.sfx('hop')};
-  const crash=c=>{c.mode='rag';c.out=true;c.done=true;c.top=0;c.shake=.5;c.cr=now();const d=Math.sign(c.X+(c.e||0)*1.5)||1,sl=A.shuffle(Array.from({length:12},(_,k)=>[(k%4-1.5)*1.08+(k>3&&k<8?.3:-.1),[-1.3,.2,1.6][k/4|0]]));c.m.spr.material.map='sad';
+  const W0=2.5,xTop=(c,t)=>c.X+c.amp*Math.sin(t*W0+c.i),xRope=(c,t)=>c.xc+CAST.AMP*c.side*Math.cos((t-c.t0)/c.P*TAU),cap=c=>.3+.15*c.N /* fins on se'n va el de dalt de tot quan la torre és a punt de caure */,perOf=k=>PR0?CAST.PER[0]:lerp(CAST.PER[0],CAST.PER[1],(k-1)/(CAST.PIS-2));
+  const hang=c=>{const t=now();c.mode='swing';c.t0=t;c.xc=c.X*.7;c.P=perOf(c.N);c.side*=-1;const q=c.h=c.L[c.N];q.g.visible=true;q.pose='hang';q.d=0;
+    if(c.p.bot){/* el bot espera que passi pel mig (de vegades deixa passar una volta) i s'equivoca una mica en el temps */const go=clamp(-c.cp*c.lean/(CAST.EMP*CAST.PES[PES[c.N-1]]*UP(c.N+1)),-.4,.4),f=u=>xRope(c,t+u)-xTop(c,t+u)-go;let w=Math.random()<.2?1:0,a=f(.35);c.bt=t+c.P;for(let u=.36;u<c.P*2;u+=.01){const b=f(u);if(a*b<=0&&!w--){c.bt=t+u;break}a=b}c.bt+=(Math.random()+Math.random()+Math.random()-1.5)*c.sk}};
+  const drop=(c,tm)=>{if(c.mode!=='swing'||tm<c.t0+.12)return;const t=now();c.mode='fall';c.e=xRope(c,tm)-xTop(c,tm);c.f0=t;c.fx=xRope(c,t);c.h.pose='fall';A.sfx('hop')};
+  const crash=c=>{c.mode='rag';c.out=true;c.done=true;c.top=0;c.shake=.5;c.cr=now();const d=Math.sign(Math.abs(c.lean)>=100?c.lean:c.e||0)||1,sl=A.shuffle(Array.from({length:12},(_,k)=>[(k%4-1.5)*1.08+(k>3&&k<8?.3:-.1),[-1.3,.2,1.6][k/4|0]]));c.m.spr.material.map='sad';
     c.rag=c.L.slice(0,c.N+(c.h?1:0)).map((q,k,a)=>{const p=q.g.position,y=p.y;q.pose='fall';return{q,x:p.x,y,z:p.z,r:q.g.rotation.z,tx:k?sl[k][0]:rnd(-.4,.4),tz:k?sl[k][1]-.4:2.2,dl:(a.length-1-k)*.045,T:.32+Math.sqrt(y/9),sp:k>1?-d*TAU*(k>5?2:1):0,ry:rnd(-.6,.6)}});c.h=null;
-    A.sfx('crash');say(c,'S\'ensorra!','#ff8a80',1.6);if(!PR0){A.mg(c.p,{g:'buzz'});A.mg(c.p,{g:'msg',msg:`S'ha ensorrat! Has fet ${pis(c.N)}. Mira la tele`})}else A.mg(c.p,{g:'buzz'})};
-  const landed=c=>{const t=now(),e=c.e,ae=Math.abs(e);if(ae>c.tol||Math.abs(c.X+e)>CAST.TOMB){crash(c);return}
-    c.h=null;c.xs.push(e);c.X+=e;c.N++;c.t=t-T0;c.land=t;c.lk=ae;c.fl=Math.min(.16,c.fl+.008+ae*.05);c.ex=Math.min(.65,c.ex+ae*1.5*Math.min(1,.4+c.N*.1));c.mode='wait';c.next=t+.7;hud(c);
-    const k=ae<=CAST.OK;fx.burst(c.g.position.x+xTop(c,t),c.ty-.1,.2,k?9:5,PUF,.55);
+    A.sfx('crash');say(c,Math.abs(c.lean)>=100?'Massa inclinat!':'No l\'ha tocat!','#ff8a80',1.8);if(!PR0){A.mg(c.p,{g:'buzz'});A.mg(c.p,{g:'msg',msg:`S'ha ensorrat! Has fet ${pis(c.N)}. Mira la tele`})}else A.mg(c.p,{g:'buzz'})};
+  const landed=c=>{const t=now(),e=c.e,ae=Math.abs(e);if(ae>CAST.BE){crash(c);return}
+    /* l'empenta: desviament x pes x alçada. Als primers pisos gairebé no es nota */
+    const b=PES[c.N-1],em=e*CAST.EMP*CAST.PES[b]*UP(c.N+1),L0=Math.abs(c.lean);c.lean+=em;const L1=Math.abs(c.lean);
+    if(L1>=100){c.lean=clamp(c.lean,-100,100);crash(c);return}
+    c.h=null;c.xs.push(e);c.of.push(e*.35);c.N++;c.t=t-T0;c.land=t;c.ex=.05*CAST.PES[b];c.mode='wait';c.next=t+.6;hud(c);
+    fx.burst(c.g.position.x+xTop(c,t),c.ty-.1,.2,3+b*4,PUF,.45+b*.12);
     if(c.N===PIS){c.done=true;c.mode='fet';c.top=1;A.sfx('good');say(c,PR0?'Molt bé!':'Castell complet!','#ffd166',PR0?1.4:4);if(!PR0)A.mg(c.p,{g:'msg',msg:'Castell complet! Mira la tele'})}
-    else if(k){A.sfx('coin',c.N-2);say(c,'Perfecte!','#a5ec8f')}else{A.sfx('boing',1);const inc=Math.abs(c.X)>.68,tr=ae>.28;say(c,inc?'Massa inclinat!':tr?'Trontolla!':'Bé!',inc||tr?'#ffb45c':'#ffe27a')}};
+    else if(L0>18&&L1<L0-8){A.sfx('coin',c.N-2);say(c,'Ben compensat!','#a5ec8f')}else if(L1<14){A.sfx('coin',c.N-2);say(c,'Perfecte!','#a5ec8f')}
+    else{A.sfx('boing',b);say(c,L1>62?'Que cau!':L1>L0+12?'S\'inclina!':'Bé!',L1>62?'#ff8a80':L1>L0+12?'#ffb45c':'#ffe27a')}};
   let T0=now(),run=false,tt=0,fin=0,cam=null;
   A.listen((p,d)=>{const c=of.get(p);if(!c||!Array.isArray(d.v)||(d.a!=='aim'&&d.a!=='anar'))return;const ts=+d.v[0],t=performance.now();if(!isFinite(ts))return;
     /* l'hora del mòbil passada a la de la tele (com a la corda), i mai més de 0,4 s enrere */
     c.off=Math.min(c.off,t-ts);if(d.a==='anar'&&run)drop(c,Math.max(t-400,Math.min(t,ts+c.off)-CAST.LAG)/1000)});
   const step=(c,dt)=>{const t=now();c.sy=(c.sy||0)-dt;if(c.sy<=0&&c.say.textContent)c.say.textContent='';
-    c.ex*=Math.exp(-dt/CAST.TAU);c.amp+=(c.fl+c.ex-c.amp)*Math.min(1,dt*5);c.shake=Math.max(0,c.shake-dt);
+    c.ex*=Math.exp(-dt/.7);c.amp+=(.015+c.ex+.05*Math.abs(c.lean)/100-c.amp)*Math.min(1,dt*5);
+    /* la torre se'n va sola cap on s'inclina, més de pressa com més alta és. Si arriba al límit, s'ensorra encara que en baixi un altre */
+    if(run&&!c.done&&c.N>1){c.lean*=Math.exp(CAST.CREIX*UP(c.N)**2*dt);if(Math.abs(c.lean)>=100&&c.mode!=='fall'){c.lean=clamp(c.lean,-100,100);crash(c)}else if(Math.abs(c.lean)>72&&c.sy<=0)say(c,'Que cau!','#ff8a80',.5)}else if(c.mode==='fet')c.lean*=Math.exp(-dt*.8);
+    c.lv+=(c.lean-c.lv)*Math.min(1,dt*5);{let o=0;for(let k=1;k<c.N;k++){c.xs[k]+=(c.of[k]-c.xs[k])*Math.min(1,dt*5);o+=c.xs[k]}c.X=o+c.lv/100*cap(c)}c.shake=Math.max(0,c.shake-dt);
     if(run&&c.mode==='wait'&&t>=c.next&&!c.done)hang(c);if(run&&c.p.bot&&c.mode==='swing'&&t>=c.bt)drop(c,c.bt);
     if(c.mode==='rag'){const u0=t-c.cr;c.rag.forEach(r=>{const q=r.q,u=u0-r.dl,g=q.g;if(u<=0)return;const k=Math.min(1,u/r.T);
         if(k<1){g.position.set(lerp(r.x,r.tx,k),r.y*(1-k*k)+.9*Math.sin(k*Math.PI),lerp(r.z,r.tz,k));g.rotation.z=r.r+(r.sp-r.r)*k}
         else{if(!r.on){r.on=1;q.pose='sit';fx.burst(c.g.position.x+r.tx,.15,r.tz,4,PUF,.6);if(r.y>2||r===c.rag[0])A.sfx('hop')}const b=(u-r.T)/.42;g.position.set(r.tx,b<1?Math.sin(b*Math.PI)*.45:b<1.6?Math.sin((b-1)/.6*Math.PI)*.12:0,r.tz);g.rotation.z=b<1?Math.sin(b*Math.PI)*.25*Math.sign(r.sp||1):0;g.rotation.y+=(r.ry-g.rotation.y)*Math.min(1,dt*8)}});
       c.rag.forEach(r=>r.q.step(dt,t,1))}
     else{/* la torre es vincla: cada casteller s'inclina cap a on té els peus el de sobre */
-      const sw=c.amp*Math.sin(t*W0+c.i),M=Math.max(1,c.N-1),un=clamp(c.amp*2.2,0,1),xk=[];let s=0;for(let k=0;k<c.N;k++){s+=c.xs[k];xk.push(s+sw*Math.pow(k/M,1.5))}let y=0,a=0;
+      const sw=c.amp*Math.sin(t*W0+c.i),M=Math.max(1,c.N-1),un=clamp(Math.abs(c.lean)/85,0,1),cl=c.lv/100*cap(c),xk=[];let s=0;for(let k=0;k<c.N;k++){s+=c.xs[k];xk.push(s+(sw+cl)*Math.pow(k/M,1.4))}let y=0,a=0;
       for(let k=0;k<c.N;k++){const q=c.L[k];if(k<c.N-1)a=Math.atan((xk[k+1]-xk[k]-c.xs[k+1]*.45)/H);
         /* en caure-hi algú, els genolls cedeixen: l'ona baixa pis a pis */
         const u=(t-c.land-(c.N-1-k)*.05)/.4;q.d=u>0&&u<1?Math.sin(u*Math.PI)*(k===c.N-1?.26:.17*Math.pow(.86,c.N-2-k)):0;
@@ -1049,7 +1060,7 @@ async function castellers(list){
     if(fin){st.render();return}
     if(st.fr++%2===0||st.fr<6)R.shadowMap.needsUpdate=true;
     const asp=st.W/n/st.H,vh=Math.max(8.4,4.9/asp),D=vh/2/TAN;
-    cs.forEach((c,i)=>{const gy=c.mode==='rag'?vh*.3:Math.max(vh*.3,c.ty+(c.top?1.7:3.4)-vh/2);if(!c.cy)c.cy=gy;c.cy+=(gy-c.cy)*Math.min(1,dt*(c.mode==='rag'?2.6:4));const X=c.g.position.x,s=c.shake>0?Math.sin(tt*70)*c.shake*.22:0;C.position.set(X+s,c.cy+1.1,D);C.lookAt(X+s,c.cy,0);st.view(i/n,0,1/n,1)})};
+    cs.forEach((c,i)=>{const gy=c.mode==='rag'?vh*.3:Math.max(vh*.3,c.ty+(c.top?1.7:3.4)-vh/2);if(!c.cy)c.cy=gy;c.cy+=(gy-c.cy)*Math.min(1,dt*(c.mode==='rag'?2.6:4));c.cx=(c.cx||0)+((c.mode==='rag'?0:c.X*.65)-(c.cx||0))*Math.min(1,dt*3);const X=c.g.position.x+c.cx,s=c.shake>0?Math.sin(tt*70)*c.shake*.22:0;C.position.set(X+s,c.cy+1.1,D);C.lookAt(X+s,c.cy,0);st.view(i/n,0,1/n,1)})};
   const wait=ms=>play(ms,tick);A.sfx('ready');
   cs.forEach(c=>{if(!c.p.bot)A.mg(c.p,{g:'anar',col:c.col})});
   const off=title(st,`${PR0?'Proveu-ho!':'Aixequeu el castell!'}<small>Toca el mòbil quan el tinguis just a sobre</small>`);await wait(PR0?1400:2400);off();if(!PR0)await count(st,tick);
@@ -1063,7 +1074,7 @@ async function castellers(list){
   /* desenllaç: tots els castells de costat, i cadascú amb els seus pisos */
   const ord=[...cs].sort((a,b)=>b.N-a.N||a.t-b.t),best=ord[0],key=c=>c.N+'|'+(c.N>1?c.t.toFixed(2):0);st.hud.querySelectorAll('.cst').forEach(e=>e.style.display='none');
   /* qui s'ha ensorrat torna a tenir dret, per a la foto, el castell que havia fet */
-  cs.forEach(c=>{if(c.out){c.rag=c.h=null;c.mode='fi';c.ry=99;c.L.forEach((q,k)=>{q.g.visible=k<c.N;q.sit=0;q.g.rotation.set(0,0,0)})}c.xs=c.xs.map(v=>v*.5);c.X*=.5;c.fl=.06;c.ex=c.amp=0;c.m.spr.material.map=''});
+  cs.forEach(c=>{if(c.out){c.rag=c.h=null;c.mode='fi';c.ry=99;c.L.forEach((q,k)=>{q.g.visible=k<c.N;q.sit=0;q.g.rotation.set(0,0,0)})}c.xs=c.xs.map(()=>0);c.of=c.of.map(()=>0);c.lean=c.lv=clamp(c.lean,-18,18);c.X=c.lv/100*cap(c);c.ex=c.amp=0;c.m.spr.material.map=''});
   G=4.7;fin=1;st.full();const mx=Math.max(...cs.map(c=>c.N)),tall=mx*H+3.6,vh=Math.max(tall+1.6,(n*G+1.5)/(st.W/st.H)),D=vh/2/TAN;
   cs.forEach(c=>{const nm=tag(c.p.name,{bg:c.col,col:'#fff',h:vh*.042});nm.position.set(0,-.1,3.2);c.g.add(nm);const q=c.q=tag(pis(c.N),{bg:c===best?'#ffd166':'#fff8e8',h:vh*(c===best?.07:.055)});q.position.set(c.X,H*c.N+1.25+vh*.02,.5);q.visible=false;c.g.add(q)});
   A.sfx('whoosh');const L2=[...ord].reverse();
@@ -1768,7 +1779,7 @@ window.MG3D={init(a){A=a;return{cegues,salta,trilero,drac,tren,punys,atura,memor
     cadires:{d:'joy',t:['Mentre sona la música, volteu sols. No toquis el joystick o cauràs de cul!','Quan es talli en sec, gira\'t cap a una cadira lliure amb el joystick i corre a seure. Pots empènyer els altres!','Compte amb els enganys: la música s\'alenteix, s\'accelera, s\'encalla o se\'n va lluny, però si sona encara no val! Si hi caus, passes a voltar un pas més enfora. Qui es queda dret, eliminat!']},
     pica:{d:'run',t:['Gira el mòbil. Mantén premut el botó per córrer cap a la paret i deixa\'l anar per parar. Compte: trigues una mica a frenar!','Mentre l\'ogre pica, corre. Quan es gira, quiet! Si et veu moure\'t, et llança un tronc: toca SALTA just quan t\'arribi als peus o tornes a la sortida.','Com més a prop sou, més s\'enfada i més trampes fa: es gira dos cops o fa veure que dorm. Guanya qui toca la paret primer; als 60 segons, qui hi és més a prop.']},
     corda:{d:'tap',t:['Dos equips sobre els núvols i un drac afamat al mig. Escolta el tambor i toca el mòbil just a cada cop.','Com més a temps aneu tots, més estireu. Si toques a destemps, rellisques i el teu equip perd terreny.','Toca quan l\'anella arribi al tambor. Cada ronda comença fàcil i es va complicant! Guanya qui tira l\'altre al drac dues vegades: tot l\'equip s\'endú els millors daus.']},
-    castellers:{d:'tap',t:['Al teu castell hi penja un casteller que va d\'un costat a l\'altre. Toca el mòbil quan el tinguis just a sobre i caurà.','Ben centrat, puja un pis. Una mica tort, la torre s\'inclina i trontolla: si t\'esperes que es calmi, aguanta més. Massa tort, s\'ensorra i et quedes amb els pisos que duies.','Tens 60 segons i cada cop va més ràpid. Guanya el castell més alt; si empateu, qui hi ha arribat abans. A 10 pisos, enxaneta i castell complet!']},
+    castellers:{d:'tap',t:['Toca el mòbil quan el casteller que penja sigui just a sobre de la torre i caurà. Si no toca les espatlles del de sota, s\'ensorra tot.','Si cau cap a un costat, la torre s\'hi inclina, i cada cop més! Compensa-ho tirant el següent una mica cap a l\'altra banda.','Un gros la mou molt, un prim gairebé gens. A baix no passa res, a dalt cada error compta. Guanya el castell més alt; si empateu, qui hi ha arribat abans.']},
     talla:{d:'talla',t:['Al mòbil hi surt la mateixa figura que a la tele. Fes-hi una ratlla amb el dit perquè quedi partida en dues meitats iguals.','Tens 10 segons i pots repetir la ratlla tantes vegades com vulguis. Quan t\'agradi, prem TALLA!','Tres rondes, cada cop més difícils. Guanya qui s\'ha desviat menys sumant-les totes.']},
     golf:{d:'sling',t:['Gira el mòbil. Posa-hi el dit, estira\'l enrere i deixa\'l anar: la pilota surt cap a l\'altra banda. Com més estires, més fort.','Tots jugueu alhora i en 2 camps diferents. Cada camp té un pas estret amb un obstacle. Si caus a l\'aigua, tornes on eres.','Punts a cada camp: 5 per al primer que arriba al forat, 4 per al segon... Quan arriba el primer, als altres els queden 20 segons.']},
     tren:{d:'tap',t:['Passa un tren llarg ple de personatges. Compta\'ls!','Després, posa el número al mòbil. Compte: alguns canvien de finestra!','Guanya qui s\'equivoca de menys persones.']}}};
