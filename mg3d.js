@@ -792,7 +792,7 @@ async function talla(list){
   await results(st,onlyOrder(ord.map(c=>c.p),p=>p.mgRes+' d\'error'),PR0?2000:4200,tick);return ord.map(c=>c.p)}
 
 /* =============== ESTIRAR LA CORDA: dos equips i un riu de lava al mig. S'ha de tocar el mòbil a cada cop de tambor; el ritme es va accelerant i qui va a destemps rellisca. Al millor de tres =============== */
-const CORDA={PER:860,MIN:430,ACC:.985,OK:75,BE:150,SECS:40};
+const CORDA={PER:720,MIN:340,ACC:.978,OK:38,BE:75,SECS:40};
 async function corda(list){
   const THREE=T(),kit=K(),PR0=MG3D.q<1,CO=['#ff5a5f','#3a86ff'],NM=['Equip vermell','Equip blau'],mixed=A.shuffle([...list]),half=Math.ceil(list.length/2),
     st=stage({shadow:15,sky:'#ffb98a',fog:[40,120],fov:34,sun:[-8,18,14]}),{S,C}=st,fx=sparks(S),RV=1.9,LY=-1.7,FIRE=['#ff7a1a','#ffd23c','#ff4500'];
@@ -815,7 +815,7 @@ async function corda(list){
   const cs=mixed.map((p,k)=>{const e=k<half?0:1,i=e?k-half:k,s=e?1:-1,a=actor(S,A.charOf(p)),g=a.g,x0=s*(RV+1.75+i*1.95);
     const rg=new THREE.Mesh(new THREE.RingGeometry(.7,.94,32),new THREE.MeshBasicMaterial({color:CO[e]}));rg.rotation.x=-Math.PI/2;rg.position.y=.06;g.add(rg);
     const nm=tag(p.name,{bg:CO[e],col:'#fff',h:.55});nm.position.y=3.15;g.add(nm);const say=[['Perfecte!','#a5ec8f'],['Bé!','#ffe27a'],['Rellisca!','#ff8a80']].map(([t,bg])=>{const q=tag(t,{bg,h:.62});q.position.y=3.85;q.visible=false;g.add(q);return q});
-    return{p,a,g,rg,nm,say,sy:0,e,i,s,x0,bias:p.bot?0:90,off:1e15,ok:0,hv:0,slip:0,skill:rnd(48,74),bt:[],fall:-1}}),of=new Map(cs.map(c=>[c.p,c])),size=[0,1].map(e=>cs.filter(c=>c.e===e).length);
+    return{p,a,g,rg,nm,say,sy:0,e,i,s,x0,bias:p.bot?0:90,off:1e15,ok:0,hv:0,slip:0,n:0,skill:rnd(36,56),bt:[],fall:-1}}),of=new Map(cs.map(c=>[c.p,c])),size=[0,1].map(e=>cs.filter(c=>c.e===e).length);
   /* la corda, amb un mocador al mig */
   const RY=1.02,rope=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,1,10),new THREE.MeshStandardMaterial({color:'#fff0cf',roughness:.9}));rope.rotation.z=Math.PI/2;rope.castShadow=true;S.add(rope);
   const flag=new THREE.Group();{const P=kit.Part();P.add(kit.ball(10,8),'#7b3ff2',[0,0,0],{s:.27});P.add(box(.5,.8,.07),'#7b3ff2',[0,-.5,0]);P.add(box(.5,.14,.08),'#ffffff',[0,-.62,0]);flag.add(P.mesh());S.add(flag)}
@@ -831,9 +831,10 @@ async function corda(list){
   const say=(c,k)=>{c.say.forEach((q,i)=>q.visible=i===k);c.sy=.42};
   function tap(c,ts){if(!beatOn||c.fall>=0)return;const L=[...past,up],e0=b=>ts-b.t-c.bias,b=L.reduce((a,q)=>Math.abs(e0(q))<Math.abs(e0(a))?q:a),err=e0(b),ae=Math.abs(err);
     /* s'ajusta a poc a poc al retard de cadascú (mòbil, xarxa i so de la tele) */
-    if(!c.p.bot&&ae<200)c.bias=clamp(c.bias+err*.22,-60,300);
+    /* de pressa els primers tocs i molt poc després: si no, el joc perdonaria qui va tard */
+    if(!c.p.bot&&ae<(c.n<8?320:200))c.bias=clamp(c.bias+err*(c.n++<8?.35:.06),-60,300);
     if(!b.live){c.hv=.7;return}if(!run||c.slip>.3)return;
-    const G=.2*(1+(now()-t0)/22000)/size[c.e];
+    const G=.155*(1+(now()-t0)/22000)/size[c.e];
     if(b.got.has(c)||ae>Math.min(CORDA.BE,per*.34)){/* tocar dos cops al mateix compàs anul·la l'encert: picar com un boig no pot sortir a compte */
       const had=b.got.get(c)||0;if(had)c.ok--;c.slip=.6;xT-=c.s*(had+G*.7);say(c,2);A.sfx('hop');A.mg(c.p,{g:'buzz'});b.got.set(c,0);return}
     const q=ae<=CORDA.OK,w=G*(q?1:.65);b.got.set(c,w);c.ok++;c.hv=1;xT+=c.s*w;say(c,q?0:1)}
@@ -841,7 +842,7 @@ async function corda(list){
     /* l'hora del mòbil passada a la de la tele: el missatge més ràpid és el que marca la diferència, i així una xarxa irregular no fa anar a destemps */
     c.off=Math.min(c.off,t-ts);if(d.a==='cop')tap(c,Math.min(t,ts+c.off))});
   const tick=dt=>{tt+=dt;beat();x+=(xT-x)*Math.min(1,dt*7);lt.offset.y=(lt.offset.y+dt*.035)%1;const t=now(),k=clamp(1-(up?up.t-t:per)/per,0,1),h=Math.exp(-(t-last)/110);
-    ring.visible=beatOn;ring.scale.setScalar(2.5-1.5*k);ring.material.opacity=.25+.75*k;skin.material.color.set(h>.35?'#ffd23c':'#fff3dc');drum.scale.setScalar(1+.07*h);mall.forEach((m,i)=>{const on=(cnt+i)%2;m.rotation.z=(i?1:-1)*(on?.55+.5*h:.62);m.rotation.x=on?-.5*h:0});
+    ring.visible=beatOn;ring.scale.setScalar(2.5-1.5*k);ring.material.opacity=(.25+.75*k)*clamp((14-cnt)/5,0,1); /* l'anella ajuda al principi; després, només l'oïda */skin.material.color.set(h>.35?'#ffd23c':'#fff3dc');drum.scale.setScalar(1+.07*h);mall.forEach((m,i)=>{const on=(cnt+i)%2;m.rotation.z=(i?1:-1)*(on?.55+.5*h:.62);m.rotation.x=on?-.5*h:0});
     const RG=RV+.35;let lo=0,hi=0;cs.forEach(c=>{c.hv=Math.max(0,c.hv-dt*3.2);c.slip=Math.max(0,c.slip-dt);c.sy-=dt;if(c.sy<=0)c.say.forEach(q=>q.visible=false);const r=c.a.m.root,q=c.a.m.spr;
       let px=c.x0+x*RG,py=0,pz=-.22;
       if(c.fall>=0){c.fall+=dt;const f=c.fall-c.i*.42;if(f>0){const u=Math.min(1,f/.75);if(!c.fx){c.fx=c.lx;A.sfx('whoosh')}px=lerp(c.fx,-c.s*.2+c.i*.3*c.s,u);py=Math.sin(u*Math.PI*.62)*2.1-u*u*(3.1);pz=lerp(-.22,-4,u); /* cauen riu amunt, on el tambor no els tapa */if(u>=1&&!c.gone){c.gone=true;fx.burst(px,LY+.3,-4,18,FIRE,1.3);A.sfx('splash')}}else px=c.lx}
