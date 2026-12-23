@@ -375,6 +375,8 @@ function meadowTree(x,z,rnd){const THREE=T(),g=new THREE.Group(),s=.95+rnd()*.5,
   for(const [n,R0,y,r,k] of[[5,2.9,6.3,2.5,0],[5,2.1,8.5,2.6,1],[3,1,10.6,2.2,2]])for(let i=0;i<n;i++){const a=o+k*.6+i/n*6.283,q=r*(.9+rnd()*.25),b=lump(q,c[k],rnd);b.scale.y*=.86;b.position.set(ln+Math.cos(a)*R0,y+rnd()*.5,Math.sin(a)*R0);g.add(b)}
   {const b=lump(3.3,c[1],rnd);b.position.set(ln,8,0);g.add(b)}
   g.position.set(x,H(x,z),z);g.scale.setScalar(s);g._mt=1;return g}
+/* arbre nou al lloc exacte d'un de vell: gasta els mateixos números a l'atzar que gastava el vell, així la resta del bosc no es mou */
+const onHiHavia=old=>(x,z,rnd)=>{old(x,z,rnd);let q=Math.abs(Math.round(x*7919+z*10473))%2147483646+1;return meadowTree(x,z,()=>{q=(q*16807)%2147483647;return q/2147483647})};
 /* xiprer: fus alt i facetat */
 function pine(x,z,rnd){const THREE=T(),g=new THREE.Group(),s=.9+rnd()*.8;g.add(trunk(2.5,.5,0x6b4a30,0));const c=[0x2f7a4a,0x3a8a50,0x2a6d48][Math.floor(rnd()*3)];
   for(let i=0;i<3;i++){const b=lump(1,c,rnd);b.scale.set(2.1-i*.5,4.2-i*.5,2.1-i*.5);b.position.y=4.6+i*3;g.add(b)}g.position.set(x,H(x,z),z);g.scale.setScalar(s);return g}
@@ -1010,7 +1012,8 @@ function meadowPalm(x,z,rnd){const THREE=T(),g=new THREE.Group(),s=.95+rnd()*.5,
   for(let i=0;i<11;i++){const lf=new THREE.Mesh(frond2(),m[i%3]);lf.position.set(ln,11.9,0);lf.rotation.y=i/11*6.283+rnd()*.25;lf.rotation.z=[.42,.05,-.16][i%3]+rnd()*.1;lf.scale.setScalar(.85+rnd()*.25);lf.castShadow=true;g.add(lf)}
   g.position.set(x,H(x,z),z);g.scale.setScalar(s);g.rotation.y=rnd()*6;g.userData.sway=rnd()*6;g._mt=1;return g}
 /* cap arbre del prat entre la càmera (que mira des de fora) i una casella */
-function clearView(){const L=[];DECOR.traverse(o=>{if(o._mt&&PATH.slice(0,21).some(p=>{const r=Math.hypot(p.x,p.z),ux=p.x/r,uz=p.z/r,dx=o.position.x-p.x,dz=o.position.z-p.z,a=dx*ux+dz*uz;return a>4&&a<58&&Math.abs(dx*uz-dz*ux)<11+a*.12}))L.push(o)});L.forEach(o=>o.parent.remove(o))}
+/* arbres que taparien el jugador: al prat de la sortida s'aparten tots els de davant; a la resta del camí, només els que hi són a tocar */
+function clearView(){const L=[];DECOR.traverse(o=>{if(o._mt&&PATH.some((p,i)=>{const w=i<21&&o._mt<2;const r=Math.hypot(p.x,p.z),ux=p.x/r,uz=p.z/r,dx=o.position.x-p.x,dz=o.position.z-p.z,a=dx*ux+dz*uz;return a>4&&a<(w?58:26)&&Math.abs(dx*uz-dz*ux)<(w?11+a*.12:7)}))L.push(o)});L.forEach(o=>o.parent.remove(o))}
 /* detalls al costat del camí del prat: testos, banderetes, fanals amb flors, caixes i cartells. Els alts van sempre al costat de dins,
    perquè la càmera mira des de fora i així no tapen mai cap casella */
 function wayside(){const THREE=T(),g=new THREE.Group(),{Part,loft,tube,ball,ring,block,tone}=Fig.kit,n=PATH.length,FC=['#ff5a7d','#ffc22e','#ffffff','#c06bff','#ff8a3a'];let sd=77;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};
@@ -1055,7 +1058,7 @@ function jungleTree(x,z,rnd){
   /* copa ampla: masses aplanades en dos pisos, més clares a dalt */
   for(let i=0;i<8;i++){const top=i>4,a=i*(top?2.1:1.257)+rnd()*.5,R0=top?1.8:3.9,b=lump(2.5+rnd()*.9,greens[top?2:i%2],rnd);b.scale.y*=.72;b.position.set(ln+Math.cos(a)*R0,(top?11.6:9.3)+rnd()*.9,Math.sin(a)*R0);g.add(b)}
   for(let k=0;k<3;k++)if(rnd()<.6){const a=rnd()*6.28,L=3+rnd()*4,v=new THREE.Mesh(new THREE.CylinderGeometry(.07,.1,L,3),M(0x4a8a30));v.position.set(ln+Math.cos(a)*4.2,9-L/2,Math.sin(a)*4.2);g.add(v)}
-  g.position.set(x,H(x,z),z);g.scale.setScalar(s);g.rotation.y=rnd()*6;return g;
+  g.position.set(x,H(x,z),z);g.scale.setScalar(s);g.rotation.y=rnd()*6;g._mt=2;return g;
 }
 function bush(x,z,rnd){const THREE=T(),g=new THREE.Group(),c=[[0x5fa030,0x7cbc3a],[0x4a9034,0x64aa3c]][Math.floor(rnd()*2)];
   for(let i=0;i<4;i++){const a=i*2.1+rnd(),r=i?1.2+rnd()*.5:1.9,b=lump(r,c[i%2],rnd);b.scale.y*=.8;b.position.set(i?Math.cos(a)*1.7:0,r*.55,i?Math.sin(a)*1.7:0);g.add(b)}
@@ -1438,8 +1441,8 @@ window.Board3D={
     ocean=new THREE.Mesh(og,oceanWaves(new THREE.MeshStandardMaterial({vertexColors:true,transparent:true,roughness:.16,metalness:0})));ocean.position.y=-.4;ocean.userData.noRay=1;root.add(ocean);
     root.add(coastFoam());{const hz=horizon();hz.userData.noRay=1;root.add(hz)}
     root.add(boat());
-    root.add(road());root.add(volcanoTop());if(this._wallI)root.add(wallMesh(this._wallI));{const cm=caveMesh(layout.indexOf('X')+1);if(cm)root.add(cm)}{const tm=trapMesh();if(tm)root.add(tm)}{const pm=pitMesh();if(pm)root.add(pm)}
-    LAYOUT_TYPES=layout;{const tl=[];layout.split('').forEach((ty,i)=>{if(ty!=='F'){const tm=tileMesh(PATH[i],i,typeInfo[ty]);tm.userData.tid=i;tileMeshes[i]=tm;tl.push(tm)}});root.add(mergeTiles(tl))}
+    {const rd=road();rd.userData.noRay=1;root.add(rd)}root.add(volcanoTop()); /* noRay: el camí i les caselles són a terra i no tapen mai la càmera; comprovar-los (120.000 triangles) feia perdre un fotograma a cada passa */if(this._wallI)root.add(wallMesh(this._wallI));{const cm=caveMesh(layout.indexOf('X')+1);if(cm)root.add(cm)}{const tm=trapMesh();if(tm)root.add(tm)}{const pm=pitMesh();if(pm)root.add(pm)}
+    LAYOUT_TYPES=layout;{const tl=[];layout.split('').forEach((ty,i)=>{if(ty!=='F'){const tm=tileMesh(PATH[i],i,typeInfo[ty]);tm.userData.tid=i;tileMeshes[i]=tm;tl.push(tm)}});const mt=mergeTiles(tl);mt.userData.noRay=1;root.add(mt)}
     {const vw=volcanoWorld();vw.visible=false;this._volW=vw;root.add(vw)} /* l'interior del volcà (i les seves 4 llums) només hi és quan s'hi entra: si no, la gràfica calcula aquestes llums a tota l'illa */
     const fd=document.createElement('div');fd.style.cssText='position:absolute;inset:0;background:#000;opacity:0;transition:opacity .5s ease-in-out;pointer-events:none;z-index:2';container.querySelector('canvas').after(fd);this._fade=fd;
     layout.split('').forEach((ty,i)=>{if(ty==='W')root.add(rainbow(i,Math.max(0,i-10)));else if('OBVGKTPZ'.includes(ty))root.add(specialMesh(ty,i))});
@@ -1448,14 +1451,14 @@ window.Board3D={
     /* pocs decorats i grans: l'illa ha de semblar sòlida i neta */
     DECOR=new THREE.Group();root.add(DECOR);
     DECOR.add(wayside());scatterZ(0,7,10,grove(0,[meadowPalm],4,12,null,true),21,{coast:true});scatterZ(0,5,10,(x,z,r)=>rock(x,z,r,0xd8c7a2),13,{coast:true});scatterZ(0,4,10,meadowPalm,12);
-    scatterZ(1,13,16,grove(1,[jungleTree,meadowTree,jungleTree,meadowTree,pine],9,24,bush),31);scatterZ(1,4,10,meadowTree,41);
+    scatterZ(1,13,16,grove(1,[jungleTree,onHiHavia(jungleTree),jungleTree,onHiHavia(roundTree),pine],9,24,bush),31);scatterZ(1,4,10,onHiHavia(roundTree),41);
     scatterZ(2,12,9,(x,z,r)=>rock(x,z,r,0x8f8a82),61,{slope:1.6,rmin:16});scatterZ(2,7,10,pine,63,{slope:1.2,rmin:16});
     /* personalitat de cada zona */
     scatterZ(0,7,10,umbrella,17,{coast:true});scatterZ(0,2,12,tiki,19,{coast:true});scatterZ(0,4,9,sandcastle,23,{coast:true});
     scatterZ(1,14,8,bush,37);scatterZ(1,5,8,pine,43);
     scatterZ(2,6,9,(x,z,r)=>rock(x,z,r,0xa29d94),69,{slope:1.6,rmin:16});scatterZ(2,4,9,crystal,71,{slope:1.6,rmin:16});
     scatterZ(0,1,26,lighthouse,5,{coast:true});scatterZ(1,1,28,ruins,47,{slope:.5});scatterZ(2,1,24,stoneArch,77,{slope:1.4,rmin:40});scatterZ(0,1,34,lagoon,9,{slope:.22});scatterZ(0,6,16,grove(0,[meadowPalm,meadowTree],5,16,bush),15);
-    scatterZ(2,8,9,bush,73,{slope:1.2,maxY:34});scatterZ(2,5,10,meadowTree,79,{slope:1.2,maxY:30});corals(root);
+    scatterZ(2,8,9,bush,73,{slope:1.2,maxY:34});scatterZ(2,5,10,onHiHavia(roundTree),79,{slope:1.2,maxY:30});corals(root);
     clearView();village(root);flattenDecor();life(root);
     if(STAKE&&VILL){let s=991;const r=()=>{s=(s*16807)%2147483647;return s/2147483647};this._mobs=Array.from({length:5},(_,k)=>{const m=mob(VILL.x,VILL.z,r,k);m.visible=false;root.add(m);return m})} /* fets d'entrada: res de parades a mitja partida */
     /* versions lleugeres de les peces grosses (lod.js); fora la liana i la bandera, que canvien de forma */
@@ -2224,10 +2227,11 @@ window.Board3D={
   async fade(on){if(this._fade){this._fade.style.opacity=on?1:0;await sleep(520)}},
   /* angle d'elevació lliure d'obstacles (tobogan, arbres, cases); es recorda per lloc perquè el raig és car */
   _clearEl(x,y,z,d,D){const c=this._els||(this._els={}),k=[x,y,z,D].map(Math.round).join();if(c[k])return c[k];const THREE=T(),rc=new THREE.Raycaster(),o=new THREE.Vector3(x,y+9,z),v=new THREE.Vector3(),sd=new THREE.Vector3(-d.y,0,d.x);
-    const skip=new Set(players.map(p=>p.g)),L=root.children.filter(q=>q!==DECOR&&!q.userData.noRay&&!skip.has(q)&&!clouds.includes(q));
+    const skip=new Set(players.map(p=>p.g)),L=[];root.children.forEach(q=>{if(q===DECOR||!q.visible||q.userData.noRay||skip.has(q)||clouds.includes(q))return;q.traverse(m=>{if(!m.isMesh||m.userData.noRay)return;if(!m.geometry.boundingSphere)m.geometry.computeBoundingSphere();
+      /* només el que és a prop, i amb la versió més lleugera de cada peça */v.setFromMatrixPosition(m.matrixWorld);if(m.isInstancedMesh||m.geometry.boundingSphere.radius*m.matrixWorld.getMaxScaleOnAxis()+D*1.3+14>v.copy(m.geometry.boundingSphere.center).applyMatrix4(m.matrixWorld).distanceTo(o)){const l=m.geometry.userData.lod;if(l){const e=l[l.length-1];m.geometry.setDrawRange(e.s,e.n)}L.push(m)}})});
     for(const el of[.56,.8,1.05,1.25]){v.set(x+d.x*D*Math.cos(el)*1.2,y+D*Math.sin(el)*1.2,z+d.y*D*Math.cos(el)*1.2);let ok=true;
       for(const [off,h] of[[0,3],[-2.5,-3],[2.5,-3]]){const a=o.clone().addScaledVector(sd,off);a.y+=h;const w=v.clone().sub(a);rc.far=w.length();rc.set(a,w.normalize());rc.near=3;
-        if(OCC.some(([p,r])=>{const t=p.clone().sub(a).dot(w);return t>6&&t<rc.far+r&&rc.ray.distanceSqToPoint(p)<r*r})||rc.intersectObjects(L,true).length){ok=false;break}}
+        if(OCC.some(([p,r])=>{const t=p.clone().sub(a).dot(w);return t>6&&t<rc.far+r&&rc.ray.distanceSqToPoint(p)<r*r})||rc.intersectObjects(L,false).length){ok=false;break}}
       if(ok)return c[k]=el}
     return c[k]=.9},
   focusAt(x,y,z,zoom,dist){const sw=this._world('main');const THREE=T(),out=new THREE.Vector2(x,z);const d=out.length()<5?new THREE.Vector2(0,1):out.normalize();const zz=zoom||1,D=dist||40;cam.mode='follow';const el=this._clearEl(x,y,z,d,D/zz);cam.tpos.set(x+d.x*D*Math.cos(el)*1.2/zz,y+D*Math.sin(el)*1.2/zz,z+d.y*D*Math.cos(el)*1.2/zz);cam.tlook.set(x,y+9,z);if(sw){cam.pos.copy(cam.tpos);cam.look.copy(cam.tlook)}},
