@@ -652,27 +652,20 @@ async function pica(list){
   await results(st,onlyOrder(ord.map(c=>c.p),p=>of.get(p)===win?'Toca la paret!':p.mgRes),PR0?2200:3600,tick);return ord.map(c=>c.p)}
 
 /* =============== TALLA PER LA MEITAT: una figura gegant i una ratlla amb el dit. Tres rondes, de fàcil a difícil; guanya qui s'ha desviat menys sumant-les ===============
-   Cada figura és un contorn (p, amb la y cap avall; s:1 = arrodonit) i un dibuix a sobre, i surt igual a la tele i al mòbil. Cap no és simètrica: si no, el tall bo seria evident */
-const FIGS={
-  formatge:{lv:0,nm:'el formatge',side:'#e5a92e',p:[[0,60],[80,20],[100,40],[100,84],[0,84]],draw(g){g.fillStyle='#ffcf4d';g.fillRect(-9,-9,120,120);g.fillStyle='#ffe493';g.beginPath();g.moveTo(0,60);g.lineTo(80,20);g.lineTo(100,40);g.fill();for(const[x,y,r]of[[20,73,5],[44,62,7],[70,72,9],[88,53,5],[58,78,3.5],[33,80,3]])oval(g,x,y,r,r*.9,'#dd9a24');for(const[x,y,r]of[[62,38,5],[80,34,3.5],[42,47,3]])oval(g,x,y,r,r*.5,'#efbb45')}},
-  mitjo:{lv:0,nm:'el mitjó',side:'#b9252e',s:1,p:[[30,2],[48,0],[66,2],[66,24],[66,44],[72,58],[90,70],[98,84],[88,97],[62,98],[38,88],[28,68],[30,46],[30,24]],draw(g){g.fillStyle='#e8303a';g.fillRect(-9,-9,120,120);g.fillStyle='#fff6e6';g.fillRect(-9,-9,120,27);for(const y of[30,44])g.fillRect(-9,y,120,6);oval(g,98,86,20,22,'#2ec4b6');oval(g,29,82,17,17,'#2ec4b6');for(const[x,y]of[[45,62],[58,74],[70,86]])oval(g,x,y,3,3,'#fff6e6')}},
-  peix:{lv:1,nm:'el peix',side:'#d9631a',s:1,p:[[0,54],[12,36],[32,24],[44,6],[60,10],[64,27],[77,42],[97,16],[95,46],[100,78],[80,60],[66,72],[56,90],[44,80],[24,78],[8,67]],draw(g){g.fillStyle='#ff8a2b';g.fillRect(-9,-9,120,120);g.fillStyle='#ffb45c';g.beginPath();g.ellipse(36,74,36,16,.1,0,7);g.fill();g.strokeStyle='#fff6e6';g.lineWidth=6;for(const x of[34,56]){g.beginPath();g.arc(x-34,50,34,-.85,.85);g.stroke()}g.strokeStyle='#d9631a';g.lineWidth=2;for(const y of[34,46,58])line(g,86,46+(y-46)*.4,96,y);line(g,48,12,50,24);line(g,56,13,56,24);oval(g,15,46,6,6.5,'#fff');oval(g,14,46,3,3.6,'#1f2d3d');g.beginPath();g.arc(6,60,6,.1,1.3);g.strokeStyle='#1f2d3d';g.stroke()}},
-  anec:{lv:1,nm:'l\'ànec',side:'#d99a10',s:1,p:[[0,34],[11,27],[15,13],[31,3],[46,11],[51,28],[47,42],[62,47],[80,44],[97,28],[100,52],[90,78],[66,92],[36,92],[15,79],[10,61],[20,46],[13,42],[3,41]],draw(g){g.fillStyle='#ffd23c';g.fillRect(-9,-9,120,120);g.fillStyle='#ff8a2b';g.beginPath();g.ellipse(2,35,13,10,0,0,7);g.fill();oval(g,28,22,5,6,'#fff');oval(g,27,22,2.6,3.4,'#1f2d3d');g.fillStyle='#ffe382';g.beginPath();g.ellipse(48,84,40,12,0,0,7);g.fill();g.fillStyle='#f0b41e';g.beginPath();g.ellipse(64,64,20,12,-.25,0,7);g.fill();g.strokeStyle='#d99a10';g.lineWidth=2;for(const y of[60,66])line(g,60,y,80,y-5)}},
-  catalunya:{lv:2,nm:'Catalunya',side:'#c98a12',geo:1,p:[[.66,42.69],[.66,42.84],[.86,42.82],[.97,42.79],[1.1,42.77],[1.18,42.71],[1.33,42.72],[1.44,42.6],[1.41,42.53],[1.45,42.44],[1.52,42.43],[1.66,42.48],[1.73,42.5],[1.83,42.48],[1.95,42.45],[1.97,42.38],[2.02,42.35],[2.1,42.38],[2.16,42.42],[2.26,42.43],[2.44,42.38],[2.54,42.33],[2.67,42.34],[2.68,42.39],[2.76,42.42],[2.86,42.46],[2.95,42.48],[3.04,42.47],[3.17,42.43],[3.2,42.35],[3.32,42.32],[3.27,42.24],[3.17,42.26],[3.11,42.21],[3.12,42.13],[3.2,42.06],[3.22,41.97],[3.17,41.86],[3.03,41.77],[2.93,41.71],[2.8,41.67],[2.65,41.61],[2.45,41.53],[2.27,41.44],[2.19,41.37],[2.1,41.29],[1.98,41.27],[1.81,41.23],[1.59,41.19],[1.39,41.13],[1.25,41.1],[1.17,41.06],[1.05,41.06],[.93,40.98],[.8,40.88],[.71,40.81],[.87,40.72],[.75,40.63],[.7,40.57],[.6,40.62],[.52,40.52],[.44,40.55],[.28,40.63],[.17,40.73],[.28,40.82],[.2,40.93],[.25,41.01],[.2,41.13],[.3,41.17],[.39,41.23],[.35,41.35],[.33,41.45],[.35,41.6],[.33,41.68],[.43,41.75],[.6,41.85],[.59,41.93],[.68,42],[.7,42.1],[.74,42.3],[.77,42.36],[.7,42.5]],draw(g){for(let i=0;i<9;i++){g.fillStyle=i%2?'#e0202c':'#ffcf2e';g.fillRect(-9,-9+i*13.2,120,13.4)}}},
-  cactus:{lv:2,nm:'el cactus',side:'#2b7f47',s:1,p:[[40,100],[39,86],[38,75],[22,74],[9,63],[7,42],[14,33],[22,39],[25,54],[39,57],[40,36],[41,14],[51,2],[62,14],[63,30],[63,44],[76,41],[78,24],[86,16],[94,25],[92,48],[80,60],[64,63],[62,80],[62,100]],draw(g){g.fillStyle='#46b566';g.fillRect(-9,-9,120,120);g.strokeStyle='#2f9450';g.lineWidth=2.4;for(const x of[46,51,56])line(g,x,10,x,102);line(g,15,42,16,62);line(g,86,26,85,48);g.strokeStyle='#fff6d8';g.lineWidth=1.6;for(const[x,y]of[[43,26],[54,34],[48,48],[59,56],[43,68],[54,78],[48,90],[12,52],[20,66],[82,34],[89,42],[74,53]]){line(g,x-2,y-2,x+2,y+2);line(g,x+2,y-2,x-2,y+2)}for(const[x,y]of[[51,9],[86,22]]){for(let k=0;k<5;k++)oval(g,x+Math.cos(k*1.257)*3,y+Math.sin(k*1.257)*3,2.4,2.4,'#ff6fa3');oval(g,x,y,2,2,'#ffd23c')}}}};
-const oval=(g,x,y,a,b,c)=>{g.fillStyle=c;g.beginPath();g.ellipse(x,y,a,b,0,0,7);g.fill()},line=(g,a,b,c,d)=>{g.beginPath();g.moveTo(a,b);g.lineTo(c,d);g.stroke()};
-/* contorn a punt: pts entre -1 i 1 amb la y cap amunt, i el pas de les coordenades del dibuix (0-100) a aquestes */
-function figure(id){const f=FIGS[id];if(f.pts)return f;let p=f.p;
-  if(f.geo){const a=p.map(q=>[q[0]*.747,-q[1]]),x0=Math.min(...a.map(q=>q[0])),y0=Math.min(...a.map(q=>q[1])),k=100/Math.max(Math.max(...a.map(q=>q[0]))-x0,Math.max(...a.map(q=>q[1]))-y0);p=a.map(q=>[(q[0]-x0)*k,(q[1]-y0)*k])}
-  if(f.s){const n=p.length,o=[];for(let i=0;i<n;i++){const[a,b,c,d]=[p[(i+n-1)%n],p[i],p[(i+1)%n],p[(i+2)%n]];for(let k=0;k<6;k++){const t=k/6,t2=t*t,t3=t2*t;o.push([0,1].map(j=>.5*(2*b[j]+(c[j]-a[j])*t+(2*a[j]-5*b[j]+4*c[j]-d[j])*t2+(3*b[j]-a[j]-3*c[j]+d[j])*t3)))}}p=o}
-  const X=p.map(q=>q[0]),Y=p.map(q=>q[1]),x0=Math.min(...X),x1=Math.max(...X),y0=Math.min(...Y),y1=Math.max(...Y);f.k=2/Math.max(x1-x0,y1-y0);f.cx=(x0+x1)/2;f.cy=(y0+y1)/2;f.pts=p.map(q=>[(q[0]-f.cx)*f.k,(f.cy-q[1])*f.k]);return f}
-/* pinta la figura en un llenç quadrat que va de -FM a FM */
+   Les figures són a figs.js (contorn) i a figs/ (imatge), i surten iguals a la tele i al mòbil. pts: el contorn, entre -1 i 1 amb la y cap amunt */
+const FIGS={};(window.FIGDATA||'').trim().split('\n').forEach(r=>{const[id,nm,lv,side,p]=r.trim().split('|');if(p)FIGS[id]={nm,lv:+lv,side,pts:p.split(' ').map(q=>q.split(',').map(v=>v/1000))}});
+const line=(g,a,b,c,d)=>{g.beginPath();g.moveTo(a,b);g.lineTo(c,d);g.stroke()};
+/* la imatge d'una figura. Es demana abans que calgui; si no arriba, la figura surt d'un sol color i es pot jugar igual */
+const figure=id=>{const f=FIGS[id];if(!f.img){f.img=new Image();f.ok=new Promise(r=>{f.img.onload=f.img.onerror=r});f.img.src='figs/'+id+'.webp?v=1'}return f};
+/* pinta la figura en un llenç quadrat que va de -FM a FM. bare: només la imatge, sense el color de sota */
 const FM=1.06;
-function figDraw(g,w,id){const f=figure(id),s=w/2/FM,path=()=>{g.beginPath();f.pts.forEach((p,i)=>g[i?'lineTo':'moveTo'](w/2+p[0]*s,w/2-p[1]*s));g.closePath()};
-  g.save();path();g.clip();g.translate(w/2,w/2);g.scale(s*f.k,s*f.k);g.translate(-f.cx,-f.cy);f.draw(g);g.restore();path();g.lineJoin='round';g.lineWidth=w*.014;g.strokeStyle='#1f2d3d';g.stroke()}
+function figDraw(g,w,id,bare){const f=figure(id),s=w/2/FM,ok=f.img.complete&&f.img.naturalWidth;if(!ok||!bare){g.beginPath();f.pts.forEach((p,i)=>g[i?'lineTo':'moveTo'](w/2+p[0]*s,w/2-p[1]*s));g.closePath();g.fillStyle=f.side;g.fill()}if(ok){g.imageSmoothingQuality='high';g.drawImage(f.img,0,0,w,w)}}
 const areaOf=p=>{let a=0;for(let i=0,j=p.length-1;i<p.length;j=i++)a+=p[j][0]*p[i][1]-p[i][0]*p[j][1];return Math.abs(a/2)};
 /* talla el contorn per la recta que passa per a i b. Torna els trossos de cada banda, [[...],[...]] (una banda en pot tenir més d'un), o null si no el travessa */
-function slice(pts,l){const[ax,ay,bx,by]=l,L=Math.hypot(bx-ax,by-ay);if(!(L>.01))return null;const ux=(bx-ax)/L,uy=(by-ay)/L,sd=p=>(p[0]-ax)*-uy+(p[1]-ay)*ux>=0,n=pts.length,X=[];
+function slice(pts,l){let[ax,ay,bx,by]=l;const L=Math.hypot(bx-ax,by-ay);if(!(L>.01))return null;const ux=(bx-ax)/L,uy=(by-ay)/L;
+  /* si la recta passa just per un vèrtex, es mou una milionèsima: així cada creuament és net */
+  for(let k=0;k<9&&pts.some(p=>Math.abs((p[0]-ax)*-uy+(p[1]-ay)*ux)<1e-8);k++){ax-=uy*1.7e-6;ay+=ux*1.7e-6}
+  const sd=p=>(p[0]-ax)*-uy+(p[1]-ay)*ux>=0,n=pts.length,X=[];
   for(let i=0;i<n;i++){const a=pts[i],b=pts[(i+1)%n];if(sd(a)===sd(b))continue;const da=(a[0]-ax)*-uy+(a[1]-ay)*ux,db=(b[0]-ax)*-uy+(b[1]-ay)*ux,t=da/(da-db),p=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];X.push({i,p,t:(p[0]-ax)*ux+(p[1]-ay)*uy,up:sd(b)})}
   if(!X.length)return null;
   /* ordenats al llarg de la recta, cada parell de creuaments és un tall per dins: és per on es tanca cada tros */
@@ -680,6 +673,7 @@ function slice(pts,l){const[ax,ay,bx,by]=l,L=Math.hypot(bx-ax,by-ay);if(!(L>.01)
   const out=[[],[]];X.forEach(x0=>{if(x0.used)return;const lp=[];let x=x0;do{x.used=1;const y=X[(X.indexOf(x)+1)%X.length];lp.push(x.p);for(let i=(x.i+1)%n;;i=(i+1)%n){lp.push(pts[i]);if(i===y.i)break}lp.push(y.p);x=y.mate}while(x!==x0&&!x.used);out[x0.up?0:1].push(lp)});
   return out[0].length&&out[1].length?out:null}
 const share=s=>{const[a,b]=s.map(q=>q.reduce((t,p)=>t+areaOf(p),0));return a/(a+b)*100};
+const figSeen=new Set();
 async function talla(list){
   const THREE=T(),kit=K(),n=list.length,PR0=MG3D.q<1,SECS=10,st=stage({shadow:13,sky:'#c98d55',fov:30,sun:[-7,11,20]}),{S,C}=st;
   /* taula de fusta vista des de dalt */
@@ -700,13 +694,14 @@ async function talla(list){
       if(c.t>.55)c.res.visible=true});
     C.position.set(0,-3.2,D*.985);C.lookAt(0,0,0);st.render()},wait=ms=>play(ms,tick);
   const clear=()=>{cells.forEach(c=>S.remove(c.g));cells=[]};
-  const pickFig=r=>PR0?'formatge':pick(Object.keys(FIGS).filter(k=>FIGS[k].lv===r));
+  /* a la prova, sempre el formatge, que no surt mai a la partida. De debò, a l'atzar i sense repetir-ne cap fins que han sortit totes les d'aquell nivell */
+  const pickFig=r=>{if(PR0)return'cheese-wedge';let l=Object.keys(FIGS).filter(k=>FIGS[k].lv===r),q=l.filter(k=>!figSeen.has(k));if(!q.length){l.forEach(k=>figSeen.delete(k));q=l}const k=pick(q);figSeen.add(k);return k};
   /* els bots busquen la meitat exacta en una direcció qualsevol i es desvien una mica, més com més difícil és la figura */
   const botLine=(f,r)=>{const a=rnd(0,Math.PI),ux=Math.cos(a),uy=Math.sin(a),at=o=>[-uy*o-ux,ux*o-uy,-uy*o+ux,ux*o+uy];let lo=-1.5,hi=1.5;for(let k=0;k<24;k++){const m=(lo+hi)/2,s=slice(f.pts,at(m));if(s?share(s)>50:m<0)lo=m;else hi=m}return at((lo+hi)/2+(Math.random()+Math.random()-1)*(.13+r*.06))};
   const RN=PR0?1:3;
   for(let r=0;r<RN;r++){
-    clear();const id=pickFig(r),f=figure(id);big.visible=true;pop=0;if(fig)big.remove(fig);fig=solid(id,[f.pts]);big.add(fig);cs.forEach(c=>{c.l=null;c.ok=false});hud();
-    A.mgAll(list,{g:'msg',msg:PR0?'Prepara el dit!':'Ronda '+(r+1)+' de 3. Prepara el dit!'});A.sfx('ready');
+    clear();const id=pickFig(r),f=figure(id);A.mgAll(list,{g:'msg',msg:PR0?'Prepara el dit!':'Ronda '+(r+1)+' de 3. Prepara el dit!',fig:id});await Promise.race([f.ok,A.sleep(4000)]);big.visible=true;pop=0;if(fig)big.remove(fig);fig=solid(id,[f.pts]);big.add(fig);cs.forEach(c=>{c.l=null;c.ok=false});hud();
+    A.sfx('ready');
     const off=title(st,`${PR0?'Prepareu el dit!':'Ronda '+(r+1)+' de 3'}<small>Talleu ${A.esc(f.nm)} per la meitat!</small>`);$('#s3 .ttl3').style.top='50%';await wait(2300);off();
     A.sfx('go');hud(1);const clk=clock(st);A.mgAll(list,{g:'talla',fig:id,secs:SECS});
     A.listen((p,d)=>{const c=of.get(p);if(!c||c.ok)return;if(d.a==='tall'&&Array.isArray(d.v)&&d.v.length===4){const l=d.v.map(Number);if(l.every(v=>Math.abs(v)<4)&&slice(f.pts,l)){if(!c.l)A.sfx('hop');c.l=l;hud(1)}}if(d.a==='fet'&&c.l)c.ok=true});
@@ -899,7 +894,7 @@ async function hole(list,map,num,of3){
     /* nom a sobre, només a la presentació i als primers segons */
     const nm=tag(p.name,{bg:col,col:'#fff',h:.5});nm.renderOrder=5;S.add(nm);
     /* fletxa a terra des de la pilota: més llarga i més vermella com més fort */
-    const ar=new THREE.Group(),am=new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.95,depthWrite:false,side:THREE.DoubleSide}),sg=new THREE.PlaneGeometry(.34,1);sg.rotateX(-Math.PI/2);sg.translate(0,0,.5);const shaft=new THREE.Mesh(sg,am),hs=new THREE.Shape();hs.moveTo(-.55,0);hs.lineTo(0,.95);hs.lineTo(.55,0);hs.closePath();const hg=new THREE.ShapeGeometry(hs);hg.rotateX(Math.PI/2);const head=new THREE.Mesh(hg,am);ar.add(shaft,head);ar.renderOrder=shaft.renderOrder=head.renderOrder=2;ar.visible=false;S.add(ar);
+    const ar=new THREE.Group(),am=new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.62,toneMapped:false,depthWrite:false,side:THREE.DoubleSide}),sg=new THREE.PlaneGeometry(.34,1);sg.rotateX(-Math.PI/2);sg.translate(0,0,.5);const shaft=new THREE.Mesh(sg,am),hs=new THREE.Shape();hs.moveTo(-.55,0);hs.lineTo(0,.95);hs.lineTo(.55,0);hs.closePath();const hg=new THREE.ShapeGeometry(hs);hg.rotateX(Math.PI/2);const head=new THREE.Mesh(hg,am);ar.add(shaft,head);ar.renderOrder=shaft.renderOrder=head.renderOrder=2;ar.visible=false;S.add(ar);
     return{p,b,col,nm,row,ar,am,shaft,head,aim:null,q:null,qt:0,sw:9,done:false,place:0,time:0,sink:0,bt:rnd(.3,1.4)}}),of=new Map(cs.map(c=>[c.p,c]));
   /* ---- xocs ---- */
   const near=(px,pz,a,b,c,d)=>{const dx=c-a,dz=d-b,l=dx*dx+dz*dz||1e-6,u=clamp(((px-a)*dx+(pz-b)*dz)/l,0,1);return[a+dx*u,b+dz*u]};
@@ -968,7 +963,7 @@ async function hole(list,map,num,of3){
         const dx=GX-b.x,dz=GZ-b.z,d=Math.hypot(dx,dz),sp=Math.hypot(b.vx,b.vz);if(d<HO&&sp<11)goal(c);else if(d<RS){const a=3+5*(RS-d)/(RS-HO);b.vx+=dx/d*a*h;b.vz+=dz/d*a*h}})}
     for(let i=fx.length-1;i>=0;i--){const f=fx[i];f.l-=dt;f.m.position.addScaledVector(f.v,dt);f.v.y-=12*dt;if(f.l<=0){S.remove(f.m);fx.splice(i,1)}}
     cheer=Math.max(0,cheer-dt);if((ht+=dt)>.2){ht=0;hud()}};
-  const q=new THREE.Quaternion(),ax=new THREE.Vector3(),cA=new THREE.Color('#ffffff'),cB=new THREE.Color('#ffd21f'),cC=new THREE.Color('#ff3b45');
+  const q=new THREE.Quaternion(),ax=new THREE.Vector3();
   const draw=dt=>{/* càmera inclinada: la distància justa perquè hi càpiguen les quatre cantonades del camp sota el marcador */
     if(st.asp!==C.aspect){st.asp=C.aspect;const v=new THREE.Vector3();for(let d=26;d<140;d*=1.02){st.D=d;C.position.set(MX,d*.76,MZ+d*.65);C.lookAt(MX,0,MZ-.8);C.updateMatrixWorld();if([[-1,-1],[1,-1],[-1,1],[1,1]].every(([a,b])=>{v.set(MX+a*(MW/2+.5),b<0?1.6:-1,MZ+b*(MH/2+.5)).project(C);return Math.abs(v.x)<.96&&v.y<.8&&v.y>-.9}))break}}
     const D2=st.D;
@@ -976,7 +971,7 @@ async function hole(list,map,num,of3){
     const e1=ease(clamp((intro-.12)/.2,0,1)),e2=ease(clamp((intro-.74)/.26,0,1)),mx=(a,b,c)=>lerp(lerp(a,b,e1),c,e2);
     C.position.set(mx(GX,SX,MX),mx(8,8,D2*.76),mx(GZ+11,SZ+7,MZ+D2*.65));C.lookAt(mx(GX,SX,MX),0,mx(GZ,SZ-.6,MZ-.8));
     cs.forEach(c=>{const b=c.b,A3=c.aim||c.q;
-      if(c.ar.visible=run&&!!A3&&!c.done){const k=A3[2],L=.8+reach(pow(k))*.38;c.ar.position.set(b.x,.07,b.z);c.ar.rotation.y=Math.atan2(A3[0],A3[1]);c.shaft.position.z=BR+.1;c.shaft.scale.set(1+k*.5,1,L);c.head.position.z=BR+.1+L;c.am.color.copy(k<.5?cA:cB).lerp(k<.5?cB:cC,k<.5?k*2:k*2-1);c.am.opacity=c.q&&c.p.bot!==true?.5:.95}
+      if(c.ar.visible=run&&!!A3&&!c.done){const k=A3[2],L=.8+reach(pow(k))*.38;c.ar.position.set(b.x,.07,b.z);c.ar.rotation.y=Math.atan2(A3[0],A3[1]);c.shaft.position.z=BR+.1;c.shaft.scale.set(1+k*.5,1,L);c.head.position.z=BR+.1+L;c.am.opacity=c.q&&c.p.bot!==true?.35:.62}
       const sp=Math.hypot(b.vx,b.vz);if(sp>.01){ax.set(b.vz/sp,0,-b.vx/sp);q.setFromAxisAngle(ax,sp*dt/BR);b.m.quaternion.premultiply(q)}
       if(c.done){const k=c.sink/.35;b.m.visible=k>0;b.sh.visible=false;b.x+=(GX-b.x)*Math.min(1,dt*16);b.z+=(GZ-b.z)*Math.min(1,dt*16);b.m.position.set(b.x,BR-DP-(1-k)*(1-k)*1.3,b.z)}else{const w=b.wet>0,dp=b.via?0:dip(Math.hypot(b.x-GX,b.z-GZ));b.m.visible=!w||b.wet>.75;b.sh.visible=!w;b.m.position.set(b.x,BR+b.y-dp-(w?(1-b.wet)*6:0),b.z);b.sh.position.set(b.x,.06-dp,b.z)}
       b.f.visible=b.m.visible;b.f.position.copy(C.position).sub(b.m.position).setLength(BR*1.3).add(b.m.position);
@@ -1226,7 +1221,8 @@ function joy(pad,cb,hx){hx=hx||.5; /* hx: on descansa el joystick, d'esquerra (0
   /* si l'app passa a segon pla, el joystick torna al centre */
   const bye=()=>{if(!document.body.contains(pad)){removeEventListener('blur',bye);document.removeEventListener('visibilitychange',bye);return}F.clear();if(id!==null||x||y)free()};addEventListener('blur',bye);document.addEventListener('visibilitychange',bye);
   const iv=setInterval(()=>document.body.contains(pad)?push():clearInterval(iv),40)}
-function phone(d,send,box){const q=s=>box.querySelector(s),live=e=>document.body.contains(e);
+function phone(d,send,box){if(d.g==='msg'&&FIGS[d.fig])figure(d.fig); /* la figura de la ronda es va carregant mentre es llegeix el missatge */
+  const q=s=>box.querySelector(s),live=e=>document.body.contains(e);
   if(d.g==='pong'){PONG&&PONG(d.v);return true}
   if(d.g==='buzz'){buzz([80,40,120]);return true}
   if(d.g==='run'){
@@ -1274,11 +1270,11 @@ function phone(d,send,box){const q=s=>box.querySelector(s),live=e=>document.body
   if(d.g==='talla'){
     /* la mateixa figura que a la tele: la ratlla es fa amb el dit i s'allarga fins a les vores. Es pot repetir fins que s'acaba el temps o es prem el botó */
     box.innerHTML=`<div id="tw" style="display:flex;gap:10px;align-items:center;justify-content:center;touch-action:none;-webkit-user-select:none;user-select:none"><div style="text-align:center"><h2 style="margin:0">Talla per la meitat! <b id="ts" style="color:#e8484f"></b></h2><p id="tm" style="margin:4px 0 0">Fes una ratlla amb el dit</p></div><canvas id="tc" style="touch-action:none;background:#fff8e8;border:4px solid #1f2d3d;border-radius:24px;box-sizing:border-box"></canvas><button id="tb" class="big" style="background:#2ec4b6;margin:0;min-height:72px" disabled>TALLA!</button></div>`;
-    const cv=q('#tc'),g=cv.getContext('2d'),f=figure(d.fig),bt=q('#tb'),art=document.createElement('canvas');art.width=art.height=720;figDraw(art.getContext('2d'),720,d.fig);cv.width=cv.height=720;
+    const cv=q('#tc'),g=cv.getContext('2d'),f=figure(d.fig),bt=q('#tb'),art=document.createElement('canvas');art.width=art.height=720;figDraw(art.getContext('2d'),720,d.fig,1);cv.width=cv.height=720;
     /* més marge al voltant de la figura que a la tele: així la ratlla pot començar a fora */
     const V=1.3,lay=()=>{const w=q('#tw'),h=innerWidth>innerHeight,o=getComputedStyle(box),W=box.clientWidth-parseFloat(o.paddingLeft)-parseFloat(o.paddingRight),H=box.clientHeight-parseFloat(o.paddingTop)-parseFloat(o.paddingBottom);w.style.flexDirection=h?'row':'column';bt.style.width=h?'auto':'100%';bt.style.fontSize=h?'26px':'';bt.style.padding=h?'0 20px':'';cv.style.width=cv.style.height='0px';const s=h?Math.min(H,W*.5):Math.min(W,H-w.offsetHeight);cv.style.width=cv.style.height=Math.floor(Math.max(150,s))+'px'};lay();
     let l=null,cur=null,id=null,end=false;const X=v=>360+v*360/V,Y=v=>360-v*360/V;
-    const show=()=>{g.clearRect(0,0,720,720);const w=720*FM/V;g.drawImage(art,360-w/2,360-w/2,w,w);const k=cur||l;if(!k)return;const L=Math.hypot(k[2]-k[0],k[3]-k[1]);if(L<.02)return;const ux=(k[2]-k[0])/L*4,uy=(k[3]-k[1])/L*4;g.lineCap='round';g.setLineDash([]);g.strokeStyle='#fff';g.lineWidth=13;line(g,X(k[0]-ux),Y(k[1]-uy),X(k[2]+ux),Y(k[3]+uy));g.strokeStyle='#e8303a';g.lineWidth=6;g.setLineDash([18,14]);line(g,X(k[0]-ux),Y(k[1]-uy),X(k[2]+ux),Y(k[3]+uy))};show();
+    const show=()=>{g.clearRect(0,0,720,720);const w=720*FM/V;g.drawImage(art,360-w/2,360-w/2,w,w);const k=cur||l;if(!k)return;const L=Math.hypot(k[2]-k[0],k[3]-k[1]);if(L<.02)return;const ux=(k[2]-k[0])/L*4,uy=(k[3]-k[1])/L*4;g.lineCap='round';g.setLineDash([]);g.strokeStyle='#fff';g.lineWidth=13;line(g,X(k[0]-ux),Y(k[1]-uy),X(k[2]+ux),Y(k[3]+uy));g.strokeStyle='#e8303a';g.lineWidth=6;g.setLineDash([18,14]);line(g,X(k[0]-ux),Y(k[1]-uy),X(k[2]+ux),Y(k[3]+uy))};show();f.ok.then(()=>{if(!live(cv))return;const a=art.getContext('2d');a.clearRect(0,0,720,720);figDraw(a,720,d.fig,1);show()});
     const pt=p=>{const r=cv.getBoundingClientRect();return[((p.x-r.left)/r.width*2-1)*V,(1-(p.y-r.top)/r.height*2)*V]},keep=()=>{const k=cur;cur=null;id=null;if(k&&Math.hypot(k[2]-k[0],k[3]-k[1])>.25&&slice(f.pts,k)){l=k.map(v=>Math.round(v*1000)/1000);send('tall',l);bt.disabled=false;q('#tm').textContent='Et sembla bé? Si no, torna-la a fer';buzz(20)}else if(k)q('#tm').textContent='La ratlla ha de travessar la figura';show()};
     fingers(cv,{down(p){if(end||id!==null)return;id=p.id;const a=pt(p);cur=[...a,...a];show()},move(p){if(p.id!==id||end)return;const a=pt(p);cur[2]=a[0];cur[3]=a[1];show()},up(p,ok){if(p.id!==id||end)return;if(!ok){cur=null;id=null;show();return}keep()}});
     const fin=()=>{if(end)return;if(cur)keep();end=true;removeEventListener('resize',lay);if(l)send('fet',1);box.innerHTML=l?'<h2>Tallat!</h2><p>Mira la tele</p>':'<h2>S\'ha acabat el temps!</h2><p>Mira la tele</p>'};bt.onclick=()=>{if(l){buzz(40);fin()}};addEventListener('resize',lay);
