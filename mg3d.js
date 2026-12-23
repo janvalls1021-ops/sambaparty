@@ -363,13 +363,18 @@ async function gel(list){
   const key=(q,r)=>q+','+r,hx=(q,r)=>[SQ*HS*(q+r/2),1.5*HS*r],cube=(q,r)=>[q,r,-q-r],hd=(q,r)=>Math.max(Math.abs(q),Math.abs(r),Math.abs(q+r));
   const map=new Map(),tiles=[];
   for(let q=-RM;q<=RM;q++)for(let r=-RM;r<=RM;r++){const d=hd(q,r);if(d>RM)continue;const c=cube(q,r),axis=c.some(v=>v===0),tip=d>=RM-1&&c.some(v=>Math.abs(v)===1)&&c.some(v=>Math.abs(v)===d);if(!(d<=R0||(axis&&d<=RM)||(tip&&d===RM)))continue;
-    const[x,z]=hx(q,r),m=new THREE.Mesh(geo,[side,top0,botM]);m.position.set(x,-.3,z);m.castShadow=m.receiveShadow=true;for(let i=0;i<3;i++){const c2=new THREE.Mesh(ici,side);c2.rotation.x=Math.PI;c2.position.set(rnd(-.6,.6),-.75-rnd(0,.3),rnd(-.6,.6));c2.scale.setScalar(rnd(.5,1));m.add(c2)}S.add(m);
+    const[x,z]=hx(q,r),m=new THREE.Object3D();m.position.set(x,-.3,z);for(let i=0;i<3;i++){const c2=new THREE.Object3D();c2.rotation.x=Math.PI;c2.position.set(rnd(-.6,.6),-.75-rnd(0,.3),rnd(-.6,.6));c2.scale.setScalar(rnd(.5,1));m.add(c2)}
     const t={m,q,r,x,z,s:0,t:0,d};map.set(key(q,r),t);tiles.push(t)}
+  /* tots els blocs es dibuixen de cop (costats, base, caramells i la cara de dalt segons l'estat): abans eren 6 dibuixos per bloc, més de 500 per fotograma */
+  const part=k=>{const g=new THREE.BufferGeometry(),q=geo.groups[k];for(const a in geo.attributes)g.setAttribute(a,geo.attributes[a]);g.setIndex([...geo.index.array.slice(q.start,q.start+q.count)]);return g},
+    inst=(g,m,c,sh)=>{const o=new THREE.InstancedMesh(g,m,c);o.castShadow=o.receiveShadow=sh;o.frustumCulled=false;S.add(o);return o},gt=part(1),
+    I0=[inst(part(0),side,tiles.length,true),inst(part(2),botM,tiles.length,true)],IT=[top0,top1,top2].map(m=>inst(gt,m,tiles.length,true)),IC=inst(ici,side,tiles.length*3,false),M0=new THREE.Matrix4().makeScale(0,0,0);
+  const lay=all=>{let ch=false;tiles.forEach((t,i)=>{const v=t.m.visible;if(!all&&t.ls===t.s&&t.s!==2&&t.s!==3)return;t.ls=t.s;ch=true;t.m.updateMatrixWorld(true);const X=v?t.m.matrixWorld:M0,k=Math.min(2,t.s);I0.forEach(o=>o.setMatrixAt(i,X));IT.forEach((o,j)=>o.setMatrixAt(i,j===k?X:M0));t.m.children.forEach((c,j)=>IC.setMatrixAt(i*3+j,v?c.matrixWorld:M0))});if(ch)[...I0,...IT,IC].forEach(o=>o.instanceMatrix.needsUpdate=true)};lay(true);
   const HW=Math.max(...tiles.map(t=>Math.hypot(t.x,t.z)))+HS;
   const at=(x,z)=>{const fq=(SQ/3*x-z/3)/HS,fr=(2/3*z)/HS,fs=-fq-fr;let q=Math.round(fq),r=Math.round(fr),s=Math.round(fs);const dq=Math.abs(q-fq),dr=Math.abs(r-fr),ds=Math.abs(s-fs);if(dq>dr&&dq>ds)q=-r-s;else if(dr>ds)r=-q-s;return map.get(key(q,r))||null},solid=t=>t&&t.s<3;
   const fm={},fx=[],rip=[],bg=kit.ball(10,8),puff=(x,y,z,c,k,v)=>{for(let i=0;i<k;i++){const m=new THREE.Mesh(bg,fm[c]||(fm[c]=new THREE.MeshBasicMaterial({color:c})));m.userData.keep=1;m.position.set(x,y,z);m.scale.setScalar(rnd(.08,.22));S.add(m);const u=v||3;fx.push({m,v:new THREE.Vector3(rnd(-u,u),rnd(2,6),rnd(-u,u)),l:rnd(.3,.7)})}};
   const ripple=(x,z)=>{const m=new THREE.Mesh(new THREE.RingGeometry(.6,.9,32),new THREE.MeshBasicMaterial({color:'#e8f8ff',transparent:true,opacity:.9,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.set(x,-1.36,z);S.add(m);rip.push({m,l:1})};
-  const hit=t=>{if(!run||!t||t.s>=2)return;if(t.s===0){t.s=1;t.m.material=[side,top1,botM];A.sfx('tick');puff(t.x,.1,t.z,'#ffffff',6)}else{t.s=2;t.t=1.1;t.m.material=[side,top2,botM];A.sfx('crash')}};
+  const hit=t=>{if(!run||!t||t.s>=2)return;if(t.s===0){t.s=1;A.sfx('tick');puff(t.x,.1,t.z,'#ffffff',6)}else{t.s=2;t.t=1.1;A.sfx('crash')}};
   /* jugadors disfressats de pingüí, repartits pel mig del floc */
   const used=new Set(),cs=list.map((p,i)=>{const a=actor(S,A.charOf(p),{}),col=p.color||'#3a86ff',g=a.g,h=i/n*TAU+Math.PI/2,rr=Math.max(1,R0-.6)*1.5*HS;penguin(a);
     let t0=null,bd=1e9;tiles.forEach(t=>{if(used.has(t))return;const d=Math.hypot(t.x-Math.cos(h)*rr,t.z-Math.sin(h)*rr);if(d<bd){bd=d;t0=t}});used.add(t0);
@@ -409,7 +414,7 @@ async function gel(list){
     const al=cs.filter(c=>!c.out),nudge=(c,x,z)=>{if(c.air||solid(at(x,z))){c.x=x;c.z=z}};for(let i=0;i<al.length;i++)for(let k=0;k<i;k++){const a=al[i],b=al[k],dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz)||.01;if(d<1.2){const m=(1.2-d)/2/d;nudge(a,a.x-dx*m,a.z-dz*m);nudge(b,b.x+dx*m,b.z+dz*m)}}
     for(let i=fx.length-1;i>=0;i--){const f=fx[i];f.l-=dt;f.m.position.addScaledVector(f.v,dt);f.v.y-=16*dt;if(f.l<=0){S.remove(f.m);fx.splice(i,1)}}
     for(let i=rip.length-1;i>=0;i--){const r=rip[i];r.l-=dt*.8;r.m.scale.setScalar(1+(1-r.l)*4);r.m.material.opacity=r.l*.9;if(r.l<=0){S.remove(r.m);r.m.geometry.dispose();rip.splice(i,1)}}};
-  const draw=dt=>{
+  const draw=dt=>{lay();
     for(let i=0;i<SN;i++){sa[i*3+1]-=dt*(1.6+(i%5)*.25);sa[i*3]+=Math.sin(tt*.7+i)*dt*.3;if(sa[i*3+1]<-1.4)sa[i*3+1]=30}sgeo.attributes.position.needsUpdate=true;
     aur.forEach(o=>{const p=o.g.attributes.position.array;for(let i=0;i<p.length;i+=3){const x=o.b[i];p[i+2]=o.b[i+2]+Math.sin(x*.035+tt*.45+o.k*2)*9+Math.sin(x*.09-tt*.3)*3;p[i+1]=o.b[i+1]+Math.sin(x*.05+tt*.6+o.k)*1.5}o.g.attributes.position.needsUpdate=true});
     fans.forEach(f=>{const h=cheer>0?Math.abs(Math.sin(tt*9+f.ph))*.6:Math.abs(Math.sin(tt*2+f.ph))*.06;f.m.position.y=f.y+h;f.m.rotation.z=Math.sin(tt*(cheer>0?10:1.5)+f.ph)*(cheer>0?.2:.05)});
