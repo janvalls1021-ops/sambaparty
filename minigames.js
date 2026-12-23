@@ -653,7 +653,7 @@ async function readyScreen(g,list){
   const I=document.createElement('div');I.id='mgi';
   /* sota la prova hi ha el vídeo del joc (o l'exemple animat): es veu mentre carrega, o si la prova fallés */
   I.innerHTML=`<div class="icard"><div class="iban">${esc(g.name)}!</div>
-    <div class="irow"><div class="ivid"><div class="demo">${demoHTML(h.d)}</div>${['golf','cadires','pica','talla','corda'].includes(g.id)?'':`<video src="mgv/${g.id}.mp4?v=1" autoplay muted loop playsinline></video>`}</div><div class="irules">${h.t.map((x,i)=>`<div class="irule"><b>${i+1}</b><span>${esc(x)}</span></div>`).join('')}</div></div>
+    <div class="irow"><div class="ivid"><div class="demo">${demoHTML(h.d)}</div>${['golf','cadires','pica','talla','corda','castellers'].includes(g.id)?'':`<video src="mgv/${g.id}.mp4?v=1" autoplay muted loop playsinline></video>`}</div><div class="irules">${h.t.map((x,i)=>`<div class="irule"><b>${i+1}</b><span>${esc(x)}</span></div>`).join('')}</div></div>
     <div class="ifoot"><div class="iplayers">${pl()}</div><div class="ihint">Proveu-lo amb el mòbil!<small>Quan ho tingueu clar, premeu «Estic llest!»</small></div><button id="rdGo" class="ibtn">Començar ja</button></div></div>`;
   B.appendChild(I);const v=I.querySelector('video');if(v)v.onerror=()=>v.remove();
   const bd=document.createElement('div');bd.id='ibadge';bd.textContent='🎮 PROVA · no compta';B.appendChild(bd);
@@ -747,7 +747,8 @@ const GAMES=[
   {id:'cadires',icon:'🪑',name:'Cadires musicals',desc:'Quan pari la música, corre a seure: sempre falta una cadira',color:'#ff7a3d',run:J3.cadires},
   {id:'pica',icon:'👹',name:'Pica paret',desc:'Corre mentre l\'ogre pica i queda\'t quiet quan es gira',color:'#6f9a44',run:J3.pica},
   {id:'talla',icon:'🧀',name:'Talla per la meitat',desc:'Fes una ratlla amb el dit i parteix la figura en dues meitats iguals',color:'#f5a623',run:J3.talla},
-  {id:'corda',icon:'🪢',name:'Estirar la corda',desc:'Toqueu tots a cada cop de tambor i tireu l\'altre equip a la boca del drac',color:'#d9483b',run:J3.corda}
+  {id:'corda',icon:'🪢',name:'Estirar la corda',desc:'Toqueu tots a cada cop de tambor i tireu l\'altre equip a la boca del drac',color:'#d9483b',run:J3.corda},
+  {id:'castellers',icon:'🧍',name:'Castellers',desc:'Deixa caure cada casteller ben centrat i aixeca el castell més alt',color:'#c2303c',run:J3.castellers}
 ];
 /* =============== MÉS REPERTORI (desembre 2026) =============== */
 /* On és?: més ciutats de cada nivell, repartides per tot el món */
@@ -871,8 +872,9 @@ WORD1.push('ambulància','anell','avet de nadal','bàscula','bústia','calavera'
 
 let last=[],timers=new Set();
 /* quins minijocs tenen gràcia amb n jugadors: amb 5 o 6, Salta amunt parteix massa la pantalla; amb 2, els de grup no funcionen */
+/* Castellers, fins a 4 */
 /* Estirar la corda va per equips: només amb 4 o 6 */
-const fits=(g,n)=>!(n>4&&g.id==='salta')&&!(g.id==='corda'&&n!==4&&n!==6)&&!(n<3&&['mentider','dibuixa'].includes(g.id));
+const fits=(g,n)=>!(n>4&&['salta','castellers'].includes(g.id))&&!(g.id==='corda'&&n!==4&&n!==6)&&!(n<3&&['mentider','dibuixa'].includes(g.id));
 window.Minigames={
   GAMES,fits,
   iris,
