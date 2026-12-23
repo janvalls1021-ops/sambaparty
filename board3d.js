@@ -8,6 +8,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
 const elastic=t=>t<=0?0:t>=1?1:Math.pow(2,-10*t)*Math.sin((t*10-.75)*2*Math.PI/3)+1; /* molla que es passa i torna */
 const frame=()=>new Promise(requestAnimationFrame); /* torna l'hora exacta del fotograma: moure amb aquesta hora (i no amb la de quan toca calcular) fa el moviment regular */
+const BITS=[]; /* boletes de les espurnes ja gastades, per tornar-les a fer servir (crear-les a cada cop aturava la imatge) */
 let animating=0; /* mentre hi ha alguna animació, les ombres es recalculen; si no, són estàtiques */
 async function anim(ms,fn){const t0=performance.now();let n=t0;animating++;try{while(true){const k=Math.min(1,(n-t0)/ms);fn(k);if(k>=1)break;n=Math.max(t0,await frame())}}finally{animating--}}
 
@@ -1490,7 +1491,9 @@ window.Board3D={
       this._world('main');vw.visible=false;root.add(vw,...back)}catch(e){console.warn(e);this._world('main');if(!this._volW.parent)root.add(this._volW);players.forEach(p=>root.add(p.g))}
     this._sh=Lod.shadows(R,sun,S,(o,cam)=>this._castCull(o,cam),()=>this._still&&this._still.clear());
     {const mv=new Set([ocean,sky,...clouds]);players.forEach(p=>p.g.traverse(o=>mv.add(o)));this._volW.traverse(o=>mv.add(o));this._hill=Lod.hill(root,H,o=>mv.has(o)||o.userData.noRay&&o.material.transparent);this._still=Lod.still(R,S,root,o=>mv.has(o)||!!o.userData.spin);this._cp=new THREE.Vector3()}
-    const loop=now=>{this._frame(now);requestAnimationFrame(loop)};loop(performance.now());ld.remove();
+    const loop=now=>{this._frame(now);requestAnimationFrame(loop)};
+    /* el primer fotograma, amb un dau que fa ombra i unes espurnes: així el seu material d'ombra ja queda preparat (si no, la primera tirada s'aturava) */
+    {const d=new THREE.Mesh(this._dieGeo(),this._dieMat(6,'w')),P=PATH[0];d.position.set(P.x,P.y+20,P.z);d.castShadow=true;d.frustumCulled=false;root.add(d);for(let k=0;k<2;k++)this.burst(P.x,P.y,P.z,{n:20,life:.01});loop(performance.now());root.remove(d)}ld.remove();
     this.ready=true;
   },
   /* una mostra de cada material que surt a mitja partida. Es guarda per sempre: si es llencés, la gràfica l'hauria de tornar a preparar */
@@ -1547,7 +1550,7 @@ window.Board3D={
     if(LIANA)LIANA.tick(dt,t);
     players.forEach(q=>{if(q.ring)q.ring.material.opacity=q===active?.7+Math.sin(t*6)*.3:0;if(q.mii)q.mii.update(C,t)});
     if(cam.mode==='orbitAt'){cam.oa+=dt*cam.os;cam.tpos.set(cam.oc.x+Math.cos(cam.oa)*cam.od,cam.oc.y+cam.oh,cam.oc.z+Math.sin(cam.oa)*cam.od);cam.tlook.set(cam.oc.x,cam.oc.y+6,cam.oc.z)}
-    for(let i=parts.length-1;i>=0;i--){const q=parts[i];q.life-=dt;q.m.position.addScaledVector(q.v,dt);q.v.y-=q.g*dt;q.m.material.opacity=Math.max(0,q.life/q.l0);if(q.grow)q.m.scale.multiplyScalar(1+dt*q.grow);if(q.life<=0){root.remove(q.m);parts.splice(i,1)}}
+    for(let i=parts.length-1;i>=0;i--){const q=parts[i];q.life-=dt;q.m.position.addScaledVector(q.v,dt);q.v.y-=q.g*dt;q.m.material.opacity=Math.max(0,q.life/q.l0);if(q.grow)q.m.scale.multiplyScalar(1+dt*q.grow);if(q.life<=0){root.remove(q.m);if(q.m.geometry===this._bitG&&BITS.length<200)BITS.push(q.m);parts.splice(i,1)}}
     if(cam.mode==='over'){cam.orbit+=dt*.05;cam.tpos.set(Math.cos(cam.orbit)*560,340,Math.sin(cam.orbit)*470);cam.tlook.set(0,10,0)}
     /* vol (canvi de torn i daus): durada fixa, arrenca i frena suau; si algú altre mou la càmera, es deixa córrer */
     const w=cam.fly;if(w&&(cam.mode!=='follow'||!cam.tpos.equals(w.p1)||!cam.tlook.equals(w.l1)))cam.fly=null;
@@ -1686,7 +1689,7 @@ window.Board3D={
     const b=this.slot(p);this._pop(String(to-from),b.x,b.y+20,b.z,{col:'#ff5a5f',size:8,ms:900});this.place();this.focus(p);await sleep(450);
   },
   _world(w){if((this._w||'main')===w)return false;this._w=w;if(this._volW)this._volW.visible=w==='vol';const THREE=T();R.toneMapping=w==='vol'?THREE.ACESFilmicToneMapping:THREE.NeutralToneMapping; /* amb el to neutre la lava surt rosa */if(w==='vol'){S.background=new THREE.Color(0x1a0805);S.fog=new THREE.Fog(0x2a0c05,120,420);if(sky)sky.visible=false;}else{S.background=null;S.fog=new THREE.Fog(0x99d4ee,380,1700);if(sky)sky.visible=true;}return true},
-  burst(x,y,z,o){o=o||{};const THREE=T(),n=o.n||30;for(let i=0;i<n;i++){const col=o.cols?o.cols[i%o.cols.length]:(o.col||0xffd166);const m=new THREE.Mesh(new THREE.SphereGeometry(o.size||.8,6,5),new THREE.MeshBasicMaterial({color:col,transparent:true,fog:false}));m.position.set(x,y,z);const a=Math.random()*Math.PI*2,b=Math.acos(o.up?Math.random():Math.random()*2-1),sp=(o.speed||25)*(.5+Math.random()*.6);const v=new THREE.Vector3(Math.sin(b)*Math.cos(a)*sp,Math.cos(b)*sp,Math.sin(b)*Math.sin(a)*sp);root.add(m);const l=(o.life||1.4)*(.7+Math.random()*.5);parts.push({m,v,g:o.g==null?18:o.g,life:l,l0:l,grow:o.grow})}},
+  burst(x,y,z,o){o=o||{};const THREE=T(),n=o.n||30;for(let i=0;i<n;i++){const col=o.cols?o.cols[i%o.cols.length]:(o.col||0xffd166);const m=BITS.pop()||new THREE.Mesh(this._bitG||(this._bitG=new THREE.SphereGeometry(1,6,5)),new THREE.MeshBasicMaterial({transparent:true,fog:false}));m.material.color.set(col);m.material.opacity=1;m.scale.setScalar(o.size||.8);m.position.set(x,y,z);const a=Math.random()*Math.PI*2,b=Math.acos(o.up?Math.random():Math.random()*2-1),sp=(o.speed||25)*(.5+Math.random()*.6);const v=new THREE.Vector3(Math.sin(b)*Math.cos(a)*sp,Math.cos(b)*sp,Math.sin(b)*Math.sin(a)*sp);root.add(m);const l=(o.life||1.4)*(.7+Math.random()*.5);parts.push({m,v,g:o.g==null?18:o.g,life:l,l0:l,grow:o.grow})}},
   orbitAt(x,y,z,dist,h,speed){cam.mode='orbitAt';cam.oc=new (T().Vector3)(x,y,z);cam.od=dist||60;cam.oh=h||30;cam.os=speed==null?.3:speed;const dx=cam.pos.x-x,dz=cam.pos.z-z;cam.oa=Math.atan2(dz,dx)},
   async erupt(ms){const P=new (T().Vector3)(VC.x,H(VC.x,VC.z)+6,VC.z);cam.shake=1.4;const t0=performance.now();while(performance.now()-t0<(ms||1500)){this.burst(P.x,P.y,P.z,{n:6,cols:[0xff4500,0xff7a1a,0xffd166],speed:40,up:1,g:30,size:1.4,life:1.6});await sleep(90)}},
   async fireworks(ms){const S0=PATH[PATH.length-1],t0=performance.now();const cols=[[0xff5a5f,0xffd166],[0x2ec4b6,0xffffff],[0x7b61ff,0xff8fab],[0x3a86ff,0xffd166]];while(performance.now()-t0<ms){this.burst(S0.x+(Math.random()-.5)*70,S0.y+30+Math.random()*30,S0.z+(Math.random()-.5)*70,{n:40,cols:cols[Math.floor(Math.random()*cols.length)],speed:22,g:6,size:.7,life:1.6});await sleep(450+Math.random()*300)}},
