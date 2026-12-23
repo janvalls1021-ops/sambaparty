@@ -27,7 +27,7 @@ function before(R0,S,cam){const g=this.geometry,L=g.userData.lod,e=this.matrixWo
   s=this.boundingSphere||g.boundingSphere;v.copy(s.center).applyMatrix4(this.matrixWorld);
   const d=Math.max(cam.near,v.distanceTo(cam.position)-(this.userData.lodC?0:s.radius*k)),px=cam.projectionMatrix.elements[5]*R0.domElement.height*.5/d*k;
   let i=L.length-1;while(i>0&&L[i].cell*px>PX)i--;at(g,L[i])}
-function shade(R0,o,cam,sc){const g=this.geometry,L=g.userData.lod,e=this.matrixWorld.elements,k=Math.hypot(e[0],e[1],e[2]),tx=(sc.right-sc.left)/3072*3.2/k;
+function shade(R0,o,cam,sc,g0,dm){if(!dm.alphaTest)dm.map=null;const g=this.geometry,L=g.userData.lod,e=this.matrixWorld.elements,k=Math.hypot(e[0],e[1],e[2]),tx=(sc.right-sc.left)/3072*3.2/k;
   let i=L.length-1;while(i>0&&L[i].cell>tx)i--;at(g,L[i])}
 function hook(m){m.onBeforeRender=before;m.onBeforeShadow=shade}
 /* cells: mides de dau, en unitats de la mateixa peça */
@@ -44,8 +44,10 @@ function shadows(R0,light,scene,cull,redone){const THREE=window.THREE,sm=R0.shad
   const fb=rt=>R0.properties.get(rt).__webglFramebuffer;
   const copy=(from,to)=>{const w=light.shadow.mapSize.x,h=light.shadow.mapSize.y;gl.bindFramebuffer(gl.READ_FRAMEBUFFER,fb(from));gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,fb(to));gl.blitFramebuffer(0,0,w,h,0,0,w,h,gl.DEPTH_BUFFER_BIT,gl.NEAREST);gl.bindFramebuffer(gl.READ_FRAMEBUFFER,fb(to))};
   const ver=o=>(o.geometry.attributes.position.version||0)+(o.isInstancedMesh?o.instanceMatrix.version+o.count*1e4:0);
+  /* el dibuix d'un material no canvia l'ombra (cap no és retallat): sense, la gràfica no n'ha de preparar una variant a mitja partida */
+  const plain=(r,o,c,sc,g,d)=>{if(!d.alphaTest)d.map=null};
   function sort(cam){pass++;scene.traverseVisible(o=>{if(!o.isMesh||!o.castShadow)return;let q=o._om;
-      if(!q){q=o._om={m:o.matrixWorld.clone(),v:ver(o),k:o.isSkinnedMesh?2:pass===1?0:1,n:0,p:0,on:false};if(!q.k)dirty=true}
+      if(!q){q=o._om={m:o.matrixWorld.clone(),v:ver(o),k:o.isSkinnedMesh?2:pass===1?0:1,n:0,p:0,on:false};if(!Object.hasOwn(o,'onBeforeShadow'))o.onBeforeShadow=plain;if(!q.k)dirty=true}
       else if(q.k<2&&(!q.m.equals(o.matrixWorld)||q.v!==ver(o))){if(q.on)dirty=true;q.k=2}
       else if(q.k===1&&++q.n>90)q.k=0; /* nova però quieta: entrarà a la guardada el proper cop que es refaci */
       q.p=pass;const on=q.k===0&&(q.on||dirty);if(on){if(!q.on){q.on=true;stat.push(o)}o.layers.mask=o.layers.mask&1|2}else{q.on=false;o.layers.mask=o.layers.mask&1|(!cull||o.isSkinnedMesh||cull(o,cam)?4:0)}});
