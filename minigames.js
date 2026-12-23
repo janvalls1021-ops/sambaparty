@@ -616,7 +616,6 @@ function demoHTML(type){
     case 'tap':return ph(`<div style="position:absolute;inset:30px 14px;border-radius:16px;background:#ff5a5f;display:grid;place-items:center;font:400 26px 'Lilita One';color:#fff;animation:dBtn .35s infinite">TOCA!</div>`)+`<div class="fg" style="left:160px;top:150px;animation:dTap .35s infinite">👆</div>`;
     case 'joy':return ph(`<div style="position:absolute;left:50%;top:50%;width:100px;height:100px;margin:-50px 0 0 -50px;border-radius:50%;background:#c7d3dd;border:4px solid #1f2d3d"></div><div style="position:absolute;left:50%;top:50%;width:38px;height:38px;border-radius:50%;background:#ff5a5f;border:4px solid #fff;animation:dJoy 2.4s infinite linear"></div>`)+`<div class="fg" style="left:170px;top:170px">👆</div>`;
     case 'sling':return ph(`<div style="position:absolute;inset:0;background:#55c76b"></div><div style="position:absolute;left:92px;top:26px;width:30px;height:14px;border-radius:50%;background:#14251a;border:3px solid #fff"></div><div style="position:absolute;left:34px;top:112px;width:26px;height:26px;border-radius:50%;background:#fff;border:4px solid #1f2d3d;animation:dShot 2.6s infinite"></div>`)+`<div class="fg" style="left:112px;top:128px;animation:dPull 2.6s infinite">👆</div>`;
-    case 'tilt':return `<div style="position:absolute;inset:0;animation:dTilt 2s infinite ease-in-out">${ph(`<div style="position:absolute;inset:0;display:grid;place-items:center;font-size:54px">🏄</div>`)}</div>`;
     case 'type':return ph(`<div style="position:absolute;left:10px;right:10px;top:50px;height:40px;border:3px solid #1f2d3d;border-radius:10px;background:#fff;overflow:hidden"><div style="white-space:nowrap;overflow:hidden;font:800 20px Nunito;color:#1f2d3d;padding:6px;animation:dType 2.4s steps(8) infinite">tamborí|</div></div><div style="position:absolute;left:10px;right:10px;top:110px;height:44px;border-radius:12px;background:#2ec4b6;display:grid;place-items:center;font:800 18px Nunito;color:#fff">Enviar</div><div style="position:absolute;left:6px;right:6px;bottom:6px;height:60px;border-radius:8px;background:repeating-linear-gradient(90deg,#d5dbe0 0 18px,#eef1f3 18px 22px)"></div>`);
     case 'choice':return ph(`${['A','B','C','D'].map((l,i)=>`<div style="position:absolute;left:10px;right:10px;top:${18+i*52}px;height:42px;border-radius:12px;background:#3a86ff;${i===2?'animation:dPick 2s infinite;':''}color:#fff;font:800 18px Nunito;display:grid;place-items:center">${l}</div>`).join('')}`)+`<div class="fg" style="left:170px;top:170px;animation:dTap 2s infinite">👆</div>`;
     case 'draw':return ph(`<svg viewBox="0 0 130 210" style="position:absolute;inset:0;width:100%;height:100%"><path d="M30 150 Q65 40 100 150 M42 110 H88" fill="none" stroke="#1f2d3d" stroke-width="6" stroke-linecap="round" stroke-dasharray="300" stroke-dashoffset="300" style="animation:dDraw 2.4s infinite"/><circle cx="65" cy="60" r="16" fill="none" stroke="#ff5a5f" stroke-width="5" stroke-dasharray="120" stroke-dashoffset="120" style="animation:dDraw 2.4s .6s infinite"/></svg>`)+`<div class="fg" style="left:160px;top:150px">✏️</div>`;
@@ -640,12 +639,12 @@ function setStage(g,list){
 async function readyScreen(g,list){
   const h=HOW[g.id]||{d:'tap',t:[g.desc]};if(window.Sfx&&Sfx.jingle)Sfx.jingle('entrada');
   if(!$('#demoCss')){const st=document.createElement('style');st.id='demoCss';st.textContent=DEMO_CSS;document.head.appendChild(st)}
-  const ready=new Set(),M=$('#mg'),B=$('#board'),land=['cegues','punys','memory','gel','golf','cadires'].includes(g.id); /* es juguen amb el mòbil horitzontal */
+  const ready=new Set(),M=$('#mg'),B=$('#board'),land=['cegues','punys','memory','gel','golf','cadires','pica'].includes(g.id); /* es juguen amb el mòbil horitzontal */
   const pl=()=>list.map(p=>`<div class="ipl"><span class="ihd" style="background:${p.color}">${charOf(p)?`<img src="${charOf(p).round}" alt="" style="width:100%;height:100%;display:block">`:esc(p.name[0])}</span><span class="itag ${ready.has(p)?'ok':''}">${ready.has(p)?'LLEST ✓':esc(p.name)}</span></div>`).join('');
   const I=document.createElement('div');I.id='mgi';
   /* sota la prova hi ha el vídeo del joc (o l'exemple animat): es veu mentre carrega, o si la prova fallés */
   I.innerHTML=`<div class="icard"><div class="iban">${esc(g.name)}!</div>
-    <div class="irow"><div class="ivid"><div class="demo">${demoHTML(h.d)}</div>${['golf','cadires'].includes(g.id)?'':`<video src="mgv/${g.id}.mp4?v=1" autoplay muted loop playsinline></video>`}</div><div class="irules">${h.t.map((x,i)=>`<div class="irule"><b>${i+1}</b><span>${esc(x)}</span></div>`).join('')}</div></div>
+    <div class="irow"><div class="ivid"><div class="demo">${demoHTML(h.d)}</div>${['golf','cadires','pica'].includes(g.id)?'':`<video src="mgv/${g.id}.mp4?v=1" autoplay muted loop playsinline></video>`}</div><div class="irules">${h.t.map((x,i)=>`<div class="irule"><b>${i+1}</b><span>${esc(x)}</span></div>`).join('')}</div></div>
     <div class="ifoot"><div class="iplayers">${pl()}</div><div class="ihint">Proveu-lo amb el mòbil!<small>Quan ho tingueu clar, premeu «Estic llest!»</small></div><button id="rdGo" class="ibtn">Començar ja</button></div></div>`;
   B.appendChild(I);const v=I.querySelector('video');if(v)v.onerror=()=>v.remove();
   const bd=document.createElement('div');bd.id='ibadge';bd.textContent='🎮 PROVA · no compta';B.appendChild(bd);
@@ -736,7 +735,8 @@ const GAMES=[
   {id:'banderes',icon:'🏳️',name:'Banderes',desc:'Endevina de quin país és la bandera',color:'#3a86ff',run:banderes},
   {id:'mapa',icon:'🌍',name:'GeoGuesser',desc:'Marca la ciutat al mapa del món',color:'#19b5c9',run:mapa},
   {id:'golf',icon:'⛳',name:'Minigol',desc:'Estira el dit enrere, deixa\'l anar i arriba primer al forat',color:'#3fae57',run:J3.golf},
-  {id:'cadires',icon:'🪑',name:'Cadires musicals',desc:'Quan pari la música, corre a seure: sempre falta una cadira',color:'#ff7a3d',run:J3.cadires}
+  {id:'cadires',icon:'🪑',name:'Cadires musicals',desc:'Quan pari la música, corre a seure: sempre falta una cadira',color:'#ff7a3d',run:J3.cadires},
+  {id:'pica',icon:'👹',name:'Pica paret',desc:'Corre mentre l\'ogre pica i queda\'t quiet quan es gira',color:'#6f9a44',run:J3.pica}
 ];
 /* =============== MÉS REPERTORI (desembre 2026) =============== */
 /* On és?: més ciutats de cada nivell, repartides per tot el món */
@@ -889,7 +889,7 @@ window.Minigames={
       try{r0=await Promise.race([rs.done,skipP]);
         /* cercle negre per damunt de tot: es veu clar que la prova s'ha acabat i ara va de debò */
         if(r0!=='skip'){const w=iris(true,'Ara va de debò!'),q=$('#iris');q.style.zIndex=50;await w}}finally{rs.close()}
-      if(r0!=='skip'){mgAll(list,{g:'msg',msg:'Comença la partida! Mira la tele',land:['cegues','punys','memory','gel','golf','cadires'].includes(g.id)});iris(false).then(()=>{const q=$('#iris');if(q)q.style.zIndex=8})}
+      if(r0!=='skip'){mgAll(list,{g:'msg',msg:'Comença la partida! Mira la tele',land:['cegues','punys','memory','gel','golf','cadires','pica'].includes(g.id)});iris(false).then(()=>{const q=$('#iris');if(q)q.style.zIndex=8})}
       if(r0!=='skip'&&window.Sfx&&Sfx.mg)Sfx.mg(g.id); /* la música del minijoc comença quan es comença a jugar */
       if(r0!=='skip')setStage(g,list);
       if(r0!=='skip')ranked=await Promise.race([g.run(list).catch(e=>{if(e!==SKIP){console.error('minijoc',g.id,e);halt()}return'skip'}) /* un minijoc que falla es salta: no pot aturar la festa */,skipP]);else ranked='skip';
@@ -934,35 +934,23 @@ window.Minigames={
       $('#nb').onclick=()=>{if(/\d/.test(v))send('number',v)};
       return;
     }
-    if(d.g==='tilt'){
-      let v=0,keys=0;const has='DeviceOrientationEvent' in window;
-      if(d.wheel)box.innerHTML=`<div class="lnd"><div style="display:grid;place-items:center;min-height:0;padding-top:34px"><svg id="twh" viewBox="0 0 100 100" style="width:86%;height:86%;transition:transform .08s"><circle cx="50" cy="50" r="42" fill="none" stroke="#1f2d3d" stroke-width="10"/><circle cx="50" cy="50" r="9" fill="#1f2d3d"/><path d="M50 50L12 44M50 50L88 44M50 50L50 90" stroke="#1f2d3d" stroke-width="8" stroke-linecap="round"/><circle cx="50" cy="8" r="5" fill="#ff5a5f"/></svg></div><div style="display:flex;flex-direction:column;justify-content:center;gap:8px;padding-top:30px"><h2 style="margin:0">${esc(d.title)}</h2><p style="margin:0">Gira el mòbil com un volant</p><div id="tbar" style="height:14px;border-radius:9px;background:#e6edf0;margin:6px 10px;position:relative"><i id="tdot" style="position:absolute;top:-4px;left:50%;width:22px;height:22px;border-radius:50%;background:#ff5a5f;transform:translateX(-50%)"></i></div><button id="tp2" style="background:#3a86ff;height:auto;font-size:20px;padding:12px" hidden>Activa el moviment</button></div><span>📱↻ Gira el mòbil</span></div>`;
-      else box.innerHTML=`<h2>${esc(d.title)}</h2><p>${esc(d.sub||'')}</p>${d.wheel?'<svg id="twh" viewBox="0 0 100 100" style="display:block;width:min(78vw,46vh);margin:0 auto;transition:transform .08s"><circle cx="50" cy="50" r="42" fill="none" stroke="#1f2d3d" stroke-width="10"/><circle cx="50" cy="50" r="9" fill="#1f2d3d"/><path d="M50 50L12 44M50 50L88 44M50 50L50 90" stroke="#1f2d3d" stroke-width="8" stroke-linecap="round"/><circle cx="50" cy="8" r="5" fill="#ff5a5f"/></svg>':''}<div id="tbar" style="height:14px;border-radius:9px;background:#e6edf0;margin:6px 10px;position:relative"><i id="tdot" style="position:absolute;top:-4px;left:50%;width:22px;height:22px;border-radius:50%;background:#ff5a5f;transform:translateX(-50%)"></i></div><button id="tp2" class="big fill" style="background:#3a86ff" hidden>Activa el moviment</button>${d.wheel||d.noBtn?'':'<p style="font-size:15px;opacity:.8">O mantén premudes les fletxes:</p><div class="row fill"><button id="tl" style="font-size:64px;touch-action:none">◀</button><button id="tr" style="font-size:64px;touch-action:none">▶</button></div>'}`;
-      /* només es juga girant: si el sensor no diu res, un botó per donar-li permís */
-      let sens=false;setTimeout(()=>{const b=$('#tp2');if(!b||sens)return;b.hidden=false;b.onclick=()=>MG3D.askMotion(true)},1500);
-      /* inclinació amb la gravetat (acceleròmetre): estable encara que aguantis el mòbil dret o pla; es calibra al començar */
-      const off=MG3D.tiltX(raw=>{if(!sens){sens=true;const b=$('#tp2');if(b)b.hidden=true}if(keys)return;
-        let t=raw/3.4;if(Math.abs(t)<.06)t=0;t=Math.max(-1,Math.min(1,t));v=v*.35+t*.65},{wheel:d.wheel});
-      const hold=(b,val)=>{b.addEventListener('pointerdown',e=>{e.preventDefault();keys=val;v=val});['pointerup','pointerleave','pointercancel'].forEach(t=>b.addEventListener(t,()=>{if(keys===val){keys=0;v=0}}))};
-      if($('#tl')){hold($('#tl'),-1);hold($('#tr'),1)}
-      const td=$('#tdot'),iv=setInterval(()=>{if(!document.body.contains(td)){clearInterval(iv);off();return}td.style.left=(50+v*45)+'%';const wh=$('#twh');if(wh)wh.style.transform=`rotate(${v*70}deg)`;send('tilt',Math.round(v*100)/100)},50);
-      return;
-    }
     if(d.g==='drawer'){
       let col='#1f2d3d',buf=[],nw=true,lw=8;const LW=[4,8,16];
       const cols=['#1f2d3d','#ff5a5f','#3a86ff','#2ec4b6','#ffb400','#8a5a2b'];
       box.innerHTML=`<h2>Dibuixa: ${esc(d.word.toUpperCase())}</h2><p style="font-size:14px">No escriguis lletres! Els altres ho han d'endevinar</p><canvas id="pc" width="600" height="400" style="width:100%;aspect-ratio:3/2;background:#fffdf6;border-radius:18px;border:3px solid #1f2d3d;touch-action:none"></canvas><div class="row">${cols.map(c=>`<button data-c="${c}" style="background:${c};min-height:48px;padding:0"></button>`).join('')}<button id="pclr" class="alt" aria-label="Esborra-ho tot" style="flex:1.5;font-size:28px">🗑️</button></div><div class="row">${LW.map(w=>`<button data-w="${w}" class="alt" style="min-height:44px;padding:0;display:grid;place-items:center"><i style="display:block;width:${w+4}px;height:${w+4}px;border-radius:50%;background:#1f2d3d"></i></button>`).join('')}</div>`;
       const c=$('#pc'),g=c.getContext('2d');g.lineCap='round';g.lineJoin='round';let last=null;
       const selW=()=>box.querySelectorAll('[data-w]').forEach(b=>b.style.outline=+b.dataset.w===lw?'4px solid #ffb400':'none');
-      const pos=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]};
-      /* un toc fa un punt; arrossegant es dibuixa la línia (amb tots els punts del dit, perquè surti suau) */
-      let did=null;c.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
-      c.addEventListener('pointerdown',e=>{e.preventDefault();if(last&&!e.isPrimary)return;did=e.pointerId;c.setPointerCapture(e.pointerId);if(buf.length)send('stroke',{c:col,w:lw,n:nw,p:buf});last=pos(e);nw=true;buf=[[Math.round(last[0]*1000)/1000,Math.round(last[1]*1000)/1000]];g.fillStyle=col;g.beginPath();g.arc(last[0]*600,last[1]*400,lw/2,0,7);g.fill()});
-      c.addEventListener('pointermove',e=>{if(!last||e.pointerId!==did)return;const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];g.strokeStyle=col;g.lineWidth=lw;g.beginPath();g.moveTo(last[0]*600,last[1]*400);(evs.length?evs:[e]).forEach(q=>{const p=pos(q);g.lineTo(p[0]*600,p[1]*400);last=p;buf.push([Math.round(p[0]*1000)/1000,Math.round(p[1]*1000)/1000])});g.stroke()});
-      ['pointerup','pointercancel'].forEach(t=>c.addEventListener(t,e=>{if(e.pointerId===did)last=null}));
+      const pos=e=>{const r=c.getBoundingClientRect(),k=v=>Math.round(clamp(v,0,1)*1000)/1000;return[k((e.x-r.left-c.clientLeft)/c.clientWidth),k((e.y-r.top-c.clientTop)/c.clientHeight)]};
+      /* un toc fa un punt; arrossegant es dibuixa la línia. Entre punt i punt es fa una corba, perquè surti rodona encara que vagis de pressa. Mana l'últim dit que toca */
+      let did=null,raw=null;const flush=()=>{if(buf.length>1||(buf.length&&nw)){send('stroke',{c:col,w:lw,n:nw,p:buf});nw=false;buf=last?[last]:[]}};
+      const curve=(q,to)=>{const a=last,n=Math.max(1,Math.min(12,Math.ceil(Math.hypot(to[0]-a[0],to[1]-a[1])/.02)));g.strokeStyle=col;g.lineWidth=lw;g.beginPath();g.moveTo(a[0]*600,a[1]*400);
+        for(let i=1;i<=n;i++){const t=i/n,u=1-t,p=[0,1].map(k=>Math.round((u*u*a[k]+2*u*t*q[k]+t*t*to[k])*1000)/1000);g.lineTo(p[0]*600,p[1]*400);buf.push(p);last=p}g.stroke()};
+      const lift=()=>{if(last){if(raw[0]!==last[0]||raw[1]!==last[1])curve(raw,raw);flush()}did=last=raw=null;buf=[]};
+      MG3D.fingers(c,{down(e){lift();did=e.id;last=raw=pos(e);nw=true;buf=[last];g.fillStyle=col;g.beginPath();g.arc(last[0]*600,last[1]*400,lw/2,0,7);g.fill()},
+        move(e){if(e.id!==did)return;const p=pos(e);curve(raw,[(raw[0]+p[0])/2,(raw[1]+p[1])/2]);raw=p},up(e){if(e.id===did)lift()}});
       box.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{col=b.dataset.c});box.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{lw=+b.dataset.w;selW()});selW();
       $('#pclr').onclick=()=>{g.clearRect(0,0,600,400);send('stroke',{clear:1})};
-      const iv=setInterval(()=>{if(!document.body.contains(c)){clearInterval(iv);return}if(buf.length>1||(buf.length&&nw)){send('stroke',{c:col,w:lw,n:nw,p:buf});nw=false;buf=last?[buf[buf.length-1]]:[]}},90);
+      const iv=setInterval(()=>{if(!document.body.contains(c)){clearInterval(iv);return}flush()},90);
       return;
     }
     if(d.g==='color'){
@@ -975,9 +963,8 @@ window.Minigames={
       const MX=[359,100,100],bars=[...box.querySelectorAll('.cbar')];
       const up=()=>{bars.forEach((b,i)=>b.firstChild.style.left=`calc(20px + (100% - 40px)*${c[i]/MX[i]})`);$('#csw').style.background=hslS(c);
         bars[0].style.background='linear-gradient(90deg,'+[0,60,120,180,240,300,359].map(h=>`hsl(${h} 80% 50%)`).join()+')';bars[1].style.background=`linear-gradient(90deg,hsl(${c[0]} 0% ${c[2]}%),hsl(${c[0]} 100% ${c[2]}%))`;bars[2].style.background=`linear-gradient(90deg,#000,hsl(${c[0]} ${c[1]}% 50%),#fff)`};
-      bars.forEach((b,i)=>{const mv=e=>{const r=b.getBoundingClientRect();c[i]=Math.round(clamp((e.clientX-r.left-23)/(r.width-46),0,1)*MX[i]);up()};
-        b.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
-        b.addEventListener('pointerdown',e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(x){}mv(e)});b.addEventListener('pointermove',e=>{if(e.buttons)mv(e)})});up();
+      bars.forEach((b,i)=>{const mv=e=>{const r=b.getBoundingClientRect();c[i]=Math.round(clamp((e.x-r.left-23)/(r.width-46),0,1)*MX[i]);up()};
+        MG3D.fingers(b,{down:mv,move:mv})});up();
       let lc='';const pv=setInterval(()=>{if(!document.body.contains(bars[0])){clearInterval(pv);return}const k=c.join();if(k!==lc){lc=k;send('cprev',c)}},250);
       let sentC=false;$('#csend').onclick=()=>{if(sentC)return;sentC=true;send('color',c)};
       box.insertAdjacentHTML('afterbegin','<div id="ccd" style="position:absolute;right:26px;font:400 34px \'Lilita One\'"></div>');
@@ -985,11 +972,11 @@ window.Minigames={
       return;
     }
     if(d.g==='stopwatch'){
-      const t0=performance.now();let done=false;
-      box.innerHTML=`<h2>Atura a ${String(d.target).replace('.',',')} s</h2><p>Mira la tele i compta. Prem quan creguis que hi ets!</p><button id="swb" class="big fill" style="background:#ff5a5f">PARA!</button>`;
-      const fin=()=>{if(done)return;done=true;send('swstop',Math.round(performance.now()-t0));try{navigator.vibrate(40)}catch(x){}box.innerHTML='<h2>Aturat!</h2><p>Mira la tele per saber com t\'ha anat</p>'};
-      $('#swb').addEventListener('pointerdown',e=>{e.preventDefault();fin()});
-      setTimeout(()=>{if(!done)fin()},(d.target+10)*1000);
+      /* tota la pantalla és el botó. Ningú no el prem per tu: si no toques, la tele ho dona per no aturat (abans, el temporitzador de la prova saltava a mitja partida i marcava 20 s) */
+      const t0=performance.now()-(d.ago||0);let done=false;
+      box.innerHTML=`<div id="swa" class="fill" style="display:flex;flex-direction:column;gap:10px;touch-action:none"><h2>Atura a ${String(d.target).replace('.',',')} s</h2><p>Compta mentalment i toca la pantalla quan creguis que hi ets!</p><button class="big fill" style="background:#ff5a5f;pointer-events:none">PARA!</button></div>`;
+      /* el primer instant no compta: seria un toc que ja venia de la pantalla d'abans */
+      MG3D.fingers($('#swa'),{down(){const ms=Math.round(performance.now()-t0);if(done||ms<600)return;done=true;send('swstop',ms);try{navigator.vibrate(40)}catch(x){}box.innerHTML='<h2>Aturat!</h2><p>Mira la tele per saber com t\'ha anat</p>'}});
       return;
     }
     if(d.g==='run'){
@@ -1023,21 +1010,20 @@ window.Minigames={
         mi.style.willChange='transform';clearTimeout(wt);wt=setTimeout(()=>mi.style.willChange='',180);mi.style.transform=`translate(${tx}px,${ty}px) scale(${sc})`;pp.style.transform=`translate(-50%,-50%) scale(${1/sc})`};
       const zoomAt=(f,cx,cy)=>{const ns=clamp(sc*f,1,12);tx=cx-(cx-tx)*ns/sc;ty=cy-(cy-ty)*ns/sc;sc=ns;apply()};
       $('#mzi').onclick=()=>zoomAt(1.8,mb.clientWidth/2,mb.clientHeight/2);$('#mzo').onclick=()=>zoomAt(1/1.8,mb.clientWidth/2,mb.clientHeight/2);
-      const loc=e=>{const r=mb.getBoundingClientRect();return{x:e.clientX-r.left-mb.clientLeft,y:e.clientY-r.top-mb.clientTop}};
-      mb.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
-      mb.addEventListener('pointerdown',e=>{e.preventDefault();if(e.isPrimary){ptrs.clear();pinch=pan=down=null} /* un dit que es va perdre sense avisar feia creure que n'hi havia dos, i ja no es podia marcar */
-        try{mb.setPointerCapture(e.pointerId)}catch(x){}ptrs.set(e.pointerId,loc(e));
-        if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),s:sc,tx,ty,mx:(a.x+b.x)/2,my:(a.y+b.y)/2};down=null;pan=null}
-        else if(ptrs.size===1){const q=loc(e);down={x:q.x,y:q.y,t:Date.now()};pan={x:q.x,y:q.y,tx,ty}}});
-      mb.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,loc(e));
-        if(pinch&&ptrs.size>=2){const [a,b]=[...ptrs.values()],dd=Math.hypot(a.x-b.x,a.y-b.y),ns=clamp(pinch.s*dd/pinch.d,1,12),mx=(a.x+b.x)/2,my=(a.y+b.y)/2;
-          tx=mx-(pinch.mx-pinch.tx)*ns/pinch.s;ty=my-(pinch.my-pinch.ty)*ns/pinch.s;sc=ns;apply()}
-        else if(pan&&ptrs.size===1){const q=loc(e);if(down&&Math.hypot(q.x-down.x,q.y-down.y)>14)down=null;if(!down){tx=pan.tx+(q.x-pan.x);ty=pan.ty+(q.y-pan.y);apply()}}});
-      const up=e=>{if(!ptrs.has(e.pointerId))return;ptrs.delete(e.pointerId);
-        /* un toc (encara que sigui lent) posa el punt allà on has tocat; si el dit s'ha arrossegat, era per moure el mapa */
-        if(down&&ptrs.size===0&&!sent&&e.type==='pointerup'){pin=[clamp((down.x-tx)/sc/MW,0,1),clamp((down.y-ty)/sc/BH,0,1)];pp.style.display='block';pp.style.left=pin[0]*100+'%';pp.style.top=pin[1]*100+'%';ok.disabled=false;ok.style.opacity=1;send('mprev',pin)}
-        if(ptrs.size<2)pinch=null;if(ptrs.size===1){const q=[...ptrs.values()][0];pan={x:q.x,y:q.y,tx,ty}}else pan=null;down=null};
-      ['pointerup','pointercancel'].forEach(t=>mb.addEventListener(t,up));
+      const loc=e=>{const r=mb.getBoundingClientRect();return{x:e.x-r.left-mb.clientLeft,y:e.y-r.top-mb.clientTop}};
+      MG3D.fingers(mb,{
+        down(e){ptrs.set(e.id,loc(e));
+          if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch={d:Math.max(20,Math.hypot(a.x-b.x,a.y-b.y)),s:sc,tx,ty,mx:(a.x+b.x)/2,my:(a.y+b.y)/2};down=null;pan=null}
+          else if(ptrs.size===1){const q=loc(e);down={x:q.x,y:q.y,t:Date.now()};pan={x:q.x,y:q.y,tx,ty}}},
+        move(e){ptrs.set(e.id,loc(e));
+          if(pinch&&ptrs.size>=2){const [a,b]=[...ptrs.values()],dd=Math.hypot(a.x-b.x,a.y-b.y),ns=clamp(pinch.s*dd/pinch.d,1,12),mx=(a.x+b.x)/2,my=(a.y+b.y)/2;
+            tx=mx-(pinch.mx-pinch.tx)*ns/pinch.s;ty=my-(pinch.my-pinch.ty)*ns/pinch.s;sc=ns;apply()}
+          /* un toc ràpid compta encara que el dit patini una mica; si dura més, és per moure el mapa */
+          else if(pan&&ptrs.size===1){const q=loc(e),m=down?Math.hypot(q.x-down.x,q.y-down.y):0;if(down&&m>(Date.now()-down.t<300?28:14)){down=null;pan={x:q.x,y:q.y,tx,ty}}if(!down){tx=pan.tx+(q.x-pan.x);ty=pan.ty+(q.y-pan.y);apply()}}},
+        up(e,fi){ptrs.delete(e.id);
+          /* un toc (encara que sigui lent) posa el punt allà on has tocat; si el dit s'ha arrossegat, era per moure el mapa */
+          if(down&&ptrs.size===0&&!sent&&fi){pin=[clamp((down.x-tx)/sc/MW,0,1),clamp((down.y-ty)/sc/BH,0,1)];pp.style.display='block';pp.style.left=pin[0]*100+'%';pp.style.top=pin[1]*100+'%';ok.disabled=false;ok.style.opacity=1;send('mprev',pin)}
+          if(ptrs.size<2)pinch=null;if(ptrs.size===1){const q=[...ptrs.values()][0];pan={x:q.x,y:q.y,tx,ty}}else pan=null;down=null}});
       ok.onclick=()=>{if(!pin||sent)return;sent=true;send('map',pin.map(v=>Math.round(v*100000)/100000))};
       apply();
       /* si la pantalla canvia de mida (barra del navegador, girar), el mapa s'hi adapta i no queda desquadrat */
