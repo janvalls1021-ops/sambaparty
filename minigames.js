@@ -886,7 +886,7 @@ window.Minigames={
     const ok=g=>fits(g,list.length);
     let pool=GAMES.filter(g=>ok(g)&&!played.has(g.id));if(!pool.length){played.clear();pool=GAMES.filter(g=>ok(g)&&!last.includes(g.id))}
     const g=forced?GAMES.find(x=>x.id===forced)||GAMES[0]:pool[Math.floor(Math.random()*pool.length)];
-    list.forEach(p=>{delete p.mgTie;delete p.mgRes;delete p.mgEq;if(!ctx.duel)delete p.mgDau});if(!ctx.duel)played.add(g.id);
+    list.forEach(p=>{delete p.mgTie;delete p.mgRes;delete p.mgEq;if(!ctx.duel)delete p.mgDau});played.delete(g.id);played.add(g.id); /* al final de la llista: l'últim jugat */
     last=[g.id,...last].slice(0,2);
     X.sfx('zone');if(window.Board3D)Board3D.covered=true; /* l'illa queda quieta des que es comença a tapar: si no, es continuava dibuixant a sota i el cercle anava a batzegades */await iris(true,g.name+'!');screen(g.name,g.desc,g.color);if(g.id!=='corda')await iris(false);
     let skipRes;const skipP=new Promise(r=>skipRes=r);
