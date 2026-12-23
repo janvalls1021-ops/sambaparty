@@ -121,7 +121,7 @@ async function iris(close,title){
   const R=Math.hypot(innerWidth,innerHeight),t0=performance.now(),ms=650;
   el.innerHTML=title?`<div style="font:400 clamp(44px,6vw,80px) 'Lilita One',sans-serif;color:#fff;paint-order:stroke fill;-webkit-text-stroke:8px #1f2d3d;background:#ffc93c;border:5px solid #fff;border-radius:22px;padding:4px 40px;opacity:0;transform:scale(.4);transition:opacity .2s,transform .5s cubic-bezier(.2,1.6,.4,1)">${esc(title)}</div>`:'';
   await new Promise(res=>{const f=now=>{const k=Math.min(1,(now-t0)/ms),e=k*k*(3-2*k),r=close?R*(1-e):R*e;el.style.background=`radial-gradient(circle at 50% 55%,transparent ${r}px,#1f2d3d ${r+1}px)`;if(k<1)requestAnimationFrame(f);else res()};requestAnimationFrame(f)});
-  if(close&&title){const t=el.firstChild;t.style.opacity=1;t.style.transform='scale(1) rotate(-3deg)';await new Promise(r=>setTimeout(r,1100));t.style.opacity=0}
+  if(close&&title){const t=el.firstChild;t.style.opacity=1;t.style.transform='scale(1) rotate(-3deg)';await new Promise(r=>rawT(r,1100)); /* rawT: si un joc s'atura mentrestant (halt), el cercle no s'ha de quedar esperant per sempre */t.style.opacity=0}
   if(!close)el.style.background='none';
 }
 /* al plató 3D el text ha de cabre dins la pantalla gegant: si és massa gros, s'encongeix */
@@ -661,7 +661,7 @@ async function readyScreen(g,list){
     M.style.transform=`translate(${x}px,${y}px) scale(${k},${q.clientHeight/innerHeight})`;M.style.borderRadius=15/k+'px';bd.style.left=x-b.left+q.clientWidth/2+'px';bd.style.top=r.bottom-b.top+'px'};
   M.classList.add('prac');place();addEventListener('resize',place);
   PRAC={ready};SEEN={};MG3D.q=.7;
-  let go,over=false,tm=0;const done=new Promise(r=>go=r);
+  let go,over=false,tm=0;const done=new Promise(r=>go=()=>{over=true;r()}); /* un cop tothom està llest, la prova ja no torna a començar sota el cercle */
   const upd=()=>{if(over)return;I.querySelector('.iplayers').innerHTML=pl();
     const all=list.every(p=>ready.has(p)||(!p.bot&&!p.online));if(all&&!tm)tm=rawT(go,900);else if(!all&&tm){clearTimeout(tm);tm=0}};
   /* qui prem «Estic llest!» pot continuar provant mentre espera, i desdir-se'n */
