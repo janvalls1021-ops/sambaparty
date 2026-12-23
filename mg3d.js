@@ -948,7 +948,7 @@ async function corda(list){
 /* =============== EL CEC I EL GUIA: per parelles. Un corre pel laberint a les fosques (a la tele només es veu el tros que té al voltant) i l'altre té el mapa al mòbil i l'ha de guiar cridant.
    Dues rondes, canviant els papers; guanya l'equip que suma menys segons =============== */
 /* N: caselles per costat a cada ronda; LLARG: passos del camí més curt; FORATS: grups de quatre; DRECERES: camins de més; VEL: caselles per segon; TORNA: caselles que es perden en caure */
-const CEC={N:[13,15],LLARG:[[22,32],[28,42]],FORATS:[3,4],DRECERES:[2,3],VEL:2.5,TORNA:7,SECS:80,ULTIMS:20};
+const CEC={N:[15,17],LLARG:[[34,46],[42,58]],FORATS:[5,7],DRECERES:[3,4],VEL:2.5,TORNA:8,SECS:100,ULTIMS:25};
 const D4=[[0,-1],[1,0],[0,1],[-1,0]],DIR=['Amunt!','Dreta!','Avall!','Esquerra!'];
 /* el laberint és igual si es gira 90°: així cada equip, des de la seva cantonada, té exactament el mateix camí fins al tresor del mig.
    op[casella]: quins costats són oberts (bits de D4); ds[casella]: passos fins al tresor sense passar per cap forat */
