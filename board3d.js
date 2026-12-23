@@ -7,9 +7,9 @@ const T=()=>window.THREE;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
 const elastic=t=>t<=0?0:t>=1?1:Math.pow(2,-10*t)*Math.sin((t*10-.75)*2*Math.PI/3)+1; /* molla que es passa i torna */
-const frame=()=>new Promise(requestAnimationFrame);
+const frame=()=>new Promise(requestAnimationFrame); /* torna l'hora exacta del fotograma: moure amb aquesta hora (i no amb la de quan toca calcular) fa el moviment regular */
 let animating=0; /* mentre hi ha alguna animació, les ombres es recalculen; si no, són estàtiques */
-async function anim(ms,fn){const t0=performance.now();animating++;try{while(true){const k=Math.min(1,(performance.now()-t0)/ms);fn(k);if(k>=1)break;await frame()}}finally{animating--}}
+async function anim(ms,fn){const t0=performance.now();let n=t0;animating++;try{while(true){const k=Math.min(1,(n-t0)/ms);fn(k);if(k>=1)break;n=Math.max(t0,await frame())}}finally{animating--}}
 
 /* ---------- Camí i relleu ---------- */
 /* L'illa ja no són pisos: és una muntanya volcànica amb costa irregular, turons i un camí
@@ -153,7 +153,7 @@ function blobTex(){return canvasTex(128,128,(g)=>{const r=g.createRadialGradient
 function fallTex(){const t=canvasTex(64,256,(g,w,h)=>{const gr=g.createLinearGradient(0,0,w,0);gr.addColorStop(0,'#7fe0f0');gr.addColorStop(.5,'#e6fbff');gr.addColorStop(1,'#5fd0e6');g.fillStyle=gr;g.fillRect(0,0,w,h);for(let y=0;y<h;y+=24){g.fillStyle='rgba(255,255,255,.8)';g.fillRect(8+(y%48?24:0),y,14,12)}});t.wrapS=t.wrapT=T().RepeatWrapping;return t}
 
 /* ---------- Escena ---------- */
-let R,S,C,clock,root,players=[],ocean,sky,fallTexs=[],smokes=[],clouds=[],active=null,gates=[],anims=[];
+let R,S,C,root,players=[],ocean,sky,fallTexs=[],smokes=[],clouds=[],active=null,gates=[],anims=[];
 const parts=[],tileMeshes=[];let LAYOUT_TYPES='';
 const cam={shake:0,oa:0,os:.3,od:60,oh:30,oc:null,pos:null,look:null,tpos:null,tlook:null,orbit:0,mode:'over'};
 /* pisos: platja, jungla, riu, coves, volcà */
@@ -1480,7 +1480,6 @@ window.Board3D={
       p.tex={'':'',win:'win',sad:'sad',sit:'sit',tied:'tied'};p._c=c;
     }
     this.place();
-    clock=new THREE.Clock();
     cam.pos=new THREE.Vector3(PATH[0].x*2.2,200,PATH[0].z*2.2);cam.look=new THREE.Vector3(0,30,0);cam.tpos=cam.pos.clone();cam.tlook=cam.look.clone();
     const resize=()=>{const w=container.clientWidth,h=container.clientHeight;R.setSize(w,h,false);C.aspect=w/h;C.updateProjectionMatrix()};
     resize();new ResizeObserver(resize).observe(container);
@@ -1489,7 +1488,9 @@ window.Board3D={
       /* i ara, amb les llums de dins del volcà: el volcà, els jugadors, els daus i els efectes */
       this._world('vol');vw.visible=true;const V=new THREE.Group(),back=players.map(p=>p.g);back.forEach(g=>root.remove(g));V.add(vw,W,...back);await R.compileAsync(V,C,Object.assign(new THREE.Scene(),{fog:S.fog,background:S.background}).add(...S.children.filter(o=>o.isLight).map(l=>l.clone()))); /* les llums de dins ja les porta el volcà */
       this._world('main');vw.visible=false;root.add(vw,...back)}catch(e){console.warn(e);this._world('main');if(!this._volW.parent)root.add(this._volW);players.forEach(p=>root.add(p.g))}
-    const loop=()=>{this._frame();requestAnimationFrame(loop)};loop();ld.remove();
+    this._sh=Lod.shadows(R,sun,S,(o,cam)=>this._castCull(o,cam),()=>this._still&&this._still.clear());
+    {const mv=new Set([ocean,sky,...clouds]);players.forEach(p=>p.g.traverse(o=>mv.add(o)));this._volW.traverse(o=>mv.add(o));this._hill=Lod.hill(root,H,o=>mv.has(o)||o.userData.noRay&&o.material.transparent);this._still=Lod.still(R,S,root,o=>mv.has(o)||!!o.userData.spin);this._cp=new THREE.Vector3()}
+    const loop=now=>{this._frame(now);requestAnimationFrame(loop)};loop(performance.now());ld.remove();
     this.ready=true;
   },
   /* una mostra de cada material que surt a mitja partida. Es guarda per sempre: si es llencés, la gràfica l'hauria de tornar a preparar */
@@ -1499,24 +1500,20 @@ window.Board3D={
     g.add(new THREE.Sprite(new THREE.SpriteMaterial({map:tx,transparent:true,depthTest:false,depthWrite:false})),new THREE.Sprite(new THREE.SpriteMaterial({map:tx,transparent:true,depthWrite:false})));
     for(const v of[1,2,3,4,5,6])add(this._dieMat(v,'w'));for(const k of[6,3,2])for(const v of k===6?[1,2,3,4,5,6]:k===3?[1,2,3]:[1,2])add(this._dieMat(v,k));
     add(M(0xffffff));add(M(0xffffff),{receiveShadow:true});return g},
-  /* només fan ombra les peces que la tenen a la vista (elles o el tros de terra on cau): abans es redibuixava tota l'illa per a cada ombra.
-     Torna true si n'hi ha una que ara es veu i no era al mapa d'ombres */
-  _castCull(){const THREE=T();if(!this._cast){const L=[];root.traverse(o=>{if(o.isMesh&&o.castShadow&&!o.isInstancedMesh&&!o.isSkinnedMesh&&o.frustumCulled){if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();L.push(o)}});
-      this._cast=L;this._cf=new THREE.Frustum();this._cm=new THREE.Matrix4();this._cs=new THREE.Sphere();this._cc=new THREE.Vector3()}
-    C.updateMatrixWorld();const F=this._cf.setFromProjectionMatrix(this._cm.multiplyMatrices(C.projectionMatrix,C.matrixWorldInverse)),q=this._cs,c=this._cc,px=C.projectionMatrix.elements[5]*R.domElement.height*.5;let add=false;
-    for(const o of this._cast){q.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld);c.copy(q.center);let on=false;
-      if(!o.parent)continue;
-      const big=q.radius*px>5*q.center.distanceTo(C.position); /* l'ombra d'una peça de menys de 5 píxels no es veu */
-      /* el sol ve de (260,330,190): per cada unitat que es baixa, l'ombra se'n va .79 i .58 */
-      for(let k=0,h=Math.min(90,Math.max(0,c.y+q.radius));big&&k<4&&!on;k++){const t=h*k/3;q.center.set(c.x-.788*t,c.y-t,c.z-.576*t);on=F.intersectsSphere(q)}
-      if(on!==o.castShadow){o.castShadow=on;if(on)add=true}}
-    return add},
+  /* una peça que es mou només fa ombra si ella o el tros de terra on cau són a la vista (i fa prou píxels). La de les peces quietes ja està guardada (Lod.shadows) */
+  _castCull(o,cam){const THREE=T(),q=this._cs||(this._cs=new THREE.Sphere()),c=this._cc||(this._cc=new THREE.Vector3());
+    if(this._cn!==this._fr){this._cn=this._fr;this._cf=(this._cf||new THREE.Frustum()).setFromProjectionMatrix((this._cm=this._cm||new THREE.Matrix4()).multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))}
+    if(!o.frustumCulled||o.isInstancedMesh)return true;if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();
+    q.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld);c.copy(q.center);if(q.radius*cam.projectionMatrix.elements[5]*R.domElement.height*.5<=5*c.distanceTo(cam.position))return false; /* l'ombra d'una peça de menys de 5 píxels no es veu */
+    /* el sol ve de (260,330,190): per cada unitat que es baixa, l'ombra se'n va .79 i .58 */
+    for(let k=0,h=Math.min(90,Math.max(0,c.y+q.radius));k<4;k++){const t=h*k/3;q.center.set(c.x-.788*t,c.y-t,c.z-.576*t);if(this._cf.intersectsSphere(q))return true}
+    return false},
   /* peces que, des d'on és la càmera, no arriben a dos píxels: no es dibuixen (des de dalt n'hi ha centenars) */
   _tiny(){const THREE=T();if(!this._tn){const L=[],b=new THREE.Vector3();root.updateMatrixWorld(true);root.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh||!o.frustumCulled)return;if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();
         const r=o.geometry.boundingSphere.radius*o.matrixWorld.getMaxScaleOnAxis();if(r<4)L.push([o,r])});this._tn=L;this._tv=b}
-    const k=C.projectionMatrix.elements[5]*R.domElement.height*.5,v=this._tv;for(const[o,r]of this._tn){v.setFromMatrixPosition(o.matrixWorld);o.layers.mask=r*k/v.distanceTo(C.position)<1.7?0:1}},
-  _frame(){if(this.paused)return;
-    const dt=Math.min(.05,clock.getDelta()),t=clock.elapsedTime;
+    const k=C.projectionMatrix.elements[5]*R.domElement.height*.5,v=this._tv;for(const[o,r]of this._tn){v.setFromMatrixPosition(o.matrixWorld);const y=r*k/v.distanceTo(C.position)<1.7;if(y!==!!o._ty){o._ty=y;Lod.seen(o)}}},
+  _frame(now){if(this.paused){this._ft=0;return}
+    const dt=Math.min(.05,Math.max(0,(now-(this._ft||now))/1000)),t=this._t=(this._t||0)+dt;this._ft=now;
     if(SHOW&&SHOW.on){SHOW.frame(dt,C.aspect);return}
     OCEAN_T.value=t;this._fr=(this._fr||0)+1; /* les onades les mou la targeta gràfica (oceanWaves) */
     SWAY_T.value=t;
@@ -1554,16 +1551,15 @@ window.Board3D={
     if(cam.mode==='over'){cam.orbit+=dt*.05;cam.tpos.set(Math.cos(cam.orbit)*560,340,Math.sin(cam.orbit)*470);cam.tlook.set(0,10,0)}
     /* vol (canvi de torn i daus): durada fixa, arrenca i frena suau; si algú altre mou la càmera, es deixa córrer */
     const w=cam.fly;if(w&&(cam.mode!=='follow'||!cam.tpos.equals(w.p1)||!cam.tlook.equals(w.l1)))cam.fly=null;
-    if(cam.fly){const u=Math.min(1,(performance.now()-w.t0)/w.ms),e=u*u*u*(u*(u*6-15)+10);this._around(cam.pos,w.p0,w.p1,e);this._around(cam.look,w.l0,w.l1,e);cam.pos.y+=w.up*Math.sin(e*Math.PI);if(u>=1)cam.fly=null}
+    if(cam.fly){const u=Math.min(1,Math.max(0,now-w.t0)/w.ms),e=u*u*u*(u*(u*6-15)+10);this._around(cam.pos,w.p0,w.p1,e);this._around(cam.look,w.l0,w.l1,e);cam.pos.y+=w.up*Math.sin(e*Math.PI);if(u>=1)cam.fly=null}
     else{const k=1-Math.pow(.025,dt);cam.pos.lerp(cam.tpos,k);cam.look.lerp(cam.tlook,k)}
     /* que la muntanya no tapi mai la càmera: si el terreny talla la línia de visió, la pugem */
     {let lift=0;if(cam.pos.x<1500&&HG){for(let s2=.25;s2<=1.001;s2+=.125){const x=cam.look.x+(cam.pos.x-cam.look.x)*s2,z=cam.look.z+(cam.pos.z-cam.look.z)*s2,y=cam.look.y+(cam.pos.y-cam.look.y)*s2,need=H(x,z)+6-y;if(need>0)lift=Math.max(lift,need/s2)}}
      cam.lift=(cam.lift||0)+(lift-(cam.lift||0))*Math.min(1,dt*5)}
-    C.position.copy(cam.pos);C.position.y+=cam.lift;if(cam.shake>0){cam.shake=Math.max(0,cam.shake-dt*2.2);C.position.x+=Math.sin(t*41)*cam.shake*1.5;C.position.y+=Math.sin(t*53+1)*cam.shake*1.5}C.lookAt(cam.look);if(this._fr%6===0){thinGrass(C.position);this._tiny()}
+    C.position.copy(cam.pos);C.position.y+=cam.lift;this._cp.copy(C.position);if(cam.shake>0){cam.shake=Math.max(0,cam.shake-dt*2.2);C.position.x+=Math.sin(t*41)*cam.shake*1.5;C.position.y+=Math.sin(t*53+1)*cam.shake*1.5}C.lookAt(cam.look);if(this._fr%6===0){thinGrass(C.position);this._tiny()}
     this.tune('b',()=>R.setPixelRatio(this.pr()));
-    const lvl=this._quality('b').lvl;
-    if(this._fr%2===0&&this._castCull())R.shadowMap.needsUpdate=true;
-    if((animating&&this._fr%(lvl<2?2:3)===0) /* l'ombra, un fotograma sí i un no: no es nota i estalvia la meitat */||this._fr<5||this._fr%30===0)R.shadowMap.needsUpdate=true;R.render(S,C);
+    if((this._w||'main')==='main')this._hill.step(this._cp);else this._hill.off();
+    if(animating||this._fr<5||this._fr%2===0)R.shadowMap.needsUpdate=true;this._still.render(C,this._cp,cam.look); /* la tremolor dels cops no compta com a moure la càmera */
   },
   slot(p){
     if(p.stake&&STAKE&&p.pos===STAKE.tile)return {x:STAKE.spot.x,y:STAKE.spot.y,z:STAKE.spot.z};
@@ -1887,7 +1883,7 @@ window.Board3D={
     /* pla del dau: personatge sencer (per damunt del rètol de baix) i daus a dalt; s'hi acosta suau */
     cam.mode='follow';cam.tpos.set(P.x+o.x*55,P.y+15,P.z+o.y*55);cam.tlook.set(P.x,P.y+11,P.z);this._fly(600);
     const B={p,P,o,blocks,live:true};
-    (async()=>{while(B.live){blocks.forEach((m,i)=>{if(m.userData.spin){m.rotation.x+=.21+i*.03;m.rotation.y+=.17;m.position.y=P.y+23+Math.sin(performance.now()/260+i)*.6}});await frame()}})();
+    (async()=>{let l=await frame();while(B.live){const n=await frame(),f=Math.min(3,(n-l)/16.67);l=n;blocks.forEach((m,i)=>{if(m.userData.spin){m.rotation.x+=(.21+i*.03)*f;m.rotation.y+=.17*f;m.position.y=P.y+23+Math.sin(n/260+i)*.6}})}})(); /* gira segons el temps que ha passat: abans, si es perdia un fotograma, el dau s'encallava */
     p.spr.dice='wait';await sleep(650);return B;
   },
   async diceHit(B,vals){
