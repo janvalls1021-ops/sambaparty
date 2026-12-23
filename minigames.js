@@ -972,17 +972,19 @@ window.Minigames={
     if(d.g==='drawer'){
       let col='#1f2d3d',buf=[],nw=true,lw=8;const LW=[4,8,16];
       const cols=['#1f2d3d','#ff5a5f','#3a86ff','#2ec4b6','#ffb400','#8a5a2b'];
-      box.innerHTML=`<h2>Dibuixa: ${esc(d.word.toUpperCase())}</h2><p style="font-size:14px">No escriguis lletres! Els altres ho han d'endevinar</p><canvas id="pc" width="600" height="400" style="width:100%;aspect-ratio:3/2;background:#fffdf6;border-radius:18px;border:3px solid #1f2d3d;touch-action:none"></canvas><div class="row">${cols.map(c=>`<button data-c="${c}" style="background:${c};min-height:48px;padding:0"></button>`).join('')}<button id="pclr" class="alt" aria-label="Esborra-ho tot" style="flex:1.5;font-size:28px">🗑️</button></div><div class="row">${LW.map(w=>`<button data-w="${w}" class="alt" style="min-height:44px;padding:0;display:grid;place-items:center"><i style="display:block;width:${w+4}px;height:${w+4}px;border-radius:50%;background:#1f2d3d"></i></button>`).join('')}</div>`;
+      box.innerHTML=`<h2>Dibuixa: ${esc(d.word.toUpperCase())}</h2><p style="font-size:14px">No escriguis lletres! Els altres ho han d'endevinar</p><div style="position:relative"><canvas id="pc" width="600" height="400" style="display:block;box-sizing:border-box;width:100%;aspect-ratio:3/2;background:#fffdf6;border-radius:18px;border:3px solid #1f2d3d;touch-action:none"></canvas><canvas id="pt" width="600" height="400" style="position:absolute;inset:0;box-sizing:border-box;width:100%;height:100%;border:3px solid transparent;pointer-events:none"></canvas></div><div class="row">${cols.map(c=>`<button data-c="${c}" style="background:${c};min-height:48px;padding:0"></button>`).join('')}<button id="pclr" class="alt" aria-label="Esborra-ho tot" style="flex:1.5;font-size:28px">🗑️</button></div><div class="row">${LW.map(w=>`<button data-w="${w}" class="alt" style="min-height:44px;padding:0;display:grid;place-items:center"><i style="display:block;width:${w+4}px;height:${w+4}px;border-radius:50%;background:#1f2d3d"></i></button>`).join('')}</div>`;
       const c=$('#pc'),g=c.getContext('2d');g.lineCap='round';g.lineJoin='round';let last=null;
+      /* tros final de la línia, fins on hi ha el dit ara mateix: la corba sempre va mig pas enrere i semblava que el toc sortís desplaçat */
+      const tg=$('#pt').getContext('2d');tg.lineCap='round';const tip=()=>{tg.clearRect(0,0,600,400);if(!last||!raw)return;tg.strokeStyle=col;tg.lineWidth=lw;tg.beginPath();tg.moveTo(last[0]*600,last[1]*400);tg.lineTo(raw[0]*600,raw[1]*400);tg.stroke()};
       const selW=()=>box.querySelectorAll('[data-w]').forEach(b=>b.style.outline=+b.dataset.w===lw?'4px solid #ffb400':'none');
       const pos=e=>{const r=c.getBoundingClientRect(),k=v=>Math.round(clamp(v,0,1)*1000)/1000;return[k((e.x-r.left-c.clientLeft)/c.clientWidth),k((e.y-r.top-c.clientTop)/c.clientHeight)]};
       /* un toc fa un punt; arrossegant es dibuixa la línia. Entre punt i punt es fa una corba, perquè surti rodona encara que vagis de pressa. Mana l'últim dit que toca */
       let did=null,raw=null;const flush=()=>{if(buf.length>1||(buf.length&&nw)){send('stroke',{c:col,w:lw,n:nw,p:buf});nw=false;buf=last?[last]:[]}};
       const curve=(q,to)=>{const a=last,n=Math.max(1,Math.min(12,Math.ceil(Math.hypot(to[0]-a[0],to[1]-a[1])/.02)));g.strokeStyle=col;g.lineWidth=lw;g.beginPath();g.moveTo(a[0]*600,a[1]*400);
         for(let i=1;i<=n;i++){const t=i/n,u=1-t,p=[0,1].map(k=>Math.round((u*u*a[k]+2*u*t*q[k]+t*t*to[k])*1000)/1000);g.lineTo(p[0]*600,p[1]*400);buf.push(p);last=p}g.stroke()};
-      const lift=()=>{if(last){if(raw[0]!==last[0]||raw[1]!==last[1])curve(raw,raw);flush()}did=last=raw=null;buf=[]};
+      const lift=()=>{if(last){if(raw[0]!==last[0]||raw[1]!==last[1])curve(raw,raw);flush()}did=last=raw=null;buf=[];tip()};
       MG3D.fingers(c,{down(e){lift();did=e.id;last=raw=pos(e);nw=true;buf=[last];g.fillStyle=col;g.beginPath();g.arc(last[0]*600,last[1]*400,lw/2,0,7);g.fill()},
-        move(e){if(e.id!==did)return;const p=pos(e);curve(raw,[(raw[0]+p[0])/2,(raw[1]+p[1])/2]);raw=p},up(e){if(e.id===did)lift()}});
+        move(e){if(e.id!==did)return;const p=pos(e);curve(raw,[(raw[0]+p[0])/2,(raw[1]+p[1])/2]);raw=p;tip()},up(e){if(e.id===did)lift()}});
       box.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{col=b.dataset.c});box.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{lw=+b.dataset.w;selW()});selW();
       $('#pclr').onclick=()=>{g.clearRect(0,0,600,400);send('stroke',{clear:1})};
       const iv=setInterval(()=>{if(!document.body.contains(c)){clearInterval(iv);return}flush()},90);
@@ -1038,8 +1040,8 @@ window.Minigames={
       return;
     }
     if(d.g==='map'){
-      let pin=null,sent=false,sc=1,tx=0,ty=0;const ptrs=new Map();let pinch=null,pan=null,down=null;
-      box.innerHTML=`<h2>On és ${esc(d.city)}?</h2><p style="font-size:15px">Zoom amb dos dits, arrossega i toca per marcar</p>
+      let pin=null,sent=false,sc=1,tx=0,ty=0;const ptrs=new Map();let pinch=null,pan=null,down=null,grab=null;
+      box.innerHTML=`<h2>On és ${esc(d.city)}?</h2><p style="font-size:15px">Toca per marcar i arrossega el punt per afinar</p>
         <div id="mpb" class="fill" style="position:relative;width:100%;border-radius:14px;overflow:hidden;border:3px solid #1f2d3d;touch-action:none;background:#7fcbe8"><div id="mpi" style="position:absolute;left:0;top:0;transform-origin:0 0"><img src="${MAPV.img}" alt="" style="width:100%;height:100%;display:block;pointer-events:none"><i id="mpp" style="display:none;position:absolute;width:20px;height:20px;border-radius:50%;background:#ff5a5f;border:3px solid #fff;box-shadow:0 0 0 2px #1f2d3d;transform:translate(-50%,-50%)"></i></div></div>
         <div class="row"><button id="mzo" style="font-size:40px;flex:0 0 76px;padding:0">−</button><button id="mzi" style="font-size:40px;flex:0 0 76px;padding:0">+</button><button id="mpok" disabled style="opacity:.5">Confirmar</button></div>`;
       const mb=$('#mpb'),mi=$('#mpi'),pp=$('#mpp'),ok=$('#mpok');
@@ -1050,18 +1052,22 @@ window.Minigames={
       const zoomAt=(f,cx,cy)=>{const ns=clamp(sc*f,1,12);tx=cx-(cx-tx)*ns/sc;ty=cy-(cy-ty)*ns/sc;sc=ns;apply()};
       $('#mzi').onclick=()=>zoomAt(1.8,mb.clientWidth/2,mb.clientHeight/2);$('#mzo').onclick=()=>zoomAt(1/1.8,mb.clientWidth/2,mb.clientHeight/2);
       const loc=e=>{const r=mb.getBoundingClientRect();return{x:e.x-r.left-mb.clientLeft,y:e.y-r.top-mb.clientTop}};
+      /* el punt va on és el dit ara, no on ha començat el toc; i si l'agafes, es mou el mateix que el dit, sense saltar-hi a sota */
+      const mark=(x,y)=>{pin=[clamp((x-tx)/sc/MW,0,1),clamp((y-ty)/sc/BH,0,1)];pp.style.display='block';pp.style.left=pin[0]*100+'%';pp.style.top=pin[1]*100+'%';ok.disabled=false;ok.style.opacity=1};
       MG3D.fingers(mb,{
-        down(e){ptrs.set(e.id,loc(e));
+        down(e){ptrs.set(e.id,loc(e));grab=null;
           if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch={d:Math.max(20,Math.hypot(a.x-b.x,a.y-b.y)),s:sc,tx,ty,mx:(a.x+b.x)/2,my:(a.y+b.y)/2};down=null;pan=null}
-          else if(ptrs.size===1){const q=loc(e);down={x:q.x,y:q.y,t:Date.now()};pan={x:q.x,y:q.y,tx,ty}}},
+          else if(ptrs.size===1){const q=loc(e);down={x:q.x,y:q.y,t:Date.now()};pan={x:q.x,y:q.y,tx,ty};
+            if(pin&&!sent){const dx=tx+pin[0]*MW*sc-q.x,dy=ty+pin[1]*BH*sc-q.y;if(Math.hypot(dx,dy)<40)grab=[dx,dy]}}},
         move(e){ptrs.set(e.id,loc(e));
           if(pinch&&ptrs.size>=2){const [a,b]=[...ptrs.values()],dd=Math.hypot(a.x-b.x,a.y-b.y),ns=clamp(pinch.s*dd/pinch.d,1,12),mx=(a.x+b.x)/2,my=(a.y+b.y)/2;
             tx=mx-(pinch.mx-pinch.tx)*ns/pinch.s;ty=my-(pinch.my-pinch.ty)*ns/pinch.s;sc=ns;apply()}
+          else if(grab&&ptrs.size===1){const q=loc(e);if(down&&Math.hypot(q.x-down.x,q.y-down.y)>8)down=null;if(!down&&!sent)mark(q.x+grab[0],q.y+grab[1])}
           /* un toc ràpid compta encara que el dit patini una mica; si dura més, és per moure el mapa */
           else if(pan&&ptrs.size===1){const q=loc(e),m=down?Math.hypot(q.x-down.x,q.y-down.y):0;if(down&&m>(Date.now()-down.t<300?28:14)){down=null;pan={x:q.x,y:q.y,tx,ty}}if(!down){tx=pan.tx+(q.x-pan.x);ty=pan.ty+(q.y-pan.y);apply()}}},
-        up(e,fi){ptrs.delete(e.id);
+        up(e,fi){const z=loc(e);ptrs.delete(e.id);
           /* un toc (encara que sigui lent) posa el punt allà on has tocat; si el dit s'ha arrossegat, era per moure el mapa */
-          if(down&&ptrs.size===0&&!sent&&fi){pin=[clamp((down.x-tx)/sc/MW,0,1),clamp((down.y-ty)/sc/BH,0,1)];pp.style.display='block';pp.style.left=pin[0]*100+'%';pp.style.top=pin[1]*100+'%';ok.disabled=false;ok.style.opacity=1;send('mprev',pin)}
+          if(ptrs.size===0&&!sent&&(down&&fi||grab&&!down)){if(down)mark(z.x,z.y);send('mprev',pin)}grab=null;
           if(ptrs.size<2)pinch=null;if(ptrs.size===1){const q=[...ptrs.values()][0];pan={x:q.x,y:q.y,tx,ty}}else pan=null;down=null}});
       ok.onclick=()=>{if(!pin||sent)return;sent=true;send('map',pin.map(v=>Math.round(v*100000)/100000))};
       apply();
@@ -1073,13 +1079,13 @@ window.Minigames={
       box.innerHTML=`<h2>${esc(d.title)}</h2><p>${esc(d.sub||'')}</p><input id="txv" autocomplete="off" autocapitalize="off" maxlength="30" placeholder="Una paraula"><div class="row"><button id="tb">Enviar</button></div><div class="msg" id="tm"></div>`;
       const go=()=>{const v=$('#txv').value.trim();if(!v)return;if(/\s/.test(v)){$('#tm').textContent='Només una paraula!';return}send('text',v)};
       $('#txv').addEventListener('input',()=>{$('#txv').value=$('#txv').value.replace(/\s+/g,'');$('#tm').textContent=''});
-      $('#tb').onclick=go;$('#txv').addEventListener('keydown',e=>{if(e.key==='Enter')go()});$('#txv').focus();
+      $('#tb').onclick=go;$('#txv').addEventListener('keydown',e=>{if(e.key==='Enter')go()});$('#txv').focus({preventScroll:true});
       return;
     }
     if(d.g==='text'){
       box.innerHTML=`<h2>${esc(d.title)}</h2><input id="txv" autocomplete="off" autocapitalize="off" placeholder="Escriu la resposta"><div class="row"><button id="tb">Enviar</button></div>`;
       const go=()=>{const v=$('#txv').value.trim();if(v){send('text',v);$('#txv').value=''}};
-      $('#tb').onclick=go;$('#txv').addEventListener('keydown',e=>{if(e.key==='Enter')go()});$('#txv').focus();
+      $('#tb').onclick=go;$('#txv').addEventListener('keydown',e=>{if(e.key==='Enter')go()});$('#txv').focus({preventScroll:true});
       return;
     }
   }

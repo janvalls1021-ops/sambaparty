@@ -291,6 +291,8 @@ body.playing #pHdr{flex:none;margin:0;padding:4px 10px;border-radius:16px;box-sh
 body.playing #pHdr .hc{width:34px;height:34px;border-width:3px}body.playing #pHdr b{font-size:20px}
 #pGame{text-align:center;flex:1;min-height:0;overflow:hidden auto;display:flex;flex-direction:column;justify-content:safe center;gap:10px;padding:12px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #pGame>*{flex:none}
+/* amb camp per escriure, tot a dalt: així el teclat no el tapa i l'iPhone no ha de desplaçar la pantalla */
+#pGame:has(#txv){justify-content:flex-start}
 #pGame h2{font-size:clamp(24px,7vw,34px);margin:0;overflow-wrap:anywhere}
 #pGame p{margin:0;font-size:17px;line-height:1.3}
 #pGame input:not([type=range]){min-height:72px;font-size:28px;text-align:center}
