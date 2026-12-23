@@ -64,6 +64,9 @@ const FX={
   'teló'(t){[[48,55,60,64,67],[53,60,65,69,72],[55,62,67,71,74],[48,60,67,72,76]].forEach((c,i)=>{const u=t+[0,.36,.54,.9][i],d=[.3,.16,.3,2.2][i];c.forEach(m=>{tone(N(m),u,d,'sawtooth',.06,null,null,.02);tone(N(m)*1.004,u,d,'sawtooth',.04,null,null,.03)});tone(70,u,.5,'sine',.4,null,40)});noise(t,1.6,.16,5000);noise(t+.9,2,.2,6000);[84,88,91,96,100].forEach((m,i)=>bell(m,t+1+i*.07,.07,1.4))},
   whoosh(t){noise(t,.6,.1,1200)},
   tick(t){bell(91,t,.05,.15)},
+  /* el drac de la corda: mossegada (dents i cop sord) i empassada amb un rotet */
+  mos(t){noise(t,.05,.35,2600);tone(170,t,.16,'square',.12,null,60);tone(95,t+.02,.22,'sine',.5,null,45)},
+  glup(t,k){t+=k||0;tone(220,t,.16,'sine',.35,null,90);tone(150,t+.18,.2,'sine',.35,null,60);tone(82,t+.62,.4,'sawtooth',.13,null,58)},
   /* k = d'aquí a quants segons ha de sonar */
   tambor(t,k){t+=k||0;tone(120,t,.34,'sine',.6,null,52);tone(240,t,.12,'triangle',.16,null,120);noise(t,.06,.2,1100)},
   /* molla: cada bot més agut (k = 0, 1, 2...) */
