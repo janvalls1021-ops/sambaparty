@@ -62,6 +62,8 @@ const FX={
   crash(t){noise(t,.6,.25,500);tone(90,t,.6,'sine',.3,null,40)},
   splash(t){noise(t,.7,.18,1800);noise(t+.1,.5,.1,700)},
   'teló'(t){[[48,55,60,64,67],[53,60,65,69,72],[55,62,67,71,74],[48,60,67,72,76]].forEach((c,i)=>{const u=t+[0,.36,.54,.9][i],d=[.3,.16,.3,2.2][i];c.forEach(m=>{tone(N(m),u,d,'sawtooth',.06,null,null,.02);tone(N(m)*1.004,u,d,'sawtooth',.04,null,null,.03)});tone(70,u,.5,'sine',.4,null,40)});noise(t,1.6,.16,5000);noise(t+.9,2,.2,6000);[84,88,91,96,100].forEach((m,i)=>bell(m,t+1+i*.07,.07,1.4))},
+  /* esternut del cíclope del volcà */
+  atxim(t){noise(t,.32,.5,1500);noise(t+.02,.6,.3,600);tone(260,t,.38,'sawtooth',.2,null,70)},
   whoosh(t){noise(t,.6,.1,1200)},
   tick(t){bell(91,t,.05,.15)},
   /* el drac de la corda: mossegada (dents i cop sord) i empassada amb un rotet */

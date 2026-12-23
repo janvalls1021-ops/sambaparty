@@ -1322,63 +1322,142 @@ function specialMesh(type,i){
   }
   return g;
 }
-/* interior del volcà: una caverna amb el Tòtem del Foc al mig i 9 pedres que hi pugen en espiral fins al raig de llum de la sortida */
+/* interior del volcà: una cova neta amb un cíclope que es dutxa al mig sota un xorro de lava i 9 pedres que l'envolten; si caus en una sortida, esternuda i et dispara fora */
 const VI={x:2400,z:0},VTILES=[];
 function lavaTex(){const n=256,K=34,s=[];let r=7;const rn=()=>{r=(r*16807)%2147483647;return r/2147483647};for(let i=0;i<K;i++)s.push([rn()*n,rn()*n]);
   const t=canvasTex(n,n,g=>{const d=g.createImageData(n,n);for(let y=0;y<n;y++)for(let x=0;x<n;x++){let a=1e9,b=1e9;for(const [u,v] of s){let dx=Math.abs(x-u),dy=Math.abs(y-v);dx=Math.min(dx,n-dx);dy=Math.min(dy,n-dy);const q=dx*dx+dy*dy;if(q<a){b=a;a=q}else if(q<b)b=q}
       const e=Math.min(1,(Math.sqrt(b)-Math.sqrt(a))/17),k=(y*n+x)*4,q=e*e*(3-2*e);d.data[k]=255-75*q;d.data[k+1]=215-138*q;d.data[k+2]=80-46*q;d.data[k+3]=255}g.putImageData(d,0,0)});
   t.wrapS=t.wrapT=T().RepeatWrapping;return t}
-function vTileTex(i){const G=i===3||i===8;return canvasTex(256,256,(g,w,h)=>{const gr=g.createRadialGradient(128,128,10,128,128,130);gr.addColorStop(0,G?'#2ec4b6':'#5d4a62');gr.addColorStop(1,G?'#12675f':'#2a1f2e');g.fillStyle=gr;g.fillRect(0,0,w,h);for(let k=0;k<40;k++){g.fillStyle=k%2?'rgba(255,255,255,.05)':'rgba(0,0,0,.12)';g.beginPath();g.arc(128+Math.cos(k*2.4)*k*2.6,128+Math.sin(k*2.4)*k*2.6,6+k%5*3,0,7);g.fill()}
-  g.lineCap=g.lineJoin='round';g.shadowColor=G?'#bffff6':'#ff7a1a';g.shadowBlur=16;g.strokeStyle=G?'#eafffb':'#ffc04a';g.lineWidth=7;g.beginPath();g.arc(128,128,98,0,7);g.stroke();
-  for(let k=0;k<12;k++){const a=k/12*Math.PI*2;g.beginPath();g.moveTo(128+Math.cos(a)*108,128+Math.sin(a)*108);g.lineTo(128+Math.cos(a)*118,128+Math.sin(a)*118);g.stroke()}
-  if(G){g.lineWidth=20;g.beginPath();g.moveTo(80,134);g.lineTo(128,82);g.lineTo(176,134);g.moveTo(128,86);g.lineTo(128,182);g.stroke()}
-  else{g.font='bold 120px "Lilita One", Arial Black, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#ffd166';g.fillText(String(i+1),128,136)}})}
+/* lava tranquil·la: taronja fosc amb poques taques grans i suaus (ones senceres: es repeteix sense que es vegi la junta) */
+function calmLavaTex(){const n=256,t=canvasTex(n,n,g=>{const d=g.createImageData(n,n),W=Math.PI*2/n,a=[205,58,14],b=[255,132,36];for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+    const u=x*W,v=y*W,q=Math.sin(u+1.4*Math.sin(v))+Math.sin(v*2+1.1*Math.sin(u+1))+.7*Math.sin(u*2-v+2),e=sstep(1.05,1.5,q),k=(y*n+x)*4;for(let c=0;c<3;c++)d.data[k+c]=a[c]+(b[c]-a[c])*e;d.data[k+3]=255}g.putImageData(d,0,0)});
+  t.wrapS=t.wrapT=T().RepeatWrapping;return t}
+const VEXIT=i=>i===3||i===8; /* les dues sortides del volcà: la 4 i la 9 */
+/* només el número (o la fletxa de sortida), clar i gros, pintat damunt la roca */
+function vTileTex(i){return canvasTex(256,256,g=>{g.lineCap=g.lineJoin='round';
+  if(VEXIT(i)){g.beginPath();g.moveTo(66,128);g.lineTo(128,66);g.lineTo(190,128);g.moveTo(128,76);g.lineTo(128,196);g.strokeStyle='#0f5c33';g.lineWidth=48;g.stroke();g.strokeStyle='#fff';g.lineWidth=30;g.stroke()}
+  else{g.font='190px "Lilita One", Arial Black, sans-serif';g.textAlign='center';g.textBaseline='middle';g.strokeStyle='#d9480f';g.lineWidth=20;g.strokeText(String(i+1),128,138);g.fillStyle='#ffedc2';g.fillText(String(i+1),128,138)}})}
+/* roca volcànica de cares planes i vora irregular, amb la part de dalt plana; R = files [y, radi], n = llavor */
+function lavaRock(R,n,seg){const q=Fig.kit.loft(R.map(([y,a])=>[y,a,a]),{seg,sub:1,mod:(a,k)=>{const j=Math.round(a/(Math.PI*2)*seg)%seg,w=Math.round(k*(R.length-1));return(.9+.2*hash2(j+n*31,7))*(1+(hash2(j+n*17,w+40)-.5)*(w>R.length-4?.04:.16))}}).toNonIndexed();q.computeVertexNormals();return q}
+/* el cíclope que es dutxa dret sobre una roca, molt content, sota un xorro de lava: es frega amb l'esponja, agafa el sabó, s'ensabona i s'esbandeix, i torna a començar.
+   Fet com l'ogre (Fig.ogre): pell pintada als vèrtexs, ungles, tovallola amb serrell; els braços arriben on toca (reach).
+   Saluda qui no ha caigut en una sortida (volPeek) i esternuda per disparar qui sí (fromVolcano). La cara mira cap a la càmera, o cap a `at` */
+let CICLOP=null;
+function ciclop(){
+  const THREE=T(),g=new THREE.Group(),body=new THREE.Group(),head=new THREE.Group(),{Part,loft,tube,ball,block,mix,smooth}=Fig.kit,V3=(x,y,z)=>new THREE.Vector3(x,y,z);
+  const SK='#2f9bee',LT='#b4e4fb',DP='#1c6fc4',DK='#28304e',NAIL='#f3e6c4',mt=(c,r)=>new THREE.MeshStandardMaterial({color:c,roughness:r||.72});
+  /* taques més fosques escampades per la pell: [x,y,z,radi] */
+  const spots=L=>(x,y,z,c0)=>{let c=c0;for(const[a,b,d,q]of L)c=mix(c,DP,(1-smooth(q*.55,q,Math.hypot(x-a,y-b,z-d)))*.75);return c};
+  g.add(body);head.position.set(0,40,1);body.add(head);const add=(P,to)=>{const m=P.mesh();m.castShadow=false;to.add(m);return m};
+  /* cames curtes i peus grossos amb ungles (no ballen amb el cos) */
+  {const P=Part();for(const m of[-1,1]){P.add(tube([[m*9,21,0,8],[m*9.6,14,.5,8.2],[m*10,8,.5,6.6],[m*10,3.5,.5,6.2]],{seg:20}),(x,y)=>mix(SK,DP,smooth(13,4,y)*.4));P.add(ball(14,10),'#62b8f5',[m*10.2,11,6.3],{s:[3.6,3.4,2]});
+      P.add(loft([[0,7,9.5,4],[1,8.2,11,4],[4,7.4,9.4,3],[7,5.8,6.2,1]],{seg:24}),SK,[m*10.6,0,0]);for(let k=0;k<3;k++){const q=k===(m>0?0:2)?3.3:2.7,x=m*10.6+(k-1)*5,z=14.2-Math.abs(k-1);P.add(ball(14,10),SK,[x,2.6,z],{s:[q,q*.95,q*1.25]});P.add(ball(10,8),NAIL,[x,3.7,z+2.4],{s:[q*.62,q*.4,q*.6]})}}add(P,g)}
+  /* cos: panxa rodona i clara, pit marcat, melic, taques i pèl al pit; tovallola de ratlles amb nus i serrell */
+  {const P=Part(),sp=spots([[-15,34,9,4],[17,29,8,3.4],[14,37,6,2.6],[-19,27,3,3.6],[-9,35,-13,5],[8,29,-17,5.5],[0,38,-11,3.4]]);
+    P.add(loft([[11,14,13],[16,20,18.5,.5],[23,22,20.5,1.4],[29,20.6,18,1.2],[34,18.4,14.4,.6],[38,14.5,11,.2],[41,9.5,8.8,0],[44,8,8,.4]],{seg:52,sub:6}),(x,y,z)=>sp(x,y,z,mix(SK,LT,smooth(5,14,z)*(1-smooth(9,16,Math.abs(x)))*(1-smooth(33,39,y)))));
+    for(const m of[-1,1])P.add(tube([[m*2,33.5,14.6,.4],[m*7.5,31.4,15.6,1.1],[m*13.5,34,10.8,.4]],{seg:9}),'#7cc4f3');P.add(ball(12,9),'#3d8fce',[0,25.2,21.4],{s:[1.3,1.6,.7]});
+    for(let k=0;k<7;k++){const u=(k-3)*1.5;P.add(tube([[u,36.4-Math.abs(k-3)*.4,12.6,.9],[u*1.2,35,15.4,.8],[u*1.5+(k%2?.8:-.8),32.6-(3-Math.abs(k-3))*.5,16.8,.06]],{seg:7}),k%2?DK:'#3a4570')}
+    const tw=(x,y,z)=>Math.sin(Math.atan2(z,x)*12)>0?'#fffaf0':'#ff6f91';P.add(loft([[8,20,18.5],[8.4,22.4,20.8],[14,22.8,21.4,.4],[20,23,21.6,1],[21.6,23.5,22,1.2],[22.6,22.4,20.8,1.2]],{seg:96,sub:4,mod:(q,k)=>1+.028*(1-k)*Math.sin(q*9)}),tw);
+    for(let k=0;k<36;k++){const q=k/36*Math.PI*2,x=Math.cos(q),z=Math.sin(q);P.add(tube([[x*21.6,9.2,z*20,.95],[x*22.4,7.2,z*20.8,.8],[x*22.2,5.6-(k%3)*.4,z*20.6,.1]],{seg:6,sub:2}),k%2?'#fffaf0':'#ffd0da')}
+    P.add(ball(16,12),'#fffaf0',[17,20,14.5],{s:[3.2,2.9,2.8]});for(const[x,y]of[[20,9],[15,8]])P.add(tube([[17,20,16,1.6],[(17+x)/2+.6,15,18.4,2.5],[x,y,18.6,2.9],[x,y-1,18.4,.3]],{seg:10,flat:.5}),'#ff6f91');add(P,body)}
+  /* cap: front rodó, banya amb anelles, orelles, cella peluda (a part, es mou), nas, galtes i parpella de sota */
+  const sH=spots([[-13,23,8,3],[-16,18,5,2.2],[14.5,24,5,3.2],[9,29,-6,4],[-8,26,-11,5],[12,14,-12,5]]),brow=new THREE.Group();
+  {const P=Part(),q=ball(48,34),p=q.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),t=y>0?1-.06*y*y:1+.1*Math.sin(-y*3);p.setXYZ(i,x*20*t,y*17.5,z*17*t)}q.computeVertexNormals();P.add(q,(x,y,z)=>sH(x,y+14,z,mix(SK,LT,smooth(8,16,z)*(1-smooth(2,12,Math.abs(x)))*(1-smooth(-4,5,y))*.55)),[0,14,0]);
+    P.add(tube([[0,28,4,5],[0,33,4.6,4],[0,38,6.6,2.4],[0,42,9.6,.2]],{seg:20,sub:8}),(x,y)=>Math.sin(y*2.3)>.55?'#d9b878':'#fbecc6');
+    for(const m of[-1,1]){P.add(tube([[m*17,13,-1,4],[m*21.5,14.5,-1.6,5],[m*26,18,-2.4,3],[m*28.6,21.5,-3,.2]],{seg:16,flat:.5}),SK);P.add(tube([[m*19.5,13.8,.9,1.6],[m*22.5,15.2,.5,2.8],[m*26.4,18.6,-1,.4]],{seg:12,flat:.35}),'#f59a9a');P.add(ball(20,14),'#ff8f98',[m*13,7.4,11.6],{s:[3.3,2.4,1.6],r:[0,m*.75,0]});for(let k=0;k<2;k++)P.add(ball(8,6),DP,[m*(11.4+k*2.6),10.8-k*.5,13-k*1.6],{s:.55})}
+    P.add(ball(24,18),'#57b3f5',[0,8.8,17.2],{s:[3.9,2.9,3]});for(const m of[-1,1])P.add(ball(8,6),'#1b5b9e',[m*1.5,7.4,19.3],{s:[.75,.5,.5]});
+    P.add(tube([[-7.6,14.6,14.2,.5],[0,9.9+1.4,18,1.3],[7.6,14.6,14.2,.5]],{seg:12}),'#57b3f5');add(P,head);
+    const B=Part();for(let k=0;k<11;k++){const u=(k-5)/5,x=u*8.6;B.add(tube([[x,0-u*u*2.4,-u*u*2.6,1.5],[x+u*1.2,1.8-u*u*2.2,.5-u*u*2.6,1.3],[x+u*2.6,3.9-u*u*2.6-(k%2)*.5,.1-u*u*2.8,.08]],{seg:8,sub:3}),k%2?DK:'#3a4570')}brow.position.set(0,27.4,15);head.add(brow);add(B,brow)}
+  const eyeM=mt(0xfffaf0,.3),dkM=mt(0x232742,.35),irM=mt(0xf2a12e,.4),whM=new THREE.MeshBasicMaterial({color:0xffffff}),lidM=mt(0x2478cc);
+  const eye=new THREE.Group(),look=new THREE.Group();eye.position.set(0,18.2,11.2);head.add(eye);eye.add(look);
+  const sph=(r,m,z,sz,to)=>{const q=new THREE.Mesh(new THREE.SphereGeometry(r,28,20),m);q.position.z=z;q.scale.z=sz;to.add(q);return q};
+  sph(8.2,eyeM,0,1,look);sph(4.6,irM,5.3,.72,look);sph(3.7,mt(0xffd25a,.4),6.25,.7,look);sph(2.9,dkM,7,.7,look);{const q=sph(1,whM,8.6,.6,look);q.position.x=-1.5;q.position.y=1.7}
+  const lid=new THREE.Mesh(new THREE.SphereGeometry(9.35,30,14,0,Math.PI*2,0,Math.PI/2),lidM);eye.add(lid);
+  /* boca de riure: mitja lluna fosca amb dues dents i llengua */
+  const mouth=new THREE.Group();mouth.position.set(0,6.4,14.4);mouth.rotation.x=.3;head.add(mouth);
+  {const h=new THREE.Mesh(new THREE.SphereGeometry(1,28,14,0,Math.PI*2,Math.PI/2,Math.PI/2),dkM);h.scale.set(7.4,6,2.6);mouth.add(h);const c=new THREE.Mesh(new THREE.CircleGeometry(1,28),dkM);c.rotation.x=-Math.PI/2;c.scale.set(7.4,2.6,1);mouth.add(c);
+    const P=Part();for(const m of[-1,1]){P.add(block(2.7,2.7,1,.35),'#fffaf0',[m*1.7,-1.1,2.45]);P.add(block(1.9,1.8,.9,.3),NAIL,[m*4.5,-.8,1.9])}P.add(tube([[-8.6,.9,-.6,.5],[-6.6,.2,1.6,.95],[0,.1,3,.8],[6.6,.2,1.6,.95],[8.6,.9,-.6,.5]],{seg:10}),'#57b3f5');P.add(ball(18,12),'#f0707e',[0,-4.1,1.2],{s:[3.6,1.5,1.4]});add(P,mouth)}
+  /* braços de dues peces: el colze es calcula perquè la mà arribi on toca */
+  const L=18.5,arms=[-1,1].map(m=>{const S=V3(m*17.5,35,1),sA=spots([[m*4,7,2,2.6],[-m*2,13,4,2],[m*3,15,-3,2.4]]),seg=(R)=>add(Part().add(loft(R,{seg:22,sub:4}),(x,y,z)=>sA(x,y,z,SK)),body);
+    const H=Part();H.add(ball(22,16),SK,[0,2.2,0],{s:[4.6,4.7,3.5]});for(let k=0;k<4;k++){const x=(k-1.5)*2.35;H.add(tube([[x*.9,4.6,0,1.4],[x,7,.7,1.5],[x,8.9,2,1.2],[x,9.4,2.4,.2]],{seg:9,sub:3}),k%2?SK:'#3fa5f0');H.add(ball(8,6),NAIL,[x,8.9,1.2],{s:[.85,.95,.5]})}H.add(tube([[-m*3,1.4,.6,1.5],[-m*5.6,3.2,1.8,1.6],[-m*5.6,5.4,3,1.2],[-m*5.4,5.9,3.3,.2]],{seg:9}),'#3fa5f0');
+    return{m,S,up:seg([[-5,.3,.3],[-3.4,4.6,4.6],[0,6,5.8],[6,5.7,5.5],[13,4.2,4.2],[L,4.1,4.1],[L+3,2.6,2.6],[L+4,.2,.2]]),lo:seg([[-4,.3,.3],[-2.6,3.2,3.2],[0,4.2,4.2],[5,5.2,5],[11,4.2,4],[L-2,3.1,3],[L+1,2.9,2.8]]),h:add(H,body),p:V3(m*26,20,16)}});
+  /* esponja: sempre a la mà esquerra */
+  {const P=Part();P.add(block(10,6.4,4.6,1.5),'#ffd23f',[0,4.6,4.4]);for(let k=0;k<11;k++)P.add(ball(8,6),'#dc9f1c',[Math.sin(k*2.4)*3.9,4.6+Math.cos(k*1.7)*2.3,6.6],{s:[.6,.6,.28]});add(P,arms[1].h)}
+  const Y=V3(0,1,0),d=V3(),pole=V3(),E=V3(),v=V3();
+  const reach=(A)=>{d.copy(A.p).sub(A.S);const n=Math.max(6,Math.min(2*L-.6,d.length()));d.normalize();pole.set(A.m,-.55,-.15);pole.addScaledVector(d,-pole.dot(d)).normalize();E.copy(A.S).addScaledVector(d,n/2).addScaledVector(pole,Math.sqrt(L*L-n*n/4));
+    v.copy(E).sub(A.S).normalize();A.up.position.copy(A.S);A.up.quaternion.setFromUnitVectors(Y,v);const w=A.S.clone().addScaledVector(d,n);v.copy(w).sub(E).normalize();A.lo.position.copy(E);A.lo.quaternion.setFromUnitVectors(Y,v);A.h.position.copy(w);A.h.quaternion.copy(A.lo.quaternion)};
+  /* sabó i escuma */
+  const sP=Part();sP.add(block(9.5,5.2,6.4,1.5),'#ff8fc0');sP.add(block(5.4,.8,2.6,.3),'#ffd0e4',[0,2.7,0]);const soap=add(sP,body),SOAP=V3(-27,2.8,17);
+  const foam=(L2,to,x,y,z)=>{const P=Part();L2.forEach(q=>P.add(ball(16,12),'#ffffff',[q[0],q[1],q[2]],{s:q[3],flat:1}));const m=add(P,to);m.position.set(x,y,z);m.scale.setScalar(.001);return m};
+  /* barba d'escuma, espatlles i panxa */
+  const foams=[foam([[0,-1,1,4.6],[-6,.6,-.4,4.2],[6,.6,-.4,4.2],[-10.5,4,-3.4,3.4],[10.5,4,-3.4,3.4],[-2.8,-4.6,.8,3.6],[3,-4.8,.6,3.4],[0,-8,.6,2.6]],head,0,-.6,13),foam([[0,0,0,4.8],[5,-2,0,3.8],[-5,1,1,4],[1,3.4,-1,3.4],[-1,-2,4,3.6]],body,16,38.5,3),foam([[0,0,0,4.6],[-5,-2,0,3.8],[5,1,1,4],[-1,-2,4,3.6]],body,-16,38.5,3),foam([[0,0,0,5],[7,1,-1,4.2],[-6.5,1.5,-1,4.4],[1,-5,.2,3.6],[-4,5,-1.6,3.4],[5,5.4,-1.8,3.2]],body,-1,27,20)];
+  const bubM=new THREE.MeshStandardMaterial({color:0xffffff,transparent:true,opacity:.4,roughness:.08,depthWrite:false}),bubG=new THREE.SphereGeometry(1,16,12),bubs=[0,1,2,3,4].map(k=>{const b=new THREE.Mesh(bubG,bubM);body.add(b);return b});
+  /* el xorro de lava: cau del sostre damunt del cap, el cobreix com una gorra i regalima per les espatlles; les gotes salten del cap */
+  const lt=canvasTex(128,256,(x,w,h)=>{x.fillStyle='#ff7314';x.fillRect(0,0,w,h);for(let k=0;k<26;k++){const u=(k*47)%w,y=(k*83)%h,l=60+(k*29)%90,q=5+(k*7)%9;x.fillStyle=k%3?'rgba(255,205,80,.8)':'rgba(232,64,12,.75)';for(const dx of[-w,0,w])for(const dy of[-h,0,h]){x.beginPath();x.ellipse(u+dx,y+dy,q,l/2,0,0,7);x.fill()}}});lt.wrapS=lt.wrapT=THREE.RepeatWrapping;fallTexs.push(lt);
+  const uv=(q,sy)=>{const p=q.attributes.position,U=new Float32Array(p.count*2);for(let i=0;i<p.count;i++){U[i*2]=(Math.atan2(p.getZ(i),p.getX(i))/Math.PI+1);U[i*2+1]=p.getY(i)*sy}q.setAttribute('uv',new THREE.BufferAttribute(U,2));return q},lavM=new THREE.MeshBasicMaterial({map:lt,side:THREE.DoubleSide});
+  const cyl=(a,b,h,y,m)=>{const q=new THREE.CylinderGeometry(a,b,h,28,12,true),p=q.attributes.position;for(let i=0;i<p.count;i++){const an=Math.atan2(p.getZ(i),p.getX(i)),w=1+.07*Math.sin(an*3+p.getY(i)*.12);p.setX(i,p.getX(i)*w);p.setZ(i,p.getZ(i)*w)}const o=new THREE.Mesh(q,m);o.position.set(0,y,-3);g.add(o);return o};
+  const jet=cyl(13,11.5,170,154,lavM),glow=cyl(16.5,15,170,154,new THREE.MeshBasicMaterial({color:0xff7a20,transparent:true,opacity:.2,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));lt.repeat.set(1,1);{const p=jet.geometry.attributes.uv;for(let i=0;i<p.count;i++)p.setXY(i,p.getX(i)*2,p.getY(i)*3.4)}
+  {const q=new THREE.SphereGeometry(1,64,20,0,Math.PI*2,0,Math.PI/2),p=q.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),an=Math.atan2(z,x),front=smooth(.1,.9,z),low=(1-y)*(1-y),drip=(.5+.5*Math.sin(an*9+1))*(1-front*.7),y1=31.6*y+(1-y)*(front*26.4+(1-front)*12)-low*drip*7,Y0=Math.max(-1,Math.min(1,(y1-14)/17.5)),k=Math.sqrt(1-Y0*Y0)+.055,n=Math.hypot(x,z)||1;p.setXYZ(i,x/n*20*k*(n>.001?1:0),y1+.7,z/n*17*k)}q.computeVertexNormals();const o=new THREE.Mesh(uv(q,.022),lavM);head.add(o)}
+  for(const m of[-1,1]){const o=new THREE.Mesh(uv(tube([[m*14,47,-8,2.6],[m*15.5,41,-6,3],[m*19,36,-6.5,3],[m*20.5,29,-5,2.6],[m*22,23,-3,2.2],[m*23.2,15,-3,1.8],[m*23,10,-3,.2]],{seg:10}),.022),lavM);body.add(o)}
+  const ND=30,drops=new THREE.InstancedMesh(bubG,new THREE.MeshBasicMaterial({color:0xffa02e}),ND),M4=new THREE.Matrix4();g.add(drops);
+  const FI=17,tg=[V3(),V3()],eo=V3();
+  const G={g,head,at:null,mo:.5,tilt:0,puff:0,mode:'',ry:0,u:0,f:0,ek:1,eg:null,
+    face:V3(0,6,18), /* la boca, vista des del cap: d'on surt l'esternut */
+    tick(dt,t){const q=G.at||{x:C.position.x,z:C.position.z},want=Math.atan2(q.x-VI.x,q.z-VI.z),dd=Math.atan2(Math.sin(want-G.ry),Math.cos(want-G.ry));
+      G.ry+=t-(G.lt||-9)>.4?dd:dd*Math.min(1,dt*(G.at?6:2.2));G.lt=t;g.rotation.y=G.ry;
+      if(!G.mode)G.u=(G.u+dt)%FI;const u=G.u,s=Math.sin(t*7),c=Math.cos(t*7),[a,b]=tg;let held=false,sq=0,rinse=0,rate=7;
+      /* 0-5 es frega la panxa i el cap · 5-6 agafa el sabó · 6-12 s'ensabona · 12-13 el deixa · 13-17 s'esbandeix amb lava */
+      if(G.mode==='adeu'){a.set(-25,17,17);b.set(30+Math.sin(t*11)*5,58,12);rate=12}
+      else if(G.mode==='atxim'){a.set(-28,16,14);b.set(28,16,14)}
+      else if(u<5){a.set(-19+s*2,56+c*4,9+s*3);b.set(2+c*8,29+s*5,25);sq=.1}
+      else if(u<6){a.copy(SOAP).add(v.set(3,6,0));b.set(18+s*3,24+c*3,20)}
+      else if(u<12){held=true;const z=u-6;if(z<2){a.set(-3+c*8,29+s*5,25);b.set(20+s*2,57+c*4,9)}else if(z<4){a.set(13+s*3,40+c*3,14);b.set(16+s*3,23+c*3,21)}else{a.set(-9+c*7,37+s*3,23);b.set(-3-c*6,26+s*5,25)}sq=.05}
+      else if(u<13){a.copy(SOAP).add(v.set(3,6,0));held=u<12.6;b.set(4+c*7,29+s*5,25)}
+      else{const w=s*3;a.set(-17,63+w,10);b.set(17,63-w,10);rinse=1;sq=1}
+      arms.forEach((A,i)=>{A.p.lerp(tg[i],1-Math.exp(-dt*rate));reach(A)});
+      if(held){soap.position.copy(arms[0].h.position).add(v.set(0,2.2,3).applyQuaternion(arms[0].h.quaternion));soap.rotation.set(.4,s*.25,.3)}else{const k=1-Math.exp(-dt*9);soap.position.lerp(v.copy(SOAP).setY(SOAP.y+Math.sin(t*1.8)*.7),k);soap.rotation.set(Math.sin(t*1.3)*.12,.5,Math.sin(t*1.7)*.14)}
+      /* l'escuma creix per on passa el sabó i marxa quan s'esbandeix */
+      const fz=u<6?0:u<13?1:u<14?1:Math.max(0,1-(u-14)/1.6);foams.forEach((f,i)=>{const st=[10,8,8.6,6.3][i],k=u<13?Math.max(0,Math.min(1,(u-st)/1.7)):fz;f.scale.setScalar(Math.max(.001,k*(1+Math.sin(t*5+i)*.03)));f.visible=k>.01});
+      const bk=u>7&&u<13;bubs.forEach((m,i)=>{const k=(t*.28+i*.2)%1;m.visible=(bk||m.scale.x>.05)&&k<.96;if(k<.04)m.userData.ok=bk;if(!m.userData.ok)m.visible=false;m.position.set(Math.sin(i*2.6)*29+Math.sin(t*1.4+i)*2,34+k*40,14+Math.cos(i*2.6)*8);m.scale.setScalar((1.1+i%3*.6)*Math.min(1,k*8))});
+      for(let i=0;i<ND;i++){const k=(t*(1.05+i%4*.09)+i*.377)%1,an=i*2.4,sp=15+i%5*4.5;const z=(1.6+i%3*.6)*(1-k*.35);M4.makeScale(z,z*1.25,z);M4.setPosition(Math.cos(an)*(12+sp*k),70+k*24-k*k*92,-2+Math.sin(an)*(10+sp*k));drops.setMatrixAt(i,M4)}drops.instanceMatrix.needsUpdate=true;
+      jet.rotation.y=Math.sin(t*.9)*.3;jet.scale.x=jet.scale.z=1+Math.sin(t*9)*.025;glow.scale.x=glow.scale.z=1+Math.sin(t*6)*.05;
+      /* balla mentre es renta; el riure i l'ull */
+      const E1=1-Math.exp(-dt*8),still=G.mode==='atxim';body.rotation.z=still?0:Math.sin(t*3.5)*.045;body.position.y=still?0:Math.abs(Math.sin(t*3.5))*.9;brow.position.y+=(27.4+(G.mode==='adeu'?2.2:rinse?-1.6:Math.sin(t*3.5)*.5)-brow.position.y)*E1;G.nod=(G.nod||0)+((rinse&&!G.mode?-.2:0)-(G.nod||0))*Math.min(1,dt*6);head.rotation.set(G.tilt+G.nod,0,still?0:Math.sin(t*3.5+.6)*.07);
+      body.scale.set(1+G.puff*.05,1+G.puff*.05,1+G.puff*.05);const m=G.mo;mouth.scale.set(1-(still?.25*m:0),.62+m*.75+(still?0:Math.sin(t*5)*.07),1);
+      const bl=t%4.3<.14?0:1,wk=still?0:G.mode?1:bl*(1-sq);G.ek+=(wk-G.ek)*Math.min(1,dt*(bl?11:40));lid.rotation.x=Math.PI/2-(.03+G.ek*.97)*2.5;
+      if(G.eg){eo.set(G.eg.x,G.eg.y+5,G.eg.z);head.worldToLocal(eo).sub(eye.position);v.set(Math.max(-.4,Math.min(.4,-Math.atan2(eo.y,Math.hypot(eo.x,eo.z)))),Math.max(-.65,Math.min(.65,Math.atan2(eo.x,eo.z))),0)}else v.set(held?.14:-.05,Math.sin(t*.8)*.25,0);
+      look.rotation.x+=(v.x-look.rotation.x)*E1;look.rotation.y+=(v.y-look.rotation.y)*E1}};
+  g.scale.setScalar(.52);g.position.y=3.6;g.userData.tick=(dt,t)=>{G.tick(dt,t);VTILES.forEach(V=>V.t.rotation.z=Math.atan2(cam.pos.x-V.x,cam.pos.z-V.z))}; /* els números, sempre drets per a la càmera */
+  soap.position.copy(SOAP);arms.forEach(reach);g.traverse(o=>o.frustumCulled=false); /* no: _tiny amagaria per sempre l'escuma, que comença petita */return G}
 function volcanoWorld(){
-  const THREE=T(),g=new THREE.Group(),{Part,loft,tube,ball,block,tone,ring,mix,smooth}=Fig.kit,TAU=Math.PI*2;let sd=31;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};
-  /* parets: roca ondulada, vermella de lava a baix i violeta a dalt */
-  {const w=new THREE.CylinderGeometry(1,1,150,72,26,true),p=w.attributes.position,col=new Float32Array(p.count*3),c=new THREE.Color();
-    for(let i=0;i<p.count;i++){const a=Math.atan2(p.getZ(i),p.getX(i)),y=p.getY(i)+70,n=fbm(Math.cos(a)*3+9,Math.sin(a)*3+y*.035,4)-.5,r=(y<90?116:116-(y-90)*1.1)+n*34;p.setXYZ(i,Math.cos(a)*r,y,Math.sin(a)*r);
-      c.set(0xd1491a).lerp(new THREE.Color(0x6a2c3e),smooth(0,34,y)).lerp(new THREE.Color(0x3b2a5e),smooth(34,105,y));c.multiplyScalar(.75+.5*(n+.5));col.set([c.r,c.g,c.b],i*3)}
+  const THREE=T(),g=new THREE.Group(),{Part,loft,ball,mix,smooth}=Fig.kit;
+  /* parets: roca llisa, de granat a lila */
+  {const w=new THREE.CylinderGeometry(1,1,190,64,20,true),p=w.attributes.position,col=new Float32Array(p.count*3),c=new THREE.Color();
+    for(let i=0;i<p.count;i++){const a=Math.atan2(p.getZ(i),p.getX(i)),y=p.getY(i)+90,n=fbm(Math.cos(a)*1.3+9,Math.sin(a)*1.3+y*.012,2),r=122+n*13;p.setXYZ(i,Math.cos(a)*r,y,Math.sin(a)*r);
+      c.set(0x9c3a2c).lerp(new THREE.Color(0x64304a),smooth(0,30,y)).lerp(new THREE.Color(0x3c2a58),smooth(30,100,y));col.set([c.r,c.g,c.b],i*3)}
     w.setAttribute('color',new THREE.BufferAttribute(col,3));w.computeVertexNormals();g.add(new THREE.Mesh(w,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95,side:THREE.BackSide})))}
-  /* llac de lava */
-  const lm=lavaTex();lm.repeat.set(7,7);const lake=new THREE.Mesh(new THREE.CircleGeometry(128,48),new THREE.MeshBasicMaterial({map:lm}));lake.rotation.x=-Math.PI/2;lake.userData.flow=.012;g.add(lake);
-  /* el Tòtem del Foc: tres cares de pedra amb els ulls encesos i lava que li baixa per les escletxes */
-  const ST=(x,y)=>mix('#b4552c','#7d6488',smooth(2,30,y)),P=Part(),R0=17;
-  P.add(loft([[-6,23,23],[4,20,20],[14,17.5,17.5],[26,17,17],[38,18,18],[46,15,15],[52,16.5,16.5],[56,11,11],[57,4,4]],{seg:54,sub:5,mod:(a,k)=>1+.025*Math.sin(a*9)+.018*Math.sin(k*46)}),ST);
-  const eyes=[];for(let k=0;k<3;k++){const a=k/3*TAU+.5,c=Math.cos(a),s=Math.sin(a),at=(x,y,z)=>[s*z+c*x,y,c*z-s*x],o={r:[0,a,0]},q=(geo,col,x,y,z,e)=>P.add(geo,col,at(x,y,z),Object.assign({},o,e));
-    q(block(23,4.6,6,1.2),'#8d7396',0,38.5,R0+1.5);q(block(5,12,6,1.3),'#8d7396',0,31,R0+2);for(const m of[-1,1]){q(ball(16,12),'#4a3350',m*6.6,32.6,R0,{s:[4.3,3.6,2]});q(block(3,20,5,1),'#75597e',m*12.6,27,R0-3);const e=new THREE.Mesh(new THREE.SphereGeometry(2.5,16,12),new THREE.MeshBasicMaterial({color:0xffd94a}));e.position.set(...at(m*6.4,32.2,R0+1.2));e.scale.set(1,1,.8);g.add(e);eyes.push(e)}
-    q(block(20,9.5,4,1.4),'#4a2733',0,18.5,R0);for(let m=0;m<4;m++){q(block(3,3.4,2.4,.5),'#f1dcc0',(m-1.5)*4.4,21.6,R0+2.4);q(block(3,2.8,2.4,.5),'#f1dcc0',(m-1.5)*4.4,15.3,R0+2.4)}
-    const fl=new THREE.Mesh(new THREE.CylinderGeometry(17.6,21,58,10,1,true,a+TAU/6-.2,.4),new THREE.MeshBasicMaterial({map:null}));fl.position.y=26;fl.userData.fall=1;g.add(fl)}
-  for(let k=0;k<9;k++){const a=k/9*TAU,c=Math.cos(a),s=Math.sin(a);P.add(tube([[c*12,54,s*12,2.6],[c*17,60,s*17,2.2],[c*18,67,s*18,1.4],[c*15,73,s*15,.06]],{seg:9}),k%2?'#e0902f':'#c4582a')}
-  /* estalactites, estalagmites i pedres que sobresurten de la lava */
-  for(let k=0;k<26;k++){const a=rnd()*TAU,d=88+rnd()*16,h=9+rnd()*20,x=Math.cos(a)*d,z=Math.sin(a)*d;P.add(tube([[x,-2,z,h*.34],[x*.99,h*.5,z*.99,h*.2],[x*.97,h,z*.97,.05]],{seg:8}),(u,y)=>mix('#b5481f','#5a3a55',smooth(0,16,y)))}
-  for(let k=0;k<22;k++){const a=rnd()*TAU,d=52+rnd()*42,h=14+rnd()*24,x=Math.cos(a)*d,z=Math.sin(a)*d,y0=122;P.add(tube([[x,y0+10,z,h*.28],[x,y0-h*.4,z,h*.17],[x,y0-h,z,.05]],{seg:8}),'#4b3a6b')}
-  g.add(P.mesh());g.children[g.children.length-1].castShadow=false;
-  const lt=canvasTex(64,256,(c,w,h)=>{const gr=c.createLinearGradient(0,0,w,0);gr.addColorStop(0,'#ff4a0a');gr.addColorStop(.5,'#ffe27a');gr.addColorStop(1,'#ff4a0a');c.fillStyle=gr;c.fillRect(0,0,w,h);for(let i=0;i<26;i++){c.fillStyle=i%2?'rgba(190,40,0,.45)':'rgba(255,250,190,.5)';c.beginPath();c.ellipse(Math.random()*w,Math.random()*h,3+Math.random()*4,12+Math.random()*16,0,0,7);c.fill()}});
-  lt.wrapS=lt.wrapT=THREE.RepeatWrapping;fallTexs.push(lt);g.children.forEach(o=>{if(o.userData.fall){o.material.map=lt;delete o.userData.fall}});
-  /* cristalls que brillen: el contrapunt fred */
-  for(let k=0;k<15;k++){const a=rnd()*TAU,hi=k%3===0,d=hi?99:80+rnd()*14,y=hi?26+rnd()*40:0,col=[0x35e0ff,0xb36bff,0xff5fb0][k%3],m=new THREE.MeshStandardMaterial({color:col,emissive:col,emissiveIntensity:.75,roughness:.15,flatShading:true});const cl=new THREE.Group();
-    for(let j=0;j<5;j++){const h=7+rnd()*9,c=new THREE.Mesh(new THREE.CylinderGeometry(.1,1.5,h,6),m);c.position.set((j-2)*1.9,h/2-1,(j%2)*1.8);c.rotation.z=(2-j)*.2;cl.add(c)}cl.position.set(Math.cos(a)*d,y,Math.sin(a)*d);if(hi)cl.rotation.set(Math.sin(a)*-.9,0,Math.cos(a)*.9);g.add(cl)}
-  /* bombolles i espurnes */
-  for(let k=0;k<16;k++){const b=new THREE.Mesh(new THREE.SphereGeometry(1.5+rnd()*2,12,10),new THREE.MeshBasicMaterial({color:0xffb52e}));const a=rnd()*TAU,d=28+rnd()*55;b.position.set(Math.cos(a)*d,0,Math.sin(a)*d);b.userData.bubble=rnd()*6;g.add(b)}
-  for(let k=0;k<44;k++){const e=new THREE.Mesh(new THREE.SphereGeometry(.45,4,3),new THREE.MeshBasicMaterial({color:k%3?0xffc23d:0xff7a2a}));e.userData.ember=rnd();const a=rnd()*TAU,d=24+rnd()*62;e.position.set(Math.cos(a)*d,rnd()*100,Math.sin(a)*d);g.add(e)}
-  [[0,16,70,0xff8a3a,900],[60,30,-40,0xff6a2a,900],[-60,40,-30,0xb58cff,800],[0,96,0,0xffe6c0,700]].forEach(([x,y,z,c,i])=>{const l=new THREE.PointLight(c,i*4.5,260);l.position.set(x,y,z);g.add(l)});
-  /* les 9 pedres: columnes de basalt amb la runa encesa; l'última és sota el raig de llum */
-  const Q=Part(),M6=new THREE.CylinderGeometry(1,1,1,6);
-  for(let i=0;i<9;i++){const a=Math.PI*.8+i*.6,r=48,x=Math.cos(a)*r,z=Math.sin(a)*r,y=6+i*3.2;
-    /* columna de basalt irregular, amb capes i roent a tocar de la lava; tapa de pedra amb una vora de lava que batega; punxes al voltant i una ona a la lava */
-    const bas=(px,py,pz)=>mix(mix('#34263a','#56405c',.5+.5*Math.sin(py*1.5+px*.4+pz*.3)),'#ff6a1a',.9*(1-smooth(0,4.5,py)));
-    Q.add(loft([[-3,6.8,6.8],[0,6,6],[y*.5,5.3,5.3],[y-1.2,5,5],[y-.5,5.7,5.7]],{seg:14,sub:2,mod:(an,k)=>1+.09*Math.sin(an*5+i*2)+.05*Math.sin(an*9+i)}),bas,[x,0,z],{r:[0,a,0]});
-    Q.add(new THREE.CylinderGeometry(6.1,6.6,1.5,24),'#6e5a72',[x,y+.15,z]);Q.add(ring(6.3,.38),'#8c7890',[x,y+.8,z],{r:[Math.PI/2,0,0]});
-    for(let k=0;k<3;k++){const b=a+k*2.1+i,c=Math.cos(b),s2=Math.sin(b),h=y*(.45+.17*k)+3;Q.add(tube([[x+c*6.4,-2,z+s2*6.4,2.3],[x+c*7.2,h*.5,z+s2*7.2,1.3],[x+c*8.6,h,z+s2*8.6,.05]],{seg:7}),bas)}
-    {const sm=new THREE.Mesh(ring(6.55,.24,40),new THREE.MeshStandardMaterial({color:0xff7a1a,emissive:0xff5a00,emissiveIntensity:1.2}));sm.rotation.x=Math.PI/2;sm.position.set(x,y-.15,z);sm.userData.glow=i*.7;g.add(sm)}
-    {const rp=new THREE.Mesh(new THREE.RingGeometry(7,9.5,36),new THREE.MeshBasicMaterial({color:0xffb04a,transparent:true,opacity:.5,blending:THREE.AdditiveBlending,depthWrite:false}));rp.rotation.x=-Math.PI/2;rp.position.set(x,.3,z);rp.userData.ripple=i*.37;g.add(rp)}
-    if(i===2||i===3){const b=a+.3,yy=y+1.6;const bx=Math.cos(b)*r,bz=Math.sin(b)*r;Q.add(loft([[-3,4,4],[0,3.4,3.4],[yy-.8,2.9,2.9],[yy-.3,3.3,3.3]],{seg:10,sub:2,mod:(an)=>1+.1*Math.sin(an*4+i)}),bas,[bx,0,bz]);Q.add(new THREE.CylinderGeometry(3.6,3.9,1.1,18),'#6e5a72',[bx,yy,bz])} /* miniplataformes al voltant de la sortida verda del mig: no compten a la tirada */
-    else if(i<8)for(const f of[.38,.62]){const b=a+.6*f,yy=y+3.2*f-1.4;Q.add(ball(8,6),'#6b5068',[Math.cos(b)*r,yy,Math.sin(b)*r],{s:[1.5,.7,1.3]})}
-    const t=new THREE.Mesh(new THREE.CircleGeometry(5.6,32),new THREE.MeshBasicMaterial({map:vTileTex(i)}));t.rotation.x=-Math.PI/2;t.rotation.z=Math.PI/2-a;t.position.set(x,y+.95,z);g.add(t);VTILES.push({x:VI.x+x,y:y+1,z:VI.z+z,a})}
-  g.add(Q.mesh());
-  {const L=VTILES[8],ray=new THREE.Mesh(new THREE.CylinderGeometry(9,6,118,24,1,true),new THREE.MeshBasicMaterial({color:0xfff0c0,transparent:true,opacity:.1,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));ray.position.set(L.x-VI.x,L.y+58,L.z-VI.z);g.add(ray);
-    const sky=new THREE.Mesh(new THREE.CircleGeometry(80,32),new THREE.MeshBasicMaterial({color:0xffdca8}));sky.rotation.x=Math.PI/2;sky.position.y=144;g.add(sky)}
+  const lm=calmLavaTex();lm.repeat.set(3,3);const lake=new THREE.Mesh(new THREE.CircleGeometry(136,48),new THREE.MeshBasicMaterial({map:lm}));lake.rotation.x=-Math.PI/2;lake.userData.flow=.006;g.add(lake);
+  /* sis roques grans arran de paret, darrere d'on passa la càmera */
+  {const P=Part();for(let k=0;k<6;k++){const a=k*1.05+.35,s=13+(k*7%5)*2;P.add(ball(18,12),(x,y)=>mix('#a8402a','#553050',smooth(-.2,.7,y)),[Math.cos(a)*129,0,Math.sin(a)*129],{s:[s,s*(k%2?1.5:.9),s],r:[0,a,0]})}const m=P.mesh();m.castShadow=false;g.add(m)}
+  CICLOP=ciclop();g.add(CICLOP.g);
+  /* la roca on es dutxa, i les ones que fa a la lava */
+  {const P=Part();P.add(lavaRock([[-4,21.5],[0,20.5],[1.5,19],[2.8,19.4],[3.6,18],[3.7,.1]],77,18),(x,y)=>mix('#ff7a26','#6d5664',smooth(0,2.2,y)));const m=P.mesh();m.castShadow=false;g.add(m)}
+  for(let k=0;k<2;k++){const o=new THREE.Mesh(new THREE.RingGeometry(20.5,21.8,56),new THREE.MeshBasicMaterial({color:0xffc060,transparent:true,opacity:.4,depthWrite:false}));o.rotation.x=-Math.PI/2;o.position.y=.2;o.userData.ripple=k*.5;g.add(o)}
+  /* només 8 espurnes */
+  {const G=new THREE.SphereGeometry(.5,8,6),M8=new THREE.MeshBasicMaterial({color:0xffb347});for(let k=0;k<8;k++){const e=new THREE.Mesh(G,M8),a=k*2.4;e.userData.ember=k/12;e.position.set(Math.cos(a)*(62+k*3),k*13,Math.sin(a)*(62+k*3));g.add(e)}}
+  [[0,22,74,0xffa05a,900],[68,26,-42,0xffa05a,900],[-68,26,-42,0xffa05a,900],[0,100,0,0xffe9dc,1500]].forEach(([x,y,z,c,i])=>{const l=new THREE.PointLight(c,i*4.5,280);l.position.set(x,y,z);g.add(l)});
+  /* les 9 pedres al voltant del cíclope: roques del volcà amb el número gran; les sortides, verdes i amb un raig de llum */
+  const halo=canvasTex(128,128,c=>{const q=c.createRadialGradient(64,64,30,64,64,64);q.addColorStop(0,'rgba(255,205,110,.75)');q.addColorStop(1,'rgba(255,160,60,0)');c.fillStyle=q;c.fillRect(0,0,128,128)}),haloM=new THREE.MeshBasicMaterial({map:halo,transparent:true,depthWrite:false}),haloG=new THREE.PlaneGeometry(31,31);
+  const beam=canvasTex(4,128,c=>{const q=c.createLinearGradient(0,0,0,128);q.addColorStop(0,'rgba(150,255,190,0)');q.addColorStop(1,'rgba(150,255,190,.28)');c.fillStyle=q;c.fillRect(0,0,4,128)}),beamM=new THREE.MeshBasicMaterial({map:beam,transparent:true,depthWrite:false,fog:false}),beamG=new THREE.CylinderGeometry(7.6,7.4,24,32,1,true),topG=new THREE.CircleGeometry(7.4,40);
+  for(let i=0;i<9;i++){const a=Math.PI*.8+i*.6,r=52,x=Math.cos(a)*r,z=Math.sin(a)*r,y=6+i*.9,G=VEXIT(i),s=new THREE.Group(),P=Part();s.position.set(x,0,z);
+    /* fosca i roent a tocar de la lava; les sortides, amb el damunt verd */
+    const pt=(px,py)=>{const n=hash2(Math.round(px*3)+i*9,Math.round(py*3))*.3,c=mix(mix('#3f323d','#685460',n+.7*smooth(y*.4,y+.8,py)),'#ff7a26',.95*(1-smooth(.2,3.4,py)));return G?mix(c,'#2fbf69',smooth(y-1.6,y+.2,py)):c};
+    P.add(lavaRock([[-6,10.4],[0,10],[y*.42,8.7],[y-1.3,9.2],[y+.2,8.8],[y+.8,7.7],[y+.81,.1]],i+1,11),pt);
+    for(let k=0;k<2;k++){const b=a+1.9+k*2.3+i,h=2.2+k*1.3;P.add(lavaRock([[-3,3.6],[0,3.3],[h*.6,2.6],[h,1.5],[h+.3,.1]],i*3+k+20,7),(px,py)=>mix('#ff7a26','#5d4955',smooth(0,2.2,py)),[Math.cos(b)*10.2,0,Math.sin(b)*10.2])}
+    const m=P.mesh();m.castShadow=false;s.add(m);
+    const t=new THREE.Mesh(topG,new THREE.MeshBasicMaterial({map:vTileTex(i),transparent:true,depthWrite:false}));t.rotation.x=-Math.PI/2;t.position.y=y+.95;s.add(t);
+    if(G){const b=new THREE.Mesh(beamG,beamM);b.position.y=y+13;s.add(b)}g.add(s);
+    const h=new THREE.Mesh(haloG,haloM);h.rotation.x=-Math.PI/2;h.position.set(x,.25,z);g.add(h);VTILES.push({x:VI.x+x,y:y+1,z:VI.z+z,a,s,t})}
   g.position.set(VI.x,0,VI.z);return g;
 }
 /* cim: el castell. Qui guanya hi rescata el príncep o la princesa */
@@ -1526,6 +1605,7 @@ window.Board3D={
     this._animObjs.forEach(o=>{const u=o.userData;
       if(u.flag){const a=o.geometry.attributes.position;for(let i=0;i<a.count;i++){const x=a.getX(i);a.setZ(i,Math.sin(x*.9+t*6)*(x+4)*.12)}a.needsUpdate=true}
       if(u.sway!==undefined)o.rotation.z=Math.sin(t*1.3+u.sway)*.03;
+      if(u.tick&&this._w==='vol')u.tick(dt,t);
       if(u.flow){const q=o.material.map.offset;q.x+=dt*u.flow;q.y+=dt*u.flow*.6}
       if(u.foam)o.material.opacity=.35+Math.sin(t*2)*.15;
       if(u.glow!==undefined)o.traverse(m=>{if(m.material&&m.material.emissive)m.material.emissiveIntensity=1+Math.sin(t*2+u.glow)*.4});
@@ -1574,8 +1654,8 @@ window.Board3D={
   _ang(here,p,a0){const n=here.length,ai=active?here.findIndex(q=>q.g===active.g):-1,k=here.findIndex(q=>q.g===p.g);if(ai<0)return k/n*Math.PI*2;const j=(k-ai+n)%n;return j?a0+(n===2?2.2:1.25+(j-1)/(n-2)*3.78):a0},
   vslot(p){const here=players.filter(q=>q.inV&&q.inV.step===p.inV.step),n=here.length,P=VTILES[Math.min(8,p.inV.step)];if(n<2)return{x:P.x,y:P.y,z:P.z};const a=this._ang(here,p,P.a+.42);return{x:P.x+Math.cos(a)*2.4,y:P.y,z:P.z+Math.sin(a)*2.4}},
   place(){players.forEach(p=>{const s=p.inV?this.vslot(p):this.slot(p);p.g.position.set(s.x,s.y,s.z);p.g.rotation.set(0,0,0);p.spr.material.rotation=0})},
-  /* la càmera volta amb qui juga, des de la paret i amb el tòtem al fons */
-  focusVolcano(snap){if(this._world('vol'))snap=true;const p=active&&active.inV?active:players.find(q=>q.inV),V=VTILES[Math.min(8,p?p.inV.step:0)],a=V.a+.42,y=V.y;cam.mode='follow';cam.tpos.set(VI.x+Math.cos(a)*97,y+24,VI.z+Math.sin(a)*97);cam.tlook.set(VI.x+Math.cos(V.a)*34,y+7,VI.z+Math.sin(V.a)*34);if(snap){cam.pos.copy(cam.tpos);cam.look.copy(cam.tlook)}},
+  /* la càmera volta amb qui juga, des de la paret i amb el cíclope al fons */
+  focusVolcano(snap){if(this._world('vol'))snap=true;const p=active&&active.inV?active:players.find(q=>q.inV),V=VTILES[Math.min(8,p?p.inV.step:0)],a=V.a+.42,y=V.y;cam.mode='follow';cam.tpos.set(VI.x+Math.cos(a)*112,y+36,VI.z+Math.sin(a)*112);cam.tlook.set(VI.x+Math.cos(V.a)*34,y+7,VI.z+Math.sin(V.a)*34);if(snap){cam.pos.copy(cam.tpos);cam.look.copy(cam.tlook)}},
   async toVolcano(p){
     const THREE=T(),a=p.g.position.clone();await this.cine(1);
     const flash=new THREE.PointLight(0xffd166,300,50);flash.position.copy(a);root.add(flash);this.focus(p,.8);
@@ -1594,15 +1674,23 @@ window.Board3D={
   async vHop(p,step){
     this.focusVolcano();
     while(p.inV.step<step){const a=p.g.position.clone();p.inV.step++;this.focusVolcano();const b=this.vslot(p);
-      await anim(430,k=>{const e=ease(k);p.g.position.set(a.x+(b.x-a.x)*e,a.y+(b.y-a.y)*e+Math.sin(k*Math.PI)*5,a.z+(b.z-a.z)*e)})}
+      await anim(430,k=>{const e=ease(k);p.g.position.set(a.x+(b.x-a.x)*e,a.y+(b.y-a.y)*e+Math.sin(k*Math.PI)*5,a.z+(b.z-a.z)*e)});this._vSink(p)}
     this.place();
   },
-  /* surt pel raig de llum i reapareix des de la lava de l'avenc, just sota el camí estret d'on va caure */
+  /* la pedra s'enfonsa una mica quan hi cauen, i torna; qui hi és a sobre, també */
+  _vSink(p){const V=VTILES[Math.min(8,p.inV.step)];return anim(320,k=>{const d=-Math.sin(k*Math.PI)*1.1*(1-k*.4);V.s.position.y=k<1?d:0;players.forEach(q=>{if(q.inV&&VTILES[Math.min(8,q.inV.step)]===V&&(q!==p||p.g.position.y<V.y+.6))q.g.position.y=V.y+(k<1?d:0)})})},
+  /* no ha caigut en una sortida: el cíclope se'l mira, el saluda content i segueix amb el bany */
+  async volPeek(p){const G=CICLOP;if(!G||!p.inV)return;G.eg=p.g.position;G.mode='adeu';await anim(1400,k=>{G.mo=.5+.5*Math.sin(k*Math.PI)});G.mo=.5;G.mode='';G.eg=null;await sleep(150)},
+  /* surt disparat per l'esternut del cíclope i reapareix des de la lava de l'avenc, just sota el camí estret d'on va caure */
   async fromVolcano(p){
-    await this.cine(1);
-    const a=p.g.position.clone();cam.shake=.8;
-    await anim(900,k=>{p.g.position.y=a.y+k*k*100;p.spr.material.rotation=k*k*6});p.spr.material.rotation=0;
-    await this.fade(1);
+    const a=p.g.position.clone(),G=CICLOP,ux=(a.x-VI.x)/52,uz=(a.z-VI.z)/52;
+    /* agafa aire de cara al jugador, un instant quiet i atxim! */
+    G.mode='atxim';G.at=a;await anim(750,k=>{const e=ease(k);G.tilt=-.2*e;G.puff=e;G.mo=.55*e;p.g.position.set(a.x-ux*2*e,a.y,a.z-uz*2*e)});await sleep(110);
+    if(window.Sfx)Sfx.play('atxim');cam.shake=1;const f=G.head.localToWorld(G.face.clone());
+    this.burst(f.x,f.y,f.z,{n:9,col:0xffe9c9,speed:13,g:0,size:1,life:.5,grow:2});parts.slice(-9).forEach((q,i)=>{q.v.x+=ux*(18+i*6);q.v.z+=uz*(18+i*6)});
+    anim(170,k=>{G.tilt=-.2+.36*k;G.puff=1-1.5*k;G.mo=.55+.45*k}).then(()=>anim(500,k=>{const e=ease(k);G.tilt=.16*(1-e);G.puff=-.5*(1-e);G.mo=1-.5*e}));
+    await anim(720,k=>{p.g.position.set(a.x+ux*(40*k-2),a.y+95*k*(1.25-.25*k),a.z+uz*(40*k-2));p.spr.material.rotation=k*Math.PI*4});p.spr.material.rotation=0;
+    await this.fade(1);G.mode='';G.at=null;
     p.inV=null;this._world('main');
     const s=this.slot(p),o=TRAP?TRAP.out:{x:1,z:0},L=TRAP?TRAP.lava:new (T().Vector3)(s.x,s.y-30,s.z);
     cam.mode='follow';this._ledge(s,48,14);cam.tlook.set(s.x+o.x*12,s.y-16,s.z+o.z*12);cam.pos.copy(cam.tpos);cam.look.copy(cam.tlook);
@@ -1613,7 +1701,7 @@ window.Board3D={
     cam.shake=1.2;boil(40,42);
     await anim(1500,k=>{const e=ease(k);p.g.position.set(L.x+(s.x-L.x)*e,L.y-8+(s.y-L.y+8)*ease(Math.min(1,k*1.15))+Math.sin(k*Math.PI)*16,L.z+(s.z-L.z)*e);p.spr.material.rotation=e*Math.PI*4;cam.tlook.set(p.g.position.x,p.g.position.y+3,p.g.position.z)});
     p.spr.material.rotation=0;cam.shake=.8;this.burst(s.x,s.y+1,s.z,{n:20,col:0xd9c7a0,speed:12,g:4,size:1.2,life:.9,grow:.8});
-    this.place();this.focus(p,.8);await sleep(400);await this.cine(0);
+    this.place();this.focus(p,.8);await sleep(400);
   },
   /* càmera penjada sobre l'avenc, de cara al camí estret i al canó */
   _ledge(P,d,h){const o=TRAP?TRAP.out:{x:1,z:0},sx=TRAP?TRAP.b.x-TRAP.a.x:0,sz=TRAP?TRAP.b.z-TRAP.a.z:0,l=Math.hypot(sx,sz)||1;cam.tpos.set(P.x+o.x*d+sx/l*d*.55,P.y+h,P.z+o.z*d+sz/l*d*.55)},
@@ -2078,7 +2166,7 @@ window.Board3D={
     active=p;this.focusVolcano(true);const s2=this.vslot(p);p.g.position.set(s2.x,s2.y+60,s2.z);
     await this.fade(0);
     await anim(650,k=>{p.g.position.y=s2.y+60*(1-k*k)});
-    cam.shake=.6;if(window.Sfx)Sfx.play('land');this.place();
+    cam.shake=.6;if(window.Sfx)Sfx.play('land');this.place();this._vSink(p);
   },
   /* inici a la platja: la càmera arriba des del mar i els jugadors salten a la sortida */
   /* la partida comença saltant de l'avió: surten per la porta i cauen sense paracaigudes fins a la sortida */
