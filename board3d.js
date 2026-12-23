@@ -1302,9 +1302,14 @@ function specialMesh(type,i){
   const THREE=T(),P=PATH[i],Q=PATH[Math.min(PATH.length-1,i+1)],O=PATH[Math.max(0,i-1)],out=new THREE.Vector2(-(Q.z-O.z),Q.x-O.x).normalize();if(out.x*(P.x-VC.x)+out.y*(P.z-VC.z)<0)out.multiplyScalar(-1);const sx=P.x+out.x*11,sz=P.z+out.y*11,g=new THREE.Group();
   if(type==='L'){ /* res: l'arbre gegant i la liana són al forat (pitMesh) */
   }else if(type==='T'){ /* niu d'àliga amb dos ous i una ploma */
-    const nest=new THREE.Mesh(new THREE.TorusGeometry(2.2,.9,8,16),M(0x8a5a2b,{roughness:.95}));nest.rotation.x=-Math.PI/2;nest.position.y=.8;g.add(nest);
-    for(const [x,z] of[[-.6,.2],[.7,-.3]]){const e=new THREE.Mesh(new THREE.SphereGeometry(.9,12,10),M(0xf6efe0));e.scale.y=1.25;e.position.set(x,1.2,z);g.add(e)}
-    const fe=new THREE.Mesh(new THREE.ConeGeometry(.45,3.2,6),M(0x5a3a22));fe.position.set(2.4,1.6,1);fe.rotation.z=-.9;g.add(fe);
+    const{Part,tube,ball,ring,tone,mix,smooth}=Fig.kit,N=Part();let sd=i*97+13;const rn=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};
+    /* branques entrellaçades en tres pisos, cada cop més amples, i molsa a dins */
+    N.add(ring(2.3,1,22),'#6b4428',[0,.85,0],{r:[Math.PI/2,0,0]});N.add(ball(16,8),'#a8894e',[0,.75,0],{s:[2.3,.5,2.3]});
+    for(let k=0;k<46;k++){const a=rn()*6.283,l=.5+rn()*.45,y=.3+(k%3)*.62+rn()*.25,r=2.75+(k%3)*.32,p=u=>[Math.cos(a+u)*(r+(rn()-.5)*.45),y+(rn()-.5)*.55,Math.sin(a+u)*(r+(rn()-.5)*.45)];N.add(tube([[...p(-l),.07],[...p(0),.14],[...p(l),.06]],{seg:5,sub:2}),tone(['#8a5a35','#a5713f','#6b4428','#c08a50'][k%4],.05*rn()))}
+    for(const[x,z,r]of[[-.75,.35,.25],[.8,.2,-.3],[0,-.8,.1]]){N.add(ball(16,12),(u,v,w)=>mix('#fffaf0','#ead9b8',smooth(.1,1,-v)),[x,1.75,z],{s:[.78,1.02,.78],r:[r,0,r]})}
+    /* una ploma clavada a la vora */
+    N.add(tube([[2.5,1.4,1,.05],[3.1,3.2,1.3,.42],[3.5,5,1.5,.02]],{seg:8,flat:.16}),(u,v)=>v>3.9?'#fffdf6':'#5a3a22');
+    g.add(N.mesh());g.scale.setScalar(1.15);
     g.position.set(sx,H(sx,sz),sz);
   }else if(type==='Z'){ /* limusina aparcada */
     const lm=limoMesh();lm.scale.setScalar(.8);g.add(lm);g.position.set(sx,H(sx,sz),sz);g.lookAt(P.x,H(sx,sz),P.z);g.rotateY(Math.PI/2);
