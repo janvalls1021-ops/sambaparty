@@ -134,9 +134,10 @@ const ringTex=()=>canvasTex(128,128,(g)=>{['#e8303a','#fff','#e8303a','#fff','#e
 async function cegues(list){
   const THREE=T(),U=1.7,VM=5.4,TIP=1.3,Tg=int(60,111),n=list.length,VIS=30,st=stage({fog:[45,150],sky:'#a9e0f7'}),{S,C}=st,TW=n*1.7+1.6;
   /* pista d'atletisme enmig del bosc: cartells fins als 30 m i després, a ull */
-  {const P=K().Part(),X1=168*U;lawn(S,X1+140,150,X1/2,-.03,-30);
-    for(let i=0;i<60;i++){const x=-30+i*5.6+rnd(-2,2);(i%3?tree:pine)(P,x,0,-TW/2-rnd(5,9),rnd(.9,1.5),i)}
-    for(let i=0;i<60;i++)(i%2?tree:pine)(P,rnd(-50,X1+50),0,-TW/2-rnd(12,34),rnd(1.2,2.2),i,1);
+  /* el bosc va a trossos: cada finestra només dibuixa els arbres que té al davant */
+  {const P=K().Part(),X1=168*U,TR=new Map(),wood=x=>{const k=Math.floor(x/30);if(!TR.has(k))TR.set(k,K().Part());return TR.get(k)};lawn(S,X1+140,150,X1/2,-.03,-30);
+    for(let i=0;i<60;i++){const x=-30+i*5.6+rnd(-2,2);(i%3?tree:pine)(wood(x),x,0,-TW/2-rnd(5,9),rnd(.9,1.5),i,i%3>1)}
+    for(let i=0;i<60;i++){const x=rnd(-50,X1+50);(i%2?tree:pine)(wood(x),x,0,-TW/2-rnd(12,34),rnd(1.2,2.2),i,1)}TR.forEach(p=>S.add(p.mesh()));
     for(let i=0;i<14;i++)P.add(K().ball(22,12),hillC(i),[-40+i*28,-6,-70-(i%3)*12],{s:[26,rnd(14,26),16]});
     for(let i=0;i<150;i++){const x=rnd(-25,X1+25),z=i%3?-TW/2-rnd(.9,4):TW/2+rnd(.7,3);if(i%4)P.add(cone(.1,.5,4),'#5fae3e',[x,.2,z],{r:[rnd(-.3,.3),0,rnd(-.3,.3)]});else{P.add(cyl(.025,.025,.4,5),'#4c9a3a',[x,.2,z]);P.add(K().ball(7,5),pick(['#ff6b8a','#ffd166','#ffffff','#c77dff']),[x,.45,z],{s:.13})}}
     S.add(P.mesh());
@@ -626,7 +627,7 @@ async function pica(list){
     for(let i=0;i<90;i++)P.add(kit.ball(7,5),pick(['#dcb67a','#f5d9a6','#cfa86e']),[rnd(-HW+.3,HW-.3),.03,rnd(-L,8)],{s:[rnd(.12,.34),.04,rnd(.1,.26)]});
     {const c=Math.round(HW*2),w=HW*2/c;for(let i=0;i<c;i++)for(let k=0;k<2;k++)P.add(box(w,.02,.4),(i+k)%2?'#1f2d3d':'#ffffff',[-HW+(i+.5)*w,.045,-1+k*.4])}
     for(let m=10;m<L;m+=10)P.add(box(HW*2,.02,.16),'#fff3d8',[0,.045,-m]);
-    for(let i=0;i<52;i++){const s=i%2?1:-1,z=10-i*1.75;(i%3?tree:pine)(P,s*(HW+rnd(3,6.5)),0,z,rnd(.9,1.5),i)}
+    for(let i=0;i<52;i++){const s=i%2?1:-1,z=10-i*1.75;(i%3?tree:pine)(P,s*(HW+rnd(3,6.5)),0,z,rnd(.9,1.5),i,i>18)}
     for(let i=0;i<46;i++)(i%2?tree:pine)(P,(i%2?1:-1)*(HW+rnd(9,36)),0,rnd(-L-30,6),rnd(1.2,2.2),i,1);
     for(let i=0;i<90;i++){const x=(i%2?1:-1)*(HW+rnd(.6,2.6)),z=rnd(-L,8);if(i%4)P.add(cone(.1,.5,4),'#5fae3e',[x,.2,z],{r:[rnd(-.3,.3),0,rnd(-.3,.3)]});else{P.add(cyl(.025,.025,.4,5),'#4c9a3a',[x,.2,z]);P.add(kit.ball(7,5),pick(['#ff6b8a','#ffd166','#ffffff','#c77dff']),[x,.45,z],{s:.14})}}
     for(let i=0;i<9;i++)P.add(kit.ball(22,12),hillC(i),[-72+i*18,-5,-L-52-(i%3)*9],{s:[22,rnd(16,30),14]});
