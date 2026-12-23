@@ -755,7 +755,7 @@ async function corda(list){
   const hud=()=>[0,1].forEach(e=>{const q=$('#tw'+e);if(q)q.innerHTML=`<div style="display:flex;align-items:center;gap:8px;flex-direction:${e?'row-reverse':'row'};padding:6px 14px;border-radius:99px;border:4px solid #1f2d3d;background:${CO[e]};color:#fff;font:400 26px 'Lilita One';box-shadow:0 4px 0 rgba(31,45,61,.35)">${cs.filter(c=>c.e===e).map(c=>A.headHTML(c.p,40)).join('')}${PR0?'':`<span style="letter-spacing:4px">${'★'.repeat(wins[e])}${'☆'.repeat(2-wins[e])}</span>`}</div>`});hud();
   /* ---- el ritme: tot va amb l'hora real, no amb els fotogrames ---- */
   const now=()=>performance.now();let per=CORDA.PER,up=null,past=[],cnt=0,beatOn=false,last=-1e9,run=false,xT=0,x=0,beats=0,t0=0,lost=-1,tt=0;
-  const mk=t=>{up={t,live:cnt>=4,got:new Set()};cs.forEach(c=>{if(!c.p.bot)return;const hard=1+(CORDA.PER-per)/900;if(Math.random()>.04*hard)c.bt.push(t+(Math.random()+Math.random()+Math.random()-1.5)*c.skill*1.75*hard)})},
+  const mk=t=>{up={t,live:cnt>=4,got:new Map()};cs.forEach(c=>{if(!c.p.bot)return;const hard=1+(CORDA.PER-per)/900;if(Math.random()>.04*hard)c.bt.push(t+(Math.random()+Math.random()+Math.random()-1.5)*c.skill*1.75*hard)})},
     beatsGo=p=>{per=p;cs.forEach(c=>c.bt=[]);cnt=0;past=[];beatOn=true;mk(now()+800)},
     /* el so es programa un quart de segon abans: així el ritme és clavat encara que la imatge s'encalli un moment */
     beat=()=>{const t=now();if(!beatOn)return;if(!up.snd&&up.t-t<260){up.snd=true;A.sfx('tambor',Math.max(0,up.t-t)/1000)}while(t>=up.t){last=t;past.push(up);if(past.length>4)past.shift();if(up.live)beats++;cnt++;if(cnt>4)per=Math.max(CORDA.MIN,per*CORDA.ACC);mk(t-up.t>1500?t+per:up.t+per)}
@@ -766,8 +766,9 @@ async function corda(list){
     if(!c.p.bot&&ae<200)c.bias=clamp(c.bias+err*.22,-60,300);
     if(!b.live){c.hv=.7;return}if(!run||c.slip>.3)return;
     const G=.2*(1+(now()-t0)/22000)/size[c.e];
-    if(b.got.has(c)||ae>Math.min(CORDA.BE,per*.34)){c.slip=.6;xT-=c.s*G*.7;say(c,2);A.sfx('hop');A.mg(c.p,{g:'buzz'});b.got.add(c);return}
-    b.got.add(c);c.ok++;c.hv=1;const q=ae<=CORDA.OK;xT+=c.s*G*(q?1:.65);say(c,q?0:1)}
+    if(b.got.has(c)||ae>Math.min(CORDA.BE,per*.34)){/* tocar dos cops al mateix compàs anul·la l'encert: picar com un boig no pot sortir a compte */
+      const had=b.got.get(c)||0;if(had)c.ok--;c.slip=.6;xT-=c.s*(had+G*.7);say(c,2);A.sfx('hop');A.mg(c.p,{g:'buzz'});b.got.set(c,0);return}
+    const q=ae<=CORDA.OK,w=G*(q?1:.65);b.got.set(c,w);c.ok++;c.hv=1;xT+=c.s*w;say(c,q?0:1)}
   A.listen((p,d)=>{const c=of.get(p);if(!c||!Array.isArray(d.v))return;if(d.a!=='aim'&&d.a!=='cop')return;const ts=+d.v[0],t=now();if(!isFinite(ts))return;
     /* l'hora del mòbil passada a la de la tele: el missatge més ràpid és el que marca la diferència, i així una xarxa irregular no fa anar a destemps */
     c.off=Math.min(c.off,t-ts);if(d.a==='cop')tap(c,Math.min(t,ts+c.off))});
