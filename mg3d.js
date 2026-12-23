@@ -622,7 +622,7 @@ async function cadires(list){
   const nth=k=>k+(['','r','n','r','t'][k]||'è');ord.forEach((c,i)=>c.p.mgLabel=i?nth(i+1)+' lloc':'Guanyador');
   await results(st,ord.map((c,i)=>({p:c.p,txt:i?nth(i+1)+' lloc':'Guanyador!'})),3600,tick);return ord.map(c=>c.p)}
 
-/* =============== PICA PARET: mentre l'ogre pica es corre; quan es gira, qui encara es mou torna volant a la sortida. Guanya qui toca la paret primer o, als 60 segons, qui hi és més a prop =============== */
+/* =============== PICA PARET: mentre l'ogre pica es corre; quan es gira, a qui encara es mou li llança un tronc: o el salta just a temps o se l'emporta rodolant a la sortida. Com més a prop de la paret són, més s'enfada. Guanya qui toca la paret primer o, als 60 segons, qui hi és més a prop =============== */
 async function pica(list){
   const THREE=T(),kit=K(),n=list.length,L=75,VM=3.8,SECS=60,PR0=MG3D.q<1,st=stage({fog:[80,210],sky:'#a9e0f7',fov:38}),{S,C}=st;
   /* carrils a banda i banda: el mig queda lliure perquè sempre es vegi l'ogre */
@@ -646,12 +646,17 @@ async function pica(list){
   const o=Fig.ogre(),OS=.31,OZ=-L+2.7;o.g.scale.setScalar(OS);o.g.position.z=OZ;S.add(o.g);{const b=blob(3);b.position.set(0,.06,OZ);S.add(b)}
   const HIT=[-1.5,-.35,.1,-.5,1.35],UP=[-2.75,-.75,.05,-.6,2.2],REST=[-.35,-1.1,.1,-.35,.92],ROAR=[-2.9,-.3,-2.3,-.6,3];let ps=[...REST];
   const arm=(p,k)=>{ps=ps.map((v,i)=>lerp(v,p[i],k));o.arms[1].rotation.x=ps[0];o.el[1].rotation.x=ps[1];o.arms[0].rotation.x=ps[2];o.el[0].rotation.x=ps[3];o.club.rotation.x=ps[4]};
-  const sign=(t,bg,col)=>{const q=tag(t,{bg,col,h:3});q.position.set(0,11.2,OZ);q.visible=false;S.add(q);return q},qm=sign('?','#ffd166'),em=sign('!','#ff5a5f','#fff');
+  const sign=(t,bg,col)=>{const q=tag(t,{bg,col,h:3});q.position.set(0,11.2,OZ);q.visible=false;S.add(q);return q},qm=sign('?','#ffd166'),em=sign('!','#ff5a5f','#fff'),zz=sign('Zzz…','#cfe3ff'),gr=sign('Grrr!','#d62828','#fff');
+  /* l'ogre es posa vermell: materials propis, perquè els de l'illa no canviïn */
+  const om=new Map();o.g.traverse(q=>{if(!q.isMesh)return;if(!om.has(q.material)){const w=q.material.clone();w.userData={c:w.color.clone(),e:w.emissive&&w.emissive.clone()};if(w.emissive)w.emissiveIntensity=1;om.set(q.material,w)}q.material=om.get(q.material)});const RED=new THREE.Color(1,.2,.3),tc=new THREE.Color();
+  /* el tronc: JD = durada del salt, JW = marge a banda i banda del punt més alt (el tronc és gros i només s'hi passa per sobre a dalt de tot) */
+  const JD=.42,JW=.046,JH=1.85,mkLog=()=>{const P=kit.Part();P.add(cyl(.76,.76,1.6,18),'#8a5a35',[0,0,0],{r:[0,0,Math.PI/2]});for(const s of[-1,1]){P.add(cyl(.66,.66,.05,18),'#e9c48d',[s*.8,0,0],{r:[0,0,Math.PI/2]});P.add(cyl(.4,.4,.06,16),'#cf9f63',[s*.81,0,0],{r:[0,0,Math.PI/2]});P.add(cyl(.17,.17,.07,12),'#a8733f',[s*.82,0,0],{r:[0,0,Math.PI/2]})}
+    for(let i=0;i<9;i++){const a=i/9*TAU;P.add(box(rnd(.7,1.4),.07,.12),i%2?'#6b4226':'#9c6a40',[rnd(-.1,.1),Math.cos(a)*.76,Math.sin(a)*.76],{r:[a,0,0]})}P.add(cyl(.14,.17,.34,8),'#7a4e2c',[.3,.85,0]);const q=P.mesh();q.castShadow=true;S.add(q);return q};
   /* ---- jugadors ---- */
   const cs=list.map((p,i)=>{const a=actor(S,A.charOf(p)),col=p.color||'#3a86ff',g=a.g,x=lane(i);
     const rg=new THREE.Mesh(new THREE.RingGeometry(.7,.92,32),new THREE.MeshBasicMaterial({color:col}));rg.rotation.x=-Math.PI/2;rg.position.y=.07;g.add(rg);
-    const nm=tag(p.name,{bg:col,col:'#fff',h:.62});nm.position.y=3.6;g.add(nm);const ex=tag('!',{bg:'#ff5a5f',col:'#fff',h:1.3});ex.position.y=4.8;ex.visible=false;g.add(ex);
-    return{p,a,g,rg,nm,ex,x,d:0,v:0,on:false,held:false,fly:null,stun:0,dust:0,br:0,cheer:0,goAt:rnd(.1,.45),stopAt:1e9}}),of=new Map(cs.map(c=>[c.p,c]));
+    const nm=tag(p.name,{bg:col,col:'#fff',h:.62});nm.position.y=3.6;g.add(nm);const ex=tag('!',{bg:'#ff5a5f',col:'#fff',h:1.3});ex.position.y=4.8;ex.visible=false;g.add(ex);const sv=tag('Salvat!',{bg:'#a5ec8f',h:.85});sv.position.y=4.7;sv.visible=false;g.add(sv);
+    return{p,a,g,rg,nm,ex,sv,x,log:null,nc:0,sh:0,d:0,v:0,on:false,held:false,fly:null,stun:0,dust:0,br:0,cheer:0,goAt:rnd(.1,.45),stopAt:1e9}}),of=new Map(cs.map(c=>[c.p,c]));
   /* barra de dalt: per on va cadascú, encara que sigui lluny */
   const bar=st.add('<div style="position:absolute;left:50%;top:26px;width:min(56%,900px);height:18px;transform:translateX(-50%);background:#fff8e8;border:4px solid #1f2d3d;border-radius:99px;box-shadow:0 4px 0 rgba(31,45,61,.35)"><div style="position:absolute;right:-20px;top:50%;transform:translateY(-50%);width:26px;height:46px;border:4px solid #1f2d3d;border-radius:6px;background:repeating-linear-gradient(#b9b3a6 0 9px,#7f796d 9px 12px)"></div></div>');
   cs.forEach(c=>{bar.insertAdjacentHTML('beforeend',`<div style="position:absolute;top:50%;left:0;transform:translate(-50%,-50%)">${A.headHTML(c.p,40)}</div>`);c.hd=bar.lastElementChild});
@@ -659,22 +664,33 @@ async function pica(list){
   /* ---- torns de l'ogre: pica → gest → gira → mira → torna. La finta comença amb el mateix gest, però només gira mig cap i no enxampa ningú ----
      nivell: [cops mín., cops màx., ritme ràpid, ritme lent, durada del gest, quantes fintes] */
   const LV=[[4,7,.42,.6,.6,0],[2,7,.3,.68,.45,.28],[1,8,.22,.78,.34,.42]];
-  let tt=0,run=false,win=null,zoom=0,s='pica',t=0,dur=0,hits=0,gap=.5,gk=1,hp=0,first=true,look=0,yaw=Math.PI,roar=0,lv=LV[0];
-  const chop=()=>{lv=LV[PR0?1:tt<13?0:tt<30?1:2];s='pica';t=0;hits=int(lv[0],lv[1]);gap=rnd(lv[2],lv[3]);gk=pick([1,1,.88,1.12]);if(hits*gap<.9)hits=Math.ceil(.9/gap);hp=0},
+  let tt=0,run=false,win=null,zoom=0,s='pica',t=0,dur=0,hits=0,gap=.5,gk=1,hp=0,first=true,look=0,yaw=Math.PI,roar=0,lv=LV[0],rage=0,grr=0,again=false,dbl=false,quick=0,hot=0;
+  const mood=()=>{const q=Math.max(...cs.map(c=>c.fly?0:c.d))/L,v=q<1/3?0:q<2/3?1:2;if(v>rage&&run&&!PR0){grr=1.1;A.sfx('rumble')}rage=v},
+    /* enfadat: a vegades es torna a girar de seguida; furiós: a més, fa veure que s'adorm */
+    next=()=>{mood();if(again){again=false;chop();hits=1;gap=.42;gk=1;quick=.36;return}if(rage===2&&Math.random()<.3){to('dorm',rnd(1.3,2.8));quick=.32;return}chop()},
+    chop=()=>{lv=LV[PR0?1:tt<13?0:tt<30?1:2];s='pica';t=0;hits=int(lv[0],lv[1]);gap=rnd(lv[2],lv[3]);gk=pick([1,1,.88,1.12]);if(hits*gap<.9)hits=Math.ceil(.9/gap);hp=0},
     to=(k,d)=>{s=k;t=0;dur=d},seen=()=>s==='mira'&&t>.2,
     botsStop=()=>cs.forEach(c=>{if(c.p.bot){c.stopAt=tt+(Math.random()<.16?rnd(.75,1.15):rnd(.2,lv[4]+.05));c.goAt=1e9}}),botsGo=()=>cs.forEach(c=>{if(c.p.bot){c.goAt=tt+rnd(.15,.6);c.stopAt=1e9}});
   const brain=dt=>{t+=dt;
-    if(s==='pica'){hp+=dt/gap;if(hp>=1){hp-=1;hits--;gap=clamp(gap*gk,.2,.85);A.sfx('cop');puff(1.2,4.4,-L-.5,'#d0cabc',5,1.6);if(hits<=0){to('gest',lv[4]);botsStop()}}}
-    else if(s==='gest'&&t>=dur){if(!first&&Math.random()<lv[5])to('finta',rnd(.35,.7));else to('gira',.3);first=false}
+    if(s==='pica'){hp+=dt/gap;if(hp>=1){hp-=1;hits--;gap=clamp(gap*gk,.2,.85);A.sfx('cop');puff(1.2,4.4,-L-.5,'#d0cabc',5,1.6);if(hits<=0){to('gest',quick||lv[4]);botsStop()}}}
+    else if(s==='dorm'&&t>=dur){to('gest',quick);botsStop()}
+    else if(s==='gest'&&t>=dur){if(!first&&!quick&&Math.random()<lv[5])to('finta',rnd(.35,.7));else to('gira',.3);first=false;quick=0}
     else if(s==='finta'&&t>=dur){chop();botsGo()}
     else if(s==='gira'&&t>=dur){to('mira',rnd(.9,2.3));A.sfx('ready')}
-    else if(s==='mira'&&t>=dur&&roar<=0){to('torna',.35);botsGo()}
-    else if(s==='torna'&&t>=dur)chop()};
-  const caught=c=>{c.on=false;c.v=0;c.fly={t:0,z:-c.d,h:3+c.d*.12,ms:.8+c.d*.012};roar=1.1;c.ex.visible=true;A.sfx('bad');A.mg(c.p,{g:'buzz'})};
+    else if(s==='mira'&&t>=dur&&roar<=0&&!cs.some(c=>c.log&&!c.log.ok)){mood();again=!again&&!dbl&&rage>0&&Math.random()<.35;dbl=again;to('torna',.35);botsGo()}
+    else if(s==='torna'&&t>=dur)next()};
+  /* enxampat: el tronc vola fins a uns metres al davant i després roda. Cada un va a una velocitat diferent, i més de pressa si ja t'havien enxampat */
+  const caught=c=>{c.on=c.held=false;c.v=0;const gapz=L-2.7-c.d,far=clamp(gapz*.6,1.5,13),T=.95+Math.max(.42,rnd(.6,1.15)-c.nc*.12);c.nc++;c.log={t:0,T,far,m:null,bt:c.p.bot?T-JD/2+(Math.random()+Math.random()+Math.random()-1.5)*.31:1e9};roar=.9;c.ex.visible=true;A.sfx('bad');A.mg(c.p,{g:'tronc'})},
+    jump=c=>{const g=c.log;if(g&&!g.ok&&g.j===undefined){g.j=g.t;A.sfx('hop')}},
+    roll=(c,dt)=>{const g=c.log;g.t+=dt;if(g.t>=g.bt&&g.j===undefined)jump(c);if(g.t>.4){if(!g.m){g.m=mkLog();c.ex.visible=false;A.sfx('whoosh')}
+        const u=clamp((g.t-.4)/.55,0,1),w=(g.t-.95)/(g.T-.95),z1=-c.d-g.far;if(u<1){g.m.position.set(c.x*u,lerp(5,.8,u*u)+Math.sin(u*Math.PI)*3,lerp(OZ,z1,u))}else{if(!g.dn){g.dn=1;A.sfx('crash');puff(c.x,.2,z1,'#e9cc9d',8,1.5)}g.m.position.set(c.x,.8,lerp(z1,-c.d,w));if((g.du=(g.du||0)-dt)<0){g.du=.07;puff(c.x,.15,g.m.position.z,'#d9b57c',1,1.2)}}g.m.rotation.x+=dt*13}
+      if(!g.ok&&g.t>=g.T){if(g.j!==undefined&&Math.abs(g.T-g.j-JD/2)<=JW){g.ok=true;c.sh=1.3;A.sfx('good');A.mg(c.p,{g:'corre'})}
+        else{c.log=null;c.fly={t:0,z:-c.d,ms:.8+c.d*.012,m:g.m};A.sfx('crash');A.mg(c.p,{g:'msg',msg:'Cap a la sortida!'})}}
+      else if(g.ok&&g.t>g.T+.9){S.remove(g.m);puff(c.x,.8,g.m.position.z,'#8a5a35',8,1.6);c.log=null}};
   const step=dt=>{tt+=dt;if(run)brain(dt);roar=Math.max(0,roar-dt);
-    cs.forEach(c=>{c.cheer=Math.max(0,c.cheer-dt);
-      if(c.fly){const f=c.fly;f.t+=dt;if(f.t>.35){if(!f.go){f.go=1;c.ex.visible=false;A.sfx('whoosh');puff(c.x,1,f.z,'#ffffff',9,1.5)}const u=Math.min(1,(f.t-.35)/f.ms);c.d=-f.z*(1-u);f.u=u;
-          if(u>=1){c.fly=null;c.d=0;c.stun=.6;A.sfx('land');puff(c.x,.2,0,'#e9cc9d',10,1.4)}}return}
+    cs.forEach(c=>{c.cheer=Math.max(0,c.cheer-dt);c.sh=Math.max(0,c.sh-dt);if(c.log){roll(c,dt);if(c.log&&!c.log.ok)return}
+      if(c.fly){const f=c.fly,u=Math.min(1,(f.t+=dt)/f.ms);c.d=-f.z*(1-u);f.u=u;if(f.m){f.m.position.set(c.x,.8,-c.d-1.15);f.m.rotation.x+=dt*15}
+          if(u>=1){c.fly=null;c.d=0;c.stun=.6;if(f.m){S.remove(f.m);puff(c.x,.8,-1,'#8a5a35',12,1.8)}A.sfx('crash');puff(c.x,.2,0,'#e9cc9d',10,1.4);if(run)A.mg(c.p,{g:'corre'})}return}
       c.stun=Math.max(0,c.stun-dt);
       if(c.p.bot&&run){if(tt>=c.stopAt)c.held=false;else if(tt>=c.goAt)c.held=true}
       /* qui torna de la sortida no surt fins que l'ogre es gira: si no, el tornaria a enxampar a l'instant */
@@ -687,13 +703,14 @@ async function pica(list){
   const cam=new THREE.Vector3(0,7.6,13),at=new THREE.Vector3(0,3,-24);let sad=false;
   const draw=dt=>{const k=Math.min(1,dt*14);
     /* ogre: gira tot el cos, i el cap va una mica al davant */
-    const ty=sad?0:s==='mira'||s==='gira'?0:s==='finta'?Math.PI*.72:Math.PI;yaw+=(ty-yaw)*Math.min(1,dt*(s==='gira'?13:9));o.g.rotation.y=yaw;
-    o.head.rotation.y+=((s==='finta'?-1.05:0)-o.head.rotation.y)*k;o.head.rotation.x+=((sad?.5:s==='gest'?-.35:s==='pica'?.12:0)-o.head.rotation.x)*k;
-    if(sad)arm([.1,-.2,.1,-.2,2.84],k*.5);else if(roar>0)arm(ROAR,k);else if(s==='pica'&&run){const q=hp<.72?hp/.72:1-(hp-.72)/.28;arm(HIT.map((v,i)=>lerp(v,UP[i],q)),Math.min(1,dt*30))}else arm(REST,k);
-    o.body.rotation.x=s==='pica'&&run?.1*(1-Math.min(1,hp*2)):0;o.body.position.y=Math.sin(tt*2.2)*.2;o.jaw.rotation.x+=((roar>0?.6:.04)-o.jaw.rotation.x)*k;o.brows.forEach((b,i)=>b.rotation.z=(i?1:-1)*(sad?.4:-.3));
-    qm.visible=run&&(s==='gest'||s==='finta');em.visible=run&&(s==='gira'||s==='mira');
-    cs.forEach(c=>{const f=c.fly,u=f&&f.u||0;c.g.position.set(c.x,f?Math.sin(u*Math.PI)*f.h:c.cheer>0?Math.abs(Math.sin(tt*8))*.35:0,-c.d);c.g.rotation.y=c.yaw===undefined?Math.PI:c.yaw;c.a.step(dt,c.v);
-      c.a.pose(f||c.stun?'tied':c.cheer>0?'win':sad&&c!==win?'sad':'');const r=c.a.m.root;if(f&&f.go){r.rotation.x=-u*TAU*2;r.position.y=0}else if(c.br)r.rotation.x=-.24;c.rg.visible=!f;c.nm.visible=!zoom;
+    const hr=sad?0:rage/2;hot+=(hr-hot)*Math.min(1,dt*2);om.forEach(w=>{const u=w.userData;w.color.copy(u.c).multiply(tc.setRGB(1,1,1).lerp(RED,hot));if(u.e)w.emissive.copy(u.e).add(tc.setRGB(.42*hot,.015*hot,0))});grr=Math.max(0,grr-dt);if(run&&rage===2&&Math.random()<dt*7)puff(pick([-1.9,1.9]),7,OZ,'#ffffff',1,2.2);
+    const thr=cs.some(c=>c.log&&c.log.t>.38&&c.log.t<.75);const ty=sad?0:s==='mira'||s==='gira'?0:s==='finta'?Math.PI*.72:Math.PI;yaw+=(ty-yaw)*Math.min(1,dt*(s==='gira'?13:9));o.g.rotation.y=yaw;
+    o.head.rotation.y+=((s==='finta'?-1.05:0)-o.head.rotation.y)*k;o.head.rotation.x+=((sad?.5:s==='dorm'?.62+Math.sin(tt*3)*.08:s==='gest'?-.35:s==='pica'?.12:0)-o.head.rotation.x)*k;
+    if(sad)arm([.1,-.2,.1,-.2,2.84],k*.5);else if(thr)arm([-1.1,-.15,-1.2,-.1,1.6],Math.min(1,dt*24));else if(roar>0)arm(ROAR,k);else if(s==='pica'&&run){const q=hp<.72?hp/.72:1-(hp-.72)/.28;arm(HIT.map((v,i)=>lerp(v,UP[i],q)),Math.min(1,dt*30))}else arm(REST,k);
+    o.body.rotation.x=s==='pica'&&run?.1*(1-Math.min(1,hp*2)):0;o.body.position.y=Math.sin(tt*2.2)*.2;o.jaw.rotation.x+=((roar>0?.6:.04)-o.jaw.rotation.x)*k;o.brows.forEach((b,i)=>b.rotation.z=(i?1:-1)*(sad?.4:-.3-hot*.3));
+    zz.visible=run&&s==='dorm';gr.visible=run&&grr>0&&s!=='gest'&&s!=='finta'&&s!=='mira'&&s!=='gira'&&s!=='dorm';qm.visible=run&&(s==='gest'||s==='finta');em.visible=run&&(s==='gira'||s==='mira');
+    cs.forEach(c=>{const f=c.fly,u=f&&f.u||0,g=c.log,ju=g&&g.j!==undefined?(g.t-g.j)/JD:1,jy=ju<1?Math.sin(ju*Math.PI)*JH:0;c.a.m.spr.air=jy?1:0;c.sv.visible=c.sh>0;c.g.position.set(c.x,f?Math.abs(Math.sin(u*Math.PI*3))*1.4+.3:jy?jy:c.cheer>0?Math.abs(Math.sin(tt*8))*.35:0,-c.d);c.g.rotation.y=c.yaw===undefined?Math.PI:c.yaw;c.a.step(dt,c.v);
+      c.a.pose(f||c.stun?'tied':c.cheer>0?'win':sad&&c!==win?'sad':'');const r=c.a.m.root;if(f){r.rotation.x=u*TAU*4;r.position.y=0}else if(c.br)r.rotation.x=-.24;c.rg.visible=!f;c.nm.visible=!zoom;
       c.hd.style.left=c.d/L*100+'%';c.hd.style.zIndex=Math.round(c.d)});
     /* la càmera segueix l'últim, i s'enlaira si el grup s'estira: hi surt tothom i l'ogre al fons */
     const lo=Math.min(...cs.map(c=>c.d)),hi=Math.max(...cs.map(c=>c.d)),b=Math.min(lo,L-15),tan=Math.tan(C.fov*Math.PI/360),D=Math.max(15.5,(HW+.4)/tan/C.aspect+1),e=Math.min(1,dt*2.4);
@@ -702,13 +719,13 @@ async function pica(list){
     C.position.copy(cam);C.lookAt(at);st.render()};
   const tick=dt=>{step(dt);draw(dt)},wait=ms=>play(ms,tick);
   /* el botó arriba com un joystick (mv): si el mòbil calla de cop, el joc ja el deixa anar tot sol */
-  A.listen((p,d)=>{const c=of.get(p);if(c&&d.a==='mv'&&Array.isArray(d.v))c.held=+d.v[0]>.5});
+  A.listen((p,d)=>{const c=of.get(p);if(c&&d.a==='mv'&&Array.isArray(d.v))c.held=+d.v[0]>.5;else if(c&&d.a==='bota')jump(c)});
   A.mgAll(list,{g:'corre'});await count(st,tick);
   tt=0;chop();run=true;const clk=clock(st);
-  await play(SECS*1000,dt=>{tick(dt);clk(SECS-tt);return !win&&tt<SECS});
+  await play(SECS*1000,dt=>{tick(dt);clk(Math.max(0,SECS-tt));return !win&&(tt<SECS||cs.some(c=>c.log&&!c.log.ok))});
   run=false;A.stop();$('#s3 .clk')?.remove();
   /* qui encara volava ja és a la sortida */
-  cs.forEach(c=>{if(c.fly){c.fly=null;c.d=0;c.ex.visible=false}c.v=0;c.held=false});
+  cs.forEach(c=>{for(const q of[c.log,c.fly])if(q&&q.m)S.remove(q.m);c.log=null;c.ex.visible=false;if(c.fly){c.fly=null;c.d=0}c.v=0;c.held=false});
   const ord=[...cs].sort((a,b)=>b.d-a.d||(b===win)-(a===win)),w=ord[0],m=c=>c===win?L+' m':dec(Math.min(L-.1,c.d))+' m';
   ord.forEach(c=>{c.p.mgRes=m(c);c.p.mgLabel=c===win?'Paret!':m(c)});
   if(!PR0){cs.forEach(c=>A.mg(c.p,{g:'msg',msg:c===win?'Has tocat la paret!':'Mira la tele'}));sad=!!win;w.cheer=9;w.yaw=.3*(w.x<0?1:-1);zoom=w;bar.remove();A.sfx(win?'win':'good');
@@ -822,7 +839,7 @@ async function corda(list){
   const drum=new THREE.Group();drum.position.set(0,3.1,-6.5);cloud(drum,0,-.75,-.3,.95);S.add(drum);{const P=kit.Part();P.add(cyl(1.02,1.02,1.1,30),'#b5382f',[0,.95,-.2],{r:[Math.PI/2-.42,0,0]});P.add(cyl(1.08,1.08,.16,30),'#ffc93c',[0,1.13,.24],{r:[Math.PI/2-.42,0,0]});drum.add(P.mesh())}
   const skin=new THREE.Mesh(new THREE.CircleGeometry(.96,36),new THREE.MeshBasicMaterial({color:'#fff3dc'}));skin.position.set(0,1.17,.34);skin.rotation.x=-.42;drum.add(skin);
   const ring=new THREE.Mesh(new THREE.RingGeometry(.93,1.07,48),new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,depthTest:false}));ring.position.set(0,1.18,.4);ring.rotation.x=-.42;ring.renderOrder=8;drum.add(ring);
-  const shh=tag('Silenci! Seguiu tocant',{bg:'#7b3ff2',col:'#fff',h:.62});shh.position.set(0,1.1,1.5);shh.visible=false;drum.add(shh);
+  const chT=[['Més ràpid!','#ff7a45'],['Més lent!','#58b9ff']].map(([t,bg])=>{const q=tag(t,{bg,col:'#fff',h:.7});q.position.set(0,-.55,1.6);q.visible=false;drum.add(q);return q});
   const mall=[-1,1].map(s=>{const g=new THREE.Group(),P=kit.Part();P.add(cyl(.06,.07,1.5,8),'#8a5a35',[0,.75,0]);P.add(kit.ball(12,8),'#fff8e8',[0,1.55,0],{s:.24});g.add(P.mesh());g.position.set(s*1.75,.5,1);g.rotation.z=s*.55;drum.add(g);return g});
   /* ---- jugadors: el primer de cada equip és el que té més a prop el drac ---- */
   const cs=mixed.map((p,k)=>{const e=k<half?0:1,i=e?k-half:k,s=e?1:-1,a=actor(S,A.charOf(p)),g=a.g,x0=s*(RV+1.75+i*1.95);
@@ -835,32 +852,33 @@ async function corda(list){
   const wins=[0,0];st.add(`<div id="tw0" style="position:absolute;left:16px;top:16px"></div>`);st.add(`<div id="tw1" style="position:absolute;right:124px;top:16px"></div>`);
   const hud=()=>[0,1].forEach(e=>{const q=$('#tw'+e);if(q)q.innerHTML=`<div style="display:flex;align-items:center;gap:8px;flex-direction:${e?'row-reverse':'row'};padding:6px 14px;border-radius:99px;border:4px solid #1f2d3d;background:${CO[e]};color:#fff;font:400 26px 'Lilita One';box-shadow:0 4px 0 rgba(31,45,61,.35)">${cs.filter(c=>c.e===e).map(c=>A.headHTML(c.p,40)).join('')}${PR0?'':`<span style="letter-spacing:4px">${'★'.repeat(wins[e])}${'☆'.repeat(2-wins[e])}</span>`}</div>`});hud();
   /* ---- el ritme: tot va amb l'hora real, no amb els fotogrames ---- */
-  const now=()=>performance.now();let per=CORDA.PER,up=null,past=[],cnt=0,beatOn=false,last=-1e9,run=false,xT=0,x=0,beats=0,t0=0,lost=-1,tt=0,ev=0,mu=0,mut=false,kind=false,sil=2;
-  /* free: el primer cop d'un ritme nou, que ningú pot endevinar, no compta. mute: el tambor calla però s'ha de seguir tocant */
-  const mk=(t,free,mute)=>{up={t,free,mute,live:cnt>=4&&!free,got:new Map()};cs.forEach(c=>{if(!c.p.bot)return;const hard=(1+(CORDA.PER-per)/900)*(mute?1.5:1);if(free)return;if(Math.random()>.04*hard)c.bt.push(t+(Math.random()+Math.random()+Math.random()-1.5)*c.skill*1.75*hard)})},
-    beatsGo=p=>{per=p;cs.forEach(c=>c.bt=[]);cnt=0;past=[];beatOn=true;ev=2;mu=0;mut=false;kind=PR0||Math.random()<.5;mk(now()+800)},
+  const now=()=>performance.now();let per=CORDA.PER,up=null,past=[],cnt=0,beatOn=false,last=-1e9,run=false,xT=0,x=0,beats=0,t0=0,lost=-1,tt=0,ev=0,chg=0,chS=0;
+  /* nou: el primer cop d'un ritme nou. S'anuncia i té una mica més de marge */
+  const mk=(t,nou)=>{up={t,nou,live:cnt>=4,got:new Map()};cs.forEach(c=>{if(!c.p.bot)return;const hard=(1+(CORDA.PER-per)/900)*(nou?1.3:1);if(Math.random()>.04*hard)c.bt.push(t+(Math.random()+Math.random()+Math.random()-1.5)*c.skill*1.75*hard)})},
+    beatsGo=p=>{per=p;cs.forEach(c=>c.bt=[]);cnt=0;past=[];beatOn=true;ev=2;chg=0;mk(now()+800)},
     /* el so es programa un quart de segon abans: així el ritme és clavat encara que la imatge s'encalli un moment */
-    beat=()=>{const t=now();if(!beatOn)return;if(!up.snd&&!up.mute&&up.t-t<260){up.snd=true;A.sfx('tambor',Math.max(0,up.t-t)/1000)}while(t>=up.t){if(!up.mute)last=t;past.push(up);if(past.length>4)past.shift();if(up.live)beats++;cnt++;
-      /* cada pocs cops hi ha una sorpresa: o el ritme canvia de cop (més ràpid o més lent) o el tambor calla */
-      let free=false;mut=mu>0;if(mut)mu--;else if(cnt>4&&--ev<=0){if(kind){mut=true;mu=sil-1}else{free=true;per=clamp(per*(per<430||(per<600&&Math.random()<.4)?rnd(1.3,1.55):rnd(.66,.78)),CORDA.MIN,CORDA.PER)}kind=!kind;ev=int(3,5)}
-      if(cnt>4&&!mut&&!free)per=Math.max(CORDA.MIN,per*CORDA.ACC);mk(t-up.t>1500?t+per:up.t+per,free,mut)}
+    beat=()=>{const t=now();if(!beatOn)return;if(!up.snd&&up.t-t<260){up.snd=true;A.sfx('tambor',Math.max(0,up.t-t)/1000)}while(t>=up.t){last=t;past.push(up);if(past.length>4)past.shift();if(up.live)beats++;cnt++;
+      /* cada pocs cops el ritme canvia de cop, més ràpid o més lent: es diu en un rètol i es veu en l'anella */
+      const nou=cnt>4&&--ev<=0;if(nou){const p0=per;per=clamp(per*(per<430||(per<600&&Math.random()<.45)?rnd(1.35,1.65):rnd(.6,.74)),CORDA.MIN,CORDA.PER);ev=int(3,5);chg=1.1;chS=per<p0?0:1}
+      else if(cnt>4)per=Math.max(CORDA.MIN,per*CORDA.ACC);mk(t-up.t>1500?t+per:up.t+per,nou)}
       cs.forEach(c=>{if(c.bt[0]<=t)tap(c,c.bt.shift())})};
   const say=(c,k)=>{c.say.forEach((q,i)=>q.visible=i===k);c.sy=.42};
   function tap(c,ts){if(!beatOn||c.fall>=0)return;const L=[...past,up],e0=b=>ts-b.t-c.bias,b=L.reduce((a,q)=>Math.abs(e0(q))<Math.abs(e0(a))?q:a),err=e0(b),ae=Math.abs(err);
     /* s'ajusta a poc a poc al retard de cadascú (mòbil, xarxa i so de la tele) */
     /* de pressa els primers tocs i molt poc després: si no, el joc perdonaria qui va tard */
-    if(!c.p.bot&&!b.free&&!b.mute&&ae<(c.n<8?320:200))c.bias=clamp(c.bias+err*(c.n++<8?.35:.06),-60,300);
+    if(!c.p.bot&&!b.nou&&ae<(c.n<8?320:200))c.bias=clamp(c.bias+err*(c.n++<8?.35:.06),-60,300);
     if(!b.live){c.hv=.7;return}if(!run||c.slip>.3)return;
     const G=.155*(1+(now()-t0)/22000)/size[c.e];
-    if(b.got.has(c)||ae>Math.min(CORDA.BE*(b.mute?1.35:1),per*.34)){/* tocar dos cops al mateix compàs anul·la l'encert: picar com un boig no pot sortir a compte */
+    if(b.got.has(c)||ae>Math.min(CORDA.BE*(b.nou?1.4:1),per*.34)){/* tocar dos cops al mateix compàs anul·la l'encert: picar com un boig no pot sortir a compte */
       const had=b.got.get(c)||0;if(had)c.ok--;c.slip=.6;xT-=c.s*(had+G*.7);say(c,2);A.sfx('hop');A.mg(c.p,{g:'buzz'});b.got.set(c,0);return}
     const q=ae<=CORDA.OK,w=G*(q?1:.65);b.got.set(c,w);c.ok++;c.hv=1;xT+=c.s*w;say(c,q?0:1)}
   A.listen((p,d)=>{const c=of.get(p);if(!c||!Array.isArray(d.v))return;if(d.a!=='aim'&&d.a!=='cop')return;const ts=+d.v[0],t=now();if(!isFinite(ts))return;
     /* l'hora del mòbil passada a la de la tele: el missatge més ràpid és el que marca la diferència, i així una xarxa irregular no fa anar a destemps */
     c.off=Math.min(c.off,t-ts);if(d.a==='cop')tap(c,Math.min(t,ts+c.off))});
   const tick=dt=>{tt+=dt;beat();x+=(xT-x)*Math.min(1,dt*7);drift.forEach((d,i)=>{d.position.x+=dt*(.25+i%3*.12);if(d.position.x>62)d.position.x=-62});const t=now(),k=clamp(1-(up?up.t-t:per)/per,0,1),h=Math.exp(-(t-last)/110);
-    ring.visible=beatOn;ring.scale.setScalar(2.5-1.5*k);ring.material.opacity=(.25+.75*k)*clamp((6-cnt)/2,0,1); /* l'anella només hi és als cops de prova; després, tot d'oïda */
-    shh.visible=beatOn&&up.mute;skin.material.color.set(h>.35?'#ffd23c':'#fff3dc');drum.scale.setScalar(1.25*(1+.07*h));mall.forEach((m,i)=>{const on=(cnt+i)%2;m.rotation.z=(i?1:-1)*(on?.55+.5*h:.62);m.rotation.x=on?-.5*h:0});
+    ring.visible=beatOn;ring.scale.setScalar(2.5-1.5*k);ring.material.opacity=(.4+.6*k); /* l'anella arriba al tambor just quan s'ha de tocar */
+    ring.material.color.set(k>.84?'#e8303a':'#1f2d3d');chg=Math.max(0,chg-dt);[0,1].forEach(i=>chT[i].visible=beatOn&&chg>0&&chS===i);
+    skin.material.color.set(h>.35?'#ffd23c':'#fff3dc');drum.scale.setScalar(1.25*(1+.07*h));mall.forEach((m,i)=>{const on=(cnt+i)%2;m.rotation.z=(i?1:-1)*(on?.55+.5*h:.62);m.rotation.x=on?-.5*h:0});
     const RG=RV+.35;let lo=0,hi=0;cs.forEach(c=>{c.hv=Math.max(0,c.hv-dt*3.2);c.slip=Math.max(0,c.slip-dt);c.sy-=dt;if(c.sy<=0)c.say.forEach(q=>q.visible=false);const r=c.a.m.root,q=c.a.m.spr;
       let px=c.x0+x*RG,py=0,pz=-.22;
       if(c.fall>=0){c.fall+=dt;const f=c.fall-c.i*.55;if(f>0){const u=Math.min(1,f/.75);if(!c.fx){c.fx=c.lx;A.sfx('whoosh')}px=lerp(c.fx,0,ease(u));py=lerp(0,MY,u*u)+Math.sin(u*Math.PI)*2.3;pz=lerp(-.22,MZ,u);c.g.scale.setScalar(1-.3*u*u); /* salta directe a la boca */
@@ -880,7 +898,7 @@ async function corda(list){
   const RN=PR0?1:3;
   for(let r=0;r<RN&&Math.max(...wins)<2;r++){
     x=xT=0;lost=-1;run=false;bite=full=0;cs.forEach(c=>{c.fall=-1;c.fx=0;c.g.scale.setScalar(1);c.gone=false;c.slip=c.hv=0});A.sfx('ready');
-    let off=title(st,`${PR0?'Escolteu el tambor!':'Ronda '+(r+1)}<small>Toqueu el mòbil a cada cop</small>`);$('#s3 .ttl3').style.top='84%';sil=PR0?2:r+2;beatsGo(CORDA.PER-r*60);
+    let off=title(st,`${PR0?'Escolteu el tambor!':'Ronda '+(r+1)}<small>Toqueu el mòbil a cada cop</small>`);$('#s3 .ttl3').style.top='84%';beatsGo(CORDA.PER-r*60);
     /* quatre cops de prova per agafar el ritme */
     await play(9000,dt=>{tick(dt);return cnt<4});off();run=true;t0=now();A.sfx('go');off=title(st,'Estireu!');$('#s3 .ttl3').style.top='84%';const SEC=PR0?16:CORDA.SECS,clk=clock(st);
     await play(SEC*1000,(dt,el)=>{if(off&&el>900){off();off=null}clk(SEC-el/1000);tick(dt);return Math.abs(xT)<1});if(off)off();$('#s3 .clk')?.remove();run=beatOn=false;
@@ -1460,6 +1478,10 @@ function phone(d,send,box){if(d.g==='msg'&&FIGS[d.fig])figure(d.fig); /* la figu
     fingers(cv,{down(p){if(end||id!==null)return;id=p.id;const a=pt(p);cur=[...a,...a];show()},move(p){if(p.id!==id||end)return;const a=pt(p);cur[2]=a[0];cur[3]=a[1];show()},up(p,ok){if(p.id!==id||end)return;if(!ok){cur=null;id=null;show();return}keep()}});
     const fin=()=>{if(end)return;if(cur)keep();end=true;removeEventListener('resize',lay);if(l)send('fet',1);box.innerHTML=l?'<h2>Tallat!</h2><p>Mira la tele</p>':'<h2>S\'ha acabat el temps!</h2><p>Mira la tele</p>'};bt.onclick=()=>{if(l){buzz(40);fin()}};addEventListener('resize',lay);
     const t0=performance.now(),iv=setInterval(()=>{if(end||!live(cv)){clearInterval(iv);removeEventListener('resize',lay);return}const s=d.secs-(performance.now()-t0)/1000;q('#ts').textContent=Math.max(0,Math.ceil(s));if(s<=0)fin()},100);return true}
+  if(d.g==='tronc'){
+    /* l'ogre l'ha enxampat: un sol salt, just quan el tronc arriba als peus */
+    box.innerHTML=`<div class="lnd"><div style="display:grid;place-content:center;gap:12px;text-align:center;font:400 clamp(20px,7vmin,34px)/1.15 'Lilita One';color:#1f2d3d"><div style="color:#e8484f">T'ha enxampat!</div><div>Salta quan el tronc<br>t'arribi als peus</div></div><button id="rf" style="background:#8a5a35">SALTA!</button><span>Gira el mòbil</span></div>`;
+    const b=q('#rf');let done=false;buzz(120);b.addEventListener('pointerdown',e=>{e.preventDefault();if(done)return;done=true;send('bota',1);buzz(30);b.style.transform='scale(.94)';b.style.background='#b9b3a6'});b.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});return true}
   if(d.g==='corre'){
     /* un sol botó, a la dreta: es corre mentre es manté premut. Es repeteix per si es perd algun missatge */
     box.innerHTML=`<div class="lnd"><div style="display:grid;place-content:center;gap:12px;text-align:center;font:400 clamp(20px,7vmin,34px)/1.15 'Lilita One';color:#1f2d3d"><div>Mantén premut<br>per córrer</div><div style="color:#e8484f">Deixa anar<br>per parar</div></div><button id="rf" style="background:#2e9e4f">CORRE!</button><span>Gira el mòbil</span></div>`;
@@ -1561,8 +1583,8 @@ window.MG3D={init(a){A=a;return{cegues,salta,trilero,drac,tren,punys,atura,memor
     punys:{d:'joy',t:['Gira el mòbil: joystick a l\'esquerra i puny a la dreta. El puny surt cap on mires.','PUNY! surt disparat i torna. Si toques algú per darrere, el fas fora de cop.','De cara només recula, però a la vora cau. Als 20 s el camp es fa petit: guanya l\'últim que quedi dret.']},
     gel:{d:'joy',t:['Gira el mòbil: joystick a l\'esquerra per caminar i SALTA! a la dreta.','Cada bloc de gel s\'esquerda el primer cop que el trepitges i es trenca el segon. Si et quedes quiet, també s\'esquerda! Als 30 s el gel es desfà sol.','Salta per sobre dels forats: si caus a l\'aigua, quedes eliminat. Guanya l\'últim pingüí dret.']},
     cadires:{d:'joy',t:['Mentre sona la música, volteu sols. No toquis el joystick o cauràs de cul!','Quan es talli en sec, gira\'t cap a una cadira lliure amb el joystick i corre a seure. Pots empènyer els altres!','Compte amb els enganys: la música s\'alenteix, s\'accelera, s\'encalla o se\'n va lluny, però si sona encara no val! Si hi caus, passes a voltar un pas més enfora. Qui es queda dret, eliminat!']},
-    pica:{d:'run',t:['Gira el mòbil. Mantén premut el botó per córrer cap a la paret i deixa\'l anar per parar. Compte: trigues una mica a frenar!','Mentre l\'ogre pica, corre. Quan es gira, quiet! Si et veu moure\'t, tornes volant a la sortida.','L\'ogre canvia de ritme i de vegades només fa veure que es gira. Guanya qui toca la paret primer; als 60 segons, qui hi és més a prop.']},
-    corda:{d:'tap',t:['Dos equips a l\'atzar sobre els núvols i un drac afamat al mig. Escolta el tambor i toca el mòbil just a cada cop.','Com més a temps aneu tots, més estireu. Si toques a destemps, rellisques i el teu equip perd terreny.','Compte: el ritme canvia de cop i a vegades el tambor calla, però has de seguir tocant! Guanya qui tira l\'altre al drac dues vegades.']},
+    pica:{d:'run',t:['Gira el mòbil. Mantén premut el botó per córrer cap a la paret i deixa\'l anar per parar. Compte: trigues una mica a frenar!','Mentre l\'ogre pica, corre. Quan es gira, quiet! Si et veu moure\'t, et llança un tronc: toca SALTA just quan t\'arribi als peus o tornes a la sortida.','Com més a prop sou, més s\'enfada i més trampes fa: es gira dos cops o fa veure que dorm. Guanya qui toca la paret primer; als 60 segons, qui hi és més a prop.']},
+    corda:{d:'tap',t:['Dos equips a l\'atzar sobre els núvols i un drac afamat al mig. Escolta el tambor i toca el mòbil just a cada cop.','Com més a temps aneu tots, més estireu. Si toques a destemps, rellisques i el teu equip perd terreny.','Toca quan l\'anella arribi al tambor. Compte: el ritme canvia de cop, més ràpid o més lent! Guanya qui tira l\'altre al drac dues vegades.']},
     talla:{d:'talla',t:['Al mòbil hi surt la mateixa figura que a la tele. Fes-hi una ratlla amb el dit perquè quedi partida en dues meitats iguals.','Tens 10 segons i pots repetir la ratlla tantes vegades com vulguis. Quan t\'agradi, prem TALLA!','Tres rondes, cada cop més difícils. Guanya qui s\'ha desviat menys sumant-les totes.']},
     golf:{d:'sling',t:['Gira el mòbil. Posa-hi el dit, estira\'l enrere i deixa\'l anar: la pilota surt cap a l\'altra banda. Com més estires, més fort.','Tots jugueu alhora i en 3 camps. Cada camp té un pas estret amb un obstacle. Si caus a l\'aigua, tornes on eres.','Punts a cada camp: 5 per al primer que arriba al forat, 4 per al segon... Quan arriba el primer, als altres els queden 20 segons.']},
     tren:{d:'tap',t:['Passa un tren llarg ple de personatges. Compta\'ls!','Després, posa el número al mòbil. Compte: alguns canvien de finestra!','Guanya qui s\'equivoca de menys persones.']}}};
