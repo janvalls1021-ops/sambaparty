@@ -398,7 +398,7 @@ async function dinoDice(p){
 
 /* ================= COMUNICACIÓ ================= */
 let UIN=Date.now();
-function send(p,m){if(p.bot)return;if(m&&m.t==='ui'){m.n=++UIN;p.lastUI=m}if(p.conn&&p.conn.open)try{p.conn.send(m)}catch(e){}}
+function send(p,m){if(p.bot)return;if(m&&m.t==='ui'){m.n=++UIN;p.lastUI=m;p.uiAt=Date.now()}if(p.conn&&p.conn.open)try{p.conn.send(m)}catch(e){}}
 function ui(p,mode,data){p._mode=mode;send(p,Object.assign({t:'ui',mode},data||{}))}
 function uiAll(mode,data,except){G.players.forEach(p=>{if(p!==except)ui(p,mode,data)})}
 function waitAct(p,a,auto,ms){
@@ -899,6 +899,8 @@ function phoneInit(box){if(box._fit)return;
 /* ================= API ================= */
 window.Game={
   _G:()=>G,offline,
+  /* la pantalla que tenia un mòbil que torna; si tenia compte enrere, amb els segons que queden de debò */
+  back(p){const m=p.lastUI;return m&&m.secs>1?Object.assign({},m,{secs:Math.max(1,Math.round(m.secs-(Date.now()-p.uiAt)/1000))}):m},
   saved,saveClear,
   /* back: partida desada que es continua */
   async start(players,back){
