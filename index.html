@@ -589,7 +589,7 @@ function onPhone(d){
   if(d.t==='no'){phView('pPick');Creator.busy(false);$('#pMsg3').textContent=d.why}
   if(d.t==='ok'){
     store.set('sp-room',($('#iCode').value.trim().toUpperCase())+'|'+Date.now());
-    if(uiN)return; /* ja s'està jugant: només ha tornat la connexió */
+    if(uiN&&window.ME_INFO)return; /* ja s'està jugant: només ha tornat la connexió (si el mòbil s'ha recarregat, encara li falten el nom i el color) */
     /* el gest de tornar enrere (lliscar des de la vora) no treu de la partida */
     if(!window.BACK){window.BACK=1;try{history.pushState(1,'')}catch(e){}addEventListener('popstate',()=>{try{history.pushState(1,'')}catch(e){}})}
     new Image().src='world.svg'; /* el mapa pesa: que ja hi sigui quan toqui jugar-hi */
