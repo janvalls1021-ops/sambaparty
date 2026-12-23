@@ -307,7 +307,7 @@ function scatterZ(zone,count,minPath,fn,seed,opt){
     if(zoneAt(x,z)!==zone||roadD(x,z)<minPath)continue;
     if(opt.coast?(u<.86||u>1.02):(u>.92))continue;if(slope(x,z)>(opt.slope||.75))continue;if(Math.hypot(x,z)<(opt.rmin||0))continue;
     if(PIT&&Math.hypot(x-PIT.x,z-PIT.z)<20)continue;if(opt.maxY&&H(x,z)>opt.maxY)continue;
-    (DECOR||root).add(fn(x,z,rnd));n++}
+    (DECOR||root).add(fn(x,z,rnd));(Board3D._deco||=[]).push([fn.name,x,z]);n++}
 }
 const LP=(c,o)=>M(c,o); /* estil net i arrodonit, com un joc de Wii */
 /* massa facetada (fulles o pedra) amb el degradat pintat als vèrtexs: clar i càlid a dalt, fosc i blavós a baix */
@@ -1446,14 +1446,14 @@ window.Board3D={
     /* pocs decorats i grans: l'illa ha de semblar sòlida i neta */
     DECOR=new THREE.Group();root.add(DECOR);
     DECOR.add(wayside());scatterZ(0,7,10,grove(0,[meadowPalm],4,12,null,true),21,{coast:true});scatterZ(0,5,10,(x,z,r)=>rock(x,z,r,0xd8c7a2),13,{coast:true});scatterZ(0,4,10,meadowPalm,12);
-    scatterZ(1,13,16,grove(1,[jungleTree,jungleTree,jungleTree,roundTree,pine],9,24,bush),31);scatterZ(1,4,10,roundTree,41);
+    scatterZ(1,13,16,grove(1,[jungleTree,meadowTree,jungleTree,meadowTree,pine],9,24,bush),31);scatterZ(1,4,10,meadowTree,41);
     scatterZ(2,12,9,(x,z,r)=>rock(x,z,r,0x8f8a82),61,{slope:1.6,rmin:16});scatterZ(2,7,10,pine,63,{slope:1.2,rmin:16});
     /* personalitat de cada zona */
     scatterZ(0,7,10,umbrella,17,{coast:true});scatterZ(0,2,12,tiki,19,{coast:true});scatterZ(0,4,9,sandcastle,23,{coast:true});
     scatterZ(1,14,8,bush,37);scatterZ(1,5,8,pine,43);
     scatterZ(2,6,9,(x,z,r)=>rock(x,z,r,0xa29d94),69,{slope:1.6,rmin:16});scatterZ(2,4,9,crystal,71,{slope:1.6,rmin:16});
     scatterZ(0,1,26,lighthouse,5,{coast:true});scatterZ(1,1,28,ruins,47,{slope:.5});scatterZ(2,1,24,stoneArch,77,{slope:1.4,rmin:40});scatterZ(0,1,34,lagoon,9,{slope:.22});scatterZ(0,6,16,grove(0,[meadowPalm,meadowTree],5,16,bush),15);
-    scatterZ(2,8,9,bush,73,{slope:1.2,maxY:34});scatterZ(2,5,10,roundTree,79,{slope:1.2,maxY:30});corals(root);
+    scatterZ(2,8,9,bush,73,{slope:1.2,maxY:34});scatterZ(2,5,10,meadowTree,79,{slope:1.2,maxY:30});corals(root);
     clearView();village(root);flattenDecor();life(root);
     if(STAKE&&VILL){let s=991;const r=()=>{s=(s*16807)%2147483647;return s/2147483647};this._mobs=Array.from({length:5},(_,k)=>{const m=mob(VILL.x,VILL.z,r,k);m.visible=false;root.add(m);return m})} /* fets d'entrada: res de parades a mitja partida */
     /* versions lleugeres de les peces grosses (lod.js); fora la liana i la bandera, que canvien de forma */
