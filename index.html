@@ -319,7 +319,7 @@ function startTV(){
     onConn(conn){
       conns.add(conn);
       /* un jugador que torna després d'un tall (encara que no digui hola): sense això la tele ignorava tot el que tocava */
-      const bk=players.find(p=>p.id===conn.id);if(bk&&bk.conn!==conn){bk.conn=conn;bk.online=true;renderTV();if(bk.lastUI)conn.send(bk.lastUI)}
+      const bk=players.find(p=>p.id===conn.id);if(bk&&bk.conn!==conn){bk.conn=conn;bk.online=true;renderTV();if(bk.lastUI)conn.send(Game.back(bk))}
       conn.on('data',d=>onTV(conn,d));
       conn.on('close',()=>{conns.delete(conn);if(drafts.has(conn)){dropDraft(conn);renderTV()}const p=players.find(p=>p.conn===conn);if(p){p.online=false;renderTV();if(started&&window.Game)Game.offline(p)}});
     }
@@ -356,7 +356,7 @@ async function onTV(conn,d){
     if(drafts.get(conn)===q)renderTV();return}
   if(d.t==='hello'){
     const p=players.find(p=>p.id===d.id);
-    if(p){p.conn=conn;p.online=true;conn.send(okMsg(p,true));if(p===hostP()){lastHost=p;setTimeout(()=>{try{conn.send({t:'host',mode:HMODE})}catch(e){}},400)}if(p.lastUI)setTimeout(()=>{try{conn.send(p.lastUI)}catch(e){}},300);renderTV();hop(p.id);return}
+    if(p){p.conn=conn;p.online=true;conn.send(okMsg(p,true));if(p===hostP()){lastHost=p;setTimeout(()=>{try{conn.send({t:'host',mode:HMODE})}catch(e){}},400)}if(p.lastUI)setTimeout(()=>{try{conn.send(Game.back(p))}catch(e){}},300);renderTV();hop(p.id);return}
     conn.send({t:'lobby',nou:1,taken:taken(),faces:takenFaces(),full:players.length>=MAX,started});
   }else if(d.t==='join'){
     if(players.find(p=>p.id===d.id))return;
