@@ -558,9 +558,9 @@ async function cadires(list){
   const nth=k=>k+(['','r','n','r','t'][k]||'è');ord.forEach((c,i)=>c.p.mgLabel=i?nth(i+1)+' lloc':'Guanyador');
   await results(st,ord.map((c,i)=>({p:c.p,txt:i?nth(i+1)+' lloc':'Guanyador!'})),3600,tick);return ord.map(c=>c.p)}
 
-/* =============== MINIGOL: per parelles. Recorreguts de minigolf amb una porteria al final. La pilota de la teva parella se t'enganxa al peu;
-   el botó XUTA la llança cap on mires (o cap al company o la porteria, si hi apuntes a prop). Els rivals la poden prendre tocant-te.
-   A cada partida surt un recorregut a l'atzar. Cada lletra és un quadre d'1,25 m: '.' gespa, 'S' sortida, 'G' porteria, '#' parterre, '~' estany, ' ' prat.
+/* =============== MINIGOL: cadascú amb la seva pilota i tots alhora. Al mòbil s'estira el dit enrere per apuntar i triar la força, i en deixar-lo anar surt el xut.
+   Les pilotes xoquen entre elles. Guanya qui arriba abans al forat o, si s'acaba el temps, qui hi és més a prop.
+   A cada partida surt un recorregut a l'atzar. Cada lletra és un quadre d'1,25 m: '.' gespa, 'S' sortida, 'G' racó del forat, '#' parterre, '~' estany, ' ' prat.
    o: obstacles amb [fila,columna]: m molí [f,c,mitja llargada,velocitat], b bolet [f,c,radi], g barrera que puja i baixa [f,c1,c2], a arcs de decoració [c,f1,f2] =============== */
 const GOLF=[
   {n:"La U",o:{"m":[[9,27,2.6,1.3]],"b":[[15,14,0.75]]},g:[
@@ -664,14 +664,13 @@ const GOLF=[
     ".....................##  GGGG   ",
     ".....................##  GGGG   "]}];
 async function golf(list){
-  const THREE=T(),kit=K(),n=list.length,CS=1.25,PR=.58,BR=.42,SP=5.2,KICK=1,POW=11,HR=PR+BR-.06,map=GOLF[(window.GOLF_N??+new URLSearchParams(location.search).get('recorregut'))-1]||pick(GOLF), /* per provar-ne un: ?recorregut=3 */GR=map.g,RW=GR.length,CW=GR[0].length,O=map.o;
+  const THREE=T(),kit=K(),n=list.length,CS=1.25,PR=.58,BR=.42,map=GOLF[(window.GOLF_N??+new URLSearchParams(location.search).get('recorregut'))-1]||pick(GOLF), /* per provar-ne un: ?recorregut=3 */GR=map.g,RW=GR.length,CW=GR[0].length,O=map.o;
   const ch=(r,c)=>r<0||c<0||r>=RW||c>=CW?' ':GR[r][c],pp=(r,c)=>'.S'.includes(ch(r,c)),bp=(r,c)=>'.SG'.includes(ch(r,c));
   const WX=c=>(c-CW/2)*CS,WZ=r=>(r-RW/2)*CS,CX=c=>WX(c+.5),CZ=r=>WZ(r+.5),cellOf=(x,z)=>[Math.floor(z/CS+RW/2),Math.floor(x/CS+CW/2)];
   /* quadres per on hi cap una persona: els que toquen un bolet no compten com a camí */
   const bq=(r,c)=>bp(r,c)&&!(O.b||[]).some(([a,b,R])=>Math.hypot(a-r,b-c)*CS<R+PR);
   const W=CW*CS,H=RW*CS,st=stage({shadow:Math.max(W,H)/2+3,sky:'#8fd3f5',fog:[90,260],fov:34,sun:[-14,34,18]}),{S,C}=st;
-  const TC=['#ff5a5f','#3a86ff','#2ec46a'],TB=['vermella','blava','verda'];
-  /* ---- distància fins a la porteria pel camí (quadre a quadre) ---- */
+  /* ---- distància fins al forat pel camí (quadre a quadre) ---- */
   const D=Array.from({length:RW},()=>new Array(CW).fill(1e9)),NB=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
   {const q=[];for(let r=0;r<RW;r++)for(let c=0;c<CW;c++)if(ch(r,c)==='G'){D[r][c]=0;q.push([r,c])}
     while(q.length){let bi=0;for(let i=1;i<q.length;i++)if(D[q[i][0]][q[i][1]]<D[q[bi][0]][q[bi][1]])bi=i;const[r,c]=q.splice(bi,1)[0];
@@ -685,29 +684,28 @@ async function golf(list){
   /* cap on ha d'anar una pilota: uns quants quadres més avall pel camí */
   const aim=(x,z)=>{let q=near0(x,z);if(!q)return[0,0];for(let i=0;i<3;i++){const nx=down(q[0],q[1]);if(!nx)break;q=nx}const tx=CX(q[1]),tz=CZ(q[0]),l=Math.hypot(tx-x,tz-z);return l<.05?[0,0]:[(tx-x)/l,(tz-z)/l]};
   /* ---- parets: vores entre quadres on es pot i on no es pot passar ---- */
-  const segs=f=>{const L=[];for(let r=0;r<=RW;r++){let s=null;for(let c=0;c<=CW;c++){const e=c<CW&&f(r-1,c)!==f(r,c);if(e&&s===null)s=c;if(!e&&s!==null){L.push([WX(s),WZ(r),WX(c),WZ(r),ch(r-1,s)==='G'||ch(r,s)==='G']);s=null}}}
-    for(let c=0;c<=CW;c++){let s=null;for(let r=0;r<=RW;r++){const e=r<RW&&f(r,c-1)!==f(r,c);if(e&&s===null)s=r;if(!e&&s!==null){L.push([WX(c),WZ(s),WX(c),WZ(r),ch(s,c-1)==='G'||ch(s,c)==='G']);s=null}}}return L};
-  const BW=segs(bp),PW=segs(pp);
+  const segs=f=>{const L=[];for(let r=0;r<=RW;r++){let s=null;for(let c=0;c<=CW;c++){const e=c<CW&&f(r-1,c)!==f(r,c);if(e&&s===null)s=c;if(!e&&s!==null){L.push([WX(s),WZ(r),WX(c),WZ(r)]);s=null}}}
+    for(let c=0;c<=CW;c++){let s=null;for(let r=0;r<=RW;r++){const e=r<RW&&f(r,c-1)!==f(r,c);if(e&&s===null)s=r;if(!e&&s!==null){L.push([WX(c),WZ(s),WX(c),WZ(r)]);s=null}}}return L};
+  const BW=segs(bp);
   const mills=(O.m||[]).map(([r,c,L,w])=>({x:CX(c),z:CZ(r),L,w:w*.55,a:rnd(0,TAU)})),bumps=(O.b||[]).map(([r,c,R])=>({x:CX(c),z:CZ(r),r:R})),
     gates=(O.g||[]).map(([r,c1,c2])=>({x1:WX(c1),x2:WX(c2+1),z:CZ(r),k:0,ph:rnd(0,4)}));
   /* fusta amb veta (es pinta per vèrtex, segons la llargada de la peça) */
   const wood=(l,sd)=>{const o=(sd||0)*1.7;return(x,y)=>kit.mix('#d6964f','#b9773e',.5+.5*Math.sin((x+l/2)*2.1+o+Math.sin(x*.8+y*6+o)*2.2))},wbox=(l,h,d)=>new THREE.BoxGeometry(l,h,d,Math.max(1,Math.ceil(l/.15)),2,1);
   /* ---- decorat ---- */
   {const P=kit.Part();P.add(new THREE.PlaneGeometry(500,500),'#7cc653',[0,-.06,0],{r:[-Math.PI/2,0,0],flat:1});
-    /* catifa de minigolf: franges, ombra a tocar de les vores, sortida i porteria */
+    /* catifa de minigolf: franges, ombra a tocar de les vores, sortida i racó del forat */
     const px=48,tx=canvasTex(CW*px,RW*px,(g,w,h)=>{
       /* franges de tallar la gespa en diagonal, retallades a la forma del recorregut */
       for(let k=-RW-1,j=0;k<CW+RW;k+=2,j++){g.fillStyle=j%2?'#46b35c':'#55c76b';g.beginPath();g.moveTo(k*px,0);g.lineTo((k+2)*px,0);g.lineTo((k+2-RW)*px,h);g.lineTo((k-RW)*px,h);g.closePath();g.fill()}
       for(let i=0;i<CW*RW*14;i++){g.fillStyle=i%2?'rgba(255,255,255,.05)':'rgba(0,40,0,.07)';g.fillRect(Math.random()*w,Math.random()*h,2,2)}
       g.globalCompositeOperation='destination-in';g.fillStyle='#000';g.beginPath();for(let r=0;r<RW;r++)for(let c=0;c<CW;c++)if(bp(r,c))g.rect(c*px,r*px,px+1,px+1);g.fill();g.globalCompositeOperation='source-over';
       for(let r=0;r<RW;r++)for(let c=0;c<CW;c++){const k=ch(r,c),X=c*px,Y=r*px;if(!bp(r,c))continue;
-        if(k==='G'){g.fillStyle='#2f8f47';g.fillRect(X,Y,px+1,px+1);g.fillStyle='rgba(255,255,255,.08)';for(let j=0;j<px;j+=8)g.fillRect(X+j,Y,1,px)}
+        if(k==='G'){g.fillStyle='rgba(255,255,255,.14)';g.fillRect(X,Y,px+1,px+1)}
         if(k==='S'){g.fillStyle='rgba(255,255,255,.16)';g.fillRect(X,Y,px+1,px+1)}
         /* ombra suau a tocar de les vores */
         const sh=(x,y,ww,hh,gx0,gy0,gx1,gy1)=>{const q=g.createLinearGradient(gx0,gy0,gx1,gy1);q.addColorStop(0,'rgba(10,50,15,.34)');q.addColorStop(1,'rgba(10,50,15,0)');g.fillStyle=q;g.fillRect(x,y,ww,hh)};
-        if(k!=='G'){if(!bp(r-1,c))sh(X,Y,px,12,0,Y,0,Y+12);if(!bp(r+1,c))sh(X,Y+px-12,px,12,0,Y+px,0,Y+px-12);if(!bp(r,c-1))sh(X,Y,12,px,X,0,X+12,0);if(!bp(r,c+1))sh(X+px-12,Y,12,px,X+px,0,X+px-12,0)}}
-      /* línia de gol blanca i vora discontínua de la sortida */
-      g.fillStyle='#ffffff';for(let r=0;r<RW;r++)for(let c=0;c<CW;c++)if(ch(r,c)==='G'){const X=c*px,Y=r*px,o=(a,b)=>'.S'.includes(ch(a,b));if(o(r-1,c))g.fillRect(X,Y,px+1,5);if(o(r+1,c))g.fillRect(X,Y+px-5,px+1,5);if(o(r,c-1))g.fillRect(X,Y,5,px+1);if(o(r,c+1))g.fillRect(X+px-5,Y,5,px+1)}
+        {if(!bp(r-1,c))sh(X,Y,px,12,0,Y,0,Y+12);if(!bp(r+1,c))sh(X,Y+px-12,px,12,0,Y+px,0,Y+px-12);if(!bp(r,c-1))sh(X,Y,12,px,X,0,X+12,0);if(!bp(r,c+1))sh(X+px-12,Y,12,px,X+px,0,X+px-12,0)}}
+      /* vora discontínua de la sortida */
       g.strokeStyle='rgba(255,255,255,.9)';g.lineWidth=4;g.setLineDash([12,8]);const ln=(a,b,c2,d)=>{g.beginPath();g.moveTo(a,b);g.lineTo(c2,d);g.stroke()};for(let r=0;r<RW;r++)for(let c=0;c<CW;c++)if(ch(r,c)==='S'){const X=c*px,Y=r*px;if(ch(r-1,c)!=='S')ln(X,Y+3,X+px,Y+3);if(ch(r+1,c)!=='S')ln(X,Y+px-3,X+px,Y+px-3);if(ch(r,c-1)!=='S')ln(X+3,Y,X+3,Y+px);if(ch(r,c+1)!=='S')ln(X+px-3,Y,X+px-3,Y+px)}});
     const cp=new THREE.Mesh(new THREE.PlaneGeometry(W,H),new THREE.MeshStandardMaterial({map:tx,roughness:.9,transparent:true,alphaTest:.5}));cp.rotation.x=-Math.PI/2;cp.position.y=.01;cp.receiveShadow=true;S.add(cp);
     /* parterres elevats amb flors i arbustos; estanys amb nenúfars; flors al prat */
@@ -718,9 +716,8 @@ async function golf(list){
         if(inner&&Math.random()<.04)P.add(kit.ball(12,9),pick(['#4fae3f','#3d9a49']),[CX(c),.8,CZ(r)],{s:[.5,.36,.5]})}
       else if(k==='~'){wt.push([r,c]);if(Math.random()<.12){P.add(cyl(.42,.42,.04,10),'#3e9e48',[CX(c)+rnd(-.3,.3),.06,CZ(r)+rnd(-.3,.3)]);if(Math.random()<.5)P.add(kit.ball(7,5),'#ff9fc0',[CX(c),.14,CZ(r)],{s:.12})}}
       else if(k===' '&&Math.random()<.03)P.add(kit.ball(7,5),pick(['#ff6b8a','#ffd166','#ffffff']),[CX(c)+rnd(-.5,.5),.06,CZ(r)+rnd(-.5,.5)],{s:.1})}
-    /* vores: llistons de fusta amb tapa, pals a les cantonades; les de la porteria, blanques i baixes */
     /* vores: sòcol de pedra, llistó de fusta amb veta i juntes, tapa clara i pals quadrats amb barret a les cantonades */
-    const ends=new Map();BW.forEach(([a,b,c,d,gl],i)=>{if(gl)return;const l=Math.hypot(c-a,d-b)+.4,ry=-Math.atan2(d-b,c-a),x=(a+c)/2,z=(b+d)/2,o={r:[0,ry,0]};
+    const ends=new Map();BW.forEach(([a,b,c,d],i)=>{const l=Math.hypot(c-a,d-b)+.4,ry=-Math.atan2(d-b,c-a),x=(a+c)/2,z=(b+d)/2,o={r:[0,ry,0]};
       P.add(kit.block(l+.12,.14,.66,.05),'#e4dccd',[x,.07,z],o);P.add(wbox(l,.5,.38),wood(l,i),[x,.36,z],o);{const L0=l-.4,ux=(c-a)/L0,uz=(d-b)/L0;for(let k=1.25;k<L0-.3;k+=1.25)P.add(box(.04,.5,.4),'#8a5530',[a+ux*k,.36,b+uz*k],o)}P.add(kit.block(l+.04,.08,.5,.03),'#f3cf98',[x,.63,z],o);
       for(const[px2,pz]of[[a,b],[c,d]])ends.set(px2.toFixed(2)+','+pz.toFixed(2),[px2,pz])});
     ends.forEach(([x,z])=>{P.add(kit.block(.52,.84,.52,.06),'#c07a40',[x,.42,z]);P.add(cone(.42,.26,4),'#f3cf98',[x,.97,z],{r:[0,Math.PI/4,0]});P.add(kit.ball(8,6),'#ffffff',[x,1.12,z],{s:.08})});
@@ -746,23 +743,12 @@ async function golf(list){
     /* l'aigua és a part perquè brilli i es mogui */
     if(wt.length){const wtx=canvasTex(128,128,(g)=>{g.fillStyle='#3fa9d8';g.fillRect(0,0,128,128);g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=2;for(let i=0;i<14;i++){const x=Math.random()*128,y=Math.random()*128;g.beginPath();g.arc(x,y,rnd(6,16),.2,1.4);g.stroke()}});wtx.wrapS=wtx.wrapT=THREE.RepeatWrapping;
       const wm=new THREE.MeshStandardMaterial({map:wtx,roughness:.15,metalness:.1});st.wtx=wtx;wt.forEach(([r,c])=>{const q=new THREE.Mesh(new THREE.PlaneGeometry(CS,CS),wm);q.rotation.x=-Math.PI/2;q.position.set(CX(c),.03,CZ(r));S.add(q)})}}
-  /* porteria: pals, travesser i xarxa sobre els quadres G */
-  {const gc=[];for(let r=0;r<RW;r++)for(let c=0;c<CW;c++)if(ch(r,c)==='G')gc.push([r,c]);const r0=Math.min(...gc.map(q=>q[0])),r1=Math.max(...gc.map(q=>q[0]))+1,c0=Math.min(...gc.map(q=>q[1])),c1=Math.max(...gc.map(q=>q[1]))+1;
-    /* xarxa de debò: malla en rombes als costats, al fons i a dalt */
-    const GH=1.8,ntx=canvasTex(64,64,(g)=>{g.clearRect(0,0,64,64);g.strokeStyle='#ffffff';g.lineWidth=3;g.beginPath();g.moveTo(0,0);g.lineTo(64,64);g.moveTo(64,0);g.lineTo(0,64);g.stroke()}),
-      nm=new THREE.MeshStandardMaterial({map:ntx,transparent:true,alphaTest:.35,side:THREE.DoubleSide,roughness:.9});ntx.wrapS=ntx.wrapT=THREE.RepeatWrapping;
-    const netP=(w,h)=>{const g=new THREE.PlaneGeometry(w,h),uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*w*3,uv.getY(i)*h*3);return new THREE.Mesh(g,nm)};
-    const P=kit.Part(),bar=(a,b,c,d,y,rr)=>{const l=Math.hypot(c-a,d-b);P.add(cyl(rr,rr,l,10),'#ffffff',[(a+c)/2,y,(b+d)/2],{r:a===c?[Math.PI/2,0,0]:[0,0,Math.PI/2]})};
-    BW.filter(q=>q[4]).forEach(([a,b,c,d])=>{const l=Math.hypot(c-a,d-b),n=netP(l,GH);n.position.set((a+c)/2,GH/2,(b+d)/2);n.rotation.y=-Math.atan2(d-b,c-a);S.add(n);bar(a,b,c,d,.05,.05);bar(a,b,c,d,GH,.05);
-      for(const[x,z]of[[a,b],[c,d]]){P.add(cyl(.06,.06,GH,8),'#ffffff',[x,GH/2,z]);P.add(kit.ball(8,6),'#ffffff',[x,GH,z],{s:.07})}});
-    {const n=netP((c1-c0)*CS,(r1-r0)*CS);n.rotation.x=-Math.PI/2;n.position.set((WX(c0)+WX(c1))/2,GH,(WZ(r0)+WZ(r1))/2);S.add(n)}
-    /* pals i travesser gruixuts a la boca, amb franges vermelles */
-    const fr=(r,c)=>'.S'.includes(ch(r,c)),op=[];
-    {const t=[],b=[],l=[],rr=[];for(let c=c0;c<c1;c++){if(fr(r0-1,c))t.push(c);if(fr(r1,c))b.push(c)}for(let r=r0;r<r1;r++){if(fr(r,c0-1))l.push(r);if(fr(r,c1))rr.push(r)}
-      if(t.length)op.push([WX(Math.min(...t)),WZ(r0),WX(Math.max(...t)+1),WZ(r0)]);if(b.length)op.push([WX(Math.min(...b)),WZ(r1),WX(Math.max(...b)+1),WZ(r1)]);
-      if(l.length)op.push([WX(c0),WZ(Math.min(...l)),WX(c0),WZ(Math.max(...l)+1)]);if(rr.length)op.push([WX(c1),WZ(Math.min(...rr)),WX(c1),WZ(Math.max(...rr)+1)])}
-    op.forEach(([a,b,c,d])=>{for(const[x,z]of[[a,b],[c,d]]){for(let k=0;k<6;k++)P.add(cyl(.13,.13,GH/6,12),k%2?'#e8484f':'#ffffff',[x,GH/12*(2*k+1),z]);P.add(kit.ball(10,8),'#ffffff',[x,GH+.05,z],{s:.14});P.add(cyl(.2,.22,.08,12),'#2f3b48',[x,.04,z])}bar(a,b,c,d,GH+.05,.12)});
-    const m=P.mesh();m.castShadow=true;S.add(m)}
+  /* forat al mig del racó, amb anella blanca i bandera; HO: a quina distància del centre hi cau la pilota */
+  const HO=.8,gc=[];for(let r=0;r<RW;r++)for(let c=0;c<CW;c++)if(ch(r,c)==='G')gc.push([CX(c),CZ(r)]);
+  const GX=gc.reduce((a,q)=>a+q[0],0)/gc.length,GZ=gc.reduce((a,q)=>a+q[1],0)/gc.length,flag=new THREE.Group();
+  {const fl=(g,c,y)=>{const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:c}));m.rotation.x=-Math.PI/2;m.position.set(GX,y,GZ);S.add(m)};fl(new THREE.CircleGeometry(HO,40),'#14251a',.02);fl(new THREE.RingGeometry(HO-.02,HO+.13,40),'#ffffff',.025);
+    const P=kit.Part();for(let k=0;k<6;k++)P.add(cyl(.07,.07,.6,10),k%2?'#e8484f':'#ffffff',[0,.3+k*.6,0]);P.add(kit.ball(10,8),'#ffd166',[0,3.65,0],{s:.14});const m=P.mesh();m.castShadow=true;m.position.set(GX,0,GZ-HO);S.add(m);
+    const sh=new THREE.Shape();sh.moveTo(0,0);sh.lineTo(1.7,-.5);sh.lineTo(0,-1);sh.closePath();const f=new THREE.Mesh(new THREE.ShapeGeometry(sh),new THREE.MeshStandardMaterial({color:'#ff5a5f',side:THREE.DoubleSide,roughness:.8}));f.castShadow=true;flag.add(f);flag.position.set(GX,3.5,GZ-HO);S.add(flag)}
   const millG=mills.map(m=>{const g=new THREE.Group(),P=kit.Part();P.add(kit.block(m.L*2,.14,.2,.04),'#8a5a35',[0,.62,0]);for(const sd of[-1,1]){const w2=m.L-.55;{const nS=Math.max(2,Math.round(w2/.42)),sw=w2/nS;for(let k=0;k<nS;k++)P.add(box(sw,.4,.22),k%2?'#ffffff':'#e8484f',[sd*(.55+sw*(k+.5)),.36,0])}P.add(kit.block(.12,.5,.12,.03),'#8a5a35',[sd*(m.L-.06),.36,0])}
     P.add(cyl(.3,.3,.3,12),'#8a5a35',[0,.62,0]);P.add(kit.ball(10,8),'#ffd166',[0,.8,0],{s:.18});g.add(P.mesh());g.position.set(m.x,0,m.z);g.traverse(o=>{if(o.isMesh)o.castShadow=true});S.add(g);return g});
   const gateG=gates.map(q=>{const P=kit.Part(),l=q.x2-q.x1;{const nS=Math.max(3,Math.round(l/.7)),sw=l/nS;for(let k=0;k<nS;k++)P.add(box(sw,.46,.26),k%2?'#ffffff':'#e8484f',[-l/2+sw*(k+.5),0,0])}const m=P.mesh();m.castShadow=true;m.position.set((q.x1+q.x2)/2,.3,q.z);S.add(m);
@@ -776,135 +762,101 @@ async function golf(list){
   /* públic a les grades del fons */
   const COLS=['#ff5a5f','#3a86ff','#ffb400','#2ec4b6','#9a63f5','#ff8fd0'],FC=Persona.FACES.filter(f=>f.id!=='foto'),LK=Object.keys(Persona.WEAR);
   const fans=Array.from({length:9},(_,i)=>{const a=actor(S,{face:pick(FC).id,look:pick(LK),color:pick(COLS)},{bare:1}),row=i%2;a.g.position.set((i-4)*W*.07+rnd(-.4,.4),row?1:.5,-H/2-1.6-2.6-row*1.4);a.y0=a.g.position.y;a.g.scale.setScalar(.95);return a});
-  /* ---- parelles i pilotes a la sortida ---- */
-  const ord=A.shuffle([...list]),teams=[];for(let i=0;i<ord.length;i+=2)teams.push({k:teams.length,m:[],done:false,place:0});
-  const[ux0,uz0]=aim(SX,SZ),px0=-uz0,pz0=ux0,valid=o=>{const[r,c]=cellOf(o.x,o.z);return pp(r,c)},fix=o=>{for(let i=0;i<30&&!valid(o);i++){o.x+=(SX-o.x)*.25;o.z+=(SZ-o.z)*.25}return o};
-  teams.forEach(tm=>{const off=(tm.k-(teams.length-1)/2)*1.9,tx=canvasTex(128,64,(g,w,h)=>{g.fillStyle=TC[tm.k];g.fillRect(0,0,w,h);g.fillStyle='#ffffff';g.fillRect(0,h*.42,w,h*.16);g.fillRect(w*.23,0,w*.06,h);g.fillRect(w*.73,0,w*.06,h)}),
-    m=new THREE.Mesh(new THREE.SphereGeometry(BR,24,16),new THREE.MeshStandardMaterial({map:tx,roughness:.35}));m.castShadow=true;S.add(m);const sh=blob(.5);S.add(sh);
-    const tr=Array.from({length:10},()=>{const q=new THREE.Mesh(kit.ball(8,6),new THREE.MeshBasicMaterial({color:TC[tm.k],transparent:true,opacity:0,depthWrite:false}));q.userData.keep=1;q.visible=false;S.add(q);return{q,l:0}});
-    tm.ball=fix({m,sh,tr,tt:0,x:SX+px0*off+ux0*1.1,z:SZ+pz0*off+uz0*1.1,vx:0,vz:0,tm,gh:0});tm.off=off});
-  const cs=ord.map((p,i)=>{const tm=teams[i>>1],a=actor(S,A.charOf(p),{bare:1}),col=TC[tm.k];a.g.add(blob(.55));
-    const rg=new THREE.Mesh(new THREE.RingGeometry(PR-.14,PR,36),new THREE.MeshBasicMaterial({color:col}));rg.rotation.x=-Math.PI/2;rg.position.y=.04;a.g.add(rg);
-    const nm=tag(p.name,{bg:col,col:'#fff',h:.75});nm.position.y=3.9;a.g.add(nm);const back=i%2?.6:2;
-    const c=fix({p,a,g:a.g,tm,x:SX+px0*tm.off-ux0*back,z:SZ+pz0*tm.off-uz0*back,vx:0,vz:0,jx:0,jz:0,yaw:Math.atan2(ux0,uz0),cheer:0,sk:rnd(.6,.74),lx:0,lz:0,lt:0,jit:0,ball:null,ng:0,nv:null,nt:0});tm.m.push(c);return c}),of=new Map(cs.map(c=>[c.p,c]));
-  /* fletxa del xut a terra, davant de qui porta la pilota: groga si anirà a porteria o al company */
-  {const sh=new THREE.Shape();sh.moveTo(-.13,1.15);sh.lineTo(-.13,2.7);sh.lineTo(-.42,2.7);sh.lineTo(0,3.35);sh.lineTo(.42,2.7);sh.lineTo(.13,2.7);sh.lineTo(.13,1.15);sh.closePath();const ag=new THREE.ShapeGeometry(sh);ag.rotateX(Math.PI/2);
-    cs.forEach(c=>{c.ar=new THREE.Mesh(ag,new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.9,depthWrite:false,side:THREE.DoubleSide}));c.ar.renderOrder=2;c.ar.visible=false;S.add(c.ar)})}
-  const mate=c=>c.tm.m.find(x=>x!==c)||c,balls=teams.map(t=>t.ball); /* a la sala de proves, amb senars, algú pot anar sol */
+  /* ---- pilotes, ninots i pals: una pilota per a cadascú, totes a la sortida ---- */
+  const[ux0,uz0]=aim(SX,SZ),valid=(x,z)=>pp(...cellOf(x,z)),POW=18, /* velocitat del xut més fort */
+    /* fins on arriba una pilota que surt a velocitat v, i a l'inrevés */
+    reach=v=>(v-Math.log(1+.9*v)/.9)/.9,vFor=d=>{let a=0,b=POW;for(let i=0;i<18;i++){const m=(a+b)/2;if(reach(m)<d)a=m;else b=m}return b},pow=k=>2+(POW-2)*Math.pow(k,1.25);
+  const ord=A.shuffle([...list]);
+  const cs=ord.map((p,i)=>{const col=p.color||COLS[i%6],row=Math.floor(i/3),k=i%3,inRow=Math.min(3,n-row*3),side=(k-(inRow-1)/2)*1.2,b={x:SX-uz0*side-ux0*(row*1.3-.6),z:SZ+ux0*side-uz0*(row*1.3-.6),vx:0,vz:0,ox:0,oz:0,tt:0};
+    for(let j=0;j<30&&!valid(b.x,b.z);j++){b.x+=(SX-b.x)*.25;b.z+=(SZ-b.z)*.25}
+    const tx=canvasTex(128,64,(g,w,h)=>{g.fillStyle=col;g.fillRect(0,0,w,h);g.fillStyle='#ffffff';g.fillRect(0,h*.42,w,h*.16);g.fillRect(w*.23,0,w*.06,h);g.fillRect(w*.73,0,w*.06,h)});
+    b.m=new THREE.Mesh(new THREE.SphereGeometry(BR,24,16),new THREE.MeshStandardMaterial({map:tx,roughness:.35}));b.m.castShadow=true;S.add(b.m);b.sh=blob(.5);S.add(b.sh);
+    b.tr=Array.from({length:10},()=>{const q=new THREE.Mesh(kit.ball(8,6),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:0,depthWrite:false}));q.userData.keep=1;q.visible=false;S.add(q);return{q,l:0}});
+    const a=actor(S,A.charOf(p),{bare:1});a.g.add(blob(.55));const nm=tag(p.name,{bg:col,col:'#fff',h:.75});nm.position.y=3.9;a.g.add(nm);
+    /* pal de minigolf, penjat a davant: gira enrere quan s'apunta i endavant quan es xuta */
+    const club=new THREE.Group();{const P=kit.Part();P.add(cyl(.045,.045,1.25,8),'#cfd8e3',[0,-.62,0]);P.add(cyl(.07,.07,.4,8),'#1f2d3d',[0,-.08,0]);P.add(kit.block(.5,.2,.2,.05),col,[0,-1.22,0]);club.add(P.mesh())}club.position.set(.25,1.35,.5);a.g.add(club);
+    /* fletxa a terra des de la pilota: més llarga i més vermella com més fort */
+    const ar=new THREE.Group(),am=new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.95,depthWrite:false,side:THREE.DoubleSide}),sg=new THREE.PlaneGeometry(.34,1);sg.rotateX(-Math.PI/2);sg.translate(0,0,.5);const shaft=new THREE.Mesh(sg,am),hs=new THREE.Shape();hs.moveTo(-.55,0);hs.lineTo(0,.95);hs.lineTo(.55,0);hs.closePath();const hg=new THREE.ShapeGeometry(hs);hg.rotateX(Math.PI/2);const head=new THREE.Mesh(hg,am);ar.add(shaft,head);ar.renderOrder=shaft.renderOrder=head.renderOrder=2;ar.visible=false;S.add(ar);
+    return{p,a,g:a.g,b,col,club,ar,am,shaft,head,x:b.x-ux0*1.05,z:b.z-uz0*1.05,yaw:Math.atan2(ux0,uz0),y:0,hop:null,aim:null,q:null,qt:0,sw:9,hits:0,done:false,place:0,time:0,sink:0,cheer:0,bt:rnd(.3,1.4)}}),of=new Map(cs.map(c=>[c.p,c]));
   /* ---- xocs ---- */
   const near=(px,pz,a,b,c,d)=>{const dx=c-a,dz=d-b,l=dx*dx+dz*dz||1e-6,u=clamp(((px-a)*dx+(pz-b)*dz)/l,0,1);return[a+dx*u,b+dz*u]};
-  const solid=(o,r,ball)=>{
-    const hit=(cx,cz,rr,vx,vz,e)=>{let dx=o.x-cx,dz=o.z-cz,d=Math.hypot(dx,dz);if(d>=rr+r)return;if(d<1e-4){dx=1;dz=0;d=1}const nx=dx/d,nz=dz/d;o.x=cx+nx*(rr+r);o.z=cz+nz*(rr+r);
-      const u=(o.vx-vx)*nx+(o.vz-vz)*nz;if(u<0){const k=ball?1+e:1;o.vx-=nx*u*k;o.vz-=nz*u*k;if(ball&&-u>2.5)A.sfx('tick')}};
-    /* una pilota gairebé quieta tocant la paret se'n separa una mica: si no, ningú la pot empènyer per darrere */
-    const pad=(cx,cz)=>{if(!ball)return;const dx=o.x-cx,dz=o.z-cz,d=Math.hypot(dx,dz);if(d<.2+r+.12&&d>1e-4&&Math.hypot(o.vx,o.vz)<.7){const u=(o.vx*dx+o.vz*dz)/d;if(u<.9){o.vx+=dx/d*(.9-u);o.vz+=dz/d*(.9-u)}}};
-    (ball?BW:PW).forEach(s=>{if(Math.abs(o.x-(s[0]+s[2])/2)>Math.abs(s[2]-s[0])/2+1.5||Math.abs(o.z-(s[1]+s[3])/2)>Math.abs(s[3]-s[1])/2+1.5)return;const[cx,cz]=near(o.x,o.z,s[0],s[1],s[2],s[3]);hit(cx,cz,.2,0,0,.4);pad(cx,cz)});
-    bumps.forEach(b=>hit(b.x,b.z,b.r,0,0,.55));
-    mills.forEach(m=>{hit(m.x,m.z,.5,0,0,.4);const ca=Math.cos(m.a),sa=Math.sin(m.a),[cx,cz]=near(o.x,o.z,m.x-ca*m.L,m.z-sa*m.L,m.x+ca*m.L,m.z+sa*m.L);hit(cx,cz,.2,-m.w*(cz-m.z),m.w*(cx-m.x),.4)});
-    gates.forEach(q=>{if(q.k>.55)return;const[cx,cz]=near(o.x,o.z,q.x1,q.z,q.x2,q.z);hit(cx,cz,.18,0,0,.4)})};
-  /* pilota al peu */
-  const grab=(c,b)=>{if(b.own)b.own.ball=null;if(c.ball)c.ball.own=null;b.sx=b.x;b.sz=b.z;b.st=.16;b.own=c;c.ball=b;b.imm=tt+1;b.hold=tt;b.gh=0;A.mg(c.p,{g:'buzz'})},
-    drop=(c,ng)=>{const b=c.ball;if(!b)return;b.own=null;c.ball=null;c.ng=tt+ng;b.at=null};
+  const solid=o=>{
+    const hit=(cx,cz,rr,vx,vz,e)=>{let dx=o.x-cx,dz=o.z-cz,d=Math.hypot(dx,dz);if(d>=rr+BR)return;if(d<1e-4){dx=1;dz=0;d=1}const nx=dx/d,nz=dz/d;o.x=cx+nx*(rr+BR);o.z=cz+nz*(rr+BR);
+      const u=(o.vx-vx)*nx+(o.vz-vz)*nz;if(u<0){o.vx-=nx*u*(1+e);o.vz-=nz*u*(1+e);if(-u>2.5)A.sfx('tick')}};
+    BW.forEach(s=>{if(Math.abs(o.x-(s[0]+s[2])/2)>Math.abs(s[2]-s[0])/2+1.5||Math.abs(o.z-(s[1]+s[3])/2)>Math.abs(s[3]-s[1])/2+1.5)return;const[cx,cz]=near(o.x,o.z,s[0],s[1],s[2],s[3]);hit(cx,cz,.2,0,0,.65)});
+    bumps.forEach(b=>hit(b.x,b.z,b.r,0,0,.9));
+    mills.forEach(m=>{hit(m.x,m.z,.5,0,0,.5);const ca=Math.cos(m.a),sa=Math.sin(m.a),[cx,cz]=near(o.x,o.z,m.x-ca*m.L,m.z-sa*m.L,m.x+ca*m.L,m.z+sa*m.L);hit(cx,cz,.2,-m.w*(cz-m.z),m.w*(cx-m.x),.5)});
+    gates.forEach(q=>{if(q.k>.55)return;const[cx,cz]=near(o.x,o.z,q.x1,q.z,q.x2,q.z);hit(cx,cz,.18,0,0,.5)})};
   /* camí lliure en línia recta (amb l'amplada w) per quadres que compleixen f */
   const clear=(ax,az,bx,bz,w,f)=>{const dx=bx-ax,dz=bz-az,l=Math.hypot(dx,dz)||1e-6,k=Math.ceil(l/.3);for(let i=0;i<=k;i++)for(const o of[-w,0,w]){const[r,c]=cellOf(ax+dx*i/k-dz/l*o,az+dz*i/k+dx/l*o);if(!f(r,c))return false}return true};
-  const gc=[];for(let r=0;r<RW;r++)for(let c=0;c<CW;c++)if(ch(r,c)==='G')gc.push([CX(c),CZ(r)]);const GX=gc.reduce((a,q)=>a+q[0],0)/gc.length,GZ=gc.reduce((a,q)=>a+q[1],0)/gc.length;
-  /* cap on sortiria el xut: on mira, corregit cap a la porteria (30°) o cap al company (22°) si hi apunta a prop i no hi ha paret pel mig */
-  const shotDir=c=>{const ux=Math.sin(c.yaw),uz=Math.cos(c.yaw),o=mate(c),to=(x,z,far,cs2)=>{const dx=x-c.x,dz=z-c.z,l=Math.hypot(dx,dz);return l>.5&&l<far&&(dx*ux+dz*uz)/l>cs2&&clear(c.x,c.z,x,z,BR*.8,bp)?[dx/l,dz/l]:null};
-    if(c.ball&&c.ball.tm===c.tm){const g=to(GX,GZ,9,.866);if(g)return[...g,1];const m=o!==c&&to(o.x,o.z,10,.927);if(m)return[...m,2]}return[ux,uz,0]};
-  const shoot=c=>{const b=c.ball;if(!run||!b)return;const[ux,uz]=shotDir(c);drop(c,.45);b.vx=ux*POW;b.vz=uz*POW;A.sfx('whoosh');puff(b.x,.25,b.z,'#ffffff',5,2);A.mg(c.p,{g:'buzz'})};
-  /* la pilota al peu avança des del cos fins a davant pas a pas (així no travessa mai una paret); si topa, frena qui la porta */
-  const hold=b=>{const c=b.own,ux=Math.sin(c.yaw),uz=Math.cos(c.yaw);b.x=c.x;b.z=c.z;for(let i=0;i<4;i++){b.x+=ux*HR/4;b.z+=uz*HR/4;b.vx=b.vz=0;solid(b,BR,true)}
-    const ex=b.x-c.x-ux*HR,ez=b.z-c.z-uz*HR;const el=Math.hypot(ex,ez);if(el>.001){const x0=c.x,z0=c.z,k=Math.min(1,.07/el);c.x+=ex*k;c.z+=ez*k;solid(c,PR,false);if(!valid(c)){c.x=x0;c.z=z0}}
-    const[r,cc]=cellOf(b.x,b.z);if(!bp(r,cc)){b.x=c.x;b.z=c.z}b.vx=c.vx;b.vz=c.vz};
-  /* la pilota pròpia s'enganxa en tocar-la (si duies la d'un rival, la deixes anar); amb la dels rivals només s'hi topa */
-  const touch=(c,b,move)=>{if(b.own||b.tm.done||b.gh>0)return;let dx=b.x-c.x,dz=b.z-c.z,d=Math.hypot(dx,dz);
-    if(c.tm===b.tm){if(run&&move&&tt>c.ng&&d<PR+BR+.25){grab(c,b);A.sfx('hop')}return}
-    if(d>=PR+BR)return;if(d<1e-4){dx=1;dz=0;d=1}const nx=dx/d,nz=dz/d;
-    if(move){b.x=c.x+nx*(PR+BR);b.z=c.z+nz*(PR+BR);const u=(b.vx-c.vx)*nx+(b.vz-c.vz)*nz;if(u<0){b.vx-=nx*u*KICK;b.vz-=nz*u*KICK}}else{c.x=b.x-nx*(PR+BR);c.z=b.z-nz*(PR+BR)}};
-  /* prendre-la: tocant qui la porta, si ja fa un segon que la té. La d'un rival es pot dur 3 s com a molt, i qui la perd recula
-     i triga una mica a poder-la tornar a prendre (més si no era seva): així dos jugadors no s'hi queden encallats */
-  const steal=()=>{balls.forEach(b=>{const c=b.own;if(!c)return;if(b.tm!==c.tm&&tt-b.hold>3){drop(c,4);return}if(tt<b.imm||rt<3)return; /* a la sortida, amb tothom junt, no es pot robar */
-    const o=cs.find(o=>o.tm!==c.tm&&!o.ball&&tt>o.ng&&Math.hypot(o.x-c.x,o.z-c.z)<PR*2+.12);if(!o)return;const dx=c.x-o.x,dz=c.z-o.z,l=Math.hypot(dx,dz)||1;c.ng=tt+(b.tm===c.tm?1.2:4);c.vx=dx/l*9;c.vz=dz/l*9;grab(o,b);A.sfx('cop');puff(b.x,.6,b.z,TC[b.tm.k],8);A.mg(c.p,{g:'buzz'})})};
-  /* ---- marcador ---- */
-  st.add(`<div class="scb" style="left:50%;transform:translateX(-50%);display:flex;gap:10px">${teams.map(tm=>`<div class="pill" style="border-color:${TC[tm.k]};border-width:4px">${tm.m.map(c=>A.headHTML(c.p,34)).join('')}<span id="gs${tm.k}"></span></div>`).join('')}</div>`);
-  const hud=()=>teams.forEach(tm=>{const e=$('#gs'+tm.k);if(e)e.textContent=tm.done?'⚽ GOL!':''});
+  const spd=c=>Math.hypot(c.b.vx,c.b.vz),still=c=>spd(c)<.5,lack=c=>Math.max(0,left(c.b.x,c.b.z)+Math.min(HO,Math.hypot(c.b.x-GX,c.b.z-GZ))-.1);
+  const shoot=(c,ux,uz,k)=>{c.yaw=Math.atan2(ux,uz);const v=pow(k);c.b.vx=ux*v;c.b.vz=uz*v;c.hits++;c.sw=0;c.aim=c.q=null;A.sfx(k>.6?'cop':'hop');puff(c.b.x,.2,c.b.z,'#ffffff',4,2)};
+  /* ---- marcador: metres que falten ---- */
+  st.add(`<div class="scb" style="left:50%;transform:translateX(-50%);display:flex;gap:10px">${cs.map((c,i)=>`<div class="pill" style="border-color:${c.col};border-width:4px">${A.headHTML(c.p,34)}<span id="gs${i}" style="min-width:58px;text-align:center"></span></div>`).join('')}</div>`);
+  const hud=()=>cs.forEach((c,i)=>{const e=$('#gs'+i);if(e)e.textContent=c.done?c.place+'r ⛳'.replace('r',['','r','n','r','t','è','è'][c.place]||'è'):Math.ceil(lack(c))+' m'});
   const fm={},fx=[],bg=kit.ball(8,6),puff=(x,y,z,c,k,v)=>{for(let i=0;i<k;i++){const m=new THREE.Mesh(bg,fm[c]||(fm[c]=new THREE.MeshBasicMaterial({color:c})));m.userData.keep=1;m.position.set(x,y,z);m.scale.setScalar(rnd(.07,.18));S.add(m);const u=v||3;fx.push({m,v:new THREE.Vector3(rnd(-u,u),rnd(2,7),rnd(-u,u)),l:rnd(.5,1)})}};
-  let run=false,tt=0,rt=0,placed=0,ht=0,cheer=0;
-  /* cap pilota pot quedar atrapada: si en 2,5 s no s'ha mogut ni mig metre i hi ha algú tocant-la, salta cap a l'espai lliure
-     i durant un moment travessa els ninots (les parets no) */
-  const free=b=>{let fx2=0,fz2=0;cs.forEach(c=>{const dx=b.x-c.x,dz=b.z-c.z,d=Math.hypot(dx,dz);if(d<2&&d>1e-3){fx2+=dx/d*(2-d);fz2+=dz/d*(2-d)}});
-    BW.forEach(s=>{const[cx,cz]=near(b.x,b.z,s[0],s[1],s[2],s[3]),dx=b.x-cx,dz=b.z-cz,d=Math.hypot(dx,dz);if(d<1.2&&d>1e-3){fx2+=dx/d*(1.2-d)*2;fz2+=dz/d*(1.2-d)*2}});
-    let l=Math.hypot(fx2,fz2);if(l<.05){const w=rnd(0,TAU);fx2=Math.cos(w);fz2=Math.sin(w);l=1}
-    b.vx=fx2/l*6;b.vz=fz2/l*6;b.gh=.7;b.ax=b.x;b.az=b.z;b.at=rt;A.sfx('whoosh');puff(b.x,.5,b.z,'#ffffff',8)};
-  const goal=tm=>{if(tm.ball.own)drop(tm.ball.own,0);tm.done=true;tm.place=++placed;const b=tm.ball;b.m.visible=b.sh.visible=false;b.vx=b.vz=0;A.sfx('fanfare');cheer=3;tm.m.forEach(c=>{c.cheer=3;A.mg(c.p,{g:'buzz'})});
-    for(const c of['#ffd166',TC[tm.k],'#ffffff','#ff8fd0','#4cc9f0'])puff(b.x,1.2,b.z,c,12,6);const o=title(st,`GOL!<small>${A.esc(tm.m.map(c=>c.p.name).join(' + '))} · ${placed}a parella</small>`);setTimeout(o,1800);hud()};
-  /* camí a peu fins a un punt: recte si es pot; si no, quadre a quadre */
-  const pq=(r,c)=>pp(r,c)&&bq(r,c),nav=(c,x,z)=>{const u=(a,b)=>{const l=Math.hypot(a-c.x,b-c.z)||1;return[(a-c.x)/l,(b-c.z)/l]};if(clear(c.x,c.z,x,z,PR*.8,pq))return u(x,z);
-    if(c.nv&&tt<c.nt)return u(...c.nv);const q0=near0(x,z),M=new Map(),q=[],id=(r,k)=>r*CW+k;if(!q0)return u(x,z);M.set(id(...q0),0);q.push(q0);let [r,k]=near0(c.x,c.z)||cellOf(c.x,c.z);
-    for(let i=0;i<q.length&&!M.has(id(r,k));i++){const[a,b]=q[i];for(const[dr,dc]of NB){const rr=a+dr,cc=b+dc;if(!pq(rr,cc)||M.has(id(rr,cc))||(dr&&dc&&!(pq(a+dr,b)&&pq(a,b+dc))))continue;M.set(id(rr,cc),M.get(id(a,b))+1);q.push([rr,cc])}}
-    for(let i=0;i<2;i++){const m=M.get(id(r,k));for(const[dr,dc]of NB){const v=M.get(id(r+dr,k+dc));if(v!=null&&v<m&&!(dr&&dc&&!(pq(r+dr,k)&&pq(r,k+dc)))){r+=dr;k+=dc;break}}}
-    c.nv=[CX(k),CZ(r)];c.nt=tt+.2;return u(...c.nv)};
-  /* ---- bots: porten la pilota pel camí i xuten a porteria; el company obre pas o, si els rivals van per davant, els la va a prendre ---- */
-  const think=(c,dt)=>{if(c.tm.done&&!c.ball){c.jx=c.jz=0;return} /* qui ja ha marcat no fa nosa */
-    const tm=c.tm,o=mate(c),b=tm.ball,go=(d,k)=>{c.jx=d[0]*k;c.jz=d[1]*k};
-    if(c.jit>0){c.jit-=dt;return}
-    if(tt-c.lt>.9){if(Math.hypot(c.x-c.lx,c.z-c.lz)<.25&&Math.hypot(c.jx,c.jz)>.3){const w=rnd(0,TAU);c.jx=Math.cos(w);c.jz=Math.sin(w);c.jit=.5}c.lx=c.x;c.lz=c.z;c.lt=tt}
-    if(c.ball===b){if(shotDir(c)[2]===1&&Math.random()<dt*2.5){shoot(c);return}go(aim(c.x,c.z),c.sk);return}
-    if(c.ball){go(nav(c,SX,SZ),c.sk);return} /* du la d'un rival: enrere */
-    const rv=teams.filter(t=>t!==tm&&!t.done).sort((x,y)=>left(x.ball.x,x.ball.z)-left(y.ball.x,y.ball.z))[0],lone=o===c||!o.p.bot;
-    const mine=(b.own?b.own!==o:lone||Math.hypot(b.x-c.x,b.z-c.z)<=Math.hypot(b.x-o.x,b.z-o.z)||tt<o.ng);
-    if(mine){go(nav(c,b.x,b.z),c.sk*1.1);return}
-    if(rv&&rv.ball.own&&rv.ball.own.tm===rv&&left(rv.ball.x,rv.ball.z)<left(b.x,b.z)-3){go(nav(c,rv.ball.x,rv.ball.z),c.sk*1.1);return}
-    /* acompanya el company, uns metres per davant */
-    let q=near0(b.x,b.z);for(let i=0;q&&i<4;i++){const nx=down(q[0],q[1]);if(!nx||!pp(...nx))break;q=nx}
-    if(!q||Math.hypot(CX(q[1])-c.x,CZ(q[0])-c.z)<.8)c.jx=c.jz=0;else go(nav(c,CX(q[1]),CZ(q[0])),c.sk)};
+  let run=false,tt=0,rt=0,placed=0,ht=0,cheer=0,end=SEC;
+  const goal=c=>{c.done=true;c.place=++placed;c.time=rt;c.sink=.35;c.aim=c.q=null;c.cheer=3;cheer=3;A.sfx(placed===1?'fanfare':'good');for(const k of['#ffd166',c.col,'#ffffff'])puff(GX,.6,GZ,k,10,5);
+    A.mg(c.p,{g:'buzz'});A.mg(c.p,{g:'msg',msg:'Al forat! Mira la tele',land:1});hud();
+    /* quan arriba el primer, als altres els queden 20 segons com a molt */
+    const more=placed===1&&n>2;if(more)end=Math.min(end,rt+20);const o=title(st,`<small>${A.esc(c.p.name)}, al forat!${more?' Queden '+Math.ceil(end-rt)+' segons':''}</small>`);$('#s3 .ttl3:last-of-type').style.top='14%';setTimeout(o,1900)};
+  /* ---- bots: miren fins on poden xutar recte pel camí, amb una mica d'error ---- */
+  const way=(b,x,z)=>clear(b.x,b.z,x,z,BR*.95,bp)&&bumps.every(o=>{if((x-b.x)*(b.x-o.x)+(z-b.z)*(b.z-o.z)>=0)return true;const[u,v]=near(o.x,o.z,b.x,b.z,x,z);return Math.hypot(u-o.x,v-o.z)>o.r+BR});
+  const think=(c,dt)=>{if(c.done||c.q||!still(c))return;if((c.bt-=dt)>0)return;
+    if(!c.aim){const b=c.b;let q=near0(b.x,b.z),t=null;for(let i=0;q&&i<60;i++){const x=CX(q[1]),z=CZ(q[0]);if(way(b,x,z))t=[x,z];const nx=down(q[0],q[1]);if(!nx)break;q=nx}
+      if(way(b,GX,GZ))t=[GX,GZ];let dx,dz;if(t&&Math.hypot(t[0]-b.x,t[1]-b.z)>.6){dx=t[0]-b.x;dz=t[1]-b.z}else{const d=aim(b.x,b.z);dx=d[0]*4;dz=d[1]*4}
+      const l=Math.hypot(dx,dz)||1,w=Math.atan2(dx,dz)+(Math.random()+Math.random()-1)*.17,k=clamp(Math.pow(Math.max(0,vFor(l+.8)*rnd(.88,1.12)-2)/(POW-2),.8),.05,1);c.aim=[Math.sin(w),Math.cos(w),k,0];c.bt=rnd(.6,1.1);return}
+    c.q=c.aim;c.qt=0;c.bt=rnd(.5,1.5)};
   const step=dt=>{tt+=dt;if(run)rt+=dt;mills.forEach((m,i)=>{m.a+=m.w*dt;millG[i].rotation.y=-m.a});
     gates.forEach((q,i)=>{const t=(tt+q.ph)%6,k=t<1.5?0:t<2.1?(t-1.5)/.6:t<5.4?1:1-(t-5.4)/.6; /* 1,5 s tancada i més de 3 oberta */q.k=k;gateG[i].position.y=.3+ease(k)*2.6});
-    for(let ss=0;ss<2;ss++){const h=dt/2;
-      cs.forEach(c=>{c.cheer=Math.max(0,c.cheer-h);c.ox=c.x;c.oz=c.z;if(run&&c.p.bot&&ss===0)think(c,dt);
-        const j=run?Math.min(1,Math.hypot(c.jx,c.jz)):0,dx=j>.08?c.jx:0,dz=j>.08?c.jz:0,kk=Math.min(1,h*14);const V=c.ball?SP*.88:SP;c.vx+=(dx*V-c.vx)*kk;c.vz+=(dz*V-c.vz)*kk; /* amb la pilota es va una mica més a poc a poc */
-        if(j>.15){const w=Math.atan2(c.jx,c.jz);c.yaw+=Math.atan2(Math.sin(w-c.yaw),Math.cos(w-c.yaw))*Math.min(1,h*16)}c.x+=c.vx*h;c.z+=c.vz*h});
-      for(let i=0;i<n;i++)for(let k=0;k<i;k++){const a=cs[i],b=cs[k],dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz)||.01;if(d<PR*2){const m=(PR*2-d)/2,nx=dx/d,nz=dz/d;a.x-=nx*m;a.z-=nz*m;b.x+=nx*m;b.z+=nz*m}}
-      if(run)steal();cs.forEach(c=>solid(c,PR,false));
-      balls.forEach(b=>{if(b.tm.done||b.own)return;b.ox=b.x;b.oz=b.z;b.x+=b.vx*h;b.z+=b.vz*h;const sp=Math.hypot(b.vx,b.vz),f=sp>0?Math.max(0,sp-(1+sp*.9)*h)/sp:0;b.vx*=f;b.vz*=f});
-      cs.forEach(c=>balls.forEach(b=>touch(c,b,true)));
-      for(let i=0;i<balls.length;i++)for(let k=0;k<i;k++){const a=balls[i],b=balls[k];if(a.tm.done||b.tm.done||a.own||b.own)continue;const dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz)||.01;if(d<BR*2){const m=(BR*2-d)/2,nx=dx/d,nz=dz/d;a.x-=nx*m;a.z-=nz*m;b.x+=nx*m;b.z+=nz*m;const u=(b.vx-a.vx)*nx+(b.vz-a.vz)*nz;if(u<0){a.vx+=nx*u*.9;a.vz+=nz*u*.9;b.vx-=nx*u*.9;b.vz-=nz*u*.9}}}
-      balls.forEach(b=>{if(!b.tm.done&&!b.own)solid(b,BR,true)});
-      cs.forEach(c=>balls.forEach(b=>touch(c,b,false))); /* una pilota encallada a la paret no es travessa */
-      /* última passada: ningú surt mai del recorregut, encara que l'empenyin; si passa, torna on era */
-      cs.forEach(c=>{solid(c,PR,false);const[r,cc]=cellOf(c.x,c.z);if(!pp(r,cc)){c.x=c.ox;c.z=c.oz;c.vx*=.2;c.vz*=.2}});
-      balls.forEach(b=>{if(b.own)hold(b)});
-      balls.forEach(b=>{if(b.tm.done||b.own)return;const[r,cc]=cellOf(b.x,b.z);if(!bp(r,cc)){b.x=b.ox;b.z=b.oz;b.vx*=-.4;b.vz*=-.4}});
-      if(run)balls.forEach(b=>{if(b.tm.done)return;const[r,cc]=cellOf(b.x,b.z);if(ch(r,cc)==='G')goal(b.tm)})}
+    cs.forEach(c=>{c.sw+=dt;c.cheer=Math.max(0,c.cheer-dt);c.sink=Math.max(0,c.sink-dt);if(!run)return;if(c.p.bot)think(c,dt);
+      /* si has deixat anar el dit amb la pilota encara en marxa, el xut surt quan s'atura (o al cap de 3 s, si un molí la va empenyent) */
+      if(c.q&&!c.done){c.qt+=dt;if(still(c)||c.qt>3)shoot(c,...c.q)}});
+    const act=cs.filter(c=>!c.done),N=Math.max(2,Math.ceil(dt/.007)),h=dt/N;
+    for(let ss=0;ss<N;ss++){
+      act.forEach(c=>{const b=c.b;if(c.done)return;b.ox=b.x;b.oz=b.z;b.x+=b.vx*h;b.z+=b.vz*h;const sp=Math.hypot(b.vx,b.vz),f=sp>0?Math.max(0,sp-(1+sp*.9)*h)/sp:0;b.vx*=f;b.vz*=f});
+      for(let i=0;i<act.length;i++)for(let k=0;k<i;k++){const a=act[i].b,b=act[k].b;if(act[i].done||act[k].done)continue;const dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz)||.01;if(d<BR*2){const m=(BR*2-d)/2,nx=dx/d,nz=dz/d;a.x-=nx*m;a.z-=nz*m;b.x+=nx*m;b.z+=nz*m;const u=(b.vx-a.vx)*nx+(b.vz-a.vz)*nz;if(u<0){if(u<-2)A.sfx('tick');a.vx+=nx*u*.95;a.vz+=nz*u*.95;b.vx-=nx*u*.95;b.vz-=nz*u*.95}}}
+      act.forEach(c=>{if(c.done)return;const b=c.b;solid(b);
+        /* cap pilota surt mai del recorregut: si passa, torna on era */
+        if(!bp(...cellOf(b.x,b.z))){b.x=b.ox;b.z=b.oz;b.vx*=-.4;b.vz*=-.4}
+        /* a prop del forat i a poc a poc, la vora l'hi fa caure; si va massa ràpida, hi passa per sobre */
+        if(!run)return;const dx=GX-b.x,dz=GZ-b.z,d=Math.hypot(dx,dz),sp=Math.hypot(b.vx,b.vz);if(d<HO&&sp<11)goal(c);else if(d<HO+.7&&sp<3){b.vx+=dx/d*7*h;b.vz+=dz/d*7*h}})}
+    /* el ninot es queda on ha xutat i, quan la pilota s'atura, hi va d'un salt i s'hi posa al darrere */
+    cs.forEach(c=>{const b=c.b;if(c.done){c.hop=null;c.y=0;return}if(c.aim)c.yaw=Math.atan2(c.aim[0],c.aim[1]);
+      const s=Math.sin(c.yaw),k=Math.cos(c.yaw),T=[[-s,-k],[-k,s],[k,-s],[s,k]].map(([x,z])=>[b.x+x*1.05,b.z+z*1.05]).find(t=>valid(...t))||[b.x,b.z],d=Math.hypot(T[0]-c.x,T[1]-c.z);
+      if(!c.hop&&spd(c)<1&&d>2.3&&c.sw>.5)c.hop={x:c.x,z:c.z,t:0,h:Math.min(3.2,1+d*.18)};
+      if(c.hop){const o=c.hop;o.t=Math.min(1,o.t+dt/.5);c.x=lerp(o.x,T[0],o.t);c.z=lerp(o.z,T[1],o.t);c.y=Math.sin(o.t*Math.PI)*o.h;if(o.t>=1){c.hop=null;c.y=0}}
+      else if(spd(c)<1&&c.sw>.5){const u=Math.min(1,dt*12);c.x+=(T[0]-c.x)*u;c.z+=(T[1]-c.z)*u}});
     for(let i=fx.length-1;i>=0;i--){const f=fx[i];f.l-=dt;f.m.position.addScaledVector(f.v,dt);f.v.y-=12*dt;if(f.l<=0){S.remove(f.m);fx.splice(i,1)}}
-    balls.forEach(b=>{b.gh=Math.max(0,(b.gh||0)-dt);if(!run||b.tm.done)return;if(b.own||b.at==null||Math.hypot(b.x-b.ax,b.z-b.az)>.6){b.ax=b.x;b.az=b.z;b.at=rt;return}
-      if(rt-b.at>2.5&&cs.some(c=>Math.hypot(b.x-c.x,b.z-c.z)<PR+BR+.2))free(b)});
     cheer=Math.max(0,cheer-dt);if((ht+=dt)>.2){ht=0;hud()}};
-  const q=new THREE.Quaternion(),ax=new THREE.Vector3();
-  const draw=dt=>{cs.forEach(c=>{c.g.position.set(c.x,0,c.z);c.g.rotation.set(0,c.yaw,0);c.a.step(dt,Math.hypot(c.vx,c.vz));c.a.pose(c.cheer>0?'win':'');
-      if(c.ar.visible=run&&!!c.ball){const[ux,uz,k]=shotDir(c);c.ar.position.set(c.x,.06,c.z);c.ar.rotation.y=Math.atan2(ux,uz);c.ar.material.color.set(k?'#ffd21f':'#ffffff')}});
-    balls.forEach(b=>{const sp=Math.hypot(b.vx,b.vz);if(sp>.01){ax.set(b.vz/sp,0,-b.vx/sp);q.setFromAxisAngle(ax,sp*dt/BR);b.m.quaternion.premultiply(q)}const y=BR+(b.gh>0?Math.sin((1-b.gh/.7)*Math.PI)*1.3:0);b.st=Math.max(0,(b.st||0)-dt);const g=b.st/.16,X=lerp(b.x,b.sx||0,g),Z=lerp(b.z,b.sz||0,g);b.m.position.set(X,y,Z);b.sh.position.set(X,.02,Z); /* en agafar-la, hi va lliscant */
-     
+  const q=new THREE.Quaternion(),ax=new THREE.Vector3(),cA=new THREE.Color('#ffffff'),cB=new THREE.Color('#ffd21f'),cC=new THREE.Color('#ff3b45');
+  const draw=dt=>{cs.forEach(c=>{const b=c.b,A3=c.aim||c.q;c.g.position.set(c.x,c.y,c.z);c.g.rotation.set(0,c.yaw,0);c.a.step(dt,0);c.a.pose(c.cheer>0?'win':'');
+      c.club.rotation.x=c.sw<.12?lerp(1,-1.1,c.sw/.12):c.sw<.5?lerp(-1.1,0,(c.sw-.12)/.38):A3?A3[2]*1.2:0;
+      if(c.ar.visible=run&&!!A3&&!c.done){const k=A3[2],L=.8+reach(pow(k))*.38;c.ar.position.set(b.x,.07,b.z);c.ar.rotation.y=Math.atan2(A3[0],A3[1]);c.shaft.position.z=BR+.1;c.shaft.scale.set(1+k*.5,1,L);c.head.position.z=BR+.1+L;c.am.color.copy(k<.5?cA:cB).lerp(k<.5?cB:cC,k<.5?k*2:k*2-1);c.am.opacity=c.q&&c.p.bot!==true?.5:.95}
+      const sp=spd(c);if(sp>.01){ax.set(b.vz/sp,0,-b.vx/sp);q.setFromAxisAngle(ax,sp*dt/BR);b.m.quaternion.premultiply(q)}
+      if(c.done){const k=c.sink/.35;b.m.visible=k>0;b.sh.visible=false;b.x+=(GX-b.x)*Math.min(1,dt*16);b.z+=(GZ-b.z)*Math.min(1,dt*16);b.m.position.set(b.x,BR-(1-k)*(1-k)*1.3,b.z)}else{b.m.position.set(b.x,BR,b.z);b.sh.position.set(b.x,.02,b.z)}
       /* estela del color de la pilota quan va ràpida */
-      b.tt-=dt;if(sp>3.5&&b.tt<=0&&!b.tm.done){b.tt=.035;const t=b.tr.find(o=>o.l<=0);if(t){t.l=.35;t.q.visible=true;t.q.position.set(b.x,y,b.z)}}
+      b.tt-=dt;if(sp>3.5&&b.tt<=0&&!c.done){b.tt=.035;const t=b.tr.find(o=>o.l<=0);if(t){t.l=.35;t.q.visible=true;t.q.position.set(b.x,BR,b.z)}}
       b.tr.forEach(t=>{if(t.l<=0)return;t.l-=dt;const k=Math.max(0,t.l/.35);t.q.material.opacity=k*.55;t.q.scale.setScalar(BR*.9*k+.02);if(t.l<=0)t.q.visible=false})});
+    flag.rotation.y=Math.sin(tt*2.2)*.25+(cheer>0?Math.sin(tt*14)*.3:0);
     fans.forEach((a,i)=>{a.step(dt,0);a.pose(cheer>0?'win':'');a.g.position.y=a.y0+(cheer>0?Math.abs(Math.sin(tt*9+i))*.5:0)});
     if(st.wtx){st.wtx.offset.x=tt*.02;st.wtx.offset.y=tt*.013}
     const k=Math.tan(C.fov*Math.PI/360),D2=Math.max((W/2+1)/k/C.aspect,(H/2+.8)*1.04/k);C.position.set(0,D2*.9,D2*.46);C.lookAt(0,0,.6);st.render()};
   const tick=dt=>{step(dt);draw(dt)},clk=clock(st);hud();
-  A.listen((p,d)=>{const c=of.get(p);if(!c)return;if(d.a==='mv'&&Array.isArray(d.v)){c.jx=clamp(+d.v[0]||0,-1,1);c.jz=clamp(+d.v[1]||0,-1,1)}if(d.a==='fire')shoot(c)});
-  /* presentació: el recorregut i les parelles */
-  cs.forEach(c=>A.mg(c.p,{g:'msg',msg:(mate(c)===c?'Vas sol.':`Vas amb ${mate(c).p.name}.`)+` La vostra pilota és la ${TB[c.tm.k]}`,land:1}));
-  {const off=title(st,`${A.esc(map.n)}<small>${teams.map(tm=>`<span style="color:${TC[tm.k]}">${tm.m.map(c=>A.esc(c.p.name)).join(' + ')}</span>`).join('<br>')}</small>`);A.sfx('ready');await play(3800,tick);off()}
-  cs.forEach(c=>A.mg(c.p,{g:'xut'}));
-  await count(st,tick);run=true;await play(SEC*1000,(dt,el)=>{tick(dt);clk(SEC-el/1000);return teams.filter(t=>!t.done).length>1});run=false;
-  A.stop();cs.forEach(c=>{c.jx=c.jz=0});hud();
-  /* classificació: primer les que han marcat (per ordre), després per qui té la pilota més a prop de la porteria pel camí */
-  const rk=[...teams].sort((a,b)=>(a.done?a.place:99)-(b.done?b.place:99)||left(a.ball.x,a.ball.z)-left(b.ball.x,b.ball.z)),w=rk[0],lab=tm=>tm.done?'Gol ('+tm.place+'a)':left(tm.ball.x,tm.ball.z).toFixed(1).replace('.',',')+' m';
-  w.m.forEach(c=>c.cheer=9);cheer=3;rk.forEach((tm,i)=>tm.m.forEach(c=>A.mg(c.p,{g:'msg',msg:i?(i+1)+'a parella. Mira la tele':'Heu guanyat!',land:1})));
-  A.sfx('good');{const off=title(st,`<small>Guanyen ${A.esc(w.m.map(c=>c.p.name).join(' i '))}!</small>`);$('#s3 .ttl3').style.top='14%';await play(2600,tick);off()}
-  st.hud.innerHTML='';st.add(`<div class="res">${rk.map((tm,i)=>`<div style="grid-template-columns:40px auto 1fr auto"><span>${i+1}</span><span style="display:flex;gap:4px">${tm.m.map(c=>A.headHTML(c.p,44)).join('')}</span><span style="color:${TC[tm.k]}">${A.esc(tm.m.map(c=>c.p.name).join(' + '))}</span><span>${tm.done?'Gol!':'a '+lab(tm)}</span></div>`).join('')}</div>`);await play(3800,tick);
-  const out=[];rk.forEach(tm=>tm.m.forEach(c=>{c.p.mgLabel=lab(tm);c.p.mgRes=tm.done?'Gol!':'a '+lab(tm);c.p.mgTeam=tm.k+1;out.push(c.p)}));return out}
+  /* el mòbil envia cap on anirà el xut i amb quina força (llargada de 0 a 1): 'aim' mentre s'estira i 'putt' en deixar anar */
+  A.listen((p,d)=>{const c=of.get(p);if(!c||c.done||!run||(d.a!=='aim'&&d.a!=='putt'))return;const v=Array.isArray(d.v)?d.v:[0,0],x=+v[0]||0,z=+v[1]||0,l=Math.hypot(x,z);
+    if(l<.05){c.aim=null;return}const s=[x/l,z/l,Math.min(1,l)];if(d.a==='aim'){c.aim=s;c.q=null}else{c.aim=null;c.q=s;c.qt=0}});
+  A.mgAll(list,{g:'msg',msg:'Mira la tele: aquest és el recorregut',land:1});
+  {const off=title(st,`${A.esc(map.n)}<small>Qui hi arribarà primer?</small>`);A.sfx('ready');await play(3000,tick);off()}
+  A.mgAll(list,{g:'putt'});await count(st,tick);
+  run=true;await play(SEC*1000,dt=>{tick(dt);clk(end-rt);return rt<end&&cs.filter(c=>!c.done).length>(n>1?1:0)});run=false;
+  A.stop();cs.forEach(c=>c.aim=c.q=null);hud();
+  /* classificació: primer els que l'han ficada (per ordre), després qui és més a prop del forat pel camí */
+  const rk=[...cs].sort((a,b)=>(a.done?a.place:99)-(b.done?b.place:99)||lack(a)-lack(b)),w=rk[0];
+  w.cheer=9;cheer=3;rk.forEach((c,i)=>A.mg(c.p,{g:'msg',msg:i?'Mira la tele':'Has guanyat!',land:1}));
+  A.sfx('good');{const off=title(st,`<small>Guanya ${A.esc(w.p.name)}!</small>`);$('#s3 .ttl3:last-of-type').style.top='14%';await play(2600,tick);off()}
+  rk.forEach(c=>{const m=dec(lack(c))+' m';c.p.mgLabel=c.done?'Forat ('+c.place+')':m;c.p.mgRes=c.done?dec(c.time)+' s':'a '+m});
+  await results(st,onlyOrder(rk.map(c=>c.p),p=>of.get(p).done?'⛳ '+p.mgRes:p.mgRes),3800,tick);return rk.map(c=>c.p)}
 
 /* =============== EL TREN =============== */
 async function tren(list){
@@ -1155,10 +1107,27 @@ function phone(d,send,box){const q=s=>box.querySelector(s),live=e=>document.body
     /* es mesura el retard de la connexió perquè la foto surti de l'instant del toc, no de quan arriba a la tele */
     let best=400,k=0;const b=q('#snb');PONG=t=>{best=Math.min(best,(performance.now()-t)/2)};const iv=setInterval(()=>{if(!live(b)||k++>7){clearInterval(iv);return}send('ping',performance.now())},260);
     b.addEventListener('pointerdown',e=>{e.preventDefault();send('snap',Math.round(best===400?60:best));buzz(30);box.innerHTML='<h2>Clic!</h2><p>Mira la tele</p>'},{once:true});return true}
+  if(d.g==='putt'){
+    /* tirador: estires el dit enrere des d'on toques i el xut surt cap a l'altra banda; com més lluny, més fort */
+    box.innerHTML=`<div class="lnd" style="grid-template-columns:1fr"><div id="sl" style="position:relative;border-radius:26px;border:4px solid #1f2d3d;background:#55c76b;overflow:hidden;touch-action:none"><svg style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"><g id="sg" style="display:none"><circle id="sr" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="4" stroke-dasharray="10 10"/><line id="sb" stroke="#1f2d3d" stroke-width="8" stroke-linecap="round"/><line id="sa" stroke-width="16" stroke-linecap="round"/><polygon id="sh"/><circle id="sf" r="26" fill="#fff" stroke="#1f2d3d" stroke-width="5"/></g><circle id="so" r="22" fill="#fff" stroke="#1f2d3d" stroke-width="5"/></svg><b id="st" style="position:absolute;left:0;right:0;bottom:14px;text-align:center;font:400 clamp(18px,6vmin,28px) 'Lilita One';color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.3);pointer-events:none">Estira enrere i deixa anar</b></div><span>Gira el mòbil</span></div>`;
+    const pad=q('#sl'),R=Math.min(innerWidth,innerHeight)*.3,rot=()=>matchMedia('(orientation:portrait)').matches,set=(s,o)=>{for(const k in o)q(s).setAttribute(k,o[k])};let id=null,ox=0,oy=0,x=0,y=0,lt=0,tm=null,full=false;
+    /* del punt de la pantalla al del requadre, que amb la pantalla dreta està girat 90° */
+    const loc=(X,Y)=>{const r=pad.getBoundingClientRect();return rot()?[Y-r.top,r.right-X]:[X-r.left,Y-r.top]};
+    const rest=()=>{q('#sg').style.display='none';q('#st').style.opacity=1;set('#so',{cx:pad.clientWidth/2,cy:pad.clientHeight/2})};rest();
+    const show=()=>{const[X,Y]=loc(ox,oy),k=Math.hypot(x,y),c=`hsl(${Math.round(50-50*k)} 100% 58%)`,L=30+k*R*.8,ux=k?-x/k:0,uy=k?-y/k:0,hx=X+ux*L,hy=Y+uy*L;q('#sg').style.display=k<.12?'none':'';q('#st').style.opacity=0;set('#so',{cx:X,cy:Y});set('#sr',{cx:X,cy:Y,r:R});set('#sb',{x1:X,y1:Y,x2:X+x*R,y2:Y+y*R});set('#sf',{cx:X+x*R,cy:Y+y*R});
+      set('#sa',{x1:X,y1:Y,x2:hx,y2:hy,stroke:c});set('#sh',{points:`${hx+ux*34},${hy+uy*34} ${hx-uy*22},${hy+ux*22} ${hx+uy*22},${hy-ux*22}`,fill:c})};
+    /* els primers mil·límetres no compten: així un toc sense voler no xuta */
+    const val=()=>{const k=Math.hypot(x,y);if(k<.12)return[0,0];const s=-(k-.09)/.91/k;return[Math.round(x*s*1000)/1000,Math.round(y*s*1000)/1000]};
+    const push=()=>{const now=performance.now();if(now-lt>=45){lt=now;send('aim',val())}else if(!tm)tm=setTimeout(()=>{tm=null;if(id!==null)push()},45-(now-lt))};
+    const mov=e=>{let dx=(e.clientX-ox)/R,dy=(e.clientY-oy)/R;if(rot())[dx,dy]=[dy,-dx];const m=Math.hypot(dx,dy),f=m>=1;if(m>1){dx/=m;dy/=m}if(f&&!full)buzz(15);full=f;x=dx;y=dy;show();push()};
+    pad.addEventListener('pointerdown',e=>{e.preventDefault();if(id!==null&&id!==e.pointerId&&!e.isPrimary)return;try{pad.setPointerCapture(e.pointerId)}catch(_){}id=e.pointerId;ox=e.clientX;oy=e.clientY;mov(e);buzz(10)});
+    pad.addEventListener('pointermove',e=>{if(e.pointerId===id)mov(e)});pad.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
+    /* deixar anar xuta; si el sistema talla el toc (una trucada, un avís), no */
+    const up=ok=>e=>{if(e.pointerId!==id)return;id=null;clearTimeout(tm);tm=null;const v=val(),go=ok&&(v[0]||v[1]);send(go?'putt':'aim',go?v:[0,0]);if(go)buzz(30);x=y=0;rest()};pad.addEventListener('pointerup',up(1));pad.addEventListener('pointercancel',up(0));pad.addEventListener('lostpointercapture',up(0));return true}
   if(d.g==='golf'){box.innerHTML=`<div class="lnd" style="grid-template-columns:1fr"><div id="rj"></div><span>Gira el mòbil</span></div>`;joy(q('#rj'),(x,y)=>send('mv',[x,y]),.24);return true} /* només joystick: dibuixat a l'esquerra, però respon a tota la pantalla */
-  if(d.g==='punys'||d.g==='gel'||d.g==='xut'){
+  if(d.g==='punys'||d.g==='gel'){
     /* apaïsat: joystick per al polze esquerre, botó per al dret */
-    box.innerHTML=`<div class="lnd"><div id="rj"></div><button id="rf">${{gel:'SALTA!',xut:'XUTA!'}[d.g]||'PUNY!'}</button><span>Gira el mòbil</span></div>`;
+    box.innerHTML=`<div class="lnd"><div id="rj"></div><button id="rf">${d.g==='gel'?'SALTA!':'PUNY!'}</button><span>Gira el mòbil</span></div>`;
     joy(q('#rj'),(x,y)=>send('mv',[x,y]));q('#rf').addEventListener('pointerdown',e=>{e.preventDefault();send('fire',1);buzz(25)});return true}
   if(d.g==='count'){let v=0;box.innerHTML=`<h2>${d.title.replace(/</g,'&lt;')}</h2><b id="cv" style="font:400 110px/1 'Lilita One'">0</b><div class="row fill"><button id="cm" style="font-size:90px;background:#ff5a5f;touch-action:manipulation">−</button><button id="cp" style="font-size:90px;background:#3a86ff;touch-action:manipulation">+</button></div><button id="co" class="big" style="background:#2ec4b6;min-height:110px">Enviar</button>`;
     const s=k=>e=>{e.preventDefault();v=clamp(v+k,0,40);q('#cv').textContent=v;buzz(10)};q('#cm').addEventListener('pointerdown',s(-1));q('#cp').addEventListener('pointerdown',s(1));q('#co').onclick=()=>send('number',v);return true}
@@ -1249,6 +1218,6 @@ window.MG3D={init(a){A=a;return{cegues,salta,trilero,drac,tren,punys,atura,memor
     punys:{d:'joy',t:['Gira el mòbil: joystick a l\'esquerra i puny a la dreta. El puny surt cap on mires.','PUNY! surt disparat i torna. Si toques algú per darrere, el fas fora de cop.','De cara només recula, però a la vora cau. Als 20 s el camp es fa petit: guanya l\'últim que quedi dret.']},
     gel:{d:'joy',t:['Gira el mòbil: joystick a l\'esquerra per caminar i SALTA! a la dreta.','Cada bloc de gel s\'esquerda el primer cop que el trepitges i es trenca el segon. Si et quedes quiet, també s\'esquerda! Als 30 s el gel es desfà sol.','Salta per sobre dels forats: si caus a l\'aigua, quedes eliminat. Guanya l\'últim pingüí dret.']},
     cadires:{d:'joy',t:['Mentre sona la música, volteu sols. No toquis el joystick o t\'entrebancaràs!','Quan pari, gira\'t cap a una cadira lliure amb el joystick i corre a seure. Pots empènyer els altres!','Compte amb les trampes: la música es talla, s\'alenteix o baixa, i cada ronda enganya més. Si ensopegues, corres menys. Qui es queda dret, eliminat!']},
-    golf:{d:'joy',t:['Per parelles! Gira el mòbil. Acosta\'t a la pilota del vostre color i se t\'enganxarà al peu.','XUTA! la llança cap on diu la fletxa. Si es posa groga, anirà directa al company o a la porteria.','Toca un rival per prendre-li la pilota. Guanya qui marca primer o, si s\'acaba el temps, qui la té més a prop.']},
+    golf:{d:'sling',t:['Gira el mòbil. Posa-hi el dit, estira\'l enrere i deixa\'l anar: la pilota surt cap a l\'altra banda. Com més estires, més fort.','Tots jugueu alhora: quan la teva pilota s\'atura, torna a xutar. Pots picar les dels altres per apartar-les.','Guanya qui arriba primer al forat de la bandera. Llavors, als altres els queden 20 segons; després compta qui hi és més a prop.']},
     tren:{d:'tap',t:['Passa un tren llarg ple de personatges. Compta\'ls!','Després, posa el número al mòbil. Compte: alguns canvien de finestra!','Guanya qui s\'equivoca de menys persones.']}}};
 })();
