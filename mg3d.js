@@ -720,7 +720,7 @@ async function pica(list){
 const FIGS={};(window.FIGDATA||'').trim().split('\n').forEach(r=>{const[id,nm,lv,side,p]=r.trim().split('|');if(p)FIGS[id]={nm,lv:+lv,side,pts:p.split(' ').map(q=>q.split(',').map(v=>v/1000))}});
 const line=(g,a,b,c,d)=>{g.beginPath();g.moveTo(a,b);g.lineTo(c,d);g.stroke()};
 /* la imatge d'una figura. Es demana abans que calgui; si no arriba, la figura surt d'un sol color i es pot jugar igual */
-const figure=id=>{const f=FIGS[id];if(!f.img){f.img=new Image();f.ok=new Promise(r=>{f.img.onload=f.img.onerror=r});f.img.src='figs/'+id+'.webp?v=1'}return f};
+const figure=id=>{const f=FIGS[id];if(!f.img){f.img=new Image();f.ok=new Promise(r=>{f.img.onload=f.img.onerror=r});f.img.src='figs/'+id+'.webp?v=2'}return f};
 /* pinta la figura en un llenç quadrat que va de -FM a FM. bare: només la imatge, sense el color de sota */
 const FM=1.06;
 function figDraw(g,w,id,bare){const f=figure(id),s=w/2/FM,ok=f.img.complete&&f.img.naturalWidth;if(!ok||!bare){g.beginPath();f.pts.forEach((p,i)=>g[i?'lineTo':'moveTo'](w/2+p[0]*s,w/2-p[1]*s));g.closePath();g.fillStyle=f.side;g.fill()}if(ok){g.imageSmoothingQuality='high';g.drawImage(f.img,0,0,w,w)}}
@@ -743,7 +743,8 @@ async function talla(list){
   /* taula de fusta vista des de dalt */
   {const tx=canvasTex(1024,1024,(g,w)=>{for(let i=0;i<8;i++){g.fillStyle=['#d99c62','#d29459','#dfa56c','#cf9055'][i%4];g.fillRect(0,i*128,w,128);g.fillStyle='#a8693a';g.fillRect(0,i*128,w,5);g.strokeStyle='rgba(130,75,35,.22)';g.lineWidth=2;for(let k=0;k<7;k++){const y=i*128+14+k*16;g.beginPath();g.moveTo(0,y);g.bezierCurveTo(w*.3,y+rnd(-9,9),w*.7,y+rnd(-9,9),w,y);g.stroke()}g.fillStyle='#a8693a';g.fillRect((i*389)%w,i*128,5,128)}});tx.wrapS=tx.wrapT=THREE.RepeatWrapping;tx.repeat.set(3,2);const m=new THREE.Mesh(new THREE.PlaneGeometry(42,28),new THREE.MeshStandardMaterial({map:tx,roughness:.85}));m.receiveShadow=true;m.position.z=-.3;S.add(m)}
   const plate=(g,col)=>{const P=kit.Part(),r={r:[Math.PI/2,0,0]};P.add(cyl(1.42,1.3,.14,64),col,[0,0,-.12],r);P.add(cyl(1.33,1.33,.06,64),'#fffaf0',[0,0,-.06],r);P.add(cyl(1.1,1.1,.03,64),'#f1e8d8',[0,0,-.035],r);g.add(P.mesh())};
-  const DP=.2,mats={},matOf=id=>mats[id]||(mats[id]=(()=>{const t=canvasTex(1024,1024,(g,w)=>{g.fillStyle=figure(id).side;g.fillRect(0,0,w,w);figDraw(g,w,id)});t.repeat.set(.5/FM,.5/FM);t.offset.set(.5,.5);t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;return[new THREE.MeshStandardMaterial({map:t,roughness:.75}),new THREE.MeshStandardMaterial({color:figure(id).side,roughness:.8})]})());
+  /* figures planes, com un adhesiu: sense llum damunt, i la vora (també la del tall) del blau fosc del contorn */
+  const DP=.05,mats={},matOf=id=>mats[id]||(mats[id]=(()=>{const t=canvasTex(1024,1024,(g,w)=>{g.fillStyle=figure(id).side;g.fillRect(0,0,w,w);figDraw(g,w,id)});t.repeat.set(.5/FM,.5/FM);t.offset.set(.5,.5);t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;return[new THREE.MeshBasicMaterial({map:t,toneMapped:false}),new THREE.MeshBasicMaterial({color:'#1f2d3d',toneMapped:false})]})());
   const solid=(id,loops)=>{const g=new THREE.Group();loops.forEach(p=>{const m=new THREE.Mesh(new THREE.ExtrudeGeometry(new THREE.Shape(p.map(q=>new THREE.Vector2(q[0],q[1]))),{depth:DP,bevelEnabled:false}),matOf(id));m.castShadow=m.receiveShadow=true;g.add(m)});return g};
   const D=5/Math.tan(C.fov*Math.PI/360);let tt=0,parts=[];
   const cs=list.map((p,i)=>({p,i,tot:0,l:null,ok:false,g:null})),of=new Map(cs.map(c=>[c.p,c]));
