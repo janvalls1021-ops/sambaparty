@@ -447,7 +447,7 @@ async function reflex(list,title,color){
 async function podiumRow(ranked,noDice){
   /* cauen tots de dalt amb la seva posició; els empatats tiren un dau 3D, es recol·loquen i llavors surten els daus guanyats.
      L'illa queda difuminada darrere. Torna l'ordre definitiu */
-  const L=[...ranked],team=!!ranked.team,won=p=>p.mgDau&&p.mgDau.length>1,ties=ranked.ties||[],w=L.length*150,num=l=>l.map((p,i)=>{if(team)return won(p)?0:1;const t=ties.find(g=>g.includes(p));return t&&l===L?L.indexOf(t[0]):i});
+  const L=[...ranked],team=!!ranked.team,dv=p=>(p.mgDau||[]).reduce((a,b)=>a+b,0),lv=[...new Set(L.map(dv))].sort((a,b)=>b-a),won=p=>dv(p)===lv[0],ties=ranked.ties||[],w=L.length*150,num=l=>l.map((p,i)=>{if(team)return lv.indexOf(dv(p));const t=ties.find(g=>g.includes(p));return t&&l===L?L.indexOf(t[0]):i});
   const nums=l=>num(l).map((i,k)=>`<div><span style="background:${['#ffc93c','#b9c4d0','#e0935a'][i]||'#a3afbb'}">${i+1}</span>${l[k].mgRes?`<b>${esc(l[k].mgRes)}</b>`:''}</div>`).join('');
   center(`<div class="prow" style="flex-direction:column;gap:0"><div class="l3" style="width:${w}px;height:calc(300px + 50vh);margin-top:-50vh"></div><div class="pnum" style="width:${w}px;grid-template-columns:repeat(${L.length},1fr)">${nums(L)}</div></div>`);$('#board').classList.add('blr');Board3D.paused=true; /* l'illa de darrere es queda quieta: dibuixar-la i difuminar-la alhora feia anar el podi a batzegades */
   const row=MG3D.lineup($('#hCenter .l3'),L.map((p,i)=>({ch:charOf(p),dice:noDice?[]:diceFor(i,p),win:team?won(p):i===0&&!(ties[0]&&ties[0][0]===p)})),1,{late:1});
@@ -465,7 +465,7 @@ async function podiumRow(ranked,noDice){
     const e=$('#hCenter .pnum');if(e)e.innerHTML=nums(out);await sleep(500);
   }
   if(!noDice){row.dice();Sfx.play('good')}
-  const hum=out.filter(p=>!p.bot&&p.online);out.forEach((p,i)=>ui(p,'watch',{msg:team?(won(p)?'Heu guanyat! Els millors daus són per a vosaltres':'Heu perdut: us toquen els pitjors daus'):['1r','2n','3r','4t'][i]?['1r','2n','3r','4t'][i]+' lloc! Mira la tele':(i+1)+'è lloc! Mira la tele',skip:1}));
+  const hum=out.filter(p=>!p.bot&&p.online);out.forEach((p,i)=>ui(p,'watch',{msg:team?(won(p)?'Heu guanyat! Els millors daus són per a vosaltres':dv(p)>lv[lv.length-1]?'Heu quedat segons! Mira la tele':'Heu perdut: us toquen els pitjors daus'):['1r','2n','3r','4t'][i]?['1r','2n','3r','4t'][i]+' lloc! Mira la tele':(i+1)+'è lloc! Mira la tele',skip:1}));
   await Promise.race([sleep(noDice?1500:3600),...hum.map(p=>waitAct(p,'skip',null,3700))]);
   hum.forEach(p=>{const f=waiters.get(p.id+':skip');if(f)f(null);ui(p,'watch',{msg:'Mira la tele!'})});Board3D.paused=false;center('');$('#board').classList.remove('blr');
   return out;
@@ -759,7 +759,7 @@ async function loop(){
     if(PRACT){$('#hMsg').style.visibility='';await podiumRow(ranked);continue}
     $('#hMsg').style.visibility='';
     ranked=await podiumRow(ranked); /* amb els empats ja desfets */
-    ranked.forEach((p,i)=>p.dice=diceFor(i,p));const TM=ranked.some(p=>p.mgDau),WN=TM?ranked.filter(p=>p.mgDau.length>1):[ranked[0]],LS=TM?ranked.filter(p=>p.mgDau.length<2):ranked.length>1?[ranked[ranked.length-1]]:[];WN.forEach(p=>{if(p.st)p.st.wins++});LS.forEach(p=>{if(p.st)p.st.last++});
+    ranked.forEach((p,i)=>p.dice=diceFor(i,p));const TM=ranked.some(p=>p.mgDau),WN=TM?ranked.filter(p=>p.mgDau[1]===6):[ranked[0]],LS=TM?ranked.filter(p=>p.mgDau.length<2):ranked.length>1?[ranked[ranked.length-1]]:[];WN.forEach(p=>{if(p.st)p.st.wins++});LS.forEach(p=>{if(p.st)p.st.last++});
     G.players.filter(p=>!ranked.includes(p)).forEach(p=>p.dice=[6]);
     drawRank(null);
     /* al tauler: qui ha guanyat la prova ho celebra, l'últim està trist */

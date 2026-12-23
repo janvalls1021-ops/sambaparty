@@ -601,6 +601,7 @@ function onPhone(d){
     if(!bs)return;
     document.body.insertAdjacentHTML('beforeend',`<div id="hostBar" style="position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;padding:10px;background:#1f2d3d;z-index:20"><span style="color:#fff;font:800 13px Nunito;align-self:center">👑 Amfitrió</span>${bs}</div>`);
     document.querySelectorAll('#hostBar button').forEach(b=>b.onclick=()=>{if(conn&&conn.open)conn.send({t:'hostcmd',cmd:b.dataset.c})});document.body.style.paddingBottom='80px';document.body.classList.add('hb');return}
+  if(d.t==='gps'){if(window.MG3D)MG3D.gps(d);return} /* on és la parella, al mapa del guia */
   if(d.t==='ui'){if(d.n&&d.n===uiN)return;uiN=d.n||0;if(window.Game)Game.phone(d,(a,v)=>{if(conn&&conn.open)conn.send({t:'act',a,v})});return}
   if(d.t==='lobby'){
     lobby=d;

@@ -8,7 +8,7 @@ const T=code=>'sambaparty/v2/'+code;
 /* el que s'envia moltes vegades per segon va sense confirmació i no fa cua: si la connexió s'encalla, val més l'últim valor que una pila de vells (retard al joystick) */
 const LIVE=new Set(['mv','aim','dist','ping','baim','bpow']),qos=m=>m.t==='ping'||m.t==='act'&&LIVE.has(m.a)?0:1;
 /* tocs únics que no es poden perdre: van per tots dos camins alhora (drecera i servidor) i la tele es queda només el primer que arriba */
-const TWICE=new Set(['putt','fire','anar']);
+const TWICE=new Set(['putt','fire','anar','dir']);
 const rid=()=>Math.random().toString(36).slice(2,10);
 
 function mkConn(sendFn){
