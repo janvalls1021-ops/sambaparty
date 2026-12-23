@@ -283,12 +283,14 @@ function skyDome(){
     fragmentShader:`uniform vec3 sun;varying vec3 vP;
       float h1(float n){return fract(sin(n*127.1)*43758.5453);}
       vec4 bank(float a,float e,float N,float base,float sz,float seed){
+        if(e<base-sz*.4||e>base+sz*1.05)return vec4(0.); /* fora de la franja d'aquest banc no hi pot haver cap núvol */
         float u=a*N,id=floor(u),d=-1.,sh=0.;
         for(int k=-2;k<=2;k++){float i=mod(id+float(k)+N,N),env=.35+.65*smoothstep(.25,.75,.5+.5*sin(i/N*6.283*3.+seed)+.35*(h1(i+seed)-.5));
           float r=sz*env*(.55+.6*h1(i*1.7+seed)),cx=(id+float(k)+.5+(h1(i+seed*3.)-.5)*.7)/N*6.283;
           vec2 q=vec2(a*6.283-cx,e-base);q.y*=q.y<0.?3.:1.15;float m=1.-length(q)/r;if(m>d){d=m;sh=q.y/r;}}
         return vec4(smoothstep(0.,.035,d),clamp(sh,0.,1.),d,1.);}
-      void main(){float e=asin(clamp(vP.y,-1.,1.)),a=atan(vP.z,vP.x)/6.28318+.5,h=max(vP.y,0.);
+      void main(){if(vP.y<-.1){gl_FragColor=vec4(.6,.84,.93,1.);return;} /* sota l'horitzó tot és d'un color, i el tapa el mar */
+      float e=asin(clamp(vP.y,-1.,1.)),a=atan(vP.z,vP.x)/6.28318+.5,h=max(vP.y,0.);
       vec3 c=mix(vec3(.62,.85,.97),vec3(.1,.42,.86),pow(h,.5));
       float s=max(dot(vP,sun),0.);c+=vec3(1.,.85,.55)*(pow(s,90.)*.8+pow(s,8.)*.14);
       vec3 lo=vec3(.67,.82,.94),hi=vec3(1.,.99,.96);
