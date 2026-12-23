@@ -379,7 +379,7 @@ const LIAR=[
 ];
 async function mentider(list){
   if(list.length<3)return banderes(list);
-  const pts=new Map(list.map(p=>[p,0])),rounds=PRAC?1:2,pairs=fresh('liar',LIAR,rounds),liars=[0,1].map(()=>list[Math.floor(Math.random()*list.length)]); /* l'impostor pot repetir */
+  const pts=new Map(list.map(p=>[p,0])),rounds=PRAC?1:2,pairs=fresh('liar',LIAR,rounds),liars=shuffle(list); /* ningú no fa d'impostor dos cops */
   for(let r=0;r<rounds;r++){
     const [w,lw,wc,lc]=pairs[r],liar=liars[r],clue=new Map();
     /* pistes d'una en una: l'impostor mai no és el primer, així sempre té alguna cosa per agafar-se (a la prova, primer els que tenen mòbil) */
@@ -410,7 +410,9 @@ async function mentider(list){
     await timerBar(25000,()=>vote.size>=list.length);stop();
     const cnt=new Map(list.map(p=>[p,0]));vote.forEach(q=>cnt.set(q,cnt.get(q)+1));
     const max=Math.max(...cnt.values()),caught=cnt.get(liar)===max&&max>0;
-    vote.forEach((q,p)=>{if(p!==liar&&q===liar)pts.set(p,pts.get(p)+1)});
+    vote.forEach((q,p)=>{if(p!==liar&&q===liar)pts.set(p,pts.get(p)+2)});
+    /* l'impostor: 1 per cada vot equivocat, i 3 més si s'escapa o 1 més si endevina la paraula */
+    let won=[...vote].filter(([p,q])=>p!==liar&&q!==liar).length;
     /* enxampat: encara té una oportunitat, si endevina la paraula */
     let guess=null,saved=false;
     if(caught){
@@ -421,11 +423,12 @@ async function mentider(list){
       if(liar.bot)setTimeout(()=>{if(guess==null){hit(liar);guess=Math.random()<.35?w:lw}},2000+Math.random()*3000);
       await timerBar(15000,()=>guess!=null);stop();
       const a=norm(String(guess||'').replace(/['’]/g,' ')),t=norm(w);saved=a===t||a.endsWith(' '+t)||(a.length>3&&t.startsWith(a)&&t.length-a.length<=1);
-      if(saved)pts.set(liar,pts.get(liar)+1);
-    }else pts.set(liar,pts.get(liar)+2);
+      if(saved)won++;
+    }else won+=3;
+    pts.set(liar,pts.get(liar)+won);
     X.sfx(!caught||saved?'fanfare':'good');
     mgAll(list,{g:'msg',msg:'L\'impostor era '+liar.name+'. La paraula: '+w});
-    body(`<div style="display:grid;gap:16px;justify-items:center;width:100%"><div class="big" style="font-size:44px">${!caught?'S\'ha escapat! +2':saved?'Enxampat, però l\'ha endevinada! +1':'Enxampat!'}</div><div style="display:flex;align-items:center;gap:16px;font:400 30px 'Lilita One'">${headHTML(liar,90)}<span>${esc(liar.name)} era l'impostor<br><small style="font:800 18px Nunito;opacity:.85">La paraula era <b style="color:#ffd166">${esc(w.toUpperCase())}</b> · ${caught?'ha dit: '+esc(guess||'res'):'la seva pista: '+esc(HINT[w]||'?')}</small></span></div><div class="tbl">${[...list].sort((a,b)=>cnt.get(b)-cnt.get(a)).map((p,i)=>`<div><span>${i+1}</span><span style="display:flex;align-items:center;gap:10px">${headHTML(p,34)}${esc(p.name)}</span><span>${cnt.get(p)} ${cnt.get(p)===1?'vot':'vots'}</span></div>`).join('')}</div></div>`);
+    body(`<div style="display:grid;gap:16px;justify-items:center;width:100%"><div class="big" style="font-size:44px">${!caught?'S\'ha escapat!':saved?'Enxampat, però l\'ha endevinada!':'Enxampat!'}${won?' +'+won:''}</div><div style="display:flex;align-items:center;gap:16px;font:400 30px 'Lilita One'">${headHTML(liar,90)}<span>${esc(liar.name)} era l'impostor<br><small style="font:800 18px Nunito;opacity:.85">La paraula era <b style="color:#ffd166">${esc(w.toUpperCase())}</b> · ${caught?'ha dit: '+esc(guess||'res'):'la seva pista: '+esc(HINT[w]||'?')}</small></span></div><div class="tbl">${[...list].sort((a,b)=>cnt.get(b)-cnt.get(a)).map((p,i)=>`<div><span>${i+1}</span><span style="display:flex;align-items:center;gap:10px">${headHTML(p,34)}${esc(p.name)}</span><span>${cnt.get(p)} ${cnt.get(p)===1?'vot':'vots'}</span></div>`).join('')}</div></div>`);
     foot(list,p=>p===liar?(caught&&!saved?'bad':'ok'):'',p=>nPts(pts.get(p)));
     /* enxampat: s'obre la trapa sota els seus peus */
     if(MG3D.P3){if(caught&&!saved){await sleep(1100);MG3D.P3.drop([liar]);MG3D.P3.cheer(list.filter(p=>vote.get(p)===liar))}else MG3D.P3.cheer([liar])}
@@ -589,7 +592,7 @@ const HOW={
   banderes:{d:'choice',t:['3 banderes: una de fàcil, una de mitjana i una d\'impossible. Tens 12 segons (l\'última, només 7).','Tria el país al mòbil.','1 punt per encert. Si hi ha empat, guanya qui ha respost més ràpid.']},
   calcula:{d:'type',t:['3 preguntes amb resposta numèrica: una fàcil, una mitjana i una difícil. Tens 18 segons.','Escriu el número al mòbil.','A cada pregunta: 3 punts per a qui s\'hi acosta més, 2 per al segon i 1 per al tercer.']},
   dibuixa:{d:'draw',t:['Cadascú dibuixa una vegada una paraula secreta al mòbil, i es veu a la tele.','Tries entre 3 paraules. Els altres escriuen què creuen que és: 40 segons (30 si sou 6 o més).','2 punts per al primer que ho endevina i 1 per als altres. Qui dibuixa guanya 1 punt si algú ho encerta.']},
-  mentider:{d:'type',t:['Tothom rep la mateixa paraula menys l\'impostor, que només té una pista difícil.','Per torns, cadascú escriu una paraula-pista (20 s) i surt a la tele. Després voteu qui és l\'impostor (25 s).','1 punt si votes bé l\'impostor. L\'impostor guanya 2 punts si no és el més votat; si l\'enxampeu, encara en guanya 1 si endevina la paraula.']},
+  mentider:{d:'type',t:['Tothom rep la mateixa paraula menys l\'impostor, que només té una pista difícil.','Per torns, cadascú escriu una paraula-pista (20 s) i surt a la tele. Després voteu qui és l\'impostor (25 s).','2 punts si votes bé l\'impostor. L\'impostor guanya 3 punts si s\'escapa, o 1 si l\'enxampeu però endevina la paraula, i 1 més per cada jugador que voti malament.']},
   mesmenys:{d:'choice',t:['Surt una dada i una altra cosa del mateix tema sense el número.','Tria si en té MÉS o MENYS (10 segons). Si falles, quedes eliminat (si falleu tots, seguiu tots).','Guanya qui encerta més seguides. Si hi ha empat, es tira el dau.']},
   color:{d:'slider',t:['2 colors. Cada color surt a la tele 22 segons.','Mou les 3 barres del mòbil (to, intensitat, llum) fins que sigui igual i prem Enviar.','Cada color val fins a 100 punts: com més s\'hi assembli, més punts. Si no envies, val el que tinguis al final.']},
   atura:{d:'stop',t:['1 ronda. La tele diu 3, 2, 1 i comenceu tots alhora.','Als 3 segons baixa la persiana i tapa el cronòmetre: compta mentalment i prem PARA al temps que demanen (un número sencer del 5 al 10).','Guanya qui s\'hi acosta més.']},
