@@ -257,6 +257,8 @@ body.ingame #phone h1{display:none}
 body.ingame .card{background:var(--cream,#fff8e8);border:4px solid #1f2d3d;border-radius:22px;box-shadow:0 6px 0 rgba(31,45,61,.35)}
 #pHdr{display:flex;align-items:center;gap:12px;padding:10px 14px;margin-bottom:16px;text-align:left}
 #pHdr .hc{width:56px;height:56px;border-radius:50%;border:4px solid #1f2d3d;overflow:hidden;flex:none}
+#rfTV{position:fixed;left:14px;bottom:14px;z-index:70;width:44px;height:44px;min-height:0;padding:0;border:0;border-radius:50%;background:#fff;color:#1f2d3d;font:800 24px/44px Nunito,sans-serif;box-shadow:0 4px 0 rgba(0,0,0,.12);opacity:.45;cursor:pointer}#rfTV:hover,#rfTV:focus-visible{opacity:1}
+#rfPh{margin-left:auto;flex:none;width:44px;height:44px;min-height:0;padding:0;border:0;border-radius:50%;background:#e8eef4;color:#1f2d3d;font:800 24px/44px Nunito,sans-serif;box-shadow:none}
 #pHdr b{font:400 26px "Lilita One",sans-serif;color:#1f2d3d}
 body.ingame button{border:4px solid #1f2d3d;box-shadow:inset 0 -7px 0 rgba(0,0,0,.18),inset 0 4px 0 rgba(255,255,255,.35),0 6px 0 #1f2d3d;font-family:"Lilita One",sans-serif;font-weight:400;transition:transform .06s}
 body.ingame button:active{transform:translateY(4px);box-shadow:inset 0 -5px 0 rgba(0,0,0,.18),0 2px 0 #1f2d3d}
@@ -650,7 +652,9 @@ async function intro(){
 /* ================= PARTIDA GUARDADA =================
    La tele desa la partida al seu navegador al començament de cada ronda i de cada torn. Si es tanca o es recarrega, es pot continuar des d'aquell punt
    (mai a mitja animació) i a la mateixa sala. Les fotos van a part perquè pesen i no canvien */
-const SAVE='sp-partida',SAVEPH='sp-partida-fotos';let KEEPS=false;
+const SAVE='sp-partida',SAVEPH='sp-partida-fotos';let KEEPS=false,LEAVE=false;
+/* tancar la tele sense voler a mitja partida: el navegador ho pregunta abans (el botó de refrescar no) */
+addEventListener('beforeunload',e=>{if(KEEPS&&!LEAVE){e.preventDefault();e.returnValue=''}});
 const PF=['id','char','name','face','look','color','bot','pos','beatX','inV','burn','burnN','st'];
 function save(order,i){if(!KEEPS)return;try{localStorage.setItem(SAVE,JSON.stringify({v:1,t:Date.now(),room:window.__room||'',n:G.players.length,round:G.round,order:order?order.map(p=>p.id):null,i:i||0,
   players:G.players.map(p=>Object.fromEntries(PF.map(k=>[k,p[k]]))),gates:GATES.map(q=>({need:q.need,open:q.open})),hist:G.hist,played:[...G.played]}))}catch(e){console.warn('no es pot desar la partida',e)}}
@@ -928,8 +932,12 @@ window.Game={
     /* ?cine: per provar les cinemàtiques una a una. No arrenca la partida; __tile('A') fa caure el primer jugador en aquella casella */
     if(new URLSearchParams(location.search).has('cine')){window.__tile=(t,i)=>{const p=G.players[i||0];FORCE=t;return resolveTile(p,0)};window.__G=G;return}
     KEEPS=!PROVA&&!new URLSearchParams(location.search).get('jocs');
+    if(KEEPS&&!$('#rfTV')){const b=document.createElement('button');b.id='rfTV';b.type='button';b.textContent='↻';b.title='Refrescar (la partida no es perd)';b.setAttribute('aria-label',b.title);b.onclick=()=>{LEAVE=true;location.reload()};document.body.appendChild(b)}
     if(KEEPS){const ph={};players.forEach(p=>{if(p.photo)ph[p.id]=p.photo});try{localStorage.setItem(SAVEPH,JSON.stringify(ph))}catch(e){}}
-    if(back){const w=GATES.find(q=>LAYOUT[q.g]==='Q');Board3D.restore({open:w&&w.open,need:w&&w.need});drawRank(null);Sfx.start();uiAll('watch',{msg:'Continuem la partida! Mira la tele'});say('Continuem!','La partida segueix on era');loop();return}
+    if(back){const w=GATES.find(q=>LAYOUT[q.g]==='Q');Board3D.restore({open:w&&w.open,need:w&&w.need});drawRank(null);Sfx.start();uiAll('watch',{msg:'Continuem la partida! Mira la tele'});say('Continuem!','La partida segueix on era');
+      for(let i=0;i<40&&players.some(p=>!p.bot&&!p.online);i++)await sleep(200); /* fins a 8 s perquè tornin els mòbils: si no, la tele jugaria per ells */
+      loop();return}
+    if(KEEPS){G.round=1;save();G.round=0} /* ja des de la presentació: si es refresca aquí, es comença per la ronda 1 amb els mateixos jugadors */
     let pi=null;if(!PROVA){await intro();pi=await presenterIntro();}
     Sfx.start();
     if(!PROVA)await((pi&&pi.salt)||Board3D.startCine()); /* també si s'ha saltat la intro: el salt amb paracaigudes obre la partida */
@@ -960,7 +968,7 @@ window.Game={
     const box=$('#pGame');if(!box)return;
     for(const q of['#pIn','#pJoin','#pPick'])$(q).hidden=true; /* si el mòbil s'ha recarregat a mitja partida, la pantalla d'entrar no s'ha de quedar a sobre del comandament */box.hidden=false;box.classList.remove('mgp');document.body.classList.add('playing');scrollTo(0,0);
     /* capçalera amb la teva cara i el teu nom */
-    const me=window.ME_INFO;if(me&&!$('#pHdr')){const c=charOf(me);box.insertAdjacentHTML('beforebegin',`<div id="pHdr" class="card"><span class="hc" style="background:${me.color}">${c?`<img src="${c.round}" alt="">`:''}</span><b>${esc(me.name)}</b></div>`)}
+    const me=window.ME_INFO;if(me&&!$('#pHdr')){const c=charOf(me);box.insertAdjacentHTML('beforebegin',`<div id="pHdr" class="card"><span class="hc" style="background:${me.color}">${c?`<img src="${c.round}" alt="">`:''}</span><b>${esc(me.name)}</b><button type="button" id="rfPh" aria-label="Refrescar">↻</button></div>`);$('#rfPh').onclick=()=>location.reload()}
     phoneInit(box);requestAnimationFrame(()=>box._fit());
     Minigames.pracBar(d,sendAct,box);if(d.mode==='mg'){Minigames.phone(d,sendAct,box);return}
     if(d.mode==='ready'){box.innerHTML=`<h2>Hola, ${esc(d.name||'')}!</h2><p>Quan estiguis a punt, prem el botó</p><button class="big fill" id="rdyB" style="background:#2ec4b6">Estic llest!</button>`;$('#rdyB').onclick=()=>{sendAct('ready',1);box.innerHTML='<h2>Llest!</h2><p>Esperant els altres...</p>'};return}
