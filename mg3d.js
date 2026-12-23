@@ -837,9 +837,9 @@ async function equips(list,obre){
   obre();await play((END+1.5)*1000+300,(dt,el)=>{if(el>300)tick(dt);else st.render()})}
 
 /* =============== ESTIRAR LA CORDA: dos equips sobre els núvols i, al mig, un drac amb la boca oberta que es menja qui cau. S'ha de tocar el mòbil a cada cop de tambor; el ritme es va accelerant i qui va a destemps rellisca. Al millor de tres =============== */
-/* cada parella: [al començament de tot, al màxim]. PER = ritme inicial, MIN = el més ràpid, OK/BE = marge (ms) per a «Perfecte!» i «Bé!»,
-   CAN = quant s'accelera a cada canvi de ritme, CADA = cada quants cops canvia */
-const CORDA={PER:[820,680],MIN:[600,360],ACC:[.995,.982],OK:[60,30],BE:[130,62],CAN:[.88,.66],CADA:[8,4],SECS:40};
+/* cada parella: [al començament de la ronda, al màxim]; totes les rondes són iguals. PER = ritme inicial, MIN = el més ràpid, OK/BE = marge (ms) per a «Perfecte!» i «Bé!»,
+   CAN = quant s'accelera a cada canvi de ritme, CADA = cada quants cops canvia. Fins als FACIL segons és ben fàcil i, durant els PUJA següents, puja a poc a poc fins al màxim */
+const CORDA={PER:820,MIN:[660,340],ACC:[.998,.985],OK:[60,26],BE:[140,50],CAN:[.93,.68],CADA:[9,4],FACIL:15,PUJA:35,SECS:60};
 /* els equips de la corda: els fa la cinemàtica d'abans de la prova (p.mgEq); si no n'hi ha, a l'atzar */
 const teamsOf=list=>{const h=Math.ceil(list.length/2);if(list.filter(p=>p.mgEq===0).length!==h||list.filter(p=>p.mgEq===1).length!==list.length-h)A.shuffle([...list]).forEach((p,k)=>p.mgEq=k<h?0:1);return[...list].sort((a,b)=>a.mgEq-b.mgEq)};
 /* el cap del drac mirant cap a la càmera. up i lo són les dues barres (giren pel darrere); open(k): 0 tancada, 1 ben oberta */
@@ -883,17 +883,19 @@ async function corda(list){
   const wins=[0,0];st.add(`<div id="tw0" style="position:absolute;left:16px;top:16px"></div>`);st.add(`<div id="tw1" style="position:absolute;right:124px;top:16px"></div>`);
   const hud=()=>[0,1].forEach(e=>{const q=$('#tw'+e);if(q)q.innerHTML=`<div style="display:flex;align-items:center;gap:8px;flex-direction:${e?'row-reverse':'row'};padding:6px 14px;border-radius:99px;border:4px solid #1f2d3d;background:${CO[e]};color:#fff;font:400 26px 'Lilita One';box-shadow:0 4px 0 rgba(31,45,61,.35)">${cs.filter(c=>c.e===e).map(c=>A.headHTML(c.p,40)).join('')}${PR0?'':`<span style="letter-spacing:4px">${'★'.repeat(wins[e])}${'☆'.repeat(2-wins[e])}</span>`}</div>`});hud();
   /* ---- el ritme: tot va amb l'hora real, no amb els fotogrames ---- */
-  const now=()=>performance.now();let per=CORDA.PER[0],RD=0,up=null,past=[],cnt=0,beatOn=false,last=-1e9,run=false,xT=0,x=0,beats=0,t0=0,lost=-1,tt=0,ev=0,chg=0,chS=0;
-  /* dificultat, de 0 a 1: comença fàcil i puja sense parar, dins de cada ronda i d'una ronda a l'altra */
-  const dif=()=>PR0?0:clamp(RD*.35+(run?(now()-t0)/25000*.35:0),0,1),dv=k=>lerp(CORDA[k][0],CORDA[k][1],dif());
-  /* nou: el primer cop d'un ritme nou. S'anuncia i té una mica més de marge */
+  const now=()=>performance.now();let per=CORDA.PER,tp=per,up=null,past=[],cnt=0,beatOn=false,last=-1e9,run=false,xT=0,x=0,beats=0,t0=0,lost=-1,tt=0,ev=0,chg=0,chS=0;
+  /* dificultat, de 0 a 1: a cada ronda torna a començar fàcil i puja amb una corba suau, sense esglaons */
+  const dif=()=>PR0||!run?0:ease(clamp(((now()-t0)/1000-CORDA.FACIL)/CORDA.PUJA,0,1)),dv=k=>lerp(CORDA[k][0],CORDA[k][1],dif());
+  /* nou: mentre s'agafa un ritme nou. S'anuncia i té una mica més de marge */
   const mk=(t,nou)=>{up={t,nou,live:cnt>=4,got:new Map()};cs.forEach(c=>{if(!c.p.bot)return;const hard=(1.9-.8*dif())*(nou?1.3:1);if(Math.random()>.04*hard)c.bt.push(t+(Math.random()+Math.random()+Math.random()-1.5)*c.skill*1.75*hard)})},
-    beatsGo=p=>{per=p;cs.forEach(c=>c.bt=[]);cnt=0;past=[];beatOn=true;ev=6;chg=0;mk(now()+800)},
+    beatsGo=p=>{per=tp=p;cs.forEach(c=>c.bt=[]);cnt=0;past=[];beatOn=true;ev=6;chg=0;mk(now()+800)},
     /* el so es programa un quart de segon abans: així el ritme és clavat encara que la imatge s'encalli un moment */
     beat=()=>{const t=now();if(!beatOn)return;if(!up.snd&&up.t-t<260){up.snd=true;A.sfx('tambor',Math.max(0,up.t-t)/1000)}while(t>=up.t){last=t;past.push(up);if(past.length>4)past.shift();if(up.live)beats++;cnt++;
-      /* cada pocs cops el ritme canvia de cop, més ràpid o més lent: es diu en un rètol i es veu en l'anella */
-      const nou=cnt>4&&--ev<=0;if(nou){const p0=per;const f=dv('CAN')*rnd(.95,1.05),mn=dv('MIN'),mx=CORDA.PER[0];per=clamp(per*f<mn||(per<mx*.85&&Math.random()<.45)?per/f:per*f,mn,mx);ev=Math.round(dv('CADA'))+int(-1,1);chg=1.1;chS=per<p0?0:1}
-      else if(cnt>4)per=Math.max(Math.min(per,dv('MIN')),per*dv('ACC'));mk(t-up.t>1500?t+per:up.t+per,nou)}
+      /* cada uns quants cops el ritme canvia, més ràpid o més lent: es diu en un rètol i es veu en l'anella */
+      if(cnt>4&&--ev<=0){const f=dv('CAN')*rnd(.96,1.04),mn=dv('MIN'),mx=CORDA.PER,a=tp;tp=clamp(tp*f<mn||(tp<mx*.85&&Math.random()<.45)?tp/f:tp*f,mn,mx);ev=Math.round(dv('CADA'))+int(-1,1);chg=1.1;chS=tp<a?0:1}
+      else if(cnt>4)tp=Math.max(Math.min(tp,dv('MIN')),tp*dv('ACC'));
+      /* el ritme nou s'agafa en uns tres cops, no de cop */
+      const nou=Math.abs(tp-per)>per*.06;per+=(tp-per)*.45;mk(t-up.t>1500?t+per:up.t+per,nou)}
       cs.forEach(c=>{if(c.bt[0]<=t)tap(c,c.bt.shift())})};
   const say=(c,k)=>{c.say.forEach((q,i)=>q.visible=i===k);c.sy=.42};
   function tap(c,ts){if(!beatOn||c.fall>=0)return;const L=[...past,up],e0=b=>ts-b.t-c.bias,b=L.reduce((a,q)=>Math.abs(e0(q))<Math.abs(e0(a))?q:a),err=e0(b),ae=Math.abs(err);
@@ -901,7 +903,7 @@ async function corda(list){
     /* de pressa els primers tocs i molt poc després: si no, el joc perdonaria qui va tard */
     if(!c.p.bot&&!b.nou&&ae<(c.n<8?320:200))c.bias=clamp(c.bias+err*(c.n++<8?.35:.06),-60,300);
     if(!b.live){c.hv=.7;return}if(!run||c.slip>.3)return;
-    const G=.155*(1+(now()-t0)/22000)/size[c.e];
+    const G=.155*(.45+1.9*dif())/size[c.e]; /* al tros fàcil es guanya poc terreny: la ronda es decideix quan es complica */
     if(b.got.has(c)||ae>Math.min(dv('BE')*(b.nou?1.4:1),per*.34)){/* tocar dos cops al mateix compàs anul·la l'encert: picar com un boig no pot sortir a compte */
       const had=b.got.get(c)||0;if(had)c.ok--;c.slip=.6;xT-=c.s*(had+G*.7);say(c,2);A.sfx('hop');A.mg(c.p,{g:'buzz'});b.got.set(c,0);return}
     const q=ae<=dv('OK'),w=G*(q?1:.65);b.got.set(c,w);c.ok++;c.hv=1;xT+=c.s*w;say(c,q?0:1)}
@@ -931,7 +933,7 @@ async function corda(list){
   const RN=PR0?1:3;
   for(let r=0;r<RN&&Math.max(...wins)<2;r++){
     x=xT=0;lost=-1;run=false;bite=full=0;cs.forEach(c=>{c.fall=-1;c.fx=0;c.g.scale.setScalar(1);c.gone=false;c.slip=c.hv=0});A.sfx('ready');
-    let off=title(st,`${PR0?'Escolteu el tambor!':'Ronda '+(r+1)}<small>Toqueu el mòbil a cada cop</small>`);$('#s3 .ttl3').style.top='84%';RD=r;beatsGo(dv('PER'));
+    let off=title(st,`${PR0?'Escolteu el tambor!':'Ronda '+(r+1)}<small>Toqueu el mòbil a cada cop</small>`);$('#s3 .ttl3').style.top='84%';beatsGo(CORDA.PER);
     /* quatre cops de prova per agafar el ritme */
     await play(9000,dt=>{tick(dt);return cnt<4});off();run=true;t0=now();A.sfx('go');off=title(st,'Estireu!');$('#s3 .ttl3').style.top='84%';const SEC=PR0?16:CORDA.SECS,clk=clock(st);
     await play(SEC*1000,(dt,el)=>{if(off&&el>900){off();off=null}clk(SEC-el/1000);tick(dt);return Math.abs(xT)<1});if(off)off();$('#s3 .clk')?.remove();run=beatOn=false;
@@ -1633,7 +1635,7 @@ window.MG3D={init(a){A=a;return{cegues,salta,trilero,drac,tren,punys,atura,memor
     gel:{d:'joy',t:['Gira el mòbil: joystick a l\'esquerra per caminar i SALTA! a la dreta.','Cada bloc de gel s\'esquerda el primer cop que el trepitges i es trenca el segon. Si et quedes quiet, també s\'esquerda! Als 30 s el gel es desfà sol.','Salta per sobre dels forats: si caus a l\'aigua, quedes eliminat. Guanya l\'últim pingüí dret.']},
     cadires:{d:'joy',t:['Mentre sona la música, volteu sols. No toquis el joystick o cauràs de cul!','Quan es talli en sec, gira\'t cap a una cadira lliure amb el joystick i corre a seure. Pots empènyer els altres!','Compte amb els enganys: la música s\'alenteix, s\'accelera, s\'encalla o se\'n va lluny, però si sona encara no val! Si hi caus, passes a voltar un pas més enfora. Qui es queda dret, eliminat!']},
     pica:{d:'run',t:['Gira el mòbil. Mantén premut el botó per córrer cap a la paret i deixa\'l anar per parar. Compte: trigues una mica a frenar!','Mentre l\'ogre pica, corre. Quan es gira, quiet! Si et veu moure\'t, et llança un tronc: toca SALTA just quan t\'arribi als peus o tornes a la sortida.','Com més a prop sou, més s\'enfada i més trampes fa: es gira dos cops o fa veure que dorm. Guanya qui toca la paret primer; als 60 segons, qui hi és més a prop.']},
-    corda:{d:'tap',t:['Dos equips sobre els núvols i un drac afamat al mig. Escolta el tambor i toca el mòbil just a cada cop.','Com més a temps aneu tots, més estireu. Si toques a destemps, rellisques i el teu equip perd terreny.','Toca quan l\'anella arribi al tambor. Comença fàcil, però cada cop canvia més de ritme! Guanya qui tira l\'altre al drac dues vegades: tot l\'equip s\'endú els millors daus.']},
+    corda:{d:'tap',t:['Dos equips sobre els núvols i un drac afamat al mig. Escolta el tambor i toca el mòbil just a cada cop.','Com més a temps aneu tots, més estireu. Si toques a destemps, rellisques i el teu equip perd terreny.','Toca quan l\'anella arribi al tambor. Cada ronda comença fàcil i es va complicant! Guanya qui tira l\'altre al drac dues vegades: tot l\'equip s\'endú els millors daus.']},
     talla:{d:'talla',t:['Al mòbil hi surt la mateixa figura que a la tele. Fes-hi una ratlla amb el dit perquè quedi partida en dues meitats iguals.','Tens 10 segons i pots repetir la ratlla tantes vegades com vulguis. Quan t\'agradi, prem TALLA!','Tres rondes, cada cop més difícils. Guanya qui s\'ha desviat menys sumant-les totes.']},
     golf:{d:'sling',t:['Gira el mòbil. Posa-hi el dit, estira\'l enrere i deixa\'l anar: la pilota surt cap a l\'altra banda. Com més estires, més fort.','Tots jugueu alhora i en 2 camps diferents. Cada camp té un pas estret amb un obstacle. Si caus a l\'aigua, tornes on eres.','Punts a cada camp: 5 per al primer que arriba al forat, 4 per al segon... Quan arriba el primer, als altres els queden 20 segons.']},
     tren:{d:'tap',t:['Passa un tren llarg ple de personatges. Compta\'ls!','Després, posa el número al mòbil. Compte: alguns canvien de finestra!','Guanya qui s\'equivoca de menys persones.']}}};
