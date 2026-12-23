@@ -1034,7 +1034,7 @@ async function atura(list){
   const sq=a=>1/Math.pow(Math.pow(Math.abs(Math.cos(a)),8)+Math.pow(Math.abs(Math.sin(a)),8),1/8);
   const tw=list.map((p,i)=>{const g=new THREE.Group(),P=kit.Part(),col=p.color||'#3a86ff',x=(i-(n-1)/2)*SP;g.position.x=x;
     P.add(kit.loft([[0,1.5,1.2],[.2,1.5,1.2],[.26,1.36,1.06],[3,1.36,1.06],[3.06,1.5,1.2],[3.26,1.5,1.2],[3.27,.1,.1]],{seg:44,sub:1,mod:sq}),(a,y)=>y<.23||y>3.03?'#ffc93c':col);P.add(box(2.34,1.7,.16),'#1f2d3d',[0,1.66,1.06]);P.add(box(2.6,.34,.42),'#39434f',[0,2.92,1.22]);for(const s of[-1,1])P.add(box(.1,2.5,.24),'#39434f',[s*1.22,1.62,1.2]);S.add(g);g.add(P.mesh());
-    const c=document.createElement('canvas');c.width=512;c.height=340;const cx=c.getContext('2d'),tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;const d=new THREE.Mesh(new THREE.PlaneGeometry(2.14,1.42),new THREE.MeshBasicMaterial({map:tex,toneMapped:false}));d.position.set(0,1.66,1.15);g.add(d);
+    const c=document.createElement('canvas');c.width=512;c.height=340;const cx=c.getContext('2d',{willReadFrequently:true}),tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;tex.generateMipmaps=false;tex.minFilter=THREE.LinearFilter;const d=new THREE.Mesh(new THREE.PlaneGeometry(2.14,1.42),new THREE.MeshBasicMaterial({map:tex,toneMapped:false}));d.position.set(0,1.66,1.15);g.add(d);
     /* persiana de lamel·les */
     const Q=kit.Part();for(let k=0;k<8;k++)Q.add(box(2.36,.27,.1),k%2?'#9aa6b5':'#b4bfcc',[0,-.15-k*.3,0]);Q.add(box(2.36,.12,.16),'#ffc93c',[0,-2.42,0]);const sh=new THREE.Group();sh.add(Q.mesh());const qm=tag('?',{bg:'#ffc93c',h:1});qm.position.set(0,-1.2,.2);sh.add(qm);sh.position.set(0,2.78,1.34);sh.scale.y=.001;sh.visible=false;g.add(sh);
     const b=button();b.position.set(.55,3.27,.62);g.add(b);const lm=new THREE.Mesh(kit.ball(14,10),new THREE.MeshBasicMaterial({color:'#ff3b45',toneMapped:false}));lm.scale.setScalar(.17);lm.position.set(-.85,3.42,.8);g.add(lm);
@@ -1052,8 +1052,8 @@ async function atura(list){
   const stopT=(t,ms)=>{if(t.res!=null)return;t.res=ms;t.hit=0;t.lm.material.color.set('#4be05c');A.sfx('hop')};
   const sign=st.add(`<div class="pill" style="left:50%;top:14px;transform:translateX(-50%);font-size:clamp(26px,3.4vw,52px);padding:8px 34px;gap:14px">Atureu el temps a <span style="color:#ff3b45">${TG} s</span></div>`);
   A.mgAll(list,{g:'msg',msg:'Atura el temps a '+TG+' s · prepara\'t!'});await play(1800,tick);await count(st,tick);
-  const go=performance.now();A.mgAll(list,{g:'stopwatch',target:TG});A.listen((p,d)=>{if(d.a==='swstop'&&of.has(p)&&isFinite(+d.v))stopT(of.get(p),+d.v)});let cov=false;
-  await play(TG*1000+12000,dt=>{const ms=performance.now()-go;tw.forEach(t=>{if(t.bot!=null&&ms>=t.bot)stopT(t,Math.round(t.bot));if(!cov||t.shut<1)dial(t,(t.res!=null?t.res:ms)/1000)});if(!cov&&ms>=3000){cov=true;A.sfx('crash');tw.forEach(t=>t.want=1)}tick(dt);return tw.some(t=>t.res==null)});
+  const go=performance.now();A.mgAll(list,{g:'stopwatch',target:TG});A.listen((p,d)=>{if(d.a==='swstop'&&of.has(p)&&isFinite(+d.v))stopT(of.get(p),+d.v)});let cov=false,nf=0; /* els marcadors es refresquen per torns: vint cops per segon ja es veu continu */
+  await play(TG*1000+12000,dt=>{const ms=performance.now()-go;tw.forEach((t,i)=>{if(t.bot!=null&&ms>=t.bot)stopT(t,Math.round(t.bot));if((!cov||t.shut<1)&&(t.res!=null||(nf+i)%3===0))dial(t,(t.res!=null?t.res:ms)/1000)});nf++;if(!cov&&ms>=3000){cov=true;A.sfx('crash');tw.forEach(t=>t.want=1)}tick(dt);return tw.some(t=>t.res==null)});
   A.stop();if(!cov){tw.forEach(t=>t.want=1)}A.mgAll(list,{g:'msg',msg:'Objectiu: '+TG+' s · mira la tele!'});await play(900,tick);
   /* les persianes pugen una a una: del que s'ha equivocat més al que ho ha clavat */
   tw.forEach(t=>{t.diff=t.res==null?99:Math.abs(t.res/1000-TG)});
