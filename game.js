@@ -12,7 +12,7 @@ const figOf=(p,pose)=>{const c=charOf(p);return charSVG(c||{name:p.name,color:p.
 const pose=(p,k,ms=2800)=>{if(window.Board3D&&Board3D.pose)Board3D.pose(p,k,ms)};
 
 /* ================= REGLES ================= */
-/* Y bruixa (et lliguen a la foguera: només en surts amb dobles, o al tercer intent) · S sortida · N normal · A +3 · R −3 · K −6 · I intercanvi · D duel · C cofre · F cim */
+/* Y bruixa (et lliguen a la foguera: a la ronda següent, amb dobles surts i avances; si no, t'alliberen i perds el torn) · S sortida · N normal · A +3 · R −3 · K −6 · I intercanvi · D duel · C cofre · F cim */
 /* 3 zones de 20 caselles: platja, jungla i muntanya. X = camí estret vora el precipici */
 /* sense cofre. Cada zona amb bons i dolents equilibrats; res de dolent just després de l'ogre;
    el duel de la muntanya on s'hi cau de veritat (després de la cova tothom tira des del mateix lloc) */
@@ -531,7 +531,8 @@ async function gateEvent(p,gt,left){
       show=res=>center(`<div style="display:grid;justify-items:center;gap:34px"><div class="rpv" style="${res?'':'visibility:hidden;'}background:${r===1?'#22b573':r===2?'#e5383b':'#5c6b7a'}">${r===1?esc(p.name)+' guanya!':r===2?'Guanya el baby ogre!':'Empat!'}</div><div class="rpc">${card(v,res&&r?(r===1?'w':'l'):'',p.color,p.name)}${card(o,res&&r?(r===2?'w':'l'):'','#6f9a44','Baby ogre')}</div><div style="${res?'':'visibility:hidden'}">${rpsTxt(r?['La pedra esclafa les tisores','El paper embolica la pedra','Les tisores tallen el paper'][r===1?v:o]:'Heu tret el mateix: una altra!','#1f2d3d')}</div></div>`);
     show(false);Sfx.play('tick');await sleep(800);show(true);Sfx.play(r===1?'good':r===2?'bad':'tick');await sleep(r?3000:1600);center('');
     if(!r)continue;
-    if(r===1){p.beatX=true;say('L\'has guanyat!',left>1?p.name+' passa i avança les '+(left-1)+' que li quedaven':p.name+' passa');await Board3D.cannonSulk(p);return Math.max(0,left-1)}
+    p.beatX=true; /* només un cop per jugador: si ja l'ha guanyat, o ja ha pagat passant pel volcà, no hi torna encara que el tirin enrere */
+    if(r===1){say('L\'has guanyat!',left>1?p.name+' passa i avança les '+(left-1)+' que li quedaven':p.name+' passa');await Board3D.cannonSulk(p);return Math.max(0,left-1)}
     break;
   }
   say('FOC!',p.name+' surt disparat cap al volcà!');
@@ -622,8 +623,8 @@ async function resolveTile(p,rank){
   else if(t==='Y'){
     if(LAYOUT[p.pos]!=='Y'||G.players.some(x=>x!==p&&x.burn)){say('Bruixa!','La foguera ja està ocupada: avui t\'escapes');await sleep(1800);return}
     say('Bruixa!','Els vilatans de Samba vénen a buscar '+p.name+'...');Sfx.play('rumble');await sleep(900);
-    await Board3D.witchHunt(p);p.burn=G.round+1;p.burnN=0;Sfx.play('bad');
-    await banner(p.name+' a la foguera!','A la propera ronda, si treu dobles s\'escapa','#5b2a86',2600);
+    await Board3D.witchHunt(p);p.burn=G.round+1;Sfx.play('bad');
+    await banner(p.name+' a la foguera!','Al proper torn, amb dobles s\'escapa i avança; si no, perd el torn','#5b2a86',2600);
   }
 }
 
@@ -656,7 +657,7 @@ async function intro(){
 const SAVE='sp-partida',SAVEPH='sp-partida-fotos';let KEEPS=false,LEAVE=false;
 /* tancar la tele sense voler a mitja partida: el navegador ho pregunta abans (el botó de refrescar no) */
 addEventListener('beforeunload',e=>{if(KEEPS&&!LEAVE){e.preventDefault();e.returnValue=''}});
-const PF=['id','char','name','face','look','color','bot','pos','beatX','inV','burn','burnN','st','mgDau'];
+const PF=['id','char','name','face','look','color','bot','pos','beatX','inV','burn','st','mgDau'];
 function save(order,i){if(!KEEPS)return;try{localStorage.setItem(SAVE,JSON.stringify({v:1,t:Date.now(),room:window.__room||'',n:G.players.length,round:G.round,order:order?order.map(p=>p.id):null,i:i||0,
   players:G.players.map(p=>Object.fromEntries(PF.map(k=>[k,p[k]]))),gates:GATES.map(q=>({need:q.need,open:q.open})),hist:G.hist,played:[...G.played]}))}catch(e){console.warn('no es pot desar la partida',e)}}
 function saveClear(){KEEPS=false;try{localStorage.removeItem(SAVE);localStorage.removeItem(SAVEPH)}catch(e){}}
@@ -689,14 +690,13 @@ async function arrived(p){
 async function turn(p,rank){
   drawRank(p);setMe(p);if(window.Board3D&&Board3D.ready)await Board3D.glideTo(p);
   await sleep(300); /* primer s'enfoca bé el personatge, després els daus */
-  /* bruixa: lligat a la foguera, tira dos daus: amb dobles s'escapa i avança; si no, s'hi queda. Al tercer intent fallat l'alliberen (surt a la ronda següent) */
+  /* bruixa: lligat a la foguera, tira dos daus: amb dobles s'escapa i avança; si no, perd aquest torn i l'alliberen (a la ronda següent ja juga normal) */
   let esc0=0;
   if(p.burn){const still=LAYOUT[p.pos]==='Y';const due=p.burn<=G.round;
     if(!still){p.burn=null;await Board3D.witchFree(p,true)}
-    else if(due){const d=diceFor(rank,p),s=await rollDice(p,d.length>1?d:[6,6],p.name+': treu dobles per escapar-te!','Si no treus dobles, et quedes a la foguera'),[a,b]=p.lastVals;
+    else if(due){const d=diceFor(rank,p),s=await rollDice(p,d.length>1?d:[6,6],p.name+': treu dobles per escapar-te!','Si no treus dobles, perds el torn'),[a,b]=p.lastVals;
       if(a===b){p.burn=null;if(p.st)p.st.dob++;Sfx.play('good');await banner('Dobles!',p.name+' s\'escapa de la foguera i avança '+s,'#22b573',1700);await Board3D.witchFree(p);esc0=s}
-      else{const last=++p.burnN>=3;Sfx.play('bad');await banner('No són dobles!',last?'Però els vilatans se n\'han cansat i l\'alliberen':p.name+' continua a la foguera (intent '+p.burnN+' de 3)','#5b2a86',2000);
-        if(last){p.burn=null;await Board3D.witchFree(p);await sleep(600)}return}}}
+      else{Sfx.play('bad');await banner('No són dobles!',p.name+' perd el torn, però els vilatans l\'alliberen','#5b2a86',2000);p.burn=null;await Board3D.witchFree(p);await sleep(600);return}}}
   const dice=diceFor(rank,p);
   if(p.inV){
     Board3D.focusVolcano();
@@ -979,6 +979,7 @@ window.Game={preIntro,
     css();
     const box=$('#pGame');if(!box)return;
     for(const q of['#pIn','#pJoin','#pPick'])$(q).hidden=true; /* si el mòbil s'ha recarregat a mitja partida, la pantalla d'entrar no s'ha de quedar a sobre del comandament */box.hidden=false;box.classList.remove('mgp');document.body.classList.add('playing');scrollTo(0,0);
+    {const a=document.activeElement;if(a&&a.tagName==='INPUT'&&d.g!=='text'&&d.g!=='word')a.blur()} /* tanca bé el teclat abans de treure el camp: si no, a l'iPhone la pantalla pot quedar desplaçada */
     /* capçalera amb la teva cara i el teu nom */
     const me=window.ME_INFO;if(me&&!$('#pHdr')){const c=charOf(me);box.insertAdjacentHTML('beforebegin',`<div id="pHdr" class="card"><span class="hc" style="background:${me.color}">${c?`<img src="${c.round}" alt="">`:''}</span><b>${esc(me.name)}</b><button type="button" id="rfPh" aria-label="Refrescar">↻</button></div>`);$('#rfPh').onclick=()=>location.reload()}
     phoneInit(box);requestAnimationFrame(()=>box._fit());
