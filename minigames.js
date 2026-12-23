@@ -571,9 +571,8 @@ async function mapa(list){
 function findTies(ranked){
   const lab=p=>p.mgTie||p.mgLabel,out=[];
   for(let i=0,j;i<ranked.length;i=j){for(j=i+1;j<ranked.length&&lab(ranked[j])&&lab(ranked[j])===lab(ranked[i]);)j++;
-    /* els d'una mateixa parella (Minigol) no desempaten entre ells */
-    const g=ranked.slice(i,j);if(g.length>1&&!g.every(p=>p.mgTeam&&p.mgTeam===g[0].mgTeam))out.push(g)}
-  ranked.forEach(p=>{delete p.mgTeam;delete p.mgTie});
+    const g=ranked.slice(i,j);if(g.length>1)out.push(g)}
+  ranked.forEach(p=>{delete p.mgTie});
   return out;
 }
 /* =============== instruccions i exemples animats =============== */
@@ -603,6 +602,8 @@ const DEMO_CSS=`.demo{position:relative;width:300px;height:300px;border-radius:2
 @keyframes dDraw{to{stroke-dashoffset:0}}
 @keyframes dArr{0%,100%{background:#3a86ff}20%,40%{background:#ffd166}}
 @keyframes dDot{0%{left:12%;top:12%}25%{left:62%;top:12%}50%{left:62%;top:62%}75%{left:37%;top:62%}100%{left:37%;top:37%}}
+@keyframes dPull{0%,10%{transform:none;opacity:1}55%,70%{transform:translate(-34px,46px);opacity:1}76%,100%{transform:translate(-34px,46px);opacity:0}}
+@keyframes dShot{0%,72%{transform:none;opacity:1}92%{transform:translate(58px,-78px);opacity:1}100%{transform:translate(58px,-78px);opacity:0}}
 @keyframes dSlide{0%,100%{left:10%}50%{left:75%}}
 @keyframes dMole{0%,100%{transform:translateY(60%) scale(.4);opacity:0}30%,70%{transform:none;opacity:1}}
 @keyframes dPin{0%{transform:translate(-50%,-300%);opacity:0}40%{transform:translate(-50%,-50%);opacity:1}100%{transform:translate(-50%,-50%)}}
@@ -614,6 +615,7 @@ function demoHTML(type){
   switch(type){
     case 'tap':return ph(`<div style="position:absolute;inset:30px 14px;border-radius:16px;background:#ff5a5f;display:grid;place-items:center;font:400 26px 'Lilita One';color:#fff;animation:dBtn .35s infinite">TOCA!</div>`)+`<div class="fg" style="left:160px;top:150px;animation:dTap .35s infinite">👆</div>`;
     case 'joy':return ph(`<div style="position:absolute;left:50%;top:50%;width:100px;height:100px;margin:-50px 0 0 -50px;border-radius:50%;background:#c7d3dd;border:4px solid #1f2d3d"></div><div style="position:absolute;left:50%;top:50%;width:38px;height:38px;border-radius:50%;background:#ff5a5f;border:4px solid #fff;animation:dJoy 2.4s infinite linear"></div>`)+`<div class="fg" style="left:170px;top:170px">👆</div>`;
+    case 'sling':return ph(`<div style="position:absolute;inset:0;background:#55c76b"></div><div style="position:absolute;left:92px;top:26px;width:30px;height:14px;border-radius:50%;background:#14251a;border:3px solid #fff"></div><div style="position:absolute;left:34px;top:112px;width:26px;height:26px;border-radius:50%;background:#fff;border:4px solid #1f2d3d;animation:dShot 2.6s infinite"></div>`)+`<div class="fg" style="left:112px;top:128px;animation:dPull 2.6s infinite">👆</div>`;
     case 'tilt':return `<div style="position:absolute;inset:0;animation:dTilt 2s infinite ease-in-out">${ph(`<div style="position:absolute;inset:0;display:grid;place-items:center;font-size:54px">🏄</div>`)}</div>`;
     case 'type':return ph(`<div style="position:absolute;left:10px;right:10px;top:50px;height:40px;border:3px solid #1f2d3d;border-radius:10px;background:#fff;overflow:hidden"><div style="white-space:nowrap;overflow:hidden;font:800 20px Nunito;color:#1f2d3d;padding:6px;animation:dType 2.4s steps(8) infinite">tamborí|</div></div><div style="position:absolute;left:10px;right:10px;top:110px;height:44px;border-radius:12px;background:#2ec4b6;display:grid;place-items:center;font:800 18px Nunito;color:#fff">Enviar</div><div style="position:absolute;left:6px;right:6px;bottom:6px;height:60px;border-radius:8px;background:repeating-linear-gradient(90deg,#d5dbe0 0 18px,#eef1f3 18px 22px)"></div>`);
     case 'choice':return ph(`${['A','B','C','D'].map((l,i)=>`<div style="position:absolute;left:10px;right:10px;top:${18+i*52}px;height:42px;border-radius:12px;background:#3a86ff;${i===2?'animation:dPick 2s infinite;':''}color:#fff;font:800 18px Nunito;display:grid;place-items:center">${l}</div>`).join('')}`)+`<div class="fg" style="left:170px;top:170px;animation:dTap 2s infinite">👆</div>`;
@@ -668,7 +670,7 @@ async function readyScreen(g,list){
   return{done,
     /* treu la prova i deixa la pantalla neta per a la partida */
     close(){over=true;clearInterval(iv);clearTimeout(tm);removeEventListener('resize',place);halt();MG3D.end();PRAC=onReady=null;MG3D.q=1;I.remove();bd.remove();
-      list.forEach(p=>{delete p.mgLabel;delete p.mgTeam;delete p.mgTie;delete p.mgRes});M.classList.remove('prac','show');M.style.transform=M.style.borderRadius=M.style.visibility='';screen(g.name,g.desc,g.color)}};
+      list.forEach(p=>{delete p.mgLabel;delete p.mgTie;delete p.mgRes});M.classList.remove('prac','show');M.style.transform=M.style.borderRadius=M.style.visibility='';screen(g.name,g.desc,g.color)}};
 }
 /* ===== més repertori perquè no es repeteixi ===== */
 EST.push(
@@ -733,7 +735,7 @@ const GAMES=[
   {id:'tren',icon:'🚂',name:'El tren ple',desc:'Compta quants passatgers hi van',color:'#e8484f',run:J3.tren},
   {id:'banderes',icon:'🏳️',name:'Banderes',desc:'Endevina de quin país és la bandera',color:'#3a86ff',run:banderes},
   {id:'mapa',icon:'🌍',name:'GeoGuesser',desc:'Marca la ciutat al mapa del món',color:'#19b5c9',run:mapa},
-  {id:'golf',icon:'⛳',name:'Minigol',desc:'Per parelles: porteu la pilota al peu i xuteu a porteria',color:'#3fae57',run:J3.golf},
+  {id:'golf',icon:'⛳',name:'Minigol',desc:'Estira el dit enrere, deixa\'l anar i arriba primer al forat',color:'#3fae57',run:J3.golf},
   {id:'cadires',icon:'🪑',name:'Cadires musicals',desc:'Quan pari la música, corre a seure: sempre falta una cadira',color:'#ff7a3d',run:J3.cadires}
 ];
 /* =============== MÉS REPERTORI (desembre 2026) =============== */
@@ -859,7 +861,7 @@ WORD1.push('ambulància','anell','avet de nadal','bàscula','bústia','calavera'
 let last=[],timers=new Set();
 /* quins minijocs tenen gràcia amb n jugadors: amb 5 o 6, Salta amunt parteix massa la pantalla; amb 2, els de grup no funcionen */
 /* Minigol va per parelles: només amb 4 o 6 */
-const fits=(g,n)=>!(n>4&&g.id==='salta')&&!(n<3&&['mentider','dibuixa'].includes(g.id))&&!(g.id==='golf'&&n!==4&&n!==6);
+const fits=(g,n)=>!(n>4&&g.id==='salta')&&!(n<3&&['mentider','dibuixa'].includes(g.id));
 window.Minigames={
   GAMES,fits,
   iris,
