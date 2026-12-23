@@ -1503,11 +1503,12 @@ window.Board3D={
      Torna true si n'hi ha una que ara es veu i no era al mapa d'ombres */
   _castCull(){const THREE=T();if(!this._cast){const L=[];root.traverse(o=>{if(o.isMesh&&o.castShadow&&!o.isInstancedMesh&&!o.isSkinnedMesh&&o.frustumCulled){if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();L.push(o)}});
       this._cast=L;this._cf=new THREE.Frustum();this._cm=new THREE.Matrix4();this._cs=new THREE.Sphere();this._cc=new THREE.Vector3()}
-    C.updateMatrixWorld();const F=this._cf.setFromProjectionMatrix(this._cm.multiplyMatrices(C.projectionMatrix,C.matrixWorldInverse)),q=this._cs,c=this._cc;let add=false;
+    C.updateMatrixWorld();const F=this._cf.setFromProjectionMatrix(this._cm.multiplyMatrices(C.projectionMatrix,C.matrixWorldInverse)),q=this._cs,c=this._cc,px=C.projectionMatrix.elements[5]*R.domElement.height*.5;let add=false;
     for(const o of this._cast){q.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld);c.copy(q.center);let on=false;
       if(!o.parent)continue;
+      const big=q.radius*px>5*q.center.distanceTo(C.position); /* l'ombra d'una peça de menys de 5 píxels no es veu */
       /* el sol ve de (260,330,190): per cada unitat que es baixa, l'ombra se'n va .79 i .58 */
-      for(let k=0,h=Math.min(90,Math.max(0,c.y+q.radius));k<4&&!on;k++){const t=h*k/3;q.center.set(c.x-.788*t,c.y-t,c.z-.576*t);on=F.intersectsSphere(q)}
+      for(let k=0,h=Math.min(90,Math.max(0,c.y+q.radius));big&&k<4&&!on;k++){const t=h*k/3;q.center.set(c.x-.788*t,c.y-t,c.z-.576*t);on=F.intersectsSphere(q)}
       if(on!==o.castShadow){o.castShadow=on;if(on)add=true}}
     return add},
   /* peces que, des d'on és la càmera, no arriben a dos píxels: no es dibuixen (des de dalt n'hi ha centenars) */
