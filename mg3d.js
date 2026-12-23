@@ -161,7 +161,7 @@ async function salta(list){
     act.forEach((a,i)=>{act.forEach(b=>b.g.visible=b===a);pl.forEach((q,j)=>{if(q.t==='b')q.m.visible=!a.br.has(j);if(q.r)q.r.visible=!a.rk.has(j)});
       a.g.position.set(X(a.x),Y(a.y),.1);const want=clamp(a.vx/300,-1,1)*1.1;a.yaw+=(want-a.yaw)*Math.min(1,dt*9);a.g.rotation.y=a.yaw;a.g.scale.set(1.15*(1+a.sq*.22),1.15*(1-a.sq*.26),1.15);a.m.spr.air=clamp(.35+a.vy/900,.15,1);a.ph+=dt;a.m.anim(a.ph,0);a.fl.visible=a.boost>0;a.fl.scale.y=.8+Math.random()*.5;a.pl.textContent=Math.floor(a.best/50)+' m';
       const asp=st.W/n/st.H,vh=Math.max(14.5,9.4/asp),D=vh/2/Math.tan(C.fov*Math.PI/360),cy=Y(a.cam)+vh*.1;C.position.set(0,cy+1.2,D);C.lookAt(0,cy,0);const h=Y(a.cam);st.sky.copy(c1).lerp(c2,clamp((h-35)/55,0,1)).lerp(c3,clamp((h-85)/45,0,1));st.view(i/n,0,1/n,1)})};
-  A.mgAll(list,{g:'tilt',title:'Salta amunt!',sub:'Inclina el mòbil a esquerra i dreta. El salt és automàtic'});A.listen((p,d)=>{if(d.a==='tilt'&&of.has(p))of.get(p).inp=clamp(+d.v||0,-1,1)});
+  A.mgAll(list,{g:'sides',title:'Salta amunt!'});A.listen((p,d)=>{if(d.a==='mv'&&Array.isArray(d.v)&&of.has(p))of.get(p).inp=clamp(+d.v[0]||0,-1,1)});
   await count(st,draw);const clk=clock(st);$('#s3 .clk').style.cssText='right:50%;transform:translateX(50%)';let t0=0;
   await play(secs*1000,(dt,el)=>{let r=dt;while(r>0){const q=Math.min(.012,r);r-=q;tt+=q;act.forEach(a=>step(a,q))}t0=el;clk(secs-el/1000);draw(dt)});
   A.stop();A.mgAll(list,{g:'msg',msg:'Temps! Mira la tele'});const ord=[...act].sort((a,b)=>b.best-a.best);ord[0].pose('win');ord.forEach(a=>a.p.mgLabel=a.p.mgRes=Math.floor(a.best/50)+' m');
@@ -557,6 +557,99 @@ async function cadires(list){
   if(!(MG3D.q<1)){w.cheer=9;A.mg(w.p,{g:'msg',msg:'Has guanyat!'});rest.slice(1).forEach(c=>A.mg(c.p,{g:'msg',msg:'Mira la tele'}));A.sfx('win');const off=title(st,`<small>${A.esc(w.p.name)} guanya la cadira!</small>`);$('#s3 .ttl3').style.top='14%';await play(2300,dt=>{zoom=Math.min(1,zoom+dt*1.6);tick(dt)});off()}
   const nth=k=>k+(['','r','n','r','t'][k]||'è');ord.forEach((c,i)=>c.p.mgLabel=i?nth(i+1)+' lloc':'Guanyador');
   await results(st,ord.map((c,i)=>({p:c.p,txt:i?nth(i+1)+' lloc':'Guanyador!'})),3600,tick);return ord.map(c=>c.p)}
+
+/* =============== PICA PARET: mentre l'ogre pica es corre; quan es gira, qui encara es mou torna volant a la sortida. Guanya qui toca la paret primer o, als 60 segons, qui hi és més a prop =============== */
+async function pica(list){
+  const THREE=T(),kit=K(),n=list.length,L=75,VM=3.8,SECS=60,PR0=MG3D.q<1,st=stage({fog:[80,210],sky:'#a9e0f7',fov:38}),{S,C}=st;
+  /* carrils a banda i banda: el mig queda lliure perquè sempre es vegi l'ogre */
+  const lane=i=>(i%2?1:-1)*(2.9+Math.floor(i/2)*1.95),HW=2.9+Math.floor((n-1)/2)*1.95+1.5,WX=HW+4;
+  {const P=kit.Part();P.add(new THREE.PlaneGeometry(320,260),'#86cf5c',[0,-.04,-60],{r:[-Math.PI/2,0,0],flat:1});P.add(box(HW*2+.7,.05,L+12),'#c99b62',[0,-.02,-L/2+4]);P.add(box(HW*2,.06,L+12),'#ecc98f',[0,0,-L/2+4]);
+    /* pedretes del camí, línia de sortida i ratlles cada 10 metres */
+    for(let i=0;i<90;i++)P.add(kit.ball(7,5),pick(['#dcb67a','#f5d9a6','#cfa86e']),[rnd(-HW+.3,HW-.3),.03,rnd(-L,8)],{s:[rnd(.12,.34),.04,rnd(.1,.26)]});
+    {const c=Math.round(HW*2),w=HW*2/c;for(let i=0;i<c;i++)for(let k=0;k<2;k++)P.add(box(w,.02,.4),(i+k)%2?'#1f2d3d':'#ffffff',[-HW+(i+.5)*w,.045,-1+k*.4])}
+    for(let m=10;m<L;m+=10)P.add(box(HW*2,.02,.16),'#fff3d8',[0,.045,-m]);
+    for(let i=0;i<52;i++){const s=i%2?1:-1,z=10-i*1.75;(i%3?tree:pine)(P,s*(HW+rnd(3,6.5)),0,z,rnd(.9,1.5),i)}
+    for(let i=0;i<46;i++)(i%2?tree:pine)(P,(i%2?1:-1)*(HW+rnd(9,36)),0,rnd(-L-30,6),rnd(1.2,2.2),i);
+    for(let i=0;i<90;i++){const x=(i%2?1:-1)*(HW+rnd(.6,2.6)),z=rnd(-L,8);if(i%4)P.add(cone(.1,.5,4),'#5fae3e',[x,.2,z],{r:[rnd(-.3,.3),0,rnd(-.3,.3)]});else{P.add(cyl(.025,.025,.4,5),'#4c9a3a',[x,.2,z]);P.add(kit.ball(7,5),pick(['#ff6b8a','#ffd166','#ffffff','#c77dff']),[x,.45,z],{s:.14})}}
+    for(let i=0;i<9;i++)P.add(kit.ball(18,10),i%2?'#79c65a':'#69b862',[-72+i*18,-5,-L-52-(i%3)*9],{s:[22,rnd(16,30),14]});
+    /* la paret: carreus de pedra, merlets i dues torres amb bandera */
+    const WZ=-L-1.6,H=8.2,ST=['#b9b3a6','#c7c1b3','#aaa497','#d0cabc'];P.add(box(WX*2,H,1.6),'#8d877b',[0,H/2,WZ]);
+    for(let r=0;r<7;r++)for(let c=-1;c<WX;c++){const w=2,x=-WX+c*w+(r%2)+w/2;if(x<-WX+.6||x>WX-.6)continue;P.add(box(w-.12,1.05,.2),ST[(r*3+c*5+20)%4],[x,.62+r*1.16,WZ+.86])}
+    for(let x=-WX+1;x<=WX-.5;x+=2.4)P.add(box(1.3,1.2,1.8),'#b9b3a6',[x,H+.6,WZ]);
+    for(const s of[-1,1]){P.add(cyl(2.3,2.6,11.5,18),'#c2bcae',[s*(WX+1.4),5.75,WZ]);P.add(cyl(2.75,2.5,1,18),'#aaa497',[s*(WX+1.4),11.6,WZ]);P.add(cone(2.9,3.6,18),'#d2643f',[s*(WX+1.4),13.9,WZ]);P.add(cyl(.07,.07,2.4,6),'#5b4636',[s*(WX+1.4),16.6,WZ]);P.add(box(1.5,.8,.06),'#ffc93c',[s*(WX+1.4)+.8,17.3,WZ])}
+    S.add(P.mesh());for(let i=0;i<8;i++)cloud(S,-60+i*17,24+(i%3)*5,-L-55,3+i%3)}
+  /* ---- l'ogre: peces i moviments del de l'illa ---- */
+  const o=Fig.ogre(),OS=.31,OZ=-L+2.7;o.g.scale.setScalar(OS);o.g.position.z=OZ;S.add(o.g);{const b=blob(3);b.position.set(0,.06,OZ);S.add(b)}
+  const HIT=[-1.5,-.35,.1,-.5,1.35],UP=[-2.75,-.75,.05,-.6,2.2],REST=[-.35,-1.1,.1,-.35,.92],ROAR=[-2.9,-.3,-2.3,-.6,3];let ps=[...REST];
+  const arm=(p,k)=>{ps=ps.map((v,i)=>lerp(v,p[i],k));o.arms[1].rotation.x=ps[0];o.el[1].rotation.x=ps[1];o.arms[0].rotation.x=ps[2];o.el[0].rotation.x=ps[3];o.club.rotation.x=ps[4]};
+  const sign=(t,bg,col)=>{const q=tag(t,{bg,col,h:3});q.position.set(0,11.2,OZ);q.visible=false;S.add(q);return q},qm=sign('?','#ffd166'),em=sign('!','#ff5a5f','#fff');
+  /* ---- jugadors ---- */
+  const cs=list.map((p,i)=>{const a=actor(S,A.charOf(p)),col=p.color||'#3a86ff',g=a.g,x=lane(i);
+    const rg=new THREE.Mesh(new THREE.RingGeometry(.7,.92,32),new THREE.MeshBasicMaterial({color:col}));rg.rotation.x=-Math.PI/2;rg.position.y=.07;g.add(rg);
+    const nm=tag(p.name,{bg:col,col:'#fff',h:.62});nm.position.y=3.6;g.add(nm);const ex=tag('!',{bg:'#ff5a5f',col:'#fff',h:1.3});ex.position.y=4.8;ex.visible=false;g.add(ex);
+    return{p,a,g,rg,nm,ex,x,d:0,v:0,on:false,held:false,fly:null,stun:0,dust:0,br:0,cheer:0,goAt:rnd(.1,.45),stopAt:1e9}}),of=new Map(cs.map(c=>[c.p,c]));
+  /* barra de dalt: per on va cadascú, encara que sigui lluny */
+  const bar=st.add('<div style="position:absolute;left:50%;top:26px;width:min(56%,900px);height:18px;transform:translateX(-50%);background:#fff8e8;border:4px solid #1f2d3d;border-radius:99px;box-shadow:0 4px 0 rgba(31,45,61,.35)"><div style="position:absolute;right:-20px;top:50%;transform:translateY(-50%);width:26px;height:46px;border:4px solid #1f2d3d;border-radius:6px;background:repeating-linear-gradient(#b9b3a6 0 9px,#7f796d 9px 12px)"></div></div>');
+  cs.forEach(c=>{bar.insertAdjacentHTML('beforeend',`<div style="position:absolute;top:50%;left:0;transform:translate(-50%,-50%)">${A.headHTML(c.p,40)}</div>`);c.hd=bar.lastElementChild});
+  const fm={},fx=[],bg=kit.ball(8,6),puff=(x,y,z,c,k,s)=>{for(let i=0;i<k;i++){const m=new THREE.Mesh(bg,fm[c]||(fm[c]=new THREE.MeshBasicMaterial({color:c})));m.userData.keep=1;m.position.set(x,y,z);m.scale.setScalar(rnd(.08,.2)*(s||1));S.add(m);fx.push({m,v:new THREE.Vector3(rnd(-3,3),rnd(1.5,5),rnd(-1,4)),l:rnd(.3,.6)})}};
+  /* ---- torns de l'ogre: pica → gest → gira → mira → torna. La finta comença amb el mateix gest, però només gira mig cap i no enxampa ningú ----
+     nivell: [cops mín., cops màx., ritme ràpid, ritme lent, durada del gest, quantes fintes] */
+  const LV=[[4,7,.42,.6,.6,0],[2,7,.3,.68,.45,.28],[1,8,.22,.78,.34,.42]];
+  let tt=0,run=false,win=null,zoom=0,s='pica',t=0,dur=0,hits=0,gap=.5,gk=1,hp=0,first=true,look=0,yaw=Math.PI,roar=0,lv=LV[0];
+  const chop=()=>{lv=LV[PR0?1:tt<13?0:tt<30?1:2];s='pica';t=0;hits=int(lv[0],lv[1]);gap=rnd(lv[2],lv[3]);gk=pick([1,1,.88,1.12]);if(hits*gap<.9)hits=Math.ceil(.9/gap);hp=0},
+    to=(k,d)=>{s=k;t=0;dur=d},seen=()=>s==='mira'&&t>.2,
+    botsStop=()=>cs.forEach(c=>{if(c.p.bot){c.stopAt=tt+(Math.random()<.16?rnd(.75,1.15):rnd(.2,lv[4]+.05));c.goAt=1e9}}),botsGo=()=>cs.forEach(c=>{if(c.p.bot){c.goAt=tt+rnd(.15,.6);c.stopAt=1e9}});
+  const brain=dt=>{t+=dt;
+    if(s==='pica'){hp+=dt/gap;if(hp>=1){hp-=1;hits--;gap=clamp(gap*gk,.2,.85);A.sfx('cop');puff(1.2,4.4,-L-.5,'#d0cabc',5,1.6);if(hits<=0){to('gest',lv[4]);botsStop()}}}
+    else if(s==='gest'&&t>=dur){if(!first&&Math.random()<lv[5])to('finta',rnd(.35,.7));else to('gira',.3);first=false}
+    else if(s==='finta'&&t>=dur){chop();botsGo()}
+    else if(s==='gira'&&t>=dur){to('mira',rnd(.9,2.3));A.sfx('ready')}
+    else if(s==='mira'&&t>=dur&&roar<=0){to('torna',.35);botsGo()}
+    else if(s==='torna'&&t>=dur)chop()};
+  const caught=c=>{c.on=false;c.v=0;c.fly={t:0,z:-c.d,h:3+c.d*.12,ms:.8+c.d*.012};roar=1.1;c.ex.visible=true;A.sfx('bad');A.mg(c.p,{g:'buzz'})};
+  const step=dt=>{tt+=dt;if(run)brain(dt);roar=Math.max(0,roar-dt);
+    cs.forEach(c=>{c.cheer=Math.max(0,c.cheer-dt);
+      if(c.fly){const f=c.fly;f.t+=dt;if(f.t>.35){if(!f.go){f.go=1;c.ex.visible=false;A.sfx('whoosh');puff(c.x,1,f.z,'#ffffff',9,1.5)}const u=Math.min(1,(f.t-.35)/f.ms);c.d=-f.z*(1-u);f.u=u;
+          if(u>=1){c.fly=null;c.d=0;c.stun=.6;A.sfx('land');puff(c.x,.2,0,'#e9cc9d',10,1.4)}}return}
+      c.stun=Math.max(0,c.stun-dt);
+      if(c.p.bot&&run){if(tt>=c.stopAt)c.held=false;else if(tt>=c.goAt)c.held=true}
+      /* qui torna de la sortida no surt fins que l'ogre es gira: si no, el tornaria a enxampar a l'instant */
+      if(c.lock&&s!=='mira'&&s!=='gira')c.lock=false;c.on=run&&c.held&&!c.stun&&!c.lock;
+      const v0=c.v;c.v=c.on?Math.min(VM,c.v+9*dt):Math.max(0,c.v-10.5*dt);c.br=c.v<v0&&c.v>.3?1:0;c.d+=c.v*dt;
+      if(c.br&&(c.dust-=dt)<0){c.dust=.06;puff(c.x,.12,-c.d,'#d9b57c',1,1.2)}
+      if(run&&c.d>=L){c.d=L;if(!win)win=c}
+      if(run&&!win&&seen()&&c.v>.3){c.lock=true;caught(c)}});
+    for(let i=fx.length-1;i>=0;i--){const f=fx[i];f.l-=dt;f.m.position.addScaledVector(f.v,dt);f.v.y-=14*dt;if(f.l<=0){S.remove(f.m);fx.splice(i,1)}}};
+  const cam=new THREE.Vector3(0,7.6,13),at=new THREE.Vector3(0,3,-24);let sad=false;
+  const draw=dt=>{const k=Math.min(1,dt*14);
+    /* ogre: gira tot el cos, i el cap va una mica al davant */
+    const ty=sad?0:s==='mira'||s==='gira'?0:s==='finta'?Math.PI*.72:Math.PI;yaw+=(ty-yaw)*Math.min(1,dt*(s==='gira'?13:9));o.g.rotation.y=yaw;
+    o.head.rotation.y+=((s==='finta'?-1.05:0)-o.head.rotation.y)*k;o.head.rotation.x+=((sad?.5:s==='gest'?-.35:s==='pica'?.12:0)-o.head.rotation.x)*k;
+    if(sad)arm([.1,-.2,.1,-.2,2.84],k*.5);else if(roar>0)arm(ROAR,k);else if(s==='pica'&&run){const q=hp<.72?hp/.72:1-(hp-.72)/.28;arm(HIT.map((v,i)=>lerp(v,UP[i],q)),Math.min(1,dt*30))}else arm(REST,k);
+    o.body.rotation.x=s==='pica'&&run?.1*(1-Math.min(1,hp*2)):0;o.body.position.y=Math.sin(tt*2.2)*.2;o.jaw.rotation.x+=((roar>0?.6:.04)-o.jaw.rotation.x)*k;o.brows.forEach((b,i)=>b.rotation.z=(i?1:-1)*(sad?.4:-.3));
+    qm.visible=run&&(s==='gest'||s==='finta');em.visible=run&&(s==='gira'||s==='mira');
+    cs.forEach(c=>{const f=c.fly,u=f&&f.u||0;c.g.position.set(c.x,f?Math.sin(u*Math.PI)*f.h:c.cheer>0?Math.abs(Math.sin(tt*8))*.35:0,-c.d);c.g.rotation.y=c.yaw===undefined?Math.PI:c.yaw;c.a.step(dt,c.v);
+      c.a.pose(f||c.stun?'tied':c.cheer>0?'win':sad&&c!==win?'sad':'');const r=c.a.m.root;if(f&&f.go){r.rotation.x=-u*TAU*2;r.position.y=0}else if(c.br)r.rotation.x=-.24;c.rg.visible=!f;c.nm.visible=!zoom;
+      c.hd.style.left=c.d/L*100+'%';c.hd.style.zIndex=Math.round(c.d)});
+    /* la càmera segueix l'últim, i s'enlaira si el grup s'estira: hi surt tothom i l'ogre al fons */
+    const lo=Math.min(...cs.map(c=>c.d)),hi=Math.max(...cs.map(c=>c.d)),b=Math.min(lo,L-15),tan=Math.tan(C.fov*Math.PI/360),D=Math.max(15.5,(HW+.4)/tan/C.aspect+1),e=Math.min(1,dt*2.4);
+    if(!zoom){cam.lerp(new THREE.Vector3(0,7.4+(hi-lo)*.05,-b+D+(hi-lo)*.05),e);at.lerp(new THREE.Vector3(0,2.6,-b-20),e)}
+    else{const w=zoom;const q=Math.sign(w.x);cam.lerp(new THREE.Vector3(q*Math.max(6.6,Math.abs(w.x)+.6),5.6,-w.d+12.5),e);at.lerp(new THREE.Vector3(w.x-q*1.2,3,-w.d),e)}
+    C.position.copy(cam);C.lookAt(at);st.render()};
+  const tick=dt=>{step(dt);draw(dt)},wait=ms=>play(ms,tick);
+  /* el botó arriba com un joystick (mv): si el mòbil calla de cop, el joc ja el deixa anar tot sol */
+  A.listen((p,d)=>{const c=of.get(p);if(c&&d.a==='mv'&&Array.isArray(d.v))c.held=+d.v[0]>.5});
+  A.mgAll(list,{g:'corre'});await count(st,tick);
+  tt=0;chop();run=true;const clk=clock(st);
+  await play(SECS*1000,dt=>{tick(dt);clk(SECS-tt);return !win&&tt<SECS});
+  run=false;A.stop();$('#s3 .clk')?.remove();
+  /* qui encara volava ja és a la sortida */
+  cs.forEach(c=>{if(c.fly){c.fly=null;c.d=0;c.ex.visible=false}c.v=0;c.held=false});
+  const ord=[...cs].sort((a,b)=>b.d-a.d||(b===win)-(a===win)),w=ord[0],m=c=>c===win?L+' m':dec(Math.min(L-.1,c.d))+' m';
+  ord.forEach(c=>{c.p.mgRes=m(c);c.p.mgLabel=c===win?'Paret!':m(c)});
+  if(!PR0){cs.forEach(c=>A.mg(c.p,{g:'msg',msg:c===win?'Has tocat la paret!':'Mira la tele'}));sad=!!win;w.cheer=9;w.yaw=.3*(w.x<0?1:-1);zoom=w;bar.remove();A.sfx(win?'win':'good');
+    const off=title(st,`<small>${win?A.esc(w.p.name)+' toca la paret!':w.p.mgLabel===ord[1]?.p.mgLabel?'S\'ha acabat el temps!':A.esc(w.p.name)+' és qui hi ha arribat més a prop!'}</small>`);$('#s3 .ttl3').style.top='14%';await wait(2800);off()}
+  await results(st,onlyOrder(ord.map(c=>c.p),p=>of.get(p)===win?'Toca la paret!':p.mgRes),PR0?2200:3600,tick);return ord.map(c=>c.p)}
 
 /* =============== MINIGOL: cadascú amb la seva pilota i tots alhora. Al mòbil s'estira el dit enrere per apuntar i triar la força, i en deixar-lo anar surt el xut.
    Les pilotes xoquen entre elles. Tres rondes en tres camps a l'atzar: punts segons l'ordre d'arribada al forat (o qui hi és més a prop).
@@ -966,13 +1059,13 @@ async function atura(list){
   const stopT=(t,ms)=>{if(t.res!=null)return;t.res=ms;t.hit=0;t.lm.material.color.set('#4be05c');A.sfx('hop')};
   const sign=st.add(`<div class="pill" style="left:50%;top:14px;transform:translateX(-50%);font-size:clamp(26px,3.4vw,52px);padding:8px 34px;gap:14px">Atureu el temps a <span style="color:#ff3b45">${TG} s</span></div>`);
   A.mgAll(list,{g:'msg',msg:'Atura el temps a '+TG+' s · prepara\'t!'});await play(1800,tick);await count(st,tick);
-  const go=performance.now();A.mgAll(list,{g:'stopwatch',target:TG});A.listen((p,d)=>{if(d.a==='swstop'&&of.has(p)&&isFinite(+d.v))stopT(of.get(p),+d.v)});let cov=false,nf=0; /* els marcadors es refresquen per torns: vint cops per segon ja es veu continu */
+  const go=performance.now();A.mgAll(list,{g:'stopwatch',target:TG});A.listen((p,d)=>{const v=+d.v;if(d.a==='swstop'&&of.has(p)&&v>0&&v<=performance.now()-go+250)stopT(of.get(p),v)}) /* un temps més llarg que la partida és d'una d'anterior */;let cov=false,nf=0; /* els marcadors es refresquen per torns: vint cops per segon ja es veu continu */
   await play(TG*1000+12000,dt=>{const ms=performance.now()-go;tw.forEach((t,i)=>{if(t.bot!=null&&ms>=t.bot)stopT(t,Math.round(t.bot));if((!cov||t.shut<1)&&(t.res!=null||(nf+i)%3===0))dial(t,(t.res!=null?t.res:ms)/1000)});nf++;if(!cov&&ms>=3000){cov=true;A.sfx('crash');tw.forEach(t=>t.want=1)}tick(dt);return tw.some(t=>t.res==null)});
   A.stop();if(!cov){tw.forEach(t=>t.want=1)}A.mgAll(list,{g:'msg',msg:'Objectiu: '+TG+' s · mira la tele!'});await play(900,tick);
   /* les persianes pugen una a una: del que s'ha equivocat més al que ho ha clavat */
   tw.forEach(t=>{t.diff=t.res==null?99:Math.abs(t.res/1000-TG)});
   const ord=[...tw].sort((a,b)=>a.diff-b.diff);for(const t of[...ord].reverse()){const w=t===ord[0]&&t.res!=null;if(w){A.sfx('ready');await play(700,tick)}dial(t,t.res==null?null:t.res/1000,t.diff<.3?'#4dff7c':t.diff<1?'#ffd23c':'#ff4b3e');t.want=0;t.a.pose(w?'win':t.diff<.6?'':'sad');A.sfx(w?'good':'hop');if(w){t.jump=0;fx.burst(t.x,6.4,.6,60)}await play(w?2400:850,tick)}
-  sign.remove();ord.forEach(t=>{t.p.mgLabel='±'+t.diff.toFixed(2);t.p.mgRes=t.res==null?'—':f2(t.res/1000)+' s'});await results(st,onlyOrder(ord.map(t=>t.p),p=>p.mgRes==='—'?'—':p.mgRes+dif(of.get(p).res/1000-TG,2)),3800,tick);return ord.map(t=>t.p)}
+  sign.remove();ord.forEach(t=>{t.p.mgLabel=t.res==null?'—':'±'+t.diff.toFixed(2);t.p.mgRes=t.res==null?'—':f2(t.res/1000)+' s'});await results(st,onlyOrder(ord.map(t=>t.p),p=>p.mgRes==='—'?'—':p.mgRes+dif(of.get(p).res/1000-TG,2)),3800,tick);return ord.map(t=>t.p)}
 
 /* =============== MEMORY =============== */
 async function memory(list){
@@ -1005,45 +1098,41 @@ async function memory(list){
 
 /* ---------- comandaments del mòbil ---------- */
 let PONG=null;const buzz=v=>{try{navigator.vibrate(v)}catch(e){}};
-/* l'iPhone només dona els sensors si ho demanem des d'un toc: es fa en prémer «Llest!» */
-/* només es demana un cop; si el navegador ho rebutja per falta de toc, es torna a provar al toc següent */
-let ASKED=false;
-function askMotion(again){if(ASKED&&!again)return;ASKED=true;for(const E of[window.DeviceMotionEvent,window.DeviceOrientationEvent])if(E&&typeof E.requestPermission==='function')E.requestPermission().catch(()=>{ASKED=false})}
-/* inclinació esquerra/dreta amb la gravetat (positiu = dreta): estable amb el mòbil dret o pla, i es calibra al començar. Torna la funció per aturar-ho */
-function tiltX(cb,o){let zero=null;const flip=/iP(hone|ad|od)/.test(navigator.userAgent)||(/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1)?-1:1, /* iOS dona els eixos amb el signe girat */
-  on=e=>{const a=e.accelerationIncludingGravity;if(!a||a.x==null)return;
-    /* volant: gir sobre la pantalla, igual si el mòbil és dret o horitzontal (i amb el gir de pantalla bloquejat) */
-    if(o&&o.wheel){if(Math.hypot(a.x,a.y)<3)return;const f=Math.atan2(-a.x,a.y);if(zero==null)zero=f;let d=f-zero;d=Math.atan2(Math.sin(d),Math.cos(d));if(Math.abs(d)>1.1){zero=Math.round(f/(Math.PI/2))*Math.PI/2;d=f-zero;d=Math.atan2(Math.sin(d),Math.cos(d))} /* s'ha girat el mòbil: el centre torna a ser el nou costat */cb(9.8*Math.sin(Math.max(-1.5,Math.min(1.5,d))));return}
-   const g=(screen.orientation&&screen.orientation.angle)||window.orientation||0,r=(g===90?a.y:(g===-90||g===270)?-a.y:-a.x)*flip;if(zero==null)zero=clamp(r,-2,2);cb(r-zero)};
-  addEventListener('devicemotion',on);return()=>removeEventListener('devicemotion',on)}
+/* dits sobre un requadre. A cada avís, el mòbil diu quins dits hi ha de debò a la pantalla: així cap dit es queda enganxat ni es perd.
+   down/move(p) amb p={id,x,y}; up(p,ok): ok és fals si el sistema ha tallat el toc. Torna els dits que hi ha ara, de més vell a més nou */
+function fingers(el,on){const F=new Map(),live=()=>document.body.contains(el),f=(k,...a)=>on[k]&&live()&&on[k](...a);el.style.touchAction='none';
+  const mine=e=>el.contains(e.target)&&!e.target.closest('button'); /* els botons de dins van a part */
+  const put=(id,x,y)=>{const o=F.get(id);if(!o){const p={id,x,y};F.set(id,p);f('down',p)}else if(o.x!==x||o.y!==y){o.x=x;o.y=y;f('move',o)}},drop=(id,ok)=>{const p=F.get(id);if(p){F.delete(id);f('up',p,ok)}};
+  const sync=e=>{if(e.cancelable&&mine(e))e.preventDefault();const now=[...e.touches].filter(mine),end=e.type==='touchend'?[...e.changedTouches]:[];
+    for(const t of end)if(F.has(t.identifier))put(t.identifier,t.clientX,t.clientY);
+    for(const id of[...F.keys()])if(id!=='m'&&!now.some(t=>t.identifier===id))drop(id,end.some(t=>t.identifier===id));for(const t of now)put(t.identifier,t.clientX,t.clientY)};
+  for(const t of['touchstart','touchmove','touchend','touchcancel'])el.addEventListener(t,sync,{passive:false});
+  /* ratolí, per provar-ho a l'ordinador */
+  const ms=g=>e=>{if(e.pointerType==='mouse'&&mine(e))g(e)};el.addEventListener('pointerdown',ms(e=>{e.preventDefault();try{el.setPointerCapture(e.pointerId)}catch(_){}put('m',e.clientX,e.clientY)}));el.addEventListener('pointermove',ms(e=>{if(F.has('m'))put('m',e.clientX,e.clientY)}));
+  el.addEventListener('pointerup',ms(()=>drop('m',true)));el.addEventListener('pointercancel',ms(()=>drop('m',false)));return F}
 /* joystick flotant: el centre és allà on poses el dit. cb(x,y) de -1 a 1, i es repeteix per si se'n perd cap */
 function joy(pad,cb,hx){hx=hx||.5; /* hx: on descansa el joystick, d'esquerra (0) a dreta (1); tocant, surt on hi ha el dit */
   const ll=pad.closest('.lnd'),R=ll?Math.min(innerWidth,innerHeight)*.16:Math.min(innerWidth*.17,innerHeight*.13,90),
   /* comandament apaïsat amb la pantalla encara dreta: el CSS el gira 90°, i els eixos del dit també */
   rot=()=>ll&&matchMedia('(orientation:portrait)').matches;Object.assign(pad.style,{position:'relative',borderRadius:'26px',border:'4px solid #1f2d3d',background:'radial-gradient(circle,#fff,#dbe7ee)',touchAction:'none',overflow:'hidden'});
   const c=(s,css)=>`<i style="position:absolute;width:${s*2}px;height:${s*2}px;margin:-${s}px 0 0 -${s}px;border-radius:50%;left:50%;top:50%;pointer-events:none;${css}"></i>`;pad.innerHTML=c(R,'background:#c4d3dd;border:4px solid #1f2d3d;box-sizing:border-box')+c(R*.5,'background:#ff5a5f;border:5px solid #fff;box-shadow:0 4px 0 rgba(0,0,0,.3);box-sizing:border-box');
-  const[b,k]=pad.children;let x=0,y=0,id=null,ox=0,oy=0,lx=0,ly=0,lt=0,tm=null;
+  const[b,k]=pad.children;let x=0,y=0,id=null,room=[1,1,1,1],ox=0,oy=0,lx=0,ly=0,lt=0,tm=null;
   const show=()=>{if(id===null){for(const e of[b,k]){e.style.left=hx*100+'%';e.style.top='50%'}return} /* en tant per cent: segueix al seu lloc si es gira el mòbil */const r=pad.getBoundingClientRect(),q=rot(),X=q?oy-r.top:ox-r.left,Y=q?r.right-ox:oy-r.top;b.style.left=X+'px';b.style.top=Y+'px';k.style.left=X+x*R+'px';k.style.top=Y+y*R+'px'};
   /* cada canvi s'envia de seguida (com a molt un cada 45 ms; si no, just quan toca) */
   show();const push=f=>{const n=performance.now(),X=Math.round(x*100)/100,Y=Math.round(y*100)/100;if(!f&&X===lx&&Y===ly&&n-lt<300)return;if(f||n-lt>=45){clearTimeout(tm);tm=null;lx=X;ly=Y;lt=n;cb(X,Y)}else if(!tm)tm=setTimeout(()=>{tm=null;push(1)},45-(n-lt))};
-  const mov=e=>{let dx=(e.clientX-ox)/R,dy=(e.clientY-oy)/R;const m=Math.hypot(dx,dy);
+  /* el centre és exactament on toques: posar-hi el dit no mou mai el ninot. Si hi ha poc lloc fins a la vora de la pantalla, cap allà cal menys recorregut per anar a tota velocitat */
+  const full=R*.8,start=p=>{id=p.id;ox=p.x;oy=p.y;const lim=v=>clamp(v-6,full*.35,full);room=[lim(ox),lim(innerWidth-ox),lim(oy),lim(innerHeight-oy)];mov(p)};
+  const mov=p=>{let dx=(p.x-ox)/room[p.x<ox?0:1],dy=(p.y-oy)/room[p.y<oy?2:3];const m=Math.hypot(dx,dy);
     /* si el dit va més enllà del cercle, el centre el segueix: en canviar de sentit respon a l'instant */
-    if(m>1){dx/=m;dy/=m;ox=e.clientX-dx*R;oy=e.clientY-dy*R}if(rot())[dx,dy]=[dy,-dx];if(m<.08)dx=dy=0;x=dx;y=dy;show();push()};
-  /* si un dit anterior s'ha perdut sense avisar (no va arribar el "deixar anar"), el dit nou mana: així el joystick no es queda mai enganxat */
-  pad.addEventListener('pointerdown',e=>{e.preventDefault();if(id!==null&&id!==e.pointerId&&!e.isPrimary){let held=false;try{held=pad.hasPointerCapture(id)}catch(_){}if(held)return}try{pad.setPointerCapture(e.pointerId)}catch(_){}id=e.pointerId;
-    /* a tocar de la vora no hi hauria lloc per empènyer cap enfora: el centre es posa una mica endins */
-    const r=pad.getBoundingClientRect(),m=R*.8,mid=(v,a,b)=>b-a<2*m?(a+b)/2:clamp(v,a+m,b-m);ox=mid(e.clientX,r.left,r.right);oy=mid(e.clientY,r.top,r.bottom);mov(e);buzz(10)});
-  pad.addEventListener('pointermove',e=>{
-    /* s'havia deixat anar sol (avís del sistema, notificació) però el dit encara hi és: es torna a agafar */
-    if(id===null&&e.buttons){id=e.pointerId;ox=e.clientX;oy=e.clientY}
-    if(e.pointerId===id)mov(e)});
-  /* sense això l'iPhone interpreta els dits a la vora com «enrere», o obre la lupa, i talla el joystick */
-  pad.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
+    if(m>1){dx/=m;dy/=m;ox=p.x-dx*room[p.x<ox?0:1];oy=p.y-dy*room[p.y<oy?2:3]}if(rot())[dx,dy]=[dy,-dx];
+    /* zona morta petita, i a partir d'allà puja des de zero, sense salt */
+    const q=Math.min(1,m),g=q<.1?0:(q-.1)/.9/q;x=dx*g;y=dy*g;show();push()};
   const free=()=>{id=null;x=y=0;show();push(1)};
-  for(const t of['pointerup','pointercancel','lostpointercapture'])pad.addEventListener(t,e=>{if(e.pointerId===id)free()});
-  /* xarxa de seguretat: cap dit a la pantalla, o l'app passa a segon pla, i el joystick torna al centre */
-  pad.addEventListener('touchend',e=>{if(id!==null&&![...e.touches].some(t=>pad.contains(t.target)))free()});
-  const bye=()=>{if(!document.body.contains(pad)){removeEventListener('blur',bye);document.removeEventListener('visibilitychange',bye);return}if(id!==null||x||y)free()};addEventListener('blur',bye);document.addEventListener('visibilitychange',bye);
+  /* mana l'últim dit que ha tocat: un dit que només aguanta el mòbil no bloqueja el joystick. Si s'aixeca, hi torna el que encara hi sigui */
+  /* apaïsat, respon tota la pantalla menys els botons: les vores i les cantonades del requadre també */
+  const F=fingers(ll||pad,{down(p){start(p);buzz(10)},move(p){if(p.id===id)mov(p)},up(p){if(p.id!==id)return;const o=[...F.values()].pop();if(o)start(o);else free()}});
+  /* si l'app passa a segon pla, el joystick torna al centre */
+  const bye=()=>{if(!document.body.contains(pad)){removeEventListener('blur',bye);document.removeEventListener('visibilitychange',bye);return}F.clear();if(id!==null||x||y)free()};addEventListener('blur',bye);document.addEventListener('visibilitychange',bye);
   const iv=setInterval(()=>document.body.contains(pad)?push():clearInterval(iv),40)}
 function phone(d,send,box){const q=s=>box.querySelector(s),live=e=>document.body.contains(e);
   if(d.g==='pong'){PONG&&PONG(d.v);return true}
@@ -1059,9 +1148,15 @@ function phone(d,send,box){const q=s=>box.querySelector(s),live=e=>document.body
     if(d.wait)return true;
     let dist=0,v=0,z=0,done=false,last=performance.now(),ls=0;const t0=last;
     /* només avança mentre mantens premut: en deixar anar, t'atures */
-    const up=()=>{if(z){z=0;show(0)}};bs.forEach(b=>{b.style.touchAction='none';b.addEventListener('pointerdown',e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){}z=+b.dataset.z;show(z);buzz(Math.abs(z)*12+8)});['pointerup','pointercancel','lostpointercapture'].forEach(k=>b.addEventListener(k,up))});
+    const up=e=>{if(z&&z===+e.currentTarget.dataset.z){z=0;show(0)}};bs.forEach(b=>{b.style.touchAction='none';b.addEventListener('pointerdown',e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){}z=+b.dataset.z;show(z);buzz(Math.abs(z)*12+8)});['pointerup','pointercancel','lostpointercapture'].forEach(k=>b.addEventListener(k,up))});
     const fin=()=>{if(done)return;done=true;buzz(40);send('runend',Math.round(dist*10)/10);box.innerHTML='<h2>T\'has aturat!</h2><p>Mira la tele per veure on ets</p>'};q('#rend').onclick=fin;
     const pd=q('#rend'),f=now=>{if(done)return;if(!live(pd))return;const dt=Math.min(.1,(now-last)/1000);last=now;v+=(Math.sign(z)*SP[Math.abs(z)]-v)*Math.min(1,dt*8);if(Math.abs(v)<.05)v=0;dist=Math.max(0,dist+v*dt);if(now-ls>100){ls=now;send('dist',[Math.round(dist*10)/10,dist>0||v>0?Math.round(v*10)/10:0])}if(now-t0>d.secs*1000){fin();return}requestAnimationFrame(f)};requestAnimationFrame(f);return true}
+  if(d.g==='sides'){
+    /* tota la pantalla són dues fletxes: la meitat esquerra i la dreta. Es pot passar d'una a l'altra sense aixecar el dit */
+    box.innerHTML=`<h2>${d.title}</h2><p>Mantén premuda una fletxa. Saltes sol!</p><div id="sd" class="fill" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;touch-action:none">${['◀','▶'].map((t,i)=>`<b style="display:grid;place-items:center;border-radius:28px;border:4px solid #1f2d3d;background:${i?'#3a86ff':'#ff5a5f'};color:#fff;font-size:clamp(70px,26vw,130px);line-height:1;pointer-events:none">${t}\ufe0e</b>`).join('')}</div>`;
+    const pad=q('#sd'),bs=[...pad.children];let v=0;const set=()=>{const p=[...F.values()].pop(),r=pad.getBoundingClientRect(),n=p?(p.x<r.left+r.width/2?-1:1):0;if(n===v)return;v=n;bs.forEach((b,i)=>{const on=v===i*2-1;b.style.transform=on?'scale(.95)':'';b.style.filter=on?'brightness(.8)':''});if(v)buzz(10);send('mv',[v,0])},F=fingers(pad,{down:set,move:set,up:set});
+    /* es repeteix per si se'n perd cap */
+    const iv=setInterval(()=>{if(!live(pad)){clearInterval(iv);return}send('mv',[v,0])},120),off=()=>{if(!live(pad)){removeEventListener('blur',off);return}F.clear();set()};addEventListener('blur',off);return true}
   if(d.g==='snap'){
     box.innerHTML=`<h2>Foto al drac!</h2><p>Només tens una foto: prem just quan passi</p><button id="snb" style="width:min(84vw,60vh);aspect-ratio:1;border-radius:50%;margin:10px auto;display:block;background:radial-gradient(circle,#fff 0 52%,#1f2d3d 53% 58%,#ff5a5f 59%);border:8px solid #1f2d3d;touch-action:manipulation;font:400 30px 'Lilita One';color:#1f2d3d">FOTO!</button>`;
     /* es mesura el retard de la connexió perquè la foto surti de l'instant del toc, no de quan arriba a la tele */
@@ -1079,12 +1174,19 @@ function phone(d,send,box){const q=s=>box.querySelector(s),live=e=>document.body
     /* els primers mil·límetres no compten: així un toc sense voler no xuta */
     const val=()=>{const k=Math.hypot(x,y);if(k<.12)return[0,0];const s=-(k-.09)/.91/k;return[Math.round(x*s*1000)/1000,Math.round(y*s*1000)/1000]};
     const push=()=>{const now=performance.now();if(now-lt>=45){lt=now;send('aim',val())}else if(!tm)tm=setTimeout(()=>{tm=null;if(id!==null)push()},45-(now-lt))};
-    const mov=e=>{let dx=(e.clientX-ox)/R,dy=(e.clientY-oy)/R;if(rot())[dx,dy]=[dy,-dx];const m=Math.hypot(dx,dy),f=m>=1;if(m>1){dx/=m;dy/=m}if(f&&!full)buzz(15);full=f;x=dx;y=dy;show();push()};
-    pad.addEventListener('pointerdown',e=>{e.preventDefault();if(id!==null&&id!==e.pointerId&&!e.isPrimary)return;try{pad.setPointerCapture(e.pointerId)}catch(_){}id=e.pointerId;ox=e.clientX;oy=e.clientY;mov(e);buzz(10)});
-    pad.addEventListener('pointermove',e=>{if(e.pointerId===id)mov(e)});pad.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
+    const mov=e=>{let dx=(e.x-ox)/R,dy=(e.y-oy)/R;if(rot())[dx,dy]=[dy,-dx];const m=Math.hypot(dx,dy),f=m>=1;if(m>1){dx/=m;dy/=m}if(f&&!full)buzz(15);full=f;x=dx;y=dy;show();push()};
     /* deixar anar xuta; si el sistema talla el toc (una trucada, un avís), no */
-    const up=ok=>e=>{if(e.pointerId!==id)return;id=null;clearTimeout(tm);tm=null;const v=val(),go=ok&&(v[0]||v[1]);send(go?'putt':'aim',go?v:[0,0]);if(go)buzz(30);x=y=0;rest()};pad.addEventListener('pointerup',up(1));pad.addEventListener('pointercancel',up(0));pad.addEventListener('lostpointercapture',up(0));return true}
+    fingers(pad,{down(p){if(id!==null)return;id=p.id;ox=p.x;oy=p.y;mov(p);buzz(10)},move(p){if(p.id===id)mov(p)},
+      up(p,ok){if(p.id!==id)return;id=null;clearTimeout(tm);tm=null;const v=val(),go=ok&&(v[0]||v[1]);send(go?'putt':'aim',go?v:[0,0]);if(go)buzz(30);x=y=0;rest()}});return true}
   if(d.g==='golf'){box.innerHTML=`<div class="lnd" style="grid-template-columns:1fr"><div id="rj"></div><span>Gira el mòbil</span></div>`;joy(q('#rj'),(x,y)=>send('mv',[x,y]),.24);return true} /* només joystick: dibuixat a l'esquerra, però respon a tota la pantalla */
+  if(d.g==='corre'){
+    /* un sol botó, a la dreta: es corre mentre es manté premut. Es repeteix per si es perd algun missatge */
+    box.innerHTML=`<div class="lnd"><div style="display:grid;place-content:center;gap:12px;text-align:center;font:400 clamp(20px,7vmin,34px)/1.15 'Lilita One';color:#1f2d3d"><div>Mantén premut<br>per córrer</div><div style="color:#e8484f">Deixa anar<br>per parar</div></div><button id="rf" style="background:#2e9e4f">CORRE!</button><span>Gira el mòbil</span></div>`;
+    const b=q('#rf');let id=null;const push=()=>send('mv',[id===null?0:1,0]),set=v=>{if(v===id)return;id=v;b.style.background=v===null?'#2e9e4f':'#ffb400';b.style.transform=v===null?'':'scale(.96)';push()};
+    b.addEventListener('pointerdown',e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){}set(e.pointerId);buzz(15)});b.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
+    for(const k of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(k,e=>{if(e.pointerId===id)set(null)});
+    const bye=()=>{if(live(b))set(null);else{removeEventListener('blur',bye);document.removeEventListener('visibilitychange',bye)}};addEventListener('blur',bye);document.addEventListener('visibilitychange',bye);
+    let z=0;const iv=setInterval(()=>{if(!live(b))return clearInterval(iv);if(id!==null){z=2;push()}else if(z){z--;push()}},250);return true}
   if(d.g==='punys'||d.g==='gel'){
     /* apaïsat: joystick per al polze esquerre, botó per al dret */
     box.innerHTML=`<div class="lnd"><div id="rj"></div><button id="rf">${d.g==='gel'?'SALTA!':'PUNY!'}</button><span>Gira el mòbil</span></div>`;
@@ -1169,15 +1271,16 @@ function lineup(el,L,drop,opts){
     roll(i,v){const d=it[i].td;d.v=v;d.t=performance.now()},
     order(l){const t=performance.now();l.forEach((i,s)=>{const q=it[i];q.win=s===0;if(q.td)q.td.out=t;if(X(s)!==q.x)q.mv={a:q.x,b:X(s),t}})},
     dice(){shown=performance.now()}}}
-window.MG3D={init(a){A=a;return{cegues,salta,trilero,drac,tren,punys,atura,memory,gel,golf,cadires}},podium,lineup,lineupWarm,phone,joy,tiltX,askMotion,end,open,get P3(){return P3},
+window.MG3D={init(a){A=a;return{cegues,salta,trilero,drac,tren,punys,atura,memory,gel,golf,cadires,pica}},podium,lineup,lineupWarm,phone,joy,fingers,end,open,get P3(){return P3},
   HOW:{
     cegues:{d:'run',t:['Posa el mòbil horitzontal. Mantén premut un botó per anar endavant o enrere, lent o ràpid. Si el deixes anar, t\'atures.','Hi ha cartells fins als 30 metres. A partir d\'allà, a ull!','Quan creguis que has arribat als metres que et demanen, prem JA HI SÓC. Guanya qui s\'hi acosti més.']},
-    salta:{d:'tilt',t:['Saltes sol! Inclina el mòbil a esquerra i dreta (o mantén premudes les fletxes ◀ ▶) per caure a les plataformes.','Els bolets et fan volar i els coets encara més. La fusta esquerdada es trenca!','Tens 40 segons. Guanya qui arribi més amunt.']},
+    salta:{d:'tap',t:['Saltes sol! Mantén premuda la fletxa ◀ o ▶ del mòbil per caure a les plataformes.','Els bolets et fan volar i els coets encara més. La fusta esquerdada es trenca!','Tens 40 segons. Guanya qui arribi més amunt.']},
     trilero:{d:'choice',t:['Cadascú té una bola amb la seva cara. Els gots les tapen.','Les mans barregen els gots: no perdis de vista la teva!','3 rondes, cada cop més ràpides. 1 punt cada vegada que la trobes.']},
     drac:{d:'tap',t:['Tot està molt tranquil... fins que passa un drac volant a tota velocitat.','Prem el botó just quan passi. Només tens una foto!','Guanya qui tingui el drac més centrat.']},
     punys:{d:'joy',t:['Gira el mòbil: joystick a l\'esquerra i puny a la dreta. El puny surt cap on mires.','PUNY! surt disparat i torna. Si toques algú per darrere, el fas fora de cop.','De cara només recula, però a la vora cau. Als 20 s el camp es fa petit: guanya l\'últim que quedi dret.']},
     gel:{d:'joy',t:['Gira el mòbil: joystick a l\'esquerra per caminar i SALTA! a la dreta.','Cada bloc de gel s\'esquerda el primer cop que el trepitges i es trenca el segon. Si et quedes quiet, també s\'esquerda! Als 30 s el gel es desfà sol.','Salta per sobre dels forats: si caus a l\'aigua, quedes eliminat. Guanya l\'últim pingüí dret.']},
     cadires:{d:'joy',t:['Mentre sona la música, volteu sols. No toquis el joystick o t\'entrebancaràs!','Quan pari, gira\'t cap a una cadira lliure amb el joystick i corre a seure. Pots empènyer els altres!','Compte amb les trampes: la música es talla, s\'alenteix o baixa, i cada ronda enganya més. Si ensopegues, corres menys. Qui es queda dret, eliminat!']},
+    pica:{d:'run',t:['Gira el mòbil. Mantén premut el botó per córrer cap a la paret i deixa\'l anar per parar. Compte: trigues una mica a frenar!','Mentre l\'ogre pica, corre. Quan es gira, quiet! Si et veu moure\'t, tornes volant a la sortida.','L\'ogre canvia de ritme i de vegades només fa veure que es gira. Guanya qui toca la paret primer; als 60 segons, qui hi és més a prop.']},
     golf:{d:'sling',t:['Gira el mòbil. Posa-hi el dit, estira\'l enrere i deixa\'l anar: la pilota surt cap a l\'altra banda. Com més estires, més fort.','Tots jugueu alhora i en 3 camps. Cada camp té un pas estret amb un obstacle. Si caus a l\'aigua, tornes on eres.','Punts a cada camp: 5 per al primer que arriba al forat, 4 per al segon... Quan arriba el primer, als altres els queden 20 segons.']},
     tren:{d:'tap',t:['Passa un tren llarg ple de personatges. Compta\'ls!','Després, posa el número al mòbil. Compte: alguns canvien de finestra!','Guanya qui s\'equivoca de menys persones.']}}};
 })();

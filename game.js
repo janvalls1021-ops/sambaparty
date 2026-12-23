@@ -598,7 +598,7 @@ async function resolveTile(p,rank){
     const o=others.find(c=>c.id===v)||others[0];
     center(`<div class="vs" style="animation:banIn .5s">${figOf(p)}<b>VS</b>${figOf(o)}</div>`);await sleep(2000);
     /* tria un minijoc 1 contra 1 entre 3 opcions */
-    let pool=Minigames.GAMES.filter(x=>['atura','cegues','salta','trilero','drac','punys','tren','gel','cadires'].includes(x.id)) /* curts i d'un contra un */;const opts=pool.sort(()=>Math.random()-.5).slice(0,3);
+    let pool=Minigames.GAMES.filter(x=>['atura','cegues','salta','trilero','drac','punys','tren','gel','cadires','pica'].includes(x.id)) /* curts i d'un contra un */;const opts=pool.sort(()=>Math.random()-.5).slice(0,3);
     center(`<div class="toy" style="padding:24px 30px;text-align:center;pointer-events:auto"><div class="ttl" style="font-size:42px">${esc(p.name)} tria el duel!</div><div style="font-weight:800;margin:6px 0 16px">Si ${esc(p.name)} guanya: +5 per a ell i −5 per a ${esc(o.name)}</div>${gameCards(opts)}</div>`);
     ui(p,'pick',{title:'Tria el minijoc del duel',opts:opts.map(x=>({id:x.id,name:(x.icon||'')+' '+x.name}))});
     const mv=await waitAct(p,'pick',()=>opts[0].id,25000);ui(p,'watch',{msg:'Mira la tele!'});center('');
@@ -890,17 +890,19 @@ function phoneInit(box){if(box._fit)return;
   box._fit=()=>box.classList.toggle('fix',box.scrollHeight<=box.clientHeight+1);if(window.ResizeObserver)new ResizeObserver(box._fit).observe(box);
   /* mòbils sense «dvh»: es mesura la pantalla de debò, perquè la barra del navegador no tapi els botons de baix */
   if(!(window.CSS&&CSS.supports&&CSS.supports('height','100dvh'))){const H=()=>document.documentElement.style.setProperty('--H',innerHeight+'px');H();addEventListener('resize',()=>{H();setTimeout(H,300)})}
-  /* si el dit patina una mica en tocar un botó, el navegador no fa el clic: el fem nosaltres */
-  let b=null,id=0,x=0,y=0,ck=null;
+  /* si el dit patina una mica o el toc dura massa, el navegador no fa el clic: el fem nosaltres (i si el seu arriba tard, no compta dos cops) */
+  let b=null,id=0,x=0,y=0,ck=null,dn=null,dt=0;
   box.addEventListener('pointerdown',e=>{b=e.target.closest('button');id=e.pointerId;x=e.clientX;y=e.clientY},true);
-  box.addEventListener('click',()=>{ck=null},true);
-  box.addEventListener('pointerup',e=>{const t=b,d=Math.hypot(e.clientX-x,e.clientY-y);if(e.pointerType==='mouse'||!t||e.pointerId!==id)return;b=null;if(d<8||d>60||t.disabled||!t.onclick)return;ck=t;setTimeout(()=>{if(ck===t&&document.body.contains(t))t.click();ck=null},60)},true)}
+  box.addEventListener('pointercancel',e=>{if(e.pointerId===id)b=null},true);
+  box.addEventListener('click',e=>{if(e.isTrusted&&dn&&dn.contains(e.target)&&Date.now()-dt<400){dn=null;e.preventDefault();e.stopImmediatePropagation();return}ck=null},true);
+  box.addEventListener('pointerup',e=>{const t=b;if(e.pointerType==='mouse'||!t||e.pointerId!==id)return;b=null;const o=document.elementFromPoint(e.clientX,e.clientY);
+    if((Math.hypot(e.clientX-x,e.clientY-y)>60&&!(o&&t.contains(o)))||t.disabled||!t.onclick)return;ck=t;setTimeout(()=>{if(ck===t&&document.body.contains(t)){dn=t;dt=Date.now();t.click()}ck=null},60)},true)}
 
 /* ================= API ================= */
 window.Game={
   _G:()=>G,offline,
   /* la pantalla que tenia un mòbil que torna; si tenia compte enrere, amb els segons que queden de debò */
-  back(p){const m=p.lastUI;return m&&m.secs>1?Object.assign({},m,{secs:Math.max(1,Math.round(m.secs-(Date.now()-p.uiAt)/1000))}):m},
+  back(p){const m=p.lastUI;if(m&&m.g==='stopwatch')return Object.assign({},m,{ago:Date.now()-p.uiAt});return m&&m.secs>1?Object.assign({},m,{secs:Math.max(1,Math.round(m.secs-(Date.now()-p.uiAt)/1000))}):m},
   saved,saveClear,
   /* back: partida desada que es continua */
   async start(players,back){
