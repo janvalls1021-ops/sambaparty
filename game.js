@@ -890,17 +890,19 @@ function phoneInit(box){if(box._fit)return;
   box._fit=()=>box.classList.toggle('fix',box.scrollHeight<=box.clientHeight+1);if(window.ResizeObserver)new ResizeObserver(box._fit).observe(box);
   /* mòbils sense «dvh»: es mesura la pantalla de debò, perquè la barra del navegador no tapi els botons de baix */
   if(!(window.CSS&&CSS.supports&&CSS.supports('height','100dvh'))){const H=()=>document.documentElement.style.setProperty('--H',innerHeight+'px');H();addEventListener('resize',()=>{H();setTimeout(H,300)})}
-  /* si el dit patina una mica en tocar un botó, el navegador no fa el clic: el fem nosaltres */
-  let b=null,id=0,x=0,y=0,ck=null;
+  /* si el dit patina una mica o el toc dura massa, el navegador no fa el clic: el fem nosaltres (i si el seu arriba tard, no compta dos cops) */
+  let b=null,id=0,x=0,y=0,ck=null,dn=null,dt=0;
   box.addEventListener('pointerdown',e=>{b=e.target.closest('button');id=e.pointerId;x=e.clientX;y=e.clientY},true);
-  box.addEventListener('click',()=>{ck=null},true);
-  box.addEventListener('pointerup',e=>{const t=b,d=Math.hypot(e.clientX-x,e.clientY-y);if(e.pointerType==='mouse'||!t||e.pointerId!==id)return;b=null;if(d<8||d>60||t.disabled||!t.onclick)return;ck=t;setTimeout(()=>{if(ck===t&&document.body.contains(t))t.click();ck=null},60)},true)}
+  box.addEventListener('pointercancel',e=>{if(e.pointerId===id)b=null},true);
+  box.addEventListener('click',e=>{if(e.isTrusted&&dn&&dn.contains(e.target)&&Date.now()-dt<400){dn=null;e.preventDefault();e.stopImmediatePropagation();return}ck=null},true);
+  box.addEventListener('pointerup',e=>{const t=b;if(e.pointerType==='mouse'||!t||e.pointerId!==id)return;b=null;const o=document.elementFromPoint(e.clientX,e.clientY);
+    if((Math.hypot(e.clientX-x,e.clientY-y)>60&&!(o&&t.contains(o)))||t.disabled||!t.onclick)return;ck=t;setTimeout(()=>{if(ck===t&&document.body.contains(t)){dn=t;dt=Date.now();t.click()}ck=null},60)},true)}
 
 /* ================= API ================= */
 window.Game={
   _G:()=>G,offline,
   /* la pantalla que tenia un mòbil que torna; si tenia compte enrere, amb els segons que queden de debò */
-  back(p){const m=p.lastUI;return m&&m.secs>1?Object.assign({},m,{secs:Math.max(1,Math.round(m.secs-(Date.now()-p.uiAt)/1000))}):m},
+  back(p){const m=p.lastUI;if(m&&m.g==='stopwatch')return Object.assign({},m,{ago:Date.now()-p.uiAt});return m&&m.secs>1?Object.assign({},m,{secs:Math.max(1,Math.round(m.secs-(Date.now()-p.uiAt)/1000))}):m},
   saved,saveClear,
   /* back: partida desada que es continua */
   async start(players,back){
