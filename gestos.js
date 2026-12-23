@@ -1,0 +1,204 @@
+/* SambaParty · gestos propis de cada skin
+   Gestos[skin] = {glide, moves, ogre, hop, dice, win, sad, idle, act}. mii3d.js el crida a cada fotograma DESPRÉS de la postura de sempre:
+     hop(c,k,n)   salt de casella a casella (k 0..1, n = quants en porta) · glide = llisca arran de terra en lloc de saltar (alçada de l'arc)
+     dice(c,u,hit) esperant el dau i picant-lo · win/sad(c,u) celebrar i perdre (u = segons que fa) · idle(c,t,mv) quiet o caminant
+     act[kind](c,w,h,q) cops: w agafar embranzida, h cop clavat, q costat (0/1)
+     ogre = [[cop, costat, alçada, salt, gros, cap enrere, distància]…] · moves = quin cop fa servir quan el joc li demana 'punch', 'kick' o 'big'
+   c porta les ajudes: A braç, L cama, bow inclinar-se des del maluc, E colze, H canell, tool espasa o ceptre, spin girar, prop peça que només surt al gest. */
+(function(){
+const T=()=>window.THREE,K=Fig.kit,{loft,tube,Part,ball,ring,block,tone,gmat}=K,PI=Math.PI,TAU=PI*2,sin=Math.sin,cos=Math.cos;
+const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),sm=x=>{x=cl(x);return x*x*(3-2*x)},lp=(a,b,k)=>a+(b-a)*k;
+/* fotogrames clau: [[segon, valor]…] */
+const kf=(u,L)=>{if(u<=L[0][0])return L[0][1];for(let i=1;i<L.length;i++)if(u<L[i][0])return lp(L[i-1][1],L[i][1],sm((u-L[i-1][0])/(L[i][0]-L[i-1][0])));return L[L.length-1][1]};
+/* un cop: de la guàrdia (a) a l'embranzida (b) i d'allà al cop (c) */
+const hit=(w,h,a,b,c)=>lp(lp(a,b,w),c,h);
+const GO='#e8b53c';
+
+/* ---------- peces que només surten durant el gest ---------- */
+const P3={
+  catifa:c=>{const g=Part();g.add(block(.98,1.4,.03,.01),GO,[0,.018,.2],{r:[-PI/2,0,0]});g.add(block(.88,1.3,.03,.01),c.col,[0,.026,.2],{r:[-PI/2,0,0]});g.add(block(.7,1.1,.03,.01),tone(c.col,-.35),[0,.033,.2],{r:[-PI/2,0,0]});
+    /* arc al capdamunt de la catifa */g.add(block(.42,.6,.03,.01),'#f3e6c8',[0,.04,.22],{r:[-PI/2,0,0]});g.add(ball(20,8),'#f3e6c8',[0,.04,.52],{s:[.21,.016,.17]});
+    for(let k=0;k<14;k++)for(const z of[-.54,.94])g.add(tube([[-.45+k*.069,.015,z,.012],[-.45+k*.069,.012,z+(z<0?-.07:.07),.009]],{seg:5,sub:2}),'#fff3df');return g.mesh()},
+  lotus:c=>{const g=Part();for(let r=0;r<2;r++)for(let k=0;k<10;k++){const a=(k+r*.5)/10*TAU,x=sin(a),z=cos(a),R=r?.34:.5,h=r?.17:.1;g.add(tube([[x*R*.4,.03,z*R*.4,.05],[x*R*.8,h*.45,z*R*.8,.12],[x*R*1.05,h,z*R*1.05,.075],[x*R*1.12,h+.06,z*R*1.12,.006]],{seg:10,flat:.45}),r?'#ffd9e8':'#f58fb8')}g.add(ball(18,10),'#ffe08a',[0,.05,0],{s:[.24,.05,.24]});return g.mesh()},
+  aura:()=>{const g=Part();g.add(ring(.62,.022,48),'#ffd23a',[0,0,0],{flat:1});for(let k=0;k<16;k++){const a=k/16*TAU;g.add(tube([[sin(a)*.68,cos(a)*.68,0,.022],[sin(a)*(k%2?.76:.84),cos(a)*(k%2?.76:.84),0,.003]],{seg:6,sub:2}),'#ffb52e',[0,0,0],{flat:1})}return g.mesh()},
+  /* cames creuades del monjo */
+  creuades:c=>{const g=Part(),O='#f08c1e';for(const s of[-1,1])g.add(tube([[s*.1,0,0,.13],[s*.36,-.03,.12,.13],[s*.3,-.06,.3,.11],[s*-.02,-.07,.36+s*.03,.085]],{seg:14}),O).add(ball(12,10),c.skin,[s*-.12,-.07,.37+s*.03],{s:[.12,.055,.07]});return g.mesh()},
+  bola:()=>{const g=Part();g.add(ball(24,18),'#ffe27a',[0,0,0],{s:.2,flat:1});for(let k=0;k<3;k++)g.add(ring(.27,.018,32),'#fff6c8',[0,0,0],{r:[k*1.05,k*.9,0],flat:1});return g.mesh()},
+  moneda:()=>{const m=Part().add(loft([[-.014,.06,.06],[-.012,.075,.075],[.012,.075,.075],[.014,.06,.06]],{seg:18,sub:2}),'#ffcf45').mesh();m.material=gmat();return m},
+  cor:()=>{const s=new (T().Shape)(),r=.09;s.moveTo(0,-r);s.bezierCurveTo(-r*1.8,r*.1,-r*1.1,r*1.3,0,r*.45);s.bezierCurveTo(r*1.1,r*1.3,r*1.8,r*.1,0,-r);return Part().add(new (T().ExtrudeGeometry)(s,{depth:.03,bevelEnabled:true,bevelThickness:.012,bevelSize:.012,bevelSegments:1,curveSegments:8}),'#ff4f8b',[0,0,0],{flat:1}).mesh()},
+  sonall:c=>{const g=Part();g.add(tube([[0,.02,0,.02],[0,-.2,0,.02]],{seg:8,sub:2}),'#fffaf0');g.add(ring(.045,.016,16),c.col,[0,.05,0]);g.add(ball(18,14),(x,y)=>Math.abs(y)<.25?'#ffffff':c.col,[0,-.28,0],{s:.1});return g.mesh()},
+  llum:()=>{const g=Part();for(let k=0;k<4;k++){const a=k/4*TAU;g.add(tube([[0,0,0,.035],[sin(a)*.12,cos(a)*.12,0,.018],[sin(a)*.3,cos(a)*.3,0,.002]],{seg:6,sub:3}),'#ffffff',[0,0,0],{flat:1})}return g.mesh()},
+  /* estela del tall de l'espasa */
+  estela:()=>Part().add(tube(Array.from({length:17},(_,k)=>{const q=k/16,a=q*2.3-1.15;return[sin(a)*1.25,0,cos(a)*1.25,.004+.15*Math.pow(sin(q*PI),.8)*(.35+.65*q)]}),{seg:8,flat:.25}),(x,y,z)=>z>.9?'#ffffff':'#bfe3ff',[0,0,0],{flat:1}).mesh(),
+  /* companys de sardana: un home i una dona petits, amb barretina o mocador */
+  balla:(c,s)=>{const o=s<0?{skin:'#f0c39c',top:'#fbf8f1',bottom:'#26262e',shoe:'#efe3c4',belt:'#c8252f',hair:'#5a3a22',style:'curt'}:{skin:'#eebb92',fem:1,top:'#fbf8f1',bottom:'#c8252f',dress:1,shoe:'#efe3c4',hair:'#3d2618',style:'llarg',scarf:'#ffd23a'};
+    const p=Persona.person(o);p.g.scale.setScalar(.36);p.g.userData.p=p;return p.g}
+};
+/* pluja de peces: n còpies que surten disparades i cauen, en bucle */
+function rain(c,name,n,u,o){for(let i=0;i<n;i++){const D=o.dur||1.5,v=u-i*(o.gap||.12);if(v<0)continue;const k=v%D/D,a=i*2.4,m=c.prop(name,i);const R=(o.r||.7)*(.6+.4*sin(i*7.3));
+  if(o.up)m.position.set(sin(a)*R+sin(v*3+i)*.06,o.y+k*o.up,cos(a)*R*.6+.2);else m.position.set(sin(a)*R*k,o.y+2.6*k-3.9*k*k,cos(a)*R*k+.1);
+  m.rotation.set(o.up?0:v*7+i,o.up?sin(v*4+i)*.5:v*5,0);m.scale.setScalar(sin(Math.min(1,k*5)*PI/2)*(k>.8?(1-k)*5:1))}}
+
+/* ---------- les skins ---------- */
+const G={};
+
+/* ESQUIADOR: baixa lliscant, ajupit, fent essses i clavant els bastons */
+{const esq=(c,ph,e,n)=>{const l=sin(ph)*e,p=.5+.5*cos(ph*2);
+   c.L(0,.0,.05);c.L(1,.0,.05);c.bow(.72*e,-.07*e,-.06*e);c.body.rotation.z=-l*.3;c.body.position.x=l*.1;
+   for(let i=0;i<2;i++)c.A(i,lp(.7,-1.45,p)*e-.25*(1-e),.32+.12*e,.92);
+   c.lift.rotation.y=l*.45;c.head(-.6*e,-l*.3,l*.18)};
+ G.esquiador={glide:.3,snow:1,
+   hop(c,k,n){esq(c,(n+k)*PI,1)},
+   idle(c,t,mv){const e=c.ease('e',mv);if(e>.02)esq(c,t*5,e);else{for(let i=0;i<2;i++)c.A(i,-.25,.3+sin(t*1.7+i)*.03)}},
+   dice(c,u,h){if(h)return;c.bow(.22+.05*sin(u*5),-.02+.02*sin(u*5));for(let i=0;i<2;i++)c.A(i,-.5+.2*sin(u*5),.35);c.head(-.3,0,0)},
+   /* celebra fent godille: salts curts amb els esquís d'una banda a l'altra i els bastons enlaire */
+   win(c,u){const b=u/.34,q=Math.floor(b),f=b-q,s=q%2?1:-1,y=lp(-s,s,sm(f*1.4));c.lift.rotation.y=y*.5;c.y+=sin(cl(f*1.4)*PI)*.13;c.bow(.1,-.03);c.body.rotation.z=-y*.12;for(let i=0;i<2;i++)c.A(i,-.3,2.35+.25*sin(u*9+i))}}}
+
+/* GRANGER: només la gallina (persona.js); el cos fa com sempre */
+
+/* AMB ESTIL: una diva de passarel·la. Mà a la cintura, canell trencat, piruetes i petons */
+{const cintura=(c,i,j)=>{c.A(i,.12,.95);c.E(i,-.15,-2.1);c.H(i,0,-.5)},
+   canell=(c,i,t,o=0)=>{c.A(i,-.4,1.12+o+sin(t*2.1)*.08);c.E(i,-.3,1.3+sin(t*2.6)*.12);c.H(i,.1,1.75+sin(t*5.2)*.35)},
+   ballet=(c,k)=>{for(let i=0;i<2;i++){c.A(i,-.25,lp(1.1,2.45,k));c.E(i,-.2,lp(.35,.85,k));c.H(i,0,lp(-.7,.5,k))}};
+ const POSA=[
+   (c,u)=>{cintura(c,0);canell(c,1,u*2,.25);c.body.rotation.z=.12;c.head(-.05,-.35,-.16)},
+   (c,u)=>{/* emmarca la cara */for(let i=0;i<2;i++){c.A(i,-.7,1.75);c.E(i,-.5,1.55);c.H(i,0,-.9)}c.body.rotation.z=-.1;c.head(-.12,.3,.18)},
+   (c,u)=>{/* mà al clatell i maluc enfora */c.A(0,.15,2.35);c.E(0,.2,2.0);cintura(c,1);c.body.rotation.z=-.16;c.head(-.1,.4,.12)},
+   (c,u,f)=>{/* un petó volador */cintura(c,0);const k=sm((f-.3)*2.5);c.A(1,lp(-1.5,-1.45,k),lp(.1,.5,k));c.E(1,lp(-1.75,-.25,k),0);c.H(1,lp(.2,-.6,k),0);c.body.rotation.z=.08;c.head(lp(.08,-.1,k),0,-.12)}];
+ G.estilos={
+   idle(c,t,mv){const e=c.ease('e',mv),q=Math.floor(t/3.4)%2;cintura(c,q);canell(c,1-q,t);
+     if(e>.05){const w=sin(t*9);for(let i=0;i<2;i++){const s=i?1:-1;c.A(i,-s*w*.45*e,1.0);c.E(i,-.3,1.2+.25*sin(t*9+i));c.H(i,0,1.6+.4*sin(t*9+i*2))}c.body.rotation.z=w*.1*e;c.body.rotation.y=w*.28*e}
+     else{c.body.rotation.z=(q?-1:1)*.06+sin(t*2.2)*.025;c.L(q,0,.0);c.L(1-q,-.22,.14);c.head(-.04,sin(t*1.6)*.2,(q?1:-1)*.1+sin(t*2.2)*.04)}},
+   /* una casella, salt de ballet; la següent, pirueta de puntetes */
+   hop(c,k,n){const j=sin(cl(k*1.1)*PI);if(n%2){c.spin(sm(cl((k-.12)/.75))*TAU);ballet(c,j);c.L(0,0,0);c.L(1,-.5*j,.1,1-.25*j);c.head(-.12*j,0,0)}
+     else{const s=n%4?1:-1;c.L(0,s*1.2*j,.08);c.L(1,-s*1.2*j,.08);ballet(c,.15*j);c.bow(.12*j);c.L(0,s*1.2*j,.08);c.L(1,-s*1.2*j,.08);c.head(-.3*j,0,s*.16*j)}},
+   dice(c,u,h){if(h){const k=cl(u/.45);c.spin(sm(k)*TAU);c.A(1,-.2,2.75);c.E(1,0,.1);c.H(1,0,1.2);cintura(c,0);c.L(1,-.7*sin(k*PI),.1);return}
+     /* s'impacienta: ditet que diu que no, cop de maluc i cop de cabell */
+     cintura(c,0);const f=u%2.6;if(f<1.7){c.A(1,-.5,1.15);c.E(1,-.4,1.75);c.H(1,0,sin(u*11)*.75)}else{const k=sin((f-1.7)/.9*PI);c.A(1,-.3,lp(.9,2.2,k));c.E(1,-.2,1.7);c.H(1,0,lp(.8,-.8,k));c.head(-.25*k,.5*k,-.2*k)}
+     c.body.rotation.z=.1*sin(u*5.5);c.L(1,-.2,.15);if(f<1.7)c.head(0,sin(u*5.5)*.18,-.12)},
+   win(c,u){const B=.62,q=Math.floor(u/B),f=u/B-q,i=q%5;c.y+=.05*sin(cl(f*2.5)*PI);
+     if(i===4){c.spin(sm(f)*TAU);ballet(c,1);c.L(1,-.5,.1,.8)}else{POSA[i](c,u,f);c.L(i%2,-.28,.16)}rain(c,'cor',5,u,{y:1.1,up:1.1,r:.85,gap:.35,dur:1.75})},
+   /* perd: es desmaia amb el dors de la mà al front */
+   sad(c,u){const k=sm(u/.5);c.A(1,-.75*k,1.75*k);c.E(1,-.7*k,1.7*k);c.H(1,0,.6*k);c.A(0,.2,.7);c.E(0,0,.3);c.H(0,0,1);c.bow(-.2*k+.03*sin(u*3));c.head(-.32*k,-.3*k,.2*k)},
+   act:{bufa(c,w,h,q){const s=q?1:-1;cintura(c,1-q);c.A(q,-1.35,hit(w,h,.4,1.35,-.75));c.E(q,hit(w,h,-.8,-.4,-.1),0);c.H(q,hit(w,h,-.4,-1.0,.5),0);c.body.rotation.y=s*hit(w,h,0,.75,-.85);c.L(q,-.25,.1);c.L(1-q,.2,.1);c.head(-.12,-s*.3*h,s*.18)},
+     maluc(c,w,h,q){const s=q?1:-1;c.spin(-s*PI/2*sm(Math.max(w,h)));for(let i=0;i<2;i++){c.A(i,-.3,1.7);c.E(i,0,1.3);c.H(i,0,1.1)}c.body.rotation.z=s*hit(w,h,0,.28,-.4);c.body.position.x=s*hit(w,h,0,-.12,.22);c.L(0,0,.1);c.L(1,0,.1);c.head(-.1,s*.7,0)},
+     estrella(c,w,h,q){const s=q?1:-1;ballet(c,h);c.L(q,hit(w,h,.3,1.0,-1.85),0,1+.35*h);c.L(1-q,hit(w,h,-.3,-.3,.45));c.body.rotation.x=hit(w,h,0,.3,-.45);c.spin((1-w)*(1-h)*0-w*(1-h)*.5);c.head(-.2*h,0,s*.2);if(h>.3)rain(c,'cor',5,1.2,{y:1,up:.8,r:.9,gap:.1})}},
+   moves:{punch:'bufa',kick:'maluc',big:'estrella'},
+   ogre:[['bufa',1,12,0],['bufa',0,12,0],['bufa',1,13,1,0,0],['maluc',1,9,0,0,0,5],['estrella',1,21,12,1,1]]}}
+
+/* CAVALLER: tot amb l'espasa */
+{const estela=(c,h,rx,rz,y,s)=>{c.W.tool.scale.setScalar(1+.45*h);if(h<.15)return;const m=c.prop('estela',0);m.position.set(0,y,.15);m.rotation.set(rx,0,rz);m.scale.set(s*(.75+.35*h),1,.75+.35*h)};
+ const guard=c=>{c.A(0,-1.05,-.25,.85);c.L(0,-.25,.1);c.L(1,.3,.12)};
+ G.cavaller={
+   hop(c,k){const j=sin(cl(k*1.1)*PI);c.A(1,-2.2*j,.35,1);c.tool(lp(1.15,.2,j)-c.arms[1].rotation.x);c.A(0,-1.0*j,.1,.9)},
+   /* saluda amb la fulla davant la cara; en picar el dau, estocada amunt */
+   dice(c,u,h){if(h){const k=sin(cl(u/.5)*PI);c.A(1,lp(-1.5,-3.0,k),lp(-.35,.1,k),lp(.8,1.05,k));c.tool(-c.arms[1].rotation.x);c.A(0,-.9,.2,.9);return}
+     const b=.03*sin(u*3);c.A(1,-1.5+b,-.42,.78);c.tool(-c.arms[1].rotation.x);c.A(0,-.35,.3);c.head(-.12,0,0)},
+   /* gira l'espasa, l'alça al cel, i s'agenolla amb la fulla clavada a terra */
+   win(c,u){const f=u<3.6?u:(u-3.6)%3.6,kn=kf(f,[[1.6,0],[2,1],[3.3,1],[3.6,0]]);
+     c.y+=.07*Math.abs(sin(f*7))*(1-kn)*(f>.45?1:0);const up=kf(f,[[0,0],[.45,1]])*(1-kn);c.A(1,lp(lp(-.6,-.85,kn),-.3,up),lp(lp(.3,-.42,kn),2.5+.12*sin(f*14),up));c.tool(lp(lp(1.4,PI+.85,kn),PI-.12-kf(f,[[0,TAU],[.6,0]])*(f<.6?1:0),up));
+     c.A(0,lp(-1.0,-.9,kn),lp(-.2,-.35,kn),.9);c.L(0,-1.15*kn,.08,1-.25*kn);c.L(1,1.05*kn,.08,1-.1*kn);c.bow(.14*kn,-.2*kn);c.head(lp(-.2,.3,kn),0,0);
+     if(f>.45&&f<1.7){const g=c.prop('llum',0,c.W.tool);g.position.set(0,.7,.02);g.rotation.z=f*3;g.scale.setScalar(.5+.5*sin((f-.45)*9)**2)}},
+   sad(c,u){/* recolzat a l'espasa */c.A(1,-.75,-.3);c.tool(PI+.05-c.arms[1].rotation.x);c.bow(.16)},
+   act:{/* tall creuat: d'un costat a l'altre amb la fulla plana */
+     creuat(c,w,h,q){const s=q?1:-1;guard(c);c.A(1,-1.45,s>0?hit(w,h,.2,1.5,-.65):hit(w,h,.2,-.75,1.25));c.tool(PI-.2);c.body.rotation.y=s*hit(w,h,0,.75,-.8);c.head(0,-s*hit(w,h,0,.5,-.5),0);estela(c,h,0,s*.25,.95,-s)},
+     escut(c,w,h){guard(c);c.A(0,hit(w,h,-1.05,-.5,-1.55),hit(w,h,-.2,.1,-.15),hit(w,h,.85,.7,1.3));c.A(1,.3,.5);c.tool(1.3);c.body.rotation.y=-hit(w,h,0,.5,-.5);c.bow(.2*h)},
+     /* per damunt del cap, amb salt */
+     tall(c,w,h){guard(c);c.A(1,hit(w,h,-1.2,-3.25,-1.0),-.12,1+.15*h);c.tool(hit(w,h,.4,-.9,1.75)-c.arms[1].rotation.x);c.A(0,hit(w,h,-1,-2.6,.4),.15);c.bow(hit(w,h,0,-.3,.4));c.L(0,hit(w,h,-.2,-.7,-.9),.1);c.L(1,hit(w,h,.3,.7,.8),.1);estela(c,h,0,PI/2,1.0,1)}},
+   moves:{punch:'creuat',kick:'escut',big:'tall'},
+   ogre:[['creuat',1,10,0,0,0,2.2],['creuat',0,11,0,0,0,2.2],['escut',0,12,1,0,0,4],['creuat',1,13,2.5,0,1,2.2],['tall',1,20,12,1,1,3]]}}
+
+/* HALAL: porta la mà al cor per saludar, demana sort amb els palmells amunt i, quan guanya, dona gràcies resant a la catifa */
+{const palmells=(c,u,x=-1.05)=>{for(let i=0;i<2;i++)c.A(i,x+.03*sin(u*2),-.18,.82)};
+ G.gilaba={calm:1,
+   idle(c,t,mv){const f=t%8;if(mv<.1&&f<1.8){const k=kf(f,[[0,0],[.4,1],[1.3,1],[1.8,0]]);c.A(1,-1.0*k,lp(.2,-.85,k),lp(1,.72,k));c.bow(.16*k);c.head(.14*k,0,0)}},
+   dice(c,u,h){if(h)return;palmells(c,u);c.head(-.16+.1*sin(u*1.6),0,0)},
+   win(c,u){const f=u<4.4?u:1+(u-1)%3.4,kn=kf(u,[[.1,0],[.55,1]]),th=kf(f,[[.55,.04],[1.05,.06],[1.45,1.12],[2.15,1.12],[2.6,.06],[4.4,.06]]),d=cl(th/1.1);
+     c.prop('catifa',0);c.kneel(kn);for(let i=0;i<2;i++)c.A(i,lp(-1.1,-1.95,d),lp(-.16,.12,d),lp(.82,1,d));c.bow(th,-.29*kn,-.12*kn-.12*d);c.head(lp(.1,.2,d),0,0)}}}
+
+/* REI: camina saludant el poble, dona ordres amb el ceptre i fa ploure monedes */
+{const saluda=(c,t)=>{c.A(0,-.45,2.0+.1*sin(t*3),.95);c.arms[0].rotation.y=sin(t*6)*.5};
+ G.rei={
+   idle(c,t,mv){if(mv>.1||t%7<2.4)saluda(c,t);c.A(1,-.55,.12,.95);c.tool(-c.arms[1].rotation.x+.05);c.head(-.1,sin(t*1.1)*.2,0)},
+   hop(c,k,n){saluda(c,(n+k)*1.2);const j=sin(cl(k*1.1)*PI);c.A(1,-1.2*j-.4,.3);c.tool(.1-c.arms[1].rotation.x);c.head(-.16,0,0);c.L(0,-.7*j,.06);c.L(1,.5*j,.06)},
+   dice(c,u,h){if(h){const k=sin(cl(u/.45)*PI);c.A(1,lp(-1.2,-3.0,k),.05,1.05);c.tool(-c.arms[1].rotation.x);return}
+     /* li ordena al dau quin número ha de sortir */c.A(0,.15,.6,.8);const b=Math.max(0,sin(u*4.5));c.A(1,-2.35-.2*b,.1);c.tool(.35+.35*b-c.arms[1].rotation.x);c.head(-.22,0,0)},
+   /* tres cops de ceptre a terra i pluja de monedes, saludant */
+   win(c,u){const f=u%3.4,k=f<1.05?Math.abs(sin(f/.35*PI)):0;if(f<1.05){c.A(1,-.75-.45*k,.15);c.tool(-c.arms[1].rotation.x);c.A(0,.1,.75,.8)}else{c.A(1,-2.85+.12*sin(u*9),.2);c.tool(-c.arms[1].rotation.x);saluda(c,u);c.y+=.05*Math.abs(sin(u*6))}
+     c.head(-.16,sin(u*2)*.25,0);rain(c,'moneda',12,u,{y:1.3,r:1.25,gap:.1})},
+   act:{ceptre(c,w,h,q){c.A(0,.2,.7,.85);c.A(1,hit(w,h,-1.2,-2.95,-1.15),-.1,1+.12*h);c.tool(hit(w,h,.1,-.7,1.6)-c.arms[1].rotation.x);c.body.rotation.y=hit(w,h,0,.35,-.4);c.bow(hit(w,h,0,-.14,.24));c.L(0,-.25,.08);c.L(1,.28,.08);c.head(-.1,0,0);if(h>.4)rain(c,'moneda',6,.5+h*.1,{y:1.4,r:1.5,gap:.05})},
+     /* prou: amb un dit li mana que marxi */
+     mana(c,w,h){c.A(1,-.5,.15);c.tool(-c.arms[1].rotation.x);c.A(0,hit(w,h,-1,-2.6,-1.55),hit(w,h,0,.3,-.2),1+.2*h);c.bow(hit(w,h,0,-.18,.12));c.L(0,-.3*h,.08);c.L(1,.3*h,.08);c.head(-.2,0,0);rain(c,'moneda',8,.6+h*.2,{y:1.4,r:1.6,gap:.05})}},
+   moves:{punch:'ceptre',big:'ceptre'},
+   ogre:[['ceptre',1,14,1,0,0,2.4],['ceptre',1,14,1,0,0,2.4],['kick',0,9,0],['ceptre',1,16,5,0,1,2.4],['ceptre',1,21,12,1,1,3]]}}
+
+/* CATALÀ: balla la sardana agafat de les mans: quatre passos cap a una banda i quatre cap a l'altra */
+{const pas=(b,legs)=>{const q=Math.floor(b),f=b-q,j=q%4,d=(q>>2)%2?1:-1;return[0,1].map(i=>{const mou=(j%2?1:0)===(d>0?i:1-i),k=sin(f*PI);return{x:mou?-.5*k-(j===3?.2*k:0):0,o:mou?(j>1?-.22:.22)*k+.03:.03}})};
+ G.catala={calm:1,
+   win(c,u){const b=u/.36,q=Math.floor(b),f=b-q,d=(q>>2)%2?1:-1,h=sin(f*PI),x=lp(-d,d,((q%4)+sm(f))/4)*.13,L=pas(b);
+     for(let i=0;i<2;i++){c.A(i,-.2,1.95+.07*h);c.L(i,L[i].x,L[i].o)}c.y+=.07*h;c.body.position.x=x;c.body.rotation.z=-d*.04*h;c.head(-.06,d*.22,d*.05);
+     if(!c.raw)for(const s of[-1,1]){const m=c.prop('balla',s),p=m.userData.p;m.position.set(s*.86+x,.07*h,-.04);m.rotation.y=-s*.38;p.arms.forEach((a,i)=>a.rotation.set(-.2,0,(i?1:-1)*(2.05+.07*h)));if(p.legs)p.legs.forEach((l,i)=>l.rotation.set(L[i].x,0,(i?1:-1)*L[i].o))}},
+   dice(c,u,h){if(h)return;/* pica de mans */const k=Math.abs(sin(u*5));for(let i=0;i<2;i++)c.A(i,-1.35,lp(-.5,.15,k),.85)}}}
+
+/* MONJO: va d'una casella a l'altra levitant en posició de lotus; tot ho fa amb calma */
+{const namaste=(c,b=0)=>{for(let i=0;i<2;i++)c.A(i,-1.2,-.7,.8);c.bow(b);c.head(.12+b*.4,0,0)},
+   lotus=(c,e,t,alt)=>{c.kneel(e,1);if(e>.5){const m=c.prop('creuades',0,c.body);m.position.set(0,Persona.HIP-.02,.02)}c.bow(0,(-.3+alt+.03*sin(t*2.2))*e);for(let i=0;i<2;i++)c.A(i,lp(0,-.75,e),lp(.2,.3,e),lp(1,.9,e));c.head(.06*e,0,0)};
+ G.monjo={calm:1,glide:3,
+   hop(c,k,n){lotus(c,1,n+k,.28);const a=c.prop('aura',0,c.body);a.position.set(0,1.45,-.35);a.rotation.z=(n+k)*.8},
+   idle(c,t,mv){if(mv<.1&&t%7<2.2)namaste(c,.1*sin(t%7/2.2*PI))},
+   dice(c,u,h){if(h){const k=sin(cl(u/.45)*PI);c.A(1,-3.0*k,-.05,1.05);c.A(0,-1.2,-.7,.8);return}namaste(c,.05+.05*sin(u*2))},
+   win(c,u){const e=sm(u/.5);lotus(c,e,u,.42);const l=c.prop('lotus',0);l.position.y=.02;l.rotation.y=u*.5;l.scale.setScalar(.2+.95*sm(u/.7));const a=c.prop('aura',0,c.body);a.position.set(0,1.45,-.35);a.rotation.z=u*.6;a.scale.setScalar(e*(1+.05*sin(u*4))+.001)},
+   act:{palma(c,w,h,q){const s=q?1:-1;c.A(1-q,-1.2,-.7,.8);c.A(q,hit(w,h,-1.2,-.4,-1.6),hit(w,h,-.2,.3,-.15),hit(w,h,.75,.6,1.35));c.body.rotation.y=s*hit(w,h,0,.45,-.6);c.head(0,-s*hit(w,h,0,.3,-.4),0)},
+     /* aplega l'energia entre les mans i l'empeny */
+     energia(c,w,h){for(let i=0;i<2;i++)c.A(i,hit(w,h,-1.1,-.75,-1.5),hit(w,h,-.5,-.35,-.4),hit(w,h,.8,.75,1.25));c.bow(hit(w,h,0,-.12,.18));const b=c.prop('bola',0);b.position.set(0,lp(.78,.95,h),lp(.5,1.35,h));b.rotation.set(w*5,h*4,0);b.scale.setScalar(.15+w*.9*(1-h)+h*1.7)}},
+   moves:{punch:'palma',kick:'palma',big:'energia'},
+   ogre:[['palma',1,10,0,0,0,4],['palma',0,11,0,0,0,4],['palma',1,13,0,0,1,4],['energia',1,12,0,1,1,1]]}}
+
+/* NADÓ: camina fent tentines, salta de cul picant de mans i, si perd, fa una rabieta */
+{const son=(c,x=0)=>{const m=c.prop('sonall',0,c.arms[1]);m.position.set(.145,-.4,.06);m.rotation.x=-1.2+x;return m},
+   seu=(c,e)=>{c.L(0,-1.3*e,.32);c.L(1,-1.3*e,.32);c.bow(-.04*e,-.29*e)};
+ G.nado={calm:1,
+   idle(c,t,mv){son(c);const e=c.ease('e',mv);if(e>.03){const w=sin(t*11);for(let i=0;i<2;i++){c.A(i,-.9*e,.75+.2*sin(t*11+i*2));c.L(i,(i?1:-1)*w*.4,.12)}c.body.rotation.z=w*.17*e;c.head(0,0,-w*.1*e)}else if(t%5<1.3)c.A(1,-1.1+.5*sin(t*16),.35)},
+   hop(c,k,n){son(c);const j=sin(cl(k*1.1)*PI),s=n%2?1:-1;for(let i=0;i<2;i++){c.A(i,-.6*j,.4+1.5*j);c.L(i,-.5*j,.45*j)}c.body.rotation.z=s*.2*j;c.head(-.15*j,0,-s*.14*j)},
+   /* el dau: braços amunt, obrint i tancant les mans perquè l'hi donin */
+   dice(c,u,h){son(c);if(h)return;for(let i=0;i<2;i++)c.A(i,-2.7+.18*sin(u*10+i*1.5),.12);c.y+=.05*Math.abs(sin(u*6));c.body.rotation.z=.07*sin(u*6);c.head(-.28,0,0)},
+   win(c,u){const e=sm(u/.35),b=Math.abs(sin(u*6.3));son(c,.5*sin(u*20));seu(c,e);c.y+=.16*b*e;const k=.5+.5*sin(u*12.6);for(let i=0;i<2;i++)c.A(i,-1.45,lp(-.32,.35,k),.95);c.legs.forEach((l,i)=>l.rotation.x-=.15*sin(u*12.6+i*PI));c.head(-.08,0,.1*sin(u*6.3))},
+   sad(c,u){const e=sm(u/.4);if(c.raw){seu(c,1);for(let i=0;i<2;i++)c.A(i,-1.9,-.35,.8);return}
+     /* rabieta: d'esquena a terra picant de peus i de mans */
+     c.L(0,-.7*e-.5*sin(u*17)*e,.25);c.L(1,-.7*e+.5*sin(u*17)*e,.25);c.bow(-1.05*e,-.2*e);for(let i=0;i<2;i++)c.A(i,-.6*e+.7*sin(u*17+i*PI)*e,1.1);c.lift.rotation.y=.5*e;c.head(.2*e,.3*sin(u*9)*e,0)},
+   act:{sonall(c,w,h,q){son(c,.6*h);c.A(0,-.6,.8);c.A(1,hit(w,h,-1.1,-2.9,-1.0),-.05,1+.2*h);c.body.rotation.y=hit(w,h,0,.4,-.45);c.body.rotation.z=.1*(w-h);c.L(0,-.25,.15);c.L(1,.25,.15)},
+     panxa(c,w,h){son(c);for(let i=0;i<2;i++)c.A(i,hit(w,h,0,-.5,.7),1.1);c.L(0,hit(w,h,0,.2,.35),.15);c.L(1,hit(w,h,0,-.2,.35),.15);c.bow(hit(w,h,0,.25,-.45),0,.2*h)},
+     /* salt i cop de cul */
+     culada(c,w,h){son(c);c.spin(PI*sm(Math.max(w,h)));for(let i=0;i<2;i++){c.A(i,-1.0*h,1.6);c.L(i,-1.35*Math.max(h,.3*w),.35)}c.bow(hit(w,h,0,.2,.45),-.1*h,-.15*h);c.head(-.1,.5,0)}},
+   moves:{punch:'sonall',kick:'panxa',big:'culada'},
+   ogre:[['sonall',1,11,0],['sonall',1,12,0],['panxa',0,9,1,0,0,5.5],['sonall',1,13,3,0,1],['culada',1,20,12,1,1]]}}
+
+/* ---------- motor: el munta mii3d.js per a cada personatge ---------- */
+function rig(look,o){const g=G[look];if(!g)return null;const THREE=T(),{W,arms,legs,body,hp,pv,lift,sq,mid,raw,color,skin,spr}=o,HIP=Persona.HIP,elb=W.elbows||[],wri=W.wrists||[],PR={},ez={};
+  const parts=[...arms,...legs,...elb,...wri,body,hp,pv,lift,...(W.tool?[W.tool]:[]),...(W.skirt?[W.skirt]:[])],snap=parts.map(()=>({p:new THREE.Vector3(),q:new THREE.Quaternion(),s:new THREE.Vector3()})),q0=new THREE.Quaternion();
+  let key='',t0=0,bl=1,tl=0,dt=.016,bow=0;
+  const c={W,arms,legs,body,lift,raw,col:color,skin,y:0,
+    A(i,x,out,len){arms[i].rotation.set(x,0,(i?1:-1)*out);arms[i].scale.set(1,len===undefined?1:len,1)},
+    L(i,x,out,len){legs[i].rotation.set(x-bow,0,(i?1:-1)*(out||0));if(!c.k)legs[i].scale.set(1,len===undefined?1:len,1)},
+    E(i,x,z){if(elb[i])elb[i].rotation.set(x,0,(i?1:-1)*z)},H(i,x,z){if(wri[i])wri[i].rotation.set(x,0,(i?1:-1)*z)},
+    /* inclina el tronc des del maluc: les cames i les faldilles es queden dretes */
+    bow(th,dy,dz){body.rotation.x=th;body.position.y=-mid+HIP+(dy||0)-HIP*cos(th);body.position.z=(dz||0)-HIP*sin(th);legs.forEach(l=>l.rotation.x+=bow-th);if(W.skirt)W.skirt.rotation.x=-th;bow=th},
+    /* agenollat (o assegut amb les cames creuades): la túnica s'aplega a terra i amaga les cames */
+    kneel(e,seu){c.k=e>.02;if(W.skirt)W.skirt.scale.set(1+.25*e,1-(seu?.75:.56)*e,1+.45*e);legs.forEach(l=>l.scale.setScalar(Math.max(.05,1-(seu?.95:.62)*e)))},
+    head(x,y,z){hp.rotation.set(x,y,z)},tool(x){if(W.tool)W.tool.rotation.x=x},spin(y){pv.rotation.y=y},
+    ease(k,v){return ez[k]=(ez[k]||0)+(v-(ez[k]||0))*Math.min(1,dt*8)},
+    prop(name,i,par){const k=name+(i||0);let m=PR[k];if(!m){m=PR[k]=P3[name](c,i);(par||sq).add(m)}m.visible=true;return m}};
+  return{g,apply(t,mv,up,sad,off){dt=cl(t-tl,.001,.1);tl=t;for(const k in PR)PR[k].visible=false;
+    /* tot torna a lloc: després cada gest mou el que vol */
+    c.y=0;c.k=false;bow=0;pv.rotation.y=0;lift.rotation.y=0;elb.forEach(e=>e.rotation.set(0,0,0));wri.forEach(e=>e.rotation.set(0,0,0));if(W.tool){W.tool.rotation.x=W.toolR;W.tool.scale.setScalar(1)}if(W.skirt){W.skirt.rotation.x=0;W.skirt.scale.set(1,1,1)}
+    const A=spr.act,H=spr.hopK!==undefined,k=A?(g.act&&g.act[A.kind]?'a':'A'):off?'o':H&&g.hop?'h':spr.dice&&g.dice?spr.dice:up&&g.win?'w':sad&&g.sad?'s':(spr.air||up||sad)?'x':'i';
+    if(!A){arms.forEach(a=>a.scale.set(1,1,1));legs.forEach(l=>l.scale.set(1,1,1))}
+    if(k!==key){bl=key?0:1;key=k;t0=t}
+    const u=raw?1.35:t-t0;
+    if(k==='a')g.act[A.kind](c,A.w||0,A.h||0,A.side?1:0);else if(k==='h')g.hop(c,spr.hopK,spr.hopN||0);else if(k==='wait')g.dice(c,u,0);else if(k==='hit')g.dice(c,u,1);else if(k==='w')g.win(c,u);else if(k==='s')g.sad(c,u);else if(k==='i'&&g.idle)g.idle(c,t,mv);
+    body.position.y+=c.y;
+    /* de postura a postura hi passa suau, sense salts */
+    bl=raw?1:Math.min(1,bl+dt/(A?.07:.2));if(bl<1){const e=sm(bl);parts.forEach((o,i)=>{const s=snap[i];o.quaternion.copy(q0.copy(s.q).slerp(o.quaternion,e));if(o!==pv&&o!==lift)o.position.lerpVectors(s.p,o.position,e);if(o===W.skirt||arms.includes(o)||legs.includes(o))o.scale.lerpVectors(s.s,o.scale,e)})}
+    else parts.forEach((o,i)=>{const s=snap[i];s.p.copy(o.position);s.q.copy(o.quaternion);s.s.copy(o.scale)})}}}
+window.Gestos={of:look=>G[look],rig};
+})();

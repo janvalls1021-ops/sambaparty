@@ -309,8 +309,8 @@ function build(o){const g=G(),B=Part();if(o.torso!==0)B.add(loft(o.rows||[[HIP-.
   const arms=[-1,1].map((s,i)=>hang(g,o.armGeo&&o.armGeo[i]||arm(s,Object.assign({skin:o.skin,r:.2},o.arm)),s*.255,SH-.085));
   const legs=[-1,1].map(s=>{const P=leg(s,Object.assign({skin:o.skin,bottom:o.bottom},o.leg));if(o.legExtra)o.legExtra(P,s);const l=hang(g,P,s*(o.gap||.112),HIP);l.children[0].scale.y=HIP/1.5;return l});
   return{g,arms,legs}}
-/* braç doblegat en unitats del Mii (per a poses fixes) */
-const bent=(pts,top,skin,s,cut)=>{const P=Part(),n=pts.length;P.add(tube(pts.map(p=>p.map(v=>v/U)),{seg:14}),(x,y,z)=>top);const e=pts[n-1];P.add(ball(12,10),skin,[e[0]/U,e[1]/U,e[2]/U],{s:[.17,.19,.16]});for(let k=0;k<3;k++)P.add(tube([[0,0,0,.06],[.02*s,-.12,.05,.055],[.02*s,-.19,.07,.02]],{seg:6}),skin,[e[0]/U+(k-1)*.085,e[1]/U-.1,e[2]/U+.04]);return P};
+/* part de baix de les túniques, a part i penjada del maluc: es queda dreta en inclinar-se i s'aplega en agenollar-se */
+const faldilla=(r,rows,col,mod)=>{const q=G(),m=Part().add(loft(rows.map(v=>[v[0]-HIP,v[1],v[2]]),{seg:36,sub:5,mod}),col).mesh();q.position.y=HIP;q.add(m);r.g.add(q);return q};
 const wheel=k=>['#e8413f','#ff8f2a','#ffd23a','#3fb55a','#3f7fe0','#8a4fd0'][((k%6)+6)%6];
 
 /* roba pròpia del ninja (la porta en lloc del xandall; amb qualsevol altra skin, va com tothom): roba fosca, armilla creuada del color del jugador amb butxaques, faixa, benes als canells i a les cames, i un pergamí gros a l'esquena */
@@ -345,18 +345,23 @@ granger(c,f){const DN='#3f6fae',chk=(x,y,z)=>{const a=Math.floor(Math.atan2(x,z)
       for(const s of[-1,1]){B.add(tube([[s*.12,HIP+.34,.225,.026],[s*.15,SH-.02,.14,.028],[s*.14,SH+.005,.0,.028],[s*.1,HIP+.3,-.21,.028],[s*.07,HIP+.12,-.215,.026]],{seg:7,flat:.5}),DN);B.add(ball(8,6),'#ffd23a',[s*.12,HIP+.33,.245],{s:.022})}
       B.add(ring(.115,.04,22),c,[0,SH+.02,.01],{r:[Math.PI/2+.2,0,0]});B.add(tube([[0,SH+.01,.12,.05],[0,SH-.08,.195,.06],[0,SH-.15,.2,.005]],{seg:8,flat:.4}),c)}});
   r.covers=1;r.hat=P=>{P.add(loft([[.44,1.55,1.5],[.47,1.62,1.57],[.54,1.3,1.26],[.56,1.0,.97],[.95,.92,.89],[1.2,.72,.7],[1.26,.25,.25]],{seg:40,mod:(a,k)=>k<.4?1+.03*Math.sin(a*3):1}),(x,y)=>Math.floor(y*24)%2?'#f0cd7a':'#e2b95f');P.add(loft([[.56,1.0,.97],[.58,1.04,1.0],[.74,1.0,.97],[.76,.95,.92]],{seg:40,sub:2}),c)};
-  r.pets=['porc','vaca','gos'];return r},
+  r.pets=['porc','vaca','gos','gallina'];return r},
 
 
 estilos(c,f){const W='#fffaf2',band=(x,y)=>wheel(Math.floor((SH-y)*14)),r=build({skin:f.skin,bottom:'#f25fa8',top:W,
-    armGeo:[(()=>{ /* mà a la cintura */return bent([[0,.03,0,.06],[-.1,-.08,-.02,.085],[-.2,-.2,-.02,.075],[-.12,-.31,.08,.06],[.0,-.35,.14,.05]],'#8a4fd0',f.glove||f.skin,-1)})(),(()=>{ /* canell amunt */return bent([[0,.03,0,.06],[.1,-.06,.02,.085],[.2,-.13,.05,.075],[.28,-.02,.12,.062],[.3,.13,.15,.05]],'#e8413f',f.glove||f.skin,1)})()],
     leg:{shoe:'#ffffff',sole:'#8a4fd0'},legExtra:(P,s)=>{P.add(loft([[-1.42,.36,.4,.04],[-1.36,.38,.42,.04],[-1.1,.3,.31,.02],[-.8,.23,.24,.02]],{seg:22}),(x,y)=>y<-1.06?wheel(Math.floor((y+1.46)*15)):'#f25fa8')},
     body:B=>{ /* caçadora arc de Sant Martí oberta, samarreta amb cor i cinturó brillant */
       const J=loft([[HIP+.14,.285,.228],[HIP+.17,.298,.238],[HIP+.3,.295,.235],[HIP+.42,.292,.21],[HIP+.49,.215,.17],[HIP+.515,.13,.12]],{seg:40,sub:5,mod:a=>{const q=Math.abs(Math.atan2(Math.cos(a),Math.sin(a)));return q<.42?.9:1}});B.add(J,(x,y,z)=>z>.14&&Math.abs(x)<.095?W:band(x,y));
       B.add(heart(.06,.03),'#f0407a',[0,HIP+.3,.222]);B.add(loft([[HIP-.02,.25,.2],[HIP-.01,.268,.215],[HIP+.04,.27,.218],[HIP+.05,.25,.2]],{seg:26,sub:2}),'#ffd23a');B.add(ball(12,8),'#ffffff',[0,HIP+.015,.225],{s:[.045,.04,.02]});
       /* boa de plomes */
       for(let k=0;k<30;k++){const t=k/29,a=-2.6+t*5.2,d=t<.2||t>.8,y=d?SH-.02-(t<.2?(.2-t):(t-.8))*2.3:SH+.04,x=d?(t<.5?-.15:.15):Math.sin(a)*.17,z=d?.2:-Math.cos(a)*.15+.02;B.add(new (T().IcosahedronGeometry)(1,1),wheel(Math.floor(k/2)),[x+Math.sin(k*5)*.012,y,z+Math.cos(k*7)*.012],{s:.062,r:[k,k*2,0]})}}});
-  r.walk='diva';r.fixArms=1;
+  /* braços amb colze i canell, per als gestos (gestos.js) */
+  r.elbows=[];r.wrists=[];r.arms.forEach((a,i)=>{const s=i?1:-1,C=['#8a4fd0','#e8413f'][i],SK=f.glove||f.skin,o=a.children[0],pc=(par,y,P)=>{const q=G(),m=P.mesh();q.position.y=y;m.scale.setScalar(U);q.add(m);par.add(q);return q};a.remove(o);o.geometry.dispose();
+    pc(a,0,Part().add(tube([[0,.13,0,.02],[0,.07,0,.15],[0,-.08,0,.2],[0,-.55,0,.165]],{seg:14}),C).add(ball(14,10),C,[0,-.56,0],{s:.165}));
+    const e=pc(a,-.2,Part().add(tube([[0,0,0,.16],[0,-.28,0,.15],[0,-.44,0,.17]],{seg:14}),C).add(ring(.15,.05,18),'#ffd23a',[0,-.44,0],{r:[Math.PI/2,0,0]}).add(tube([[0,-.44,0,.085],[0,-.58,0,.075]],{seg:10,sub:2}),SK));r.elbows.push(e);
+    const P=Part();P.add(ball(12,10),SK,[0,-.08,0],{s:[.1,.15,.13]});for(let k=0;k<4;k++)P.add(tube([[0,-.14,(k-1.5)*.062,.045],[s*.02,-.27,(k-1.5)*.085,.042],[s*(.03+k*.02),-.37+Math.abs(k-1)*.03,(k-1.5)*.1,.018]],{seg:7}),SK);P.add(tube([[0,-.04,.09,.045],[-s*.03,-.12,.19,.042],[-s*.03,-.18,.22,.015]],{seg:7}),SK);
+    const w=pc(e,-.195,P);w.children[0].scale.multiplyScalar(1.3);r.wrists.push(w)});
+  r.walk='diva';
   r.hat=P=>{ /* ulleres de cor pujades al cap i cabells amb purpurina */for(const s of[-1,1]){P.add(heart(.27,.12),'#f0407a',[s*.34,.82,.72],{r:[-.75,s*.2,0]});P.add(heart(.2,.1),'#ffb3d6',[s*.34,.85,.755],{r:[-.75,s*.2,0],flat:1});P.add(tube([[s*.6,.82,.66,.035],[s*.9,.5,.3,.035],[s*1.0,.3,-.05,.03]],{seg:6}),'#f0407a')}P.add(tube([[-.1,.86,.78,.035],[.1,.86,.78,.035]],{seg:6,sub:2}),'#f0407a')};return r},
 
 cavaller(c,f){const M='#b9c2cf',DM='#8892a2',GO='#e8b53c',g0=Part(),r=build({skin:f.skin,bottom:'#5a6474',top:c,torso:0,arm:{top:'#6a7484',trim:DM,glove:M,r:.17},leg:{shoe:M,sole:DM},
@@ -369,7 +374,7 @@ cavaller(c,f){const M='#b9c2cf',DM='#8892a2',GO='#e8b53c',g0=Part(),r=build({ski
   const am=A.mesh();am.material=gmat();r.g.add(am);
   r.legs.forEach((l,i)=>{const m=Part().add(loft([[-1.34,.22,.23],[-1.3,.25,.26],[-.95,.27,.28],[-.8,.25,.26]],{seg:18}),M).add(ball(14,10),M,[0,-.74,.14],{s:[.22,.19,.18]}).add(ball(16,12),M,[0,-1.35,.14],{s:[.235,.17,.39]}).mesh();m.material=gmat();l.children[0].add(m)});
   r.arms.forEach((a,i)=>{const s=i?1:-1,m=Part().add(loft([[-1.12,.2,.2],[-1.08,.235,.235],[-.72,.2,.2],[-.68,.17,.17]],{seg:16}),M,[s*.02,0,.06]).mesh();m.material=gmat();a.children[0].add(m);
-    if(i){ /* espasa */const w=Part().add(tube([[0,-.3,0,.07],[0,.12,0,.065]],{seg:8,sub:2}),'#5a3522').add(ball(10,8),GO,[0,-.36,0],{s:.1}).add(block(.62,.1,.12,.03),GO,[0,.17,0]).add(tube([[0,.2,0,.12],[0,1.5,0,.11],[0,1.95,0,.01]],{seg:6,sub:3,flat:.35}),'#e4eaf2').mesh();w.material=gmat();w.position.set(s*.02,-1.26,.12);w.rotation.x=1.15;a.children[0].add(w)}
+    if(i){ /* espasa */const w=Part().add(tube([[0,-.3,0,.07],[0,.12,0,.065]],{seg:8,sub:2}),'#5a3522').add(ball(10,8),GO,[0,-.36,0],{s:.1}).add(block(.62,.1,.12,.03),GO,[0,.17,0]).add(tube([[0,.2,0,.12],[0,1.5,0,.11],[0,1.95,0,.01]],{seg:6,sub:3,flat:.35}),'#e4eaf2').mesh();w.material=gmat();const q=r.tool=G();q.position.set(s*.02*U,-1.26*U,.12*U);w.scale.setScalar(U);q.rotation.x=r.toolR=1.15;q.add(w);a.add(q)}
     else{ /* escut */const P=Part(),q=ball(24,18),p=q.attributes.position;for(let k=0;k<p.count;k++){const y=p.getY(k);p.setXYZ(k,p.getX(k)*(y<0?Math.sqrt(1-y*y*.75):1),y*(y>0?.85:1.15),p.getZ(k))}q.computeVertexNormals();P.add(q,GO,[0,0,0],{s:[.5,.56,.1]});P.add(q,(x,y)=>(x>0)===(y>0)?c:'#fff6e4',[0,0,.04],{s:[.43,.49,.1]});P.add(ball(12,8),GO,[0,0,.14],{s:[.1,.1,.05]});const e=P.mesh();e.position.set(-.06,-1.05,.28);e.rotation.y=-.3;a.children[0].add(e)}});
   r.covers=1;r.hatMetal=P=>{P.add(cap(.98,1.5,2.1,0,1),M,[0,-3.98*1.38,0],{s:[1.4,1.38,1.4]});P.add(tube([[0,.62,1.0,.06],[0,1.12,.62,.07],[0,1.24,0,.07],[0,1.0,-.72,.06],[0,.3,-1.12,.05]],{seg:8}),GO);
     P.add(tube(Array.from({length:19},(_,k)=>{const a=-.35+k/18*(Math.PI+.7),s=Math.sin(a);return[Math.cos(a)*1.14,.5*Math.max(0,s)**1.5-.12,s*1.08,.07]}),{seg:8}),DM);
@@ -395,16 +400,17 @@ rei(c,f){const GO='#e8b53c',RV='#8e1f35',erm=(x,y,z)=>Math.sin(x*41+1)*Math.sin(
       B.add(tube([[0,SH+.02,-.1,.17],[0,SH-.12,-.24,.3],[0,HIP+.1,-.32,.38],[0,HIP-.25,-.38,.45],[0,.06,-.44,.5]],{seg:24,flat:.12}),RV);
       B.add(tube([[0,.04,-.46,.52],[0,.12,-.46,.52]],{seg:24,sub:2,flat:.14}),erm);
       B.add(ring(.2,.07,30),erm,[0,SH-.0,-.02],{r:[Math.PI/2+.15,0,0],s:[1.25,1.1,1]})}});
-  r.arms[1].children[0].add(Part().add(tube([[0,-.4,0,.06],[0,1.7,0,.055]],{seg:8,sub:3}),GO).add(ball(16,12),GO,[0,1.85,0],{s:.2}).add(ball(10,8),'#c2303c',[0,1.85,.17],{s:.07}).add(tube([[0,2.0,0,.04],[0,2.35,0,.04]],{seg:6,sub:2}),GO).add(tube([[-.13,2.22,0,.04],[.13,2.22,0,.04]],{seg:6,sub:2}),GO).add(ring(.1,.035,14),GO,[0,1.55,0],{r:[Math.PI/2,0,0]}).mesh());
-  {const m=r.arms[1].children[0].children[r.arms[1].children[0].children.length-1];m.material=gmat();m.position.set(.02,-1.26,.12);m.rotation.x=.35}
+  const CP=(Part().add(tube([[0,-.4,0,.06],[0,1.7,0,.055]],{seg:8,sub:3}),GO).add(ball(16,12),GO,[0,1.85,0],{s:.2}).add(ball(10,8),'#c2303c',[0,1.85,.17],{s:.07}).add(tube([[0,2.0,0,.04],[0,2.35,0,.04]],{seg:6,sub:2}),GO).add(tube([[-.13,2.22,0,.04],[.13,2.22,0,.04]],{seg:6,sub:2}),GO).add(ring(.1,.035,14),GO,[0,1.55,0],{r:[Math.PI/2,0,0]}).mesh());
+  {const q=r.tool=G();CP.material=gmat();CP.scale.setScalar(U);q.position.set(.02*U,-1.26*U,.12*U);q.rotation.x=r.toolR=.35;q.add(CP);r.arms[1].add(q)}
   r.hatMetal=P=>{P.add(loft([[.6,.78,.74],[.63,.82,.78],[.94,.86,.82],[.97,.82,.78]],{seg:40,sub:3}),GO);
     for(let k=0;k<8;k++){const a=k/8*TAU,x=Math.sin(a),z=Math.cos(a),h=k%2?.22:.36;P.add(tube([[x*.84,.92,z*.8,.13],[x*.86,.92+h*.6,z*.82,.07],[x*.87,.92+h,z*.83,.02]],{seg:8,flat:.5}),GO);P.add(ball(10,8),GO,[x*.87,.95+h,z*.83],{s:.06});P.add(ball(10,8),k%2?'#2f6fd0':'#c2303c',[x*.86,.78,z*.82],{s:[.07,.08,.04],r:[0,a,0]})}};
   r.hat=P=>P.add(ball(24,16),RV,[0,.92,0],{s:[.76,.42,.72]});return r},
 
 /* gilaba: túnica blanca llarga fins als peus, coll botonat, sandàlies, i mocador blanc (gutra) amb el cordó negre (agal) */
 gilaba(c,f){const W='#f7f5ef',r=build({skin:f.skin,bottom:W,top:W,arm:{top:W,trim:'#e6e2d6',r:.23,glove:f.glove},leg:{shoe:'#8a5a32',sole:'#5a3a20'},
-    rows:[[.04,.3,.27],[.08,.31,.28],[HIP-.1,.285,.24],[HIP+.06,.27,.22],[HIP+.3,.285,.225],[HIP+.43,.28,.2],[HIP+.49,.205,.16],[HIP+.515,.12,.115]],
+    rows:[[HIP-.06,.2,.16],[HIP-.04,.268,.222],[HIP+.06,.27,.22],[HIP+.3,.285,.225],[HIP+.43,.28,.2],[HIP+.49,.205,.16],[HIP+.515,.12,.115]],
     body:B=>{B.add(ring(.118,.03,22),'#e6e2d6',[0,SH+.02,.01],{r:[Math.PI/2+.2,0,0]});B.add(tube([[0,SH-.02,.17,.01],[0,SH-.2,.218,.012]],{seg:6}),'#e6e2d6');for(let k=0;k<4;k++)B.add(ball(8,6),'#d9d2c0',[.025,SH-.05-k*.045,.2+k*.005],{s:.015});B.add(block(.08,.05,.02,.01),c,[-.13,HIP+.36,.22])}});
+  r.skirt=faldilla(r,[[.04,.3,.27],[.08,.31,.28],[HIP-.1,.285,.24],[HIP+.05,.272,.222],[HIP+.09,.2,.16]],W);
   /* gutra: una sola tela que fa de cúpula al cap, deixa la cara oberta i cau per sobre les espatlles, més llarga darrere; amb gruix i plecs */
   const cloth=(d,inv)=>{const THREE=T(),NU=56,NV=34,pos=[],ix=[],ss=(a,b,x)=>{const q=Math.max(0,Math.min(1,(x-a)/(b-a)));return q*q*(3-2*q)};
     for(let j=0;j<=NV;j++)for(let i=0;i<=NU;i++){const u=i/NU,t=j/NV;
@@ -414,7 +420,7 @@ gilaba(c,f){const W='#f7f5ef',r=build({skin:f.skin,bottom:W,top:W,arm:{top:W,tri
       const r=(1.13*top*flare+.025*Math.sin(th*9+y*2)*(y<.3?1:.3))-d;pos.push(Math.sin(th)*r,y,Math.cos(th)*r)}
     for(let j=0;j<NV;j++)for(let i=0;i<NU;i++){const a0=j*(NU+1)+i,b0=a0+1,c0=a0+NU+1,d0=c0+1;inv?ix.push(a0,b0,c0,b0,d0,c0):ix.push(a0,c0,b0,b0,c0,d0)}
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(ix);g.computeVertexNormals();return g};
-  r.covers=1;r.hat=P=>{P.add(cloth(0,0),(x,y,z)=>tone('#fbfaf6',-.05+.05*Math.sin(Math.atan2(x,z)*9+y*2)));P.add(cloth(.045,1),'#e9e5da');
+  r.covers=1;r.hat=P=>{P.add(cloth(0,0),(x,y,z)=>tone('#fbfaf6',-.05+.05*Math.sin(Math.atan2(x,z)*9+y*2)));P.add(cloth(.045,1),'#e9e5da');P.add(ball(24,12),'#fbfaf6',[0,1.24,0],{s:[.34,.09,.34]});
     /* agal: dos cordons negres que aguanten la tela */
     for(const y of[.6,.74])P.add(ring(1.155-(y-.6)*.25,.075,44),'#1d1a22',[0,y,-.03],{r:[Math.PI/2+.1,0,0]})};
   return r},
@@ -465,13 +471,14 @@ centaure(c,f){const B='#a8642f',LB='#d9a066',K='#3b2116',GO='#e8b53c',LE='#6b3f2
 /* monjo budista: hàbit safrà amb una espatlla nua, faixa del color del jugador, rosari de fusta i sandàlies */
 monjo(c,f){const O='#f08c1e',D='#b8481c',ln=x=>HIP+.24+(x+.28)*.71,r=build({skin:f.skin,bottom:O,top:(x,y)=>y>ln(x)?f.skin:O,
     armGeo:[arm(-1,{sleeve:0,skin:f.skin})],arm:{top:O,trim:D,r:.26},leg:{shoe:'#8a5a32',sole:'#5a3a20'},
-    rows:[[.05,.29,.26],[.09,.305,.275],[HIP-.12,.28,.235],[HIP+.05,.268,.216],[HIP+.28,.277,.217],[HIP+.42,.275,.197],[HIP+.485,.2,.157],[HIP+.52,.11,.105]],mod:(a,k)=>1+.045*Math.max(0,1-k*1.7)*Math.sin(a*11),
+    rows:[[HIP-.06,.2,.16],[HIP-.04,.264,.218],[HIP+.05,.268,.216],[HIP+.28,.277,.217],[HIP+.42,.275,.197],[HIP+.485,.2,.157],[HIP+.52,.11,.105]],
     body:B=>{for(const z of[1,-1]){B.add(tube([[-.285,HIP+.22,0,.045],[-.2,HIP+.29,.155*z,.05],[-.05,HIP+.4,.2*z,.052],[.08,SH-.01,.14*z,.055],[.13,SH+.03,0,.05]],{seg:10,flat:.55}),D);
         B.add(tube([[-.27,HIP+.12,.03*z,.03],[-.12,HIP+.2,.2*z,.03],[.08,HIP+.33,.215*z,.03],[.2,SH-.06,.1*z,.02]],{seg:8,flat:.5}),tone(O,-.12))}
       /* tela que penja de l'espatlla */B.add(tube([[.17,SH+.02,-.02,.09],[.19,SH-.05,.14,.1],[.18,HIP+.24,.225,.1],[.17,HIP-.02,.25,.11],[.17,HIP-.2,.265,.1]],{seg:12,flat:.22}),tone(O,.1));
       B.add(loft([[HIP+.0,.268,.22],[HIP+.01,.284,.236],[HIP+.08,.284,.234],[HIP+.09,.268,.216]],{seg:30,sub:2}),c);
       /* rosari */for(let k=0;k<30;k++){const a=k/30*TAU,s=Math.sin(a),q=Math.cos(a),d=(1+q)/2,x=s*.15,y=SH+.045-.27*d*d;B.add(ball(10,8),k%6?'#7a4522':'#a5673a',[x,y,q>0?.1+.145*Math.min(1,d*1.5-.35):-.12*-q-.0],{s:.026})}
       B.add(tube([[0,SH-.24,.25,.018],[0,SH-.32,.255,.03],[0,SH-.36,.255,.004]],{seg:7}),'#c2303c')}});
+  r.skirt=faldilla(r,[[.05,.29,.26],[.09,.305,.275],[HIP-.12,.282,.237],[HIP+.04,.27,.218],[HIP+.08,.2,.16]],O,(a,k)=>1+.045*Math.max(0,1-k)*Math.sin(a*11));
   return r},
 
 /* nadó: ben grassonet, només amb el bolquer i el xumet a la boca (`pac`, el posa makeHead); tota la pell és la de la cara que portis */
@@ -496,9 +503,17 @@ function pet(k){const THREE=T(),g=G(),P=Part(),legs=[],L=(x,z,h,r,c,hf)=>{const 
   const ey=(x,y,z,r)=>{for(const s of[-1,1]){P.add(ball(10,8),'#1a1210',[s*x,y,z],{s:r,flat:1});P.add(ball(6,5),'#ffffff',[s*x+r*.3,y+r*.4,z+r*.8],{s:r*.35,flat:1})}};
   if(k==='porc'){const C='#f6a3b0';P.add(ball(22,16),C,[0,.2,-.02],{s:[.145,.135,.19]});P.add(ball(20,16),C,[0,.29,.17],{s:[.12,.115,.11]});P.add(loft([[0,.055,.045],[.02,.06,.05],[.05,.055,.045]],{seg:16,sub:2}),'#ee8296',[0,.27,.255],{r:[Math.PI/2,0,0]});for(const s of[-1,1]){P.add(ball(6,5),'#8f3a4c',[s*.02,.272,.307],{s:[.01,.016,.005]});P.add(tube([[s*.07,.37,.17,.05],[s*.1,.42,.2,.035],[s*.1,.4,.25,.005]],{seg:8,flat:.4}),'#ee8296')}ey(.055,.315,.262,.02);P.add(tube(Array.from({length:9},(_,i)=>[Math.cos(i*.9)*.03,.25+Math.sin(i*.9)*.03,-.2-i*.009,.01]),{seg:5}),'#ee8296');for(const x of[-.08,.08])for(const z of[-.1,.09])L(x,z,.12,.035,C,'#8f3a4c')}
   else if(k==='vaca'){const W='#fffaf2',D='#33292a',spot=(x,y,z)=>Math.sin(x*17+1)+Math.sin(y*19+2)+Math.sin(z*13+x*6)>.75?D:W;P.add(loft([[-.3,.06,.06],[-.27,.15,.15],[-.1,.175,.17],[.1,.165,.165],[.22,.12,.13],[.26,.06,.07]],{seg:24,sub:6}),spot,[0,.36,0],{r:[Math.PI/2,0,0]});P.add(ball(20,16),spot,[0,.54,.3],{s:[.115,.12,.115]});P.add(ball(18,14),'#f7b6b6',[0,.49,.4],{s:[.1,.075,.07]});for(const s of[-1,1]){P.add(ball(6,5),'#a55a62',[s*.035,.51,.465],{s:[.014,.018,.008]});P.add(tube([[s*.06,.63,.28,.022],[s*.1,.69,.28,.018],[s*.09,.75,.3,.004]],{seg:7}),'#e9d6a8');P.add(tube([[s*.1,.58,.27,.03],[s*.17,.58,.26,.045],[s*.22,.54,.26,.005]],{seg:8,flat:.4}),s>0?D:W)}ey(.05,.575,.398,.022);P.add(ring(.1,.018,20),'#c23a3a',[0,.43,.22],{r:[.9,0,0]});P.add(ball(10,8),'#f2c14e',[0,.35,.33],{s:[.035,.042,.035]});P.add(ball(12,8),'#f7b6b6',[0,.21,-.12],{s:[.07,.05,.07]});P.add(tube([[0,.45,-.29,.015],[.03,.3,-.35,.014],[.02,.2,-.34,.035],[.02,.15,-.34,.005]],{seg:7}),(x,y)=>y<.23?D:W);for(const x of[-.09,.09])for(const z of[-.18,.14])L(x,z,.23,.04,W,'#4a3a36')}
+  else if(k==='gallina'){const C='#c9702f',D='#8f4520',R='#d8312f',OR='#f2a22e',N=Part(),nk=G();
+    /* cos rodó amb el pit clar, cua de plomes enlaire i ales a part */
+    P.add(loft([[-.15,.03,.03,.04],[-.11,.075,.07,.025],[0,.115,.105],[.09,.095,.1,-.01],[.14,.04,.05,-.02]],{seg:22,sub:6}),(x,y,z)=>mix(C,'#f0b469',smooth(.02,.12,z)),[0,.19,0],{r:[Math.PI/2,0,0]});
+    for(let i=0;i<5;i++){const x=(i-2)*.022;P.add(tube([[x*.6,.21,-.1,.03],[x*1.3,.3,-.17,.035],[x*2,.37-Math.abs(i-2)*.02,-.2,.024],[x*2.3,.39-Math.abs(i-2)*.03,-.235,.003]],{seg:8,flat:.5}),i%2?D:'#5a2c1a')}
+    nk.position.set(0,.23,.08);N.add(tube([[0,-.02,0,.07],[0,.07,.03,.055],[0,.13,.04,.045]],{seg:12}),(x,y)=>y<.05?'#e0994d':C);N.add(ball(18,14),C,[0,.15,.045],{s:[.058,.06,.06]});
+    for(let i=0;i<4;i++)N.add(ball(10,8),R,[0,.215-Math.abs(i-1.3)*.008,.09-i*.028],{s:[.013,.026,.018]});N.add(tube([[0,.15,.095,.022],[0,.143,.125,.015],[0,.13,.15,.002]],{seg:8}),OR);for(const s of[-1,1]){N.add(ball(8,6),R,[s*.012,.105,.1],{s:[.012,.026,.012]});N.add(ball(10,8),'#1a1210',[s*.042,.165,.08],{s:.013,flat:1});N.add(ball(6,5),'#ffffff',[s*.046,.17,.088],{s:.005,flat:1})}
+    nk.add(N.mesh());g.add(nk);g.neck=nk;g.wings=[-1,1].map(s=>{const q=G(),A=Part();for(let i=0;i<4;i++)A.add(tube([[0,0,.05-i*.02,.03],[s*.018,-.05,-.0-i*.02,.036],[s*.01,-.085+i*.012,-.06-i*.02,.004]],{seg:8,flat:.5}),i%2?C:D);q.position.set(s*.1,.235,.015);q.add(A.mesh());g.add(q);return q});
+    for(const s of[-1,1]){const q=G(),F=Part();q.position.set(s*.045,.11,.01);F.add(tube([[0,.02,0,.018],[0,-.09,0,.011]],{seg:7,sub:2}),OR);for(const a of[-.55,0,.55,Math.PI])F.add(tube([[0,-.098,0,.012],[Math.sin(a)*.045,-.102,Math.cos(a)*.045,.009],[Math.sin(a)*.06,-.105,Math.cos(a)*.06,.002]],{seg:6,sub:2}),OR);q.add(F.mesh());g.add(q);legs.push(q)}}
   else{const C='#d99a52',W='#fff3df';P.add(loft([[-.17,.04,.04],[-.14,.085,.085],[.05,.1,.1],[.13,.07,.075]],{seg:20,sub:5}),(x,y,z)=>C,[0,.2,0],{r:[Math.PI/2,0,0]});P.add(ball(14,10),W,[0,.17,.09],{s:[.07,.08,.07]});P.add(ball(20,16),(x,y,z)=>Math.abs(x)<.2&&z>.3?W:C,[0,.35,.15],{s:[.105,.1,.1]});P.add(ball(14,12),W,[0,.315,.235],{s:[.055,.045,.06]});P.add(ball(10,8),'#2a1714',[0,.34,.285],{s:[.024,.018,.018]});P.add(tube([[0,.29,.27,.018],[0,.25,.285,.02],[0,.235,.28,.004]],{seg:6,flat:.4}),'#f0717f');for(const s of[-1,1])P.add(tube([[s*.07,.42,.14,.04],[s*.13,.38,.15,.05],[s*.135,.27,.17,.01]],{seg:9,flat:.45}),'#9a5f2c');ey(.045,.37,.235,.02);P.add(ring(.075,.016,18),'#3a86ff',[0,.265,.12],{r:[1.2,0,0]});for(const x of[-.055,.055])for(const z of[-.1,.08])L(x,z,.13,.027,C,W)}
   g.add(P.mesh());let tail=null;if(k==='gos'){tail=G();tail.position.set(0,.24,-.15);tail.add(Part().add(tube([[0,0,0,.025],[0,.08,-.05,.028],[0,.16,-.04,.005]],{seg:7}),'#d99a52').mesh());g.add(tail)}
-  return{g,legs,tail}}
+  return{g,legs,tail,neck:g.neck,wings:g.wings}}
 
 /* ================= MUNTATGE =================
    head(ch) torna el cap amb el mentó a l'origen; build(ch) tot el personatge */

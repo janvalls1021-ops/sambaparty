@@ -1804,10 +1804,11 @@ window.Board3D={
     cam.mode='follow';cam.tpos.set(P.x+o.x*55,P.y+15,P.z+o.y*55);cam.tlook.set(P.x,P.y+11,P.z);this._fly(600);
     const B={p,P,o,blocks,live:true};
     (async()=>{while(B.live){blocks.forEach((m,i)=>{if(m.userData.spin){m.rotation.x+=.21+i*.03;m.rotation.y+=.17;m.position.y=P.y+23+Math.sin(performance.now()/260+i)*.6}});await frame()}})();
-    await sleep(650);return B;
+    p.spr.dice='wait';await sleep(650);return B;
   },
   async diceHit(B,vals){
     const THREE=T(),{p,P,o,blocks}=B,face=[1,6,3,4,2,5],sides={6:[1,6,3,4,2,5],3:[1,1,2,2,3,3],2:[1,2,1,2,1,2]};
+    p.spr.dice='hit';setTimeout(()=>{delete p.spr.dice},900);
     /* ajup-se i salta */
     await anim(180,k=>{p.g.position.y=P.y-k*.8;p.spr.scale.y=17*(1-k*.12)});
     await anim(260,k=>{p.g.position.y=P.y-.8+6.2*Math.sin(k*Math.PI/2);p.spr.air=k;p.spr.scale.y=17*(.88+.24*k)});
@@ -1828,12 +1829,12 @@ window.Board3D={
     p.g.position.y=P.y;p.spr.scale.y=17;
     await anim(250,k=>blocks.forEach(m=>m.scale.setScalar(1+.3*Math.sin(k*Math.PI))));
   },
-  diceHide(B){B.live=false;const bl=B.blocks;(async()=>{await anim(300,k=>bl.forEach(m=>m.scale.setScalar(Math.max(.01,1-k))));bl.forEach(m=>root.remove(m))})()},
+  diceHide(B){B.live=false;delete B.p.spr.dice;const bl=B.blocks;(async()=>{await anim(300,k=>bl.forEach(m=>m.scale.setScalar(Math.max(.01,1-k))));bl.forEach(m=>root.remove(m))})()},
   /* la trampa de pedra empeny el jugador pel precipici i acaba dins el volcà */
   /* el mur rebenta per a tothom: els blocs surten volant i en queda només la runa */
   /* algú supera l'ogre: li clava dues puntades i un cop de puny; l'ogre, derrotat i trist, se'n va a seure al seu tron (el pas queda obert per a tothom) */
   /* un cop: agafa embranzida, colpeja (amb un instant congelat) i torna a la guàrdia. d = cap on pega */
-  async blow(p,st,d,{kind,side,up=0,reach=3.4,big,on}){const s=p.spr,A=s.act={kind,side,w:0,h:0},back=st.clone().addScaledVector(d,big?-5:-1.6),hit=st.clone().addScaledVector(d,reach);
+  async blow(p,st,d,{kind,side,up=0,reach=3.4,big,on}){const s=p.spr,A=s.act={kind:s.moves&&s.moves[big?'big':kind]||kind,side,w:0,h:0},back=st.clone().addScaledVector(d,big?-5:-1.6),hit=st.clone().addScaledVector(d,reach);
     /* de perfil, però una mica girat cap a la càmera */const y0=Math.atan2(d.x,d.z),yc=Math.atan2(C.position.x-st.x,C.position.z-st.z);s.face=y0+angd(yc-y0)*.22;
     await anim(big?420:190,k=>{A.w=ease(k);p.g.position.lerpVectors(st,back,ease(k))});
     await anim(big?210:90,k=>{A.h=k*k;p.g.position.lerpVectors(back,hit,k);p.g.position.y+=Math.sin(k*Math.PI/2)*up});A.h=1;on();await sleep(big?170:70);
@@ -1848,9 +1849,11 @@ window.Board3D={
       const og=o.g.position.clone(),hurt=(big,side,up)=>anim(big?700:420,k=>{const v=k<.18?k/.18:Math.pow(1-(k-.18)/.82,2)*Math.cos((k-.18)*7);o.body.rotation.x=-(big?.55:.25)*v;o.head.rotation.x=(up?-.9:-.25)*v;o.head.rotation.y=side*(up?.1:.75)*v;o.head.rotation.z=-side*.25*v;o.jaw.rotation.x=.25+.45*Math.abs(v);o.g.position.copy(og).addScaledVector(d,(big?2.6:1)*Math.max(0,v));o.brows.forEach((br,i)=>br.rotation.z=(i?1:-1)*.35*Math.abs(v))});
       const boom=(y,big)=>{const q=new THREE.Vector3(P0.x-d.x*3.4,P0.y+y,P0.z-d.z*3.4);cam.shake=big?1.4:.6;this._wave(q.x,q.y,q.z,0xffffff,big?9:4.5,big?320:200);if(window.Sfx)Sfx.play(big?'crash':'hop');if(big){const c0=cam.pos.clone();cam.pos.lerp(cam.look,.18);setTimeout(()=>cam.pos.copy(c0),160)}};
       /* puny, puny, puntada a la panxa i puntada voladora a la cara */
-      const B=(kind,side,y,up,big,hu)=>this.blow(p,st,d,{kind,side,up,reach:3.6,big,on:()=>{boom(y,big);hurt(big,side?1:-1,hu)}});
+      const B=(kind,side,y,up,big,hu,reach)=>this.blow(p,st,d,{kind,side,up,reach:reach||3.6,big,on:()=>{boom(y,big);hurt(big,side?1:-1,hu)}});
       /* directe, creuat, ganxo de baix a la barbeta, puntada a la panxa i puntada voladora a la cara */
-      await B('punch',1,10,0);await B('punch',0,11,0);await B('punch',1,13,2.5,0,1);await sleep(90);await B('kick',1,9,0);await sleep(110);await B('kick',1,21,12,1,1);
+      /* cada skin té la seva manera de guanyar-lo (gestos.js) */
+      if(p.spr.ogre)for(const a of p.spr.ogre){if(a[4])await sleep(150);await B(...a)}
+      else{await B('punch',1,10,0);await B('punch',0,11,0);await B('punch',1,13,2.5,0,1);await sleep(90);await B('kick',1,9,0);await sleep(110);await B('kick',1,21,12,1,1)}
       delete p.spr.face;p.spr.act=null;
       /* trontolla enrere */
       /* cau de cul, rebota i s'aixeca atordit */
@@ -1958,7 +1961,7 @@ window.Board3D={
     const s=p.spr,W=17*368/1160,id=(p._rx=(p._rx||0)+1);const sq=(x,y)=>s.scale.set(W*x,17*y,1);
     if(kind&&ms)p._pt=setTimeout(()=>{p.spr.material.map=p.tex[''];p.spr.material.needsUpdate=true;if(p._rx===id){s.position.y=0;sq(1,1)}},ms);
     (async()=>{
-      if(kind==='win')for(let i=0;i<3&&p._rx===id;i++){await anim(110,k=>sq(1+.12*k,1-.14*k));await anim(330,k=>{s.position.y=Math.sin(k*Math.PI)*5;sq(1-.06*Math.sin(k*Math.PI),1+.08*Math.sin(k*Math.PI))})}
+      if(kind==='win'&&s.calm);else if(kind==='win')for(let i=0;i<3&&p._rx===id;i++){await anim(110,k=>sq(1+.12*k,1-.14*k));await anim(330,k=>{s.position.y=Math.sin(k*Math.PI)*5;sq(1-.06*Math.sin(k*Math.PI),1+.08*Math.sin(k*Math.PI))})}
       else if(kind==='sad')await anim(900,k=>sq(1+.05*Math.sin(k*Math.PI),1-.08*Math.sin(k*Math.PI*.5)));
       else if(kind==='sit')await anim(380,k=>{s.position.y=(1-k)*4;sq(1+.18*Math.sin(k*Math.PI),1-.2*Math.sin(k*Math.PI))});
       if(p._rx===id){s.position.y=0;if(kind!=='sad')sq(1,1)}
@@ -2169,13 +2172,16 @@ window.Board3D={
     const M2=players.filter(q=>q!==p&&q.pos===p.pos&&!q.inV&&!q.stake);
     this._walk(M2.map((q,i)=>{const u=(i-(M2.length-1)/2)*6,x=P.x+s.x*12+t.x*u,z=P.z+s.z*12+t.z*u;return[q,{x,y:Math.max(H(x,z),P.y-6)+.3,z}]}),300)},
   async hop(p,to,h,ms){
-    const a=p.g.position.clone();p.pos=to;const b=this.slot(p),s=p.spr,W=17*368/1160,sq=q=>s.scale.set(W*(2-q),17*q,1),up=(h||8)+Math.max(0,b.y-a.y)*.5;
+    const a=p.g.position.clone();p.pos=to;const b=this.slot(p),s=p.spr,W=17*368/1160,sq=q=>s.scale.set(W*(2-q),17*q,1),gl=s.glide,up=(gl||h||8)+Math.max(0,b.y-a.y)*.5;
     this.focus(p,.7); /* mentre avança, la càmera més lluny: es veu on va */
+    s.hopN=to;clearTimeout(s._hop);let sn=0;
+    /* hi ha skins que no salten: llisquen o leviten arran de terra (gestos.js) */
+    if(gl)await anim(ms||500,k=>{p.g.position.set(a.x+(b.x-a.x)*k,a.y+(b.y-a.y)*k+4*k*(1-k)*up,a.z+(b.z-a.z)*k);s.hopK=k;if(s.snow&&k>sn){sn+=.25;const q=p.g.position;this.burst(q.x,q.y+.4,q.z,{n:4,col:0xffffff,speed:6,up:1,g:8,size:.6,life:.45})}});
     /* s'ajup, salta estirat amb braços i cames oberts i amorteix la caiguda */
-    await anim(ms||500,k=>{if(k<.16){sq(1-Math.sin(k/.16*Math.PI/2)*.2);return}
+    else await anim(ms||500,k=>{s.hopK=k;if(k<.16){sq(1-Math.sin(k/.16*Math.PI/2)*.2);return}
       const f=Math.min(1,(k-.16)/.66),e=f*f*(3-2*f)*.35+f*.65;p.g.position.set(a.x+(b.x-a.x)*e,a.y+(b.y-a.y)*e+4*f*(1-f)*up,a.z+(b.z-a.z)*e);s.air=Math.sin(Math.min(1,f*1.15)*Math.PI);
       sq(k>.82?1-Math.sin((k-.82)/.18*Math.PI)*.18:1+.13*Math.sin(f*Math.PI*2)*(f<.5?1:.4))});
-    s.air=0;sq(1);this.burst(b.x,b.y,b.z,{n:5,col:0xf3e3bd,speed:6,up:1,g:6,size:.6,life:.45,grow:1});
+    s._hop=setTimeout(()=>{delete s.hopK},160);s.air=0;sq(1);if(!gl)this.burst(b.x,b.y,b.z,{n:5,col:0xf3e3bd,speed:6,up:1,g:6,size:.6,life:.45,grow:1});
     if(tileMeshes[to]){TILE_SQ.id.value=to;anim(320,k=>{if(TILE_SQ.id.value===to)TILE_SQ.s.value=Math.sin(k*Math.PI)}).then(()=>{if(TILE_SQ.id.value===to)TILE_SQ.s.value=0})} /* la casella rebota en trepitjar-la */
     players.forEach(q=>{if(q!==p&&q.pos===p.pos&&!q.inV){const s=this.slot(q);q.g.position.set(s.x,s.y,s.z)}});
   },

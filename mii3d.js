@@ -19,7 +19,7 @@ function make(ch,raw){
   /* parella agafada per l'espatlla */
   let mate=null;if(W.mate){mate=W.mate();mate.g.scale.setScalar(.42);mate.g.position.set(.62,0,-.02);body.add(mate.g)}
   /* animalons: van darrere amb un pèl de retard */
-  const PO=[[.62,.18],[-.66,-.1],[.3,.5]],pets=(W.pets||[]).map((k,i)=>{const q=PS.pet(k),s=[1.15,1.05,1.15][i];q.g.scale.setScalar(s);q.o=PO[i];q.g.position.set(q.o[0],0,q.o[1]);root.add(q.g);return q});
+  const PO=[[.62,.18],[-.66,-.1],[.3,.5],[-.34,.52]],pets=(W.pets||[]).map((k,i)=>{const q=PS.pet(k),s=[1.15,1.05,1.15,1.1][i];q.g.scale.setScalar(s);q.o=PO[i];q.g.position.set(q.o[0],0,q.o[1]);root.add(q.g);return q});
   const mid=PS.HIP+.25;pv.position.y=mid;body.position.y=-mid;root.scale.setScalar(S0);
   let pose='';const setFace=m=>{for(const k in f.mouths||{})f.mouths[k].visible=k===m;if(f.jaw)f.jaw.rotation.x=m==='happy'?.38:m==='sad'?.1:.04;f.tears.visible=m==='sad';(f.brows||[]).forEach((b,i)=>{const s=i%2?1:-1;b.rotation.z=m==='sad'?-s*.42:m==='happy'?-s*.12:b.userData.z;b.position.y=b.userData.y+(m==='happy'?.07:0)})};
   (f.brows||[]).forEach(b=>b.userData.y=b.position.y);setFace('normal');
@@ -27,6 +27,8 @@ function make(ch,raw){
     material:{rotation:0,needsUpdate:false,get map(){return pose},set map(v){pose=v||'';setFace(pose==='win'?'happy':pose==='sad'||pose==='tied'?'sad':'normal')}}};
   const bl=f.blink||(f.eyes?[f.eyes]:[]),b0=Math.random()*4,UP=new THREE.Vector3(0,1,0);
   /* cops i relliscades: spr.act={kind:'punch'|'kick'|'slide', side, w: agafar embranzida 0..1, h: cop clavat 0..1, tilt}; spr.face = cap on mira, en angle del món */
+  /* gestos propis de la skin (gestos.js) */
+  const GE=window.Gestos&&!W.horse?Gestos.rig(ch.look,{W,arms,legs,body,hp,pv,lift,sq,mid,raw,color:ch.color||'#3a86ff',skin:f.skin,spr}):null;if(GE){spr.calm=GE.g.calm;spr.glide=GE.g.glide;spr.snow=GE.g.snow;spr.moves=GE.g.moves;spr.ogre=GE.g.ogre}
   let was=false;
   function act(){const A=spr.act;if(!A){if(was){was=false;[...arms,...legs].forEach(l=>l.scale.set(1,1,1))}return}was=true;const w=A.w||0,h=A.h||0,q=A.side?1:0,mix=(a,b,c)=>(a+(b-a)*w)*(1-h)+c*h;
     if(A.kind==='slide'){arms.forEach((a,i)=>{if(!(W.fixArm&&i))a.rotation.set(-.3,0,(i?1:-1)*(2.1+Math.sin(performance.now()/70+i)*.25))});legs.forEach((l,i)=>l.rotation.set(-1.4,0,(i?1:-1)*.16));body.rotation.set(A.tilt||0,0,0);return}
@@ -42,29 +44,30 @@ function make(ch,raw){
   function anim(t,mv){
     const up=pose==='win',sad=pose==='sad',sit=pose==='sit',tied=pose==='tied',free=!up&&!tied&&!sit,k=W.walk,w=Math.sin(t*(k==='diva'?9:k==='ferro'?10:13)),ski=k==='ski',diva=k==='diva';
     arms.forEach((a,i)=>{const s=i?1:-1;if(W.fixArm&&i){a.rotation.set(0,0,0);return}
-      if(W.fixArms){a.rotation.set(up?(i?-1.4:0):0,0,tied?s*.5:up?s*.55+Math.sin(t*9)*.18:i?Math.sin(t*3.2)*.12+w*.16*mv:Math.sin(t*1.7)*.04);return}
       a.rotation.set(0,0,s*(tied?1.55+Math.sin(t*7+i*2)*.12:up?2.6+Math.sin(t*12)*.25:sad?.05:sit?.9:.2+Math.sin(t*1.7+i)*.04));
       if(free)a.rotation.x=ski?-.35+mv*(.2+Math.sin(t*6)*.75):-s*w*(k==='ferro'?.5:.8)*mv});
     /* cames: esquiant llisquen juntes; la resta fan passes */
     legs.forEach((l,i)=>{const s=i?1:-1;l.rotation.set(ski?s*Math.sin(t*6)*.1*mv:s*w*(diva?.5:k==='ferro'?.45:.65)*mv*(sit?0:1),0,up&&!ski?s*.1:diva?s*-.03*mv:0)});
-    if(spr.talk&&!W.fixArms){arms[0].rotation.set(-.45-.35*Math.sin(t*3.1),0,-(.45+.3*Math.sin(t*2.3)));arms[1].rotation.set(-.95+.35*Math.sin(t*4.1),0,.7+.5*Math.sin(t*2.7));setFace(Math.sin(t*17)+Math.sin(t*11)>0?'happy':'normal')}
+    if(spr.talk){arms[0].rotation.set(-.45-.35*Math.sin(t*3.1),0,-(.45+.3*Math.sin(t*2.3)));arms[1].rotation.set(-.95+.35*Math.sin(t*4.1),0,.7+.5*Math.sin(t*2.7));setFace(Math.sin(t*17)+Math.sin(t*11)>0?'happy':'normal')}
     /* en ple salt: braços enlaire i cames obertes */
-    if(spr.air&&!tied){const j=spr.air;legs.forEach((l,i)=>{l.rotation.x=(i?.75:-.55)*j;l.rotation.z=(i?1:-1)*.12*j});if(!W.fixArms)arms.forEach((a,i)=>{if(!(W.fixArm&&i)){a.rotation.x*=1-j;a.rotation.z+=((i?1:-1)*2.1-a.rotation.z)*j}})}
+    if(spr.air&&!tied){const j=spr.air;legs.forEach((l,i)=>{l.rotation.x=(i?.75:-.55)*j;l.rotation.z=(i?1:-1)*.12*j});arms.forEach((a,i)=>{if(!(W.fixArm&&i)){a.rotation.x*=1-j;a.rotation.z+=((i?1:-1)*2.1-a.rotation.z)*j}})}
     /* penjat d'una liana: braços amunt i les cames van al darrere (spr.hang = quant es queden enrere) */
-    if(spr.hang!==undefined&&!tied){legs.forEach((l,i)=>l.rotation.set((i?.35:-.2)+spr.hang*.5,0,(i?1:-1)*.08));if(!W.fixArms)arms.forEach((a,i)=>{if(!(W.fixArm&&i))a.rotation.set(0,0,(i?1:-1)*2.95)})}
+    if(spr.hang!==undefined&&!tied){legs.forEach((l,i)=>l.rotation.set((i?.35:-.2)+spr.hang*.5,0,(i?1:-1)*.08));arms.forEach((a,i)=>{if(!(W.fixArm&&i))a.rotation.set(0,0,(i?1:-1)*2.95)})}
     /* cos: l'esquiador s'ajup, el d'estil balanceja els malucs */
     body.rotation.set(ski&&free?.24*mv:0,diva&&free?Math.sin(t*9)*.22*mv+Math.sin(t*1.6)*.07:0,diva&&free?Math.sin(t*9)*.075*mv+Math.sin(t*2.2)*.03:k==='ferro'?w*.035*mv:0);
-    body.position.x=diva&&free?Math.sin(t*2.2)*.02:0;body.position.z=0;
+    body.position.set(diva&&free?Math.sin(t*2.2)*.02:0,-mid,0);
     act();
     /* centaure: trota amb les potes creuades i els genolls doblegats; quan guanya s'alça de potes; quiet, ensenya el cos de cavall de costat */
     if(W.horse){const K=W.knees,tr=free&&!spr.act&&!spr.air?mv:0,re=up&&!spr.air?1:0,c=Math.cos(t*13);W.hind.forEach((l,i)=>{l.rotation.copy(legs[1-i].rotation);if(re)l.rotation.set(.34,0,0)});
       legs.forEach((l,i)=>{const s=i?1:-1;if(re)l.rotation.set(-.75+Math.sin(t*9+i*2.4)*.35,0,0);K[i].rotation.x=re?1.15+Math.sin(t*9+i*2.4+1)*.4:tr*1.15*Math.max(0,-s*c)+(spr.air?.9*spr.air*i:sit?.2:0);K[2+i].rotation.x=-tr*.7*Math.max(0,s*c)});
       const ya=-.55+.35*mv;W.horse.rotation.set(-.34*re,ya,0);W.horse.position.set(Math.sin(ya)*.3*re,.05*re,Math.cos(ya)*.3*re); /* gira per la cintura */body.position.y=-mid+.24*re+tr*.035*Math.abs(c)}
     hp.rotation.set(sad?.3:tied?.15:ski&&free?-.2*mv:up?-.08:0,diva&&free?Math.sin(t*1.6)*.16:Math.sin(t*.9+b0)*.07,sad?.08:tied?Math.sin(t*3)*.15:sit?Math.sin(t*5)*.12:diva&&free?Math.sin(t*2.2+1)*.06:up?Math.sin(t*8)*.06:0);
+    if(GE)GE.apply(t,mv,up,sad,tied||sit||spr.talk||spr.hang!==undefined);
     {const q=(t+b0)%3.7,o=q<.13?Math.max(.08,Math.abs(q-.065)/.065):1;bl.forEach(e=>e.scale.y=o)}
     if(f.wag)f.wag.rotation.set(Math.sin(t*5)*.12+.25*mv,Math.sin(t*3.1)*.2,0);if(tail)tail.rotation.set(0,Math.sin(t*(up?14:4+6*mv))*.28,0);
     if(mate){mate.arms[0].rotation.set(.1,0,-.12);mate.arms[1].rotation.set(0,0,up?2.5+Math.sin(t*11)*.25:.16+Math.sin(t*2)*.03);mate.legs.forEach((l,i)=>l.rotation.x=(i?1:-1)*w*.5*mv)}
-    pets.forEach((p,i)=>{const r=p.mv===undefined?mv:p.mv;p.legs.forEach((l,j)=>l.rotation.x=Math.sin(t*16+(j===0||j===3?0:Math.PI)+i)*.7*r);if(p.tail)p.tail.rotation.z=Math.sin(t*18)*.6;p.g.children[0].rotation.x=r<.1?Math.sin(t*1.8+i*2)*.02:0})}
+    pets.forEach((p,i)=>{const r=p.mv===undefined?mv:p.mv;p.legs.forEach((l,j)=>l.rotation.x=Math.sin(t*16+(j===0||j===3?0:Math.PI)+i)*.7*r);if(p.tail)p.tail.rotation.z=Math.sin(t*18)*.6;
+      /* la gallina pica a terra, mou el cap quan camina i aleteja quan guanyes */if(p.neck){const f=t%4,pk=r<.1&&f<1.5?Math.max(0,Math.sin(f/1.5*Math.PI*3)):0;p.neck.rotation.x=pk*1.5+Math.sin(t*16)*.18*r;p.wings.forEach((g,j)=>g.rotation.z=(j?1:-1)*(up||r>.6?.7+Math.sin(t*28)*.6:.04))}p.g.children[0].rotation.x=r<.1?Math.sin(t*1.8+i*2)*.02:0})}
   const _q=new THREE.Quaternion(),_w=new THREE.Vector3(),_l=new THREE.Vector3(),_v=new THREE.Vector3();let mv=0,tl=0,turn=0;
   function update(cam,t){
     root.getWorldPosition(_w);const yaw=spr.face!==undefined?spr.face:Math.atan2(cam.position.x-_w.x,cam.position.z-_w.z),dt=Math.min(.1,Math.max(.001,t-tl));tl=t;
@@ -77,7 +80,7 @@ function make(ch,raw){
     if(pets.length){root.updateWorldMatrix(true,false);const cy=Math.cos(yaw),sy=Math.sin(yaw);pets.forEach((p,i)=>{
       _v.set(_w.x+(p.o[0]*cy+p.o[1]*sy)*S0,_w.y,_w.z+(-p.o[0]*sy+p.o[1]*cy)*S0);
       if(!p.w||p.w.distanceTo(_v)>70)p.w=_v.clone();const px=p.w.x,pz=p.w.z;p.w.lerp(_v,1-Math.exp(-dt*(4.5-i*.8)));p.w.y=_v.y+(p.w.y-_v.y)*.6;
-      const mx=p.w.x-px,mz=p.w.z-pz,sp=Math.hypot(mx,mz)/dt;p.mv=Math.min(1,sp/8);const want=sp>2.5?Math.atan2(mx,mz):yaw+[.5,-.5,.2][i];p.y=p.y===undefined?want:p.y+Math.atan2(Math.sin(want-p.y),Math.cos(want-p.y))*Math.min(1,dt*7);
+      const mx=p.w.x-px,mz=p.w.z-pz,sp=Math.hypot(mx,mz)/dt;p.mv=Math.min(1,sp/8);const want=sp>2.5?Math.atan2(mx,mz):yaw+[.5,-.5,.2,-.6][i];p.y=p.y===undefined?want:p.y+Math.atan2(Math.sin(want-p.y),Math.cos(want-p.y))*Math.min(1,dt*7);
       p.g.position.copy(p.w);root.worldToLocal(p.g.position);p.g.position.y+=Math.abs(Math.sin(t*16+i))*.05*p.mv;p.g.rotation.y=p.y-yaw-turn})}}
   /* menys peces per dibuixar: totes les peces d'un mateix material van en una sola malla, i cada peça segueix el seu lloc de sempre com si fos un os */
   if(!raw)bake(root,new Set([f.tears,...Object.values(f.mouths||{})]));
