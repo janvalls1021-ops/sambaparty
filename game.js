@@ -906,8 +906,6 @@ function confetti(){
 /* ajustos del comandament, un sol cop */
 function phoneInit(box){if(box._fit)return;
   box._fit=()=>box.classList.toggle('fix',box.scrollHeight<=box.clientHeight+1);if(window.ResizeObserver)new ResizeObserver(box._fit).observe(box);
-  /* mòbils sense «dvh»: es mesura la pantalla de debò, perquè la barra del navegador no tapi els botons de baix */
-  if(!(window.CSS&&CSS.supports&&CSS.supports('height','100dvh'))){const H=()=>document.documentElement.style.setProperty('--H',innerHeight+'px');H();addEventListener('resize',()=>{H();setTimeout(H,300)})}
   /* si el dit patina una mica o el toc dura massa, el navegador no fa el clic: el fem nosaltres (i si el seu arriba tard, no compta dos cops) */
   let b=null,id=0,x=0,y=0,ck=null,dn=null,dt=0;
   box.addEventListener('pointerdown',e=>{b=e.target.closest('button');id=e.pointerId;x=e.clientX;y=e.clientY},true);
