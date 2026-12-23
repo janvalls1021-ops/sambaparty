@@ -236,22 +236,22 @@ window.QRIN=/[?&]sala=[^&]{4}(&|$)/.test(location.search)&&!/[?&]proves\b/.test(
 addEventListener('error',e=>{const s=e.target&&e.target.tagName==='SCRIPT'?e.target.src.split('/').pop().split('?')[0]:null;if(s)box('No s\'ha pogut carregar el joc ('+s+'). Revisa la connexió.');else if(e.message)box('El joc ha fallat en aquest mòbil: '+e.message+' <small>('+String(e.filename||'').split('/').pop()+':'+e.lineno+':'+e.colno+')</small>')},true);
 setTimeout(()=>{if(!window.__ok)box('El joc està tardant molt a carregar. Si no avança, torna-ho a provar.')},25000)})();</script>
 <script src="lib/mqtt.min.js"></script>
-<script src="net.js?v=1554"></script>
+<script src="net.js?v=1556"></script>
 <script src="lib/qrcode.min.js"></script>
-<script src="chars.js?v=1554"></script>
+<script src="chars.js?v=1556"></script>
 <script src="lib/three.min.js"></script>
-<script src="audio.js?v=1554"></script>
-<script src="lod.js?v=1554"></script>
-<script src="figures.js?v=1554"></script>
-<script src="persona.js?v=1554"></script>
-<script src="scan.js?v=1554"></script>
-<script src="gestos.js?v=1554"></script>
-<script src="mii3d.js?v=1554"></script>
-<script src="show.js?v=1554"></script>
-<script src="board3d.js?v=1554"></script>
-<script src="mg3d.js?v=1554"></script>
-<script src="minigames.js?v=1554"></script>
-<script src="game.js?v=1554"></script>
+<script src="audio.js?v=1556"></script>
+<script src="lod.js?v=1556"></script>
+<script src="figures.js?v=1556"></script>
+<script src="persona.js?v=1556"></script>
+<script src="scan.js?v=1556"></script>
+<script src="gestos.js?v=1556"></script>
+<script src="mii3d.js?v=1556"></script>
+<script src="show.js?v=1556"></script>
+<script src="board3d.js?v=1556"></script>
+<script src="mg3d.js?v=1556"></script>
+<script src="minigames.js?v=1556"></script>
+<script src="game.js?v=1556"></script>
 <script>
 /* GitHub Pages deixa la pàgina guardada uns minuts: si n'hi ha una de més nova, la baixem i recarreguem (un sol cop) */
 (function(){const cur=(document.querySelector('script[src*="game.js"]').src.match(/v=(\d+)/)||[])[1];
@@ -610,18 +610,18 @@ function onPhone(d){
 document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
 {let lt=0;document.addEventListener('touchend',e=>{const n=Date.now(),d=n-lt<350;lt=n;if(d&&!$('#phone').hidden&&!e.target.closest('button,input,textarea,label,a'))e.preventDefault()},{passive:false})}
 document.addEventListener('contextmenu',e=>{if(document.body.classList.contains('playing'))e.preventDefault()});
-/* mòbil bloquejat: en entrar es demana el permís de moviment (un sol cop), pantalla completa dreta i que no s'apagui */
+/* mòbil bloquejat: en entrar es demana pantalla completa dreta i que no s'apagui */
 {let wl=null;const wake=()=>{if(navigator.wakeLock&&(!wl||wl.released))navigator.wakeLock.request('screen').then(w=>wl=w,()=>{})};
 document.addEventListener('visibilitychange',()=>{if(wl&&!document.hidden)wake()});
 document.addEventListener('click',e=>{if($('#phone').hidden||!$('#pJoin').hidden||(!$('#pPick').hidden&&!e.target.closest('#bNext')))return;
-  MG3D.askMotion();wake();const d=document.documentElement;
+  wake();const d=document.documentElement;
   /* dins d'un joc no: la pantalla saltaria just després del primer toc i el dit cauria a un altre lloc (mapa, barres, teclat) */
   if(matchMedia('(pointer:coarse)').matches&&!document.fullscreenElement&&!e.target.closest('#pGame.mgp,#pbar')&&d.requestFullscreen)d.requestFullscreen().then(()=>screen.orientation.lock('portrait')).then(()=>{window.LOCKED=true;const t=$('#rotTip');if(t)t.remove()}).catch(()=>{})},true)}
 /* cap web pot activar el bloqueig de gir de l'iPhone: es demana un cop en entrar i, si la pantalla encara gira, l'avís ho diu */
 function rotTip(){if(window.LOCKED||window.ROT)return;window.ROT=true;const ip=/iP(hone|ad|od)/.test(navigator.userAgent);
   document.body.insertAdjacentHTML('beforeend',`<div id="rotTip" role="dialog" aria-label="Bloqueja el gir de la pantalla"><div class="card">
   <svg viewBox="0 0 100 100" width="104" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="#ff5a5f"/><path d="M50 18a32 32 0 1 1-29 18" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/><path d="M50 8v20L36 18z" fill="#fff"/><rect x="36" y="48" width="28" height="21" rx="4" fill="#fff"/><path d="M41 48v-6a9 9 0 0 1 18 0v6" fill="none" stroke="#fff" stroke-width="5"/></svg>
-  <h2>Bloqueja el gir de la pantalla</h2><p class="pt">És indispensable: en alguns jocs has de girar o inclinar el mòbil.</p>
+  <h2>Bloqueja el gir de la pantalla</h2><p class="pt">És indispensable: en alguns jocs has de girar el mòbil.</p>
   <ol class="pt">${ip?'<li>Llisca avall des de la <b>cantonada de dalt a la dreta</b>.</li><li>Toca la icona del <b>cadenat amb la fletxa</b>, com aquesta.</li><li>Torna aquí i prova de girar el mòbil.</li>':'<li>Llisca avall des de <b>dalt de la pantalla</b>.</li><li>Desactiva el <b>Gir automàtic</b>.</li><li>Torna aquí i prova de girar el mòbil.</li>'}</ol>
   <button type="button" class="pt">Ja està bloquejat!</button><p class="ls"><b>La pantalla encara gira!</b> Activa el bloqueig i torna a posar el mòbil dret.</p></div></div>`);
   $('#rotTip button').onclick=()=>$('#rotTip').remove()}
