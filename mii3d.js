@@ -34,6 +34,8 @@ function make(ch,raw){
     if(A.kind==='slide'){arms.forEach((a,i)=>{if(!(W.fixArm&&i))a.rotation.set(-.3,0,(i?1:-1)*(2.1+Math.sin(performance.now()/70+i)*.25))});legs.forEach((l,i)=>l.rotation.set(-1.4,0,(i?1:-1)*.16));body.rotation.set(A.tilt||0,0,0);return}
     /* botó: braç amunt i cop avall */
     if(A.kind==='press'){const i=W.fixArm?0:q;arms[i].rotation.set(mix(-.3,-2.7,-1.1),0,0);arms[i].scale.set(1,1+.15*h,1);body.rotation.x=.3*h-.1*w*(1-h);return}
+    /* estirar la corda: braços endavant i cames clavades; h = estrebada */
+    if(A.kind==='pull'){arms.forEach((a,i)=>{if(!(W.fixArm&&i))a.rotation.set(-1.45+.35*h,0,(i?-1:1)*.22)});legs.forEach((l,i)=>l.rotation.set(i?-.55:-.15,0,(i?1:-1)*.1));body.rotation.x=-.12*h;return}
     /* pintar: el braç del pinzell segueix el traç */
     if(A.kind==='paint'){const i=W.fixArm?0:1;arms[i].rotation.set(-1.75+(A.y||0),0,A.x||0);return}
     /* guàrdia: punys davant */
