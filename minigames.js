@@ -576,6 +576,7 @@ async function mapa(list){
 /* =============== empats =============== */
 /* grups de jugadors empatats, en ordre: el desempat es fa a la classificació, amb el dau 3D (podiumRow, a game.js) */
 function findTies(ranked){
+  if(ranked.team)return[]; /* per equips no hi ha desempat: tot l'equip té els mateixos daus */
   const lab=p=>p.mgTie||p.mgLabel,out=[];
   for(let i=0,j;i<ranked.length;i=j){for(j=i+1;j<ranked.length&&lab(ranked[j])&&lab(ranked[j])===lab(ranked[i]);)j++;
     const g=ranked.slice(i,j);if(g.length>1)out.push(g)}
@@ -883,9 +884,9 @@ window.Minigames={
     const ok=g=>fits(g,list.length);
     let pool=GAMES.filter(g=>ok(g)&&!played.has(g.id));if(!pool.length){played.clear();pool=GAMES.filter(g=>ok(g)&&!last.includes(g.id))}
     const g=forced?GAMES.find(x=>x.id===forced)||GAMES[0]:pool[Math.floor(Math.random()*pool.length)];
-    list.forEach(p=>{delete p.mgTie;delete p.mgRes});if(!ctx.duel)played.add(g.id);
+    list.forEach(p=>{delete p.mgTie;delete p.mgRes;delete p.mgEq;if(!ctx.duel)delete p.mgDau});if(!ctx.duel)played.add(g.id);
     last=[g.id,...last].slice(0,2);
-    X.sfx('zone');if(window.Board3D)Board3D.covered=true; /* l'illa queda quieta des que es comença a tapar: si no, es continuava dibuixant a sota i el cercle anava a batzegades */await iris(true,g.name+'!');screen(g.name,g.desc,g.color);await iris(false);
+    X.sfx('zone');if(window.Board3D)Board3D.covered=true; /* l'illa queda quieta des que es comença a tapar: si no, es continuava dibuixant a sota i el cercle anava a batzegades */await iris(true,g.name+'!');screen(g.name,g.desc,g.color);if(g.id!=='corda')await iris(false);
     let skipRes;const skipP=new Promise(r=>skipRes=r);
     const doSkip=()=>{halt();skipRes('skip')};
     const quit=()=>{if(!ctx.practice)return;const o=$('#mgSkip');if(o)o.remove();const b=document.createElement('button');b.textContent='✖ Sortir del joc';b.id='mgSkip';b.style.cssText='position:absolute;bottom:14px;left:18px;z-index:42;min-height:44px;padding:0 18px;font-size:18px;background:#1f2d3d';b.onclick=doSkip;$('#board').appendChild(b)};quit();
@@ -896,10 +897,13 @@ window.Minigames={
     window.setTimeout=(f,ms,...a)=>{const id=oT(f,ms,...a);if(mine())timers.add(id);return id};window.setInterval=(f,ms,...a)=>{const id=oI(f,ms,...a);if(mine())timers.add(id);return id};
     let ranked;
     try{
-      const rs=await readyScreen(g,list);let r0;
+      let r0;
+      /* els equips de la corda surten abans de la prova: valen per a la prova i per a la partida */
+      if(g.id==='corda'){let ob=false;const obre=()=>{if(!ob){ob=true;iris(false)}};r0=await Promise.race([MG3D.equips(list,obre).catch(e=>{if(e!==SKIP)console.warn('equips',e)}),skipP]);obre();MG3D.end();screen(g.name,g.desc,g.color)}
+      if(r0!=='skip'){const rs=await readyScreen(g,list);
       try{r0=await Promise.race([rs.done,skipP]);
         /* cercle negre per damunt de tot: es veu clar que la prova s'ha acabat i ara va de debò */
-        if(r0!=='skip'){const w=iris(true,'Ara va de debò!'),q=$('#iris');q.style.zIndex=50;await w}}finally{rs.close()}
+        if(r0!=='skip'){const w=iris(true,'Ara va de debò!'),q=$('#iris');q.style.zIndex=50;await w}}finally{rs.close()}}
       if(r0!=='skip'){mgAll(list,{g:'msg',msg:'Comença la partida! Mira la tele',land:['cegues','punys','memory','gel','golf','cadires','pica'].includes(g.id)})}
       if(r0!=='skip'&&window.Sfx&&Sfx.mg)Sfx.mg(g.id); /* la música del minijoc comença quan es comença a jugar */
       if(r0!=='skip')setStage(g,list);

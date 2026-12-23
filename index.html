@@ -236,23 +236,23 @@ window.QRIN=/[?&]sala=[^&]{4}(&|$)/.test(location.search)&&!/[?&]proves\b/.test(
 addEventListener('error',e=>{const s=e.target&&e.target.tagName==='SCRIPT'?e.target.src.split('/').pop().split('?')[0]:null;if(s)box('No s\'ha pogut carregar el joc ('+s+'). Revisa la connexió.');else if(e.message)box('El joc ha fallat en aquest mòbil: '+e.message+' <small>('+String(e.filename||'').split('/').pop()+':'+e.lineno+':'+e.colno+')</small>')},true);
 setTimeout(()=>{if(!window.__ok)box('El joc està tardant molt a carregar. Si no avança, torna-ho a provar.')},25000)})();</script>
 <script src="lib/mqtt.min.js"></script>
-<script src="net.js?v=1574"></script>
+<script src="net.js?v=1575"></script>
 <script src="lib/qrcode.min.js"></script>
-<script src="chars.js?v=1574"></script>
+<script src="chars.js?v=1575"></script>
 <script src="lib/three.min.js"></script>
-<script src="audio.js?v=1574"></script>
-<script src="lod.js?v=1574"></script>
-<script src="figures.js?v=1574"></script>
-<script src="persona.js?v=1574"></script>
-<script src="scan.js?v=1574"></script>
-<script src="gestos.js?v=1574"></script>
-<script src="mii3d.js?v=1574"></script>
-<script src="show.js?v=1574"></script>
-<script src="board3d.js?v=1574"></script>
-<script src="figs.js?v=1574"></script>
-<script src="mg3d.js?v=1574"></script>
-<script src="minigames.js?v=1574"></script>
-<script src="game.js?v=1574"></script>
+<script src="audio.js?v=1575"></script>
+<script src="lod.js?v=1575"></script>
+<script src="figures.js?v=1575"></script>
+<script src="persona.js?v=1575"></script>
+<script src="scan.js?v=1575"></script>
+<script src="gestos.js?v=1575"></script>
+<script src="mii3d.js?v=1575"></script>
+<script src="show.js?v=1575"></script>
+<script src="board3d.js?v=1575"></script>
+<script src="figs.js?v=1575"></script>
+<script src="mg3d.js?v=1575"></script>
+<script src="minigames.js?v=1575"></script>
+<script src="game.js?v=1575"></script>
 <script>
 /* GitHub Pages deixa la pàgina guardada uns minuts: si n'hi ha una de més nova, la baixem i recarreguem (un sol cop) */
 (function(){const cur=(document.querySelector('script[src*="game.js"]').src.match(/v=(\d+)/)||[])[1];

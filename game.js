@@ -30,7 +30,8 @@ const TYPE={
 };
 /* cada salt del tauler ha de caber sencer i acabar en una casella blanca, sense topar amb la liana, l'ogre ni el cim */
 [...LAYOUT].forEach((c,i)=>{const J={A:[3],E:[4],H:[5],R:[-3],J:[-4],M:[-5],K:[-6],Z:[10],W:[-10],T:[7,-7]}[c]||[];J.forEach(d=>console.assert(LAYOUT[i+d]==='N'&&!/[LXQ]/.test(d>0?LAYOUT.slice(i+1,i+d+1):''),'casella incoherent',i,c,d))});
-function diceFor(rank){return rank===0?[6,6]:rank===1?[6,3]:rank===2?[6,2]:[6]}
+/* als jocs per equips (p.mgDau) tot l'equip té els mateixos daus */
+function diceFor(rank,p){return p&&p.mgDau?p.mgDau:rank===0?[6,6]:rank===1?[6,3]:rank===2?[6,2]:[6]}
 const diceTxt=d=>d.map(x=>'d'+x).join(' + ');
 const ZONES=[
   {name:'La Platja',color:'#ffb400',icon:'🏖️'},{name:'La Jungla',color:'#2e9e4f',icon:'🌴'},{name:'La Muntanya',color:'#8a8f98',icon:'⛰️'}
@@ -446,10 +447,10 @@ async function reflex(list,title,color){
 async function podiumRow(ranked,noDice){
   /* cauen tots de dalt amb la seva posició; els empatats tiren un dau 3D, es recol·loquen i llavors surten els daus guanyats.
      L'illa queda difuminada darrere. Torna l'ordre definitiu */
-  const L=[...ranked],ties=ranked.ties||[],w=L.length*150,num=l=>l.map((p,i)=>{const t=ties.find(g=>g.includes(p));return t&&l===L?L.indexOf(t[0]):i});
+  const L=[...ranked],team=!!ranked.team,won=p=>p.mgDau&&p.mgDau.length>1,ties=ranked.ties||[],w=L.length*150,num=l=>l.map((p,i)=>{if(team)return won(p)?0:1;const t=ties.find(g=>g.includes(p));return t&&l===L?L.indexOf(t[0]):i});
   const nums=l=>num(l).map((i,k)=>`<div><span style="background:${['#ffc93c','#b9c4d0','#e0935a'][i]||'#a3afbb'}">${i+1}</span>${l[k].mgRes?`<b>${esc(l[k].mgRes)}</b>`:''}</div>`).join('');
   center(`<div class="prow" style="flex-direction:column;gap:0"><div class="l3" style="width:${w}px;height:calc(300px + 50vh);margin-top:-50vh"></div><div class="pnum" style="width:${w}px;grid-template-columns:repeat(${L.length},1fr)">${nums(L)}</div></div>`);$('#board').classList.add('blr');Board3D.paused=true; /* l'illa de darrere es queda quieta: dibuixar-la i difuminar-la alhora feia anar el podi a batzegades */
-  const row=MG3D.lineup($('#hCenter .l3'),L.map((p,i)=>({ch:charOf(p),dice:noDice?[]:diceFor(i),win:i===0&&!(ties[0]&&ties[0][0]===p)})),1,{late:1});
+  const row=MG3D.lineup($('#hCenter .l3'),L.map((p,i)=>({ch:charOf(p),dice:noDice?[]:diceFor(i,p),win:team?won(p):i===0&&!(ties[0]&&ties[0][0]===p)})),1,{late:1});
   L.forEach(p=>ui(p,'watch',{msg:'Mira la tele!'}));
   await sleep(1300+L.length*300);
   let out=L;
@@ -464,7 +465,7 @@ async function podiumRow(ranked,noDice){
     const e=$('#hCenter .pnum');if(e)e.innerHTML=nums(out);await sleep(500);
   }
   if(!noDice){row.dice();Sfx.play('good')}
-  const hum=out.filter(p=>!p.bot&&p.online);out.forEach((p,i)=>ui(p,'watch',{msg:['1r','2n','3r','4t'][i]?['1r','2n','3r','4t'][i]+' lloc! Mira la tele':(i+1)+'è lloc! Mira la tele',skip:1}));
+  const hum=out.filter(p=>!p.bot&&p.online);out.forEach((p,i)=>ui(p,'watch',{msg:team?(won(p)?'Heu guanyat! Els millors daus són per a vosaltres':'Heu perdut: us toquen els pitjors daus'):['1r','2n','3r','4t'][i]?['1r','2n','3r','4t'][i]+' lloc! Mira la tele':(i+1)+'è lloc! Mira la tele',skip:1}));
   await Promise.race([sleep(noDice?1500:3600),...hum.map(p=>waitAct(p,'skip',null,3700))]);
   hum.forEach(p=>{const f=waiters.get(p.id+':skip');if(f)f(null);ui(p,'watch',{msg:'Mira la tele!'})});Board3D.paused=false;center('');$('#board').classList.remove('blr');
   return out;
@@ -655,7 +656,7 @@ async function intro(){
 const SAVE='sp-partida',SAVEPH='sp-partida-fotos';let KEEPS=false,LEAVE=false;
 /* tancar la tele sense voler a mitja partida: el navegador ho pregunta abans (el botó de refrescar no) */
 addEventListener('beforeunload',e=>{if(KEEPS&&!LEAVE){e.preventDefault();e.returnValue=''}});
-const PF=['id','char','name','face','look','color','bot','pos','beatX','inV','burn','burnN','st'];
+const PF=['id','char','name','face','look','color','bot','pos','beatX','inV','burn','burnN','st','mgDau'];
 function save(order,i){if(!KEEPS)return;try{localStorage.setItem(SAVE,JSON.stringify({v:1,t:Date.now(),room:window.__room||'',n:G.players.length,round:G.round,order:order?order.map(p=>p.id):null,i:i||0,
   players:G.players.map(p=>Object.fromEntries(PF.map(k=>[k,p[k]]))),gates:GATES.map(q=>({need:q.need,open:q.open})),hist:G.hist,played:[...G.played]}))}catch(e){console.warn('no es pot desar la partida',e)}}
 function saveClear(){KEEPS=false;try{localStorage.removeItem(SAVE);localStorage.removeItem(SAVEPH)}catch(e){}}
@@ -685,11 +686,11 @@ async function turn(p,rank){
   let esc0=0;
   if(p.burn){const still=LAYOUT[p.pos]==='Y';const due=p.burn<=G.round;
     if(!still){p.burn=null;await Board3D.witchFree(p,true)}
-    else if(due){const d=diceFor(rank),s=await rollDice(p,d.length>1?d:[6,6],p.name+': treu dobles per escapar-te!','Si no treus dobles, et quedes a la foguera'),[a,b]=p.lastVals;
+    else if(due){const d=diceFor(rank,p),s=await rollDice(p,d.length>1?d:[6,6],p.name+': treu dobles per escapar-te!','Si no treus dobles, et quedes a la foguera'),[a,b]=p.lastVals;
       if(a===b){p.burn=null;if(p.st)p.st.dob++;Sfx.play('good');await banner('Dobles!',p.name+' s\'escapa de la foguera i avança '+s,'#22b573',1700);await Board3D.witchFree(p);esc0=s}
       else{const last=++p.burnN>=3;Sfx.play('bad');await banner('No són dobles!',last?'Però els vilatans se n\'han cansat i l\'alliberen':p.name+' continua a la foguera (intent '+p.burnN+' de 3)','#5b2a86',2000);
         if(last){p.burn=null;await Board3D.witchFree(p);await sleep(600)}return}}}
-  const dice=diceFor(rank);
+  const dice=diceFor(rank,p);
   if(p.inV){
     Board3D.focusVolcano();
     const s=await throwDice(p,dice,p.name+' és dins el volcà!','Cal caure en una casella verda (la 4 o la 9)');
@@ -752,12 +753,12 @@ async function loop(){
     if(PRACT){$('#hMsg').style.visibility='';await podiumRow(ranked);continue}
     $('#hMsg').style.visibility='';
     ranked=await podiumRow(ranked); /* amb els empats ja desfets */
-    ranked.forEach((p,i)=>p.dice=diceFor(i));if(ranked[0].st)ranked[0].st.wins++;if(ranked.length>1&&ranked[ranked.length-1].st)ranked[ranked.length-1].st.last++;
+    ranked.forEach((p,i)=>p.dice=diceFor(i,p));const TM=ranked.some(p=>p.mgDau),WN=TM?ranked.filter(p=>p.mgDau.length>1):[ranked[0]],LS=TM?ranked.filter(p=>p.mgDau.length<2):ranked.length>1?[ranked[ranked.length-1]]:[];WN.forEach(p=>{if(p.st)p.st.wins++});LS.forEach(p=>{if(p.st)p.st.last++});
     G.players.filter(p=>!ranked.includes(p)).forEach(p=>p.dice=[6]);
     drawRank(null);
     /* al tauler: qui ha guanyat la prova ho celebra, l'últim està trist */
-    pose(ranked[0],'win',7000);if(ranked.length>1)pose(ranked[ranked.length-1],'sad',7000);
-    }else ranked.forEach((p,i)=>p.dice=diceFor(i));
+    WN.forEach(p=>pose(p,'win',7000));LS.forEach(p=>pose(p,'sad',7000));
+    }else ranked.forEach((p,i)=>p.dice=diceFor(i,p));
     for(let i=from;i<ranked.length&&!G.winner;i++){
       save(ranked,i);
       $('#hZone').textContent=ZONES[ZONE_OF[ranked[i].pos]].icon+' '+ZONES[ZONE_OF[ranked[i].pos]].name;
