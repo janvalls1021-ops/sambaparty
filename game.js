@@ -711,7 +711,7 @@ async function turn(p,rank){
       await banner('Surts del volcà!',left?'Et queden '+left+' caselles per avançar':'Tornes a la casella on eres','#ff5a1f',1800);
       Sfx.play('whoosh');await Board3D.fromVolcano(p);drawRank(p);
       if(left>0&&await advance(p,left,rank)!=='blocked'&&!await arrived(p))await resolve(p,rank)
-    }else{say('Encara dins el volcà','Casella '+(total+1)+' de 9');drawRank(p);await sleep(1400)}
+    }else{say('Encara dins el volcà','Casella '+(total+1)+' de 9');drawRank(p);await Board3D.volPeek(p)}
     return;
   }
   if(p.pos===LAST){
