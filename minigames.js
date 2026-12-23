@@ -267,17 +267,17 @@ const FLAGS=[
   ['cn','Xina',1,['Vietnam','Turquia','Japó']],['ch','Suïssa',1,['Dinamarca','Àustria','Canadà']],['gr','Grècia',1,['Uruguai','Argentina','Israel']],['se','Suècia',1,['Finlàndia','Noruega','Dinamarca']],
   /* mitjanes: països menys vistos i opcions molt semblants */
   ['nl','Països Baixos',2,['Luxemburg','França','Rússia']],['be','Bèlgica',2,['Alemanya','Romania','Txad']],['ie','Irlanda',2,['Costa d\'Ivori','Itàlia','Mèxic']],['at','Àustria',2,['Letònia','Líban','Polònia']],
-  ['dk','Dinamarca',2,['Suïssa','Noruega','Suècia']],['no','Noruega',2,['Islàndia','Dinamarca','Finlàndia']],['fi','Finlàndia',2,['Suècia','Islàndia','Grècia']],['pl','Polònia',2,['Indonèsia','Mònaco','Àustria']],
+  ['dk','Dinamarca',2,['Suïssa','Noruega','Suècia']],['no','Noruega',2,['Islàndia','Dinamarca','Finlàndia']],['fi','Finlàndia',2,['Suècia','Islàndia','Grècia']],['pl','Polònia',2,['Indonèsia','Singapur','Àustria']],
   ['ma','Marroc',2,['Vietnam','Turquia','Tunísia']],['tr','Turquia',2,['Tunísia','Algèria','Vietnam']],['in','Índia',2,['Níger','Irlanda','Costa d\'Ivori']],['au','Austràlia',2,['Nova Zelanda','Regne Unit','Fiji']],
   ['co','Colòmbia',2,['Equador','Veneçuela','Bolívia']],['cl','Xile',2,['Panamà','Cuba','Puerto Rico']],['ua','Ucraïna',2,['Suècia','Kazakhstan','Romania']],['hr','Croàcia',2,['Sèrbia','Eslovàquia','Eslovènia']],
   ['hu','Hongria',2,['Itàlia','Bulgària','Iran']],['ru','Rússia',2,['Eslovènia','Eslovàquia','Sèrbia']],['cz','Txèquia',2,['Filipines','Eslovàquia','Polònia']],['cu','Cuba',2,['Puerto Rico','Xile','Grècia']],
   /* també mitjanes: banderes gairebé idèntiques, però de països que es poden endevinar */
-  ['td','Txad',2,['Romania','Andorra','Moldàvia']],['ro','Romania',2,['Txad','Andorra','Moldàvia']],['id','Indonèsia',2,['Mònaco','Polònia','Singapur']],['mc','Mònaco',2,['Indonèsia','Polònia','Singapur']],
+  ['td','Txad',2,['Mali','Andorra','Moldàvia']],['ro','Romania',2,['Colòmbia','Andorra','Moldàvia']],['id','Indonèsia',2,['Àustria','Polònia','Singapur']],['mc','Mònaco',2,['Malta','Polònia','Singapur']],
   ['ci','Costa d\'Ivori',2,['Irlanda','Níger','Itàlia']],['ne','Níger',2,['Índia','Costa d\'Ivori','Irlanda']],['lu','Luxemburg',2,['Països Baixos','Paraguai','Croàcia']],['nz','Nova Zelanda',2,['Austràlia','Fiji','Tuvalu']],
   ['si','Eslovènia',2,['Eslovàquia','Rússia','Sèrbia']],['sk','Eslovàquia',2,['Eslovènia','Rússia','Sèrbia']],['ve','Veneçuela',2,['Colòmbia','Equador','Bolívia']],['ec','Equador',2,['Colòmbia','Veneçuela','Bolívia']],
   ['sn','Senegal',2,['Mali','Guinea','Camerun']],['ml','Mali',2,['Senegal','Guinea','Camerun']],['gn','Guinea',2,['Mali','Senegal','Bolívia']],['qa','Qatar',2,['Bahrain','Letònia','Iemen']],['bh','Bahrain',2,['Qatar','Letònia','Iemen']],
   ['ee','Estònia',2,['Letònia','Lituània','Botswana']],['lt','Lituània',2,['Bolívia','Ghana','Etiòpia']],['bo','Bolívia',2,['Ghana','Lituània','Guinea']],['md','Moldàvia',2,['Andorra','Romania','Txad']],
-  ['pe','Perú',2,['Canadà','Letònia','Àustria']],['sy','Síria',2,['Iraq','Iemen','Egipte']],['ye','Iemen',2,['Egipte','Síria','Iraq']],['kw','Kuwait',2,['Emirats Àrabs Units','Jordània','Palestina']],['ae','Emirats Àrabs Units',2,['Kuwait','Jordània','Sudan']],
+  ['pe','Perú',2,['Canadà','Letònia','Àustria']],['sy','Síria',2,['Palestina','Emirats Àrabs Units','Kuwait']],['ye','Iemen',2,['Egipte','Iraq','Sudan']],['kw','Kuwait',2,['Emirats Àrabs Units','Jordània','Palestina']],['ae','Emirats Àrabs Units',2,['Kuwait','Jordània','Sudan']],
   ['tt','Trinitat i Tobago',2,['Namíbia','Tanzània','Saint Kitts i Nevis']],['tz','Tanzània',2,['Trinitat i Tobago','Namíbia','Saint Kitts i Nevis']],
   /* impossibles: microestats i illes que gairebé ningú coneix, amb opcions igual de desconegudes */
   ['nr','Nauru',3,['Djibouti','Brunei','Sierra Leone']],['tv','Tuvalu',3,['Brunei','Maldives','Kirguizistan']],['pw','Palau',3,['Djibouti','Guinea Bissau','Brunei']],['vu','Vanuatu',3,['Libèria','Illes Marshall','Micronèsia']],['ki','Kiribati',3,['Turkmenistan','Guinea Bissau','Guinea Equatorial']],['sb','Illes Salomó',3,['Lesotho','Burundi','Turkmenistan']],['fm','Micronèsia',3,['Illes Salomó','Vanuatu','Djibouti']],['mh','Illes Marshall',3,['Niue','Kiribati','Palau']],['to','Tonga',3,['Sierra Leone','Turkmenistan','Timor Oriental']],['ws','Samoa',3,['Eritrea','Lesotho','Tuvalu']],['nu','Niue',3,['Burundi','São Tomé i Príncipe','Mongòlia']],['tk','Tokelau',3,['Djibouti','Lesotho','Bhutan']],['wf','Wallis i Futuna',3,['Burundi','Lesotho','Illes Salomó']],['st','São Tomé i Príncipe',3,['Burundi','Nauru','Tadjikistan']],['km','Comores',3,['Guinea Bissau','Palau','Tuvalu']],['dj','Djibouti',3,['Tuvalu','Micronèsia','Timor Oriental']],['gq','Guinea Equatorial',3,['Illes Marshall','Burundi','Nauru']],['gw','Guinea Bissau',3,['Kirguizistan','Comores','Niue']],['sl','Sierra Leone',3,['Comores','Libèria','Tadjikistan']],['lr','Libèria',3,['Micronèsia','Guinea Equatorial','Illes Marshall']],['bi','Burundi',3,['Lesotho','Samoa','Djibouti']],['ls','Lesotho',3,['Nauru','Eswatini','Palau']],['sz','Eswatini',3,['Comores','Burundi','Tonga']],['er','Eritrea',3,['São Tomé i Príncipe','Guinea Bissau','Maldives']],['bt','Bhutan',3,['Tadjikistan','Palau','Eswatini']],['kg','Kirguizistan',3,['Tonga','Niue','Bhutan']],['tm','Turkmenistan',3,['Illes Marshall','Guinea Equatorial','Samoa']],['tj','Tadjikistan',3,['Nauru','Palau','Sierra Leone']],['bn','Brunei',3,['Bhutan','Vanuatu','Wallis i Futuna']],['tl','Timor Oriental',3,['Vanuatu','Tadjikistan','Samoa']],['mv','Maldives',3,['Wallis i Futuna','Palau','Mongòlia']],['mn','Mongòlia',3,['Nauru','Tadjikistan','Lesotho']]
@@ -703,14 +703,14 @@ async function ordena(list){
 const HINT={platja:'estiu',gat:'casa',pizza:'sopar',guitarra:'música',avió:'viatge',cafè:'matí',futbol:'equip',neu:'hivern',cervesa:'bar',sol:'cel',tren:'viatge',poma:'arbre',Nadal:'desembre',bicicleta:'roda',mar:'aigua',dutxa:'casa',hospital:'salut',cine:'cap de setmana',pluja:'núvol',lleó:'animal',xocolata:'dolç',escola:'llibres',bosc:'verd',rei:'història',Instagram:'mòbil',vampir:'nit',sofà:'casa',gelat:'fred',pilot:'altura',bolígraf:'paper',muntanya:'caminar',taxi:'ciutat',festa:'nit',mòbil:'butxaca',dentista:'consulta',bombers:'urgència'};
 const LIAR=[
   ['platja','piscina',['sorra','onades','tovallola'],['gespa','trampolí','clor']],
-  ['gat','gos',['miola','bigotis','arrauxat'],['borda','passeig','os']],
+  ['gat','gos',['miola','bigotis','esgarrapa'],['borda','passeig','os']],
   ['pizza','hamburguesa',['forn','formatge','italiana'],['pa','carn','patates']],
   ['guitarra','violí',['cordes','acords','pua'],['arc','orquestra','cordes']],
   ['avió','helicòpter',['aeroport','ales','pilot'],['hèlix','rescat','pilot']],
   ['cafè','te',['matí','tassa','negre'],['tassa','bossa','herbes']],
   ['futbol','rugbi',['porteria','gol','pilota'],['melé','oval','pilota']],
   ['neu','gel',['blanc','esquí','fred'],['patinar','glaçó','fred']],
-  ['cervesa','vi',['escuma','canya','bar'],['raïm','copa','bodega']],
+  ['cervesa','vi',['escuma','canya','bar'],['raïm','copa','celler']],
   ['sol','lluna',['calor','dia','estiu'],['nit','fases','estrelles']],
   ['tren','metro',['via','estació','vagó'],['subterrani','parada','vagó']],
   ['poma','pera',['vermella','Newton','mossegada'],['verda','forma','fruita']],
@@ -721,8 +721,8 @@ const LIAR=[
 ['hospital','farmàcia',['metge','urgències','llit'],['pastilles','recepta','creu']],
   ['cine','teatre',['crispetes','pantalla','pel·lícula'],['escenari','actors','teló']],
   ['pluja','neu',['paraigua','bassal','gotes'],['blanc','fred','ninot']],
-  ['lleó','tigre',['melena','sabana','rei'],['ratlles','selva','felí']],
-  ['xocolata','caramel',['cacau','tableta','dolç'],['enganxós','dolç','embolcall']],
+  ['lleó','tigre',['crinera','sabana','rei'],['ratlles','selva','felí']],
+  ['xocolata','caramel',['cacau','rajola','dolç'],['enganxós','dolç','embolcall']],
   ['escola','universitat',['nens','pati','mestra'],['campus','examen','carrera']],
   ['bosc','jungla',['arbres','bolets','pins'],['lianes','humitat','arbres']],
   ['rei','príncep',['corona','tron','reina'],['corona','castell','hereu']],
@@ -800,7 +800,7 @@ async function mentider(list){
 const MM=[
   {q:'Habitants',u:'hab.',it:[['Madrid',3400000],['Barcelona',1660000],['València',800000],['Bilbao',345000],['Girona',105000],['Lleida',143000],['Andorra la Vella',23000],['Palma',420000],['Sabadell',220000],['París',2100000],['Roma',2750000],['Londres',8900000],['Tòquio',14000000],['Vilafranca del Penedès',41000]]},
   {q:'Any',u:'',it:[['Arribada a la Lluna',1969],['Caiguda del mur de Berlín',1989],['Jocs de Barcelona',1992],['Primer iPhone',2007],['Revolució Francesa',1789],['Descobriment d\'Amèrica',1492],['Fi de la 2a Guerra Mundial',1945],['Naixement de Gaudí',1852],['Primer Mundial de futbol',1930],['Inici de WhatsApp',2009],['Titanic s\'enfonsa',1912],['Euro en monedes',2002]]},
-  {q:'Longitud',u:'km',it:[['Nil',6650],['Iangtsé',6300],['Ebre',910],['Danubi',2850],['Tàmesi',346],['Llobregat',170],['Sena',777],['Volga',3530],['Ter',208],['Rin',1230],['Tajo',1007],['Mississipí',3730]]},
+  {q:'Longitud',u:'km',it:[['Nil',6650],['Iangtsé',6300],['Ebre',930],['Danubi',2850],['Tàmesi',346],['Llobregat',170],['Sena',777],['Volga',3530],['Ter',208],['Rin',1230],['Tajo',1007],['Mississipí',3730]]},
 {q:'Velocitat màxima',u:'km/h',it:[['Guepard',110],['Lleó',80],['Cavall',70],['Usain Bolt',44],['Gat',48],['Elefant',40],['Cargol',0.05],['Tortuga',0.3],['Falcó pelegrí en picat',390],['Gallina',14],['Esquirol',20],['Dofí',55]]},
   {q:'Calories per 100 g',u:'kcal',it:[['Enciam',15],['Poma',52],['Plàtan',89],['Arròs bullit',130],['Pa',265],['Xocolata',546],['Oli d\'oliva',884],['Ou',155],['Patates fregides',312],['Fuet',450],['Iogurt natural',61],['Ametlles',579]]},
   {q:'Any de naixement',u:'',it:[['Leonardo da Vinci',1452],['Cervantes',1547],['Shakespeare',1564],['Mozart',1756],['Napoleó',1769],['Gaudí',1852],['Einstein',1879],['Picasso',1881],['Dalí',1904],['Freddie Mercury',1946],['Messi',1987],['Beethoven',1770]]}
@@ -1666,7 +1666,7 @@ EST.push(
 ["En quin any va començar la Primera Guerra Mundial?",1914,"",1],["Quants elements té la taula periòdica?",118,"",2],
 ["Quants metres fa la Pica d'Estats?",3143,"m",2],["Quants cops batega un cor en repòs per minut (aprox.)?",70,"bpm",2],
 
-["Quantes vegades ha guanyat el Barça la Champions?",5,"",2],["Quants anys té la Sagrada Família des de l'inici de l'obra (2026)?",144,"anys",2],
+["Quantes Champions ha guanyat el Barça masculí?",5,"",2],["En quin any es va començar a construir la Sagrada Família?",1882,"",2],
 ["Quants km té la costa de Catalunya (aprox.)?",580,"km",3],["Quantes comarques té Catalunya?",43,"",2],["Quants municipis té l'Alt Penedès?",27,"",3],
 ["Quants anys viu una tortuga gegant (aprox.)?",150,"anys",2],
 ["Quantes llengües oficials té Suïssa?",4,"",2],["Quants metres té de llarg una piscina olímpica?",50,"m",1],["Quantes persones caben al Camp Nou nou (aprox.)?",105000,"",2],
@@ -1678,7 +1678,7 @@ MM.push(
 {q:"Alçada",u:"m",it:[["Everest",8849],["Aneto",3404],["Pica d'Estats",3143],["Montserrat (Sant Jeroni)",1236],["Tibidabo",512],["Torre Eiffel",330],["Sagrada Família",172],["Mont Blanc",4806],["Teide",3715],["Kilimanjaro",5895],["Burj Khalifa",828],["Montseny (Turó de l'Home)",1706]]},
 {q:"Població (milions)",u:"M",it:[["Xina",1410],["Índia",1430],["Estats Units",335],["Brasil",216],["Japó",124],["Alemanya",84],["França",68],["Espanya",48],["Catalunya",8],["Andorra",0.08],["Islàndia",0.38],["Portugal",10]]},
 {q:"Any d'estrena",u:"",it:[["Titanic",1997],["Star Wars",1977],["El Rei Lleó",1994],["Shrek",2001],["Frozen",2013],["Toy Story",1995],["Harry Potter 3",2004],["Avatar",2009],["Jurassic Park",1993],["Barbie",2023],["Matrix",1999],["Coco",2017]]},
-{q:"Pes mitjà",u:"kg",it:[["Balena blava",150000],["Elefant africà",6000],["Hipopòtam",1500],["Girafa",1200],["Ós polar",450],["Lleó",190],["Humà",70],["Gos labrador",30],["Gat",4.5],["Gallina",2],["Hàmster",0.1],["Colibrí",0.003]]},
+{q:"Pes mitjà",u:"kg",it:[["Balena blava",150000],["Elefant africà",6000],["Hipopòtam",1500],["Girafa",1200],["Os polar",450],["Lleó",190],["Humà",70],["Gos labrador",30],["Gat",4.5],["Gallina",2],["Hàmster",0.1],["Colibrí",0.003]]},
 {q:"Vida mitjana",u:"anys",it:[["Tortuga gegant",150],["Elefant",65],["Humà",80],["Cavall",28],["Gos",12],["Gat",15],["Conill",9],["Hàmster",2.5],["Papallona",0.1],["Lloro",50],["Balena de Groenlàndia",200],["Ratolí",2]]},
 {q:"Distància en línia recta des de Barcelona",u:"km",it:[["Girona",85],["Lleida",132],["Madrid",505],["París",830],["Londres",1140],["Roma",860],["Nova York",6170],["Tòquio",10400],["Sydney",17200],["Vilafranca del Penedès",45],["Andorra la Vella",150]]},
 {q:"Graus de temperatura de fusió",u:"ºC",it:[["Gel",0],["Xocolata",34],["Plom",327],["Alumini",660],["Or",1064],["Ferro",1538],["Tungstè",3422],["Estany",232],["Cera d'espelma",60],["Plata",962],["Coure",1085]]}
@@ -1689,7 +1689,7 @@ LIAR.push(
 ["xocolata","cafè",["dolç","cacau","rajola"],["amarg","tassa","matí"]],["fantasma","zombi",["llençol","transparent","por"],["cervells","caminar lent","por"]],
 ["iglú","tenda",["gel","esquimal","fred"],["acampada","piquetes","muntanya"]],["sushi","paella",["arròs","peix cru","palets"],["arròs","diumenge","safrà"]],
 ["Halloween","Carnaval",["carabassa","por","caramels"],["disfresses","rua","confeti"]],["pirata","mariner",["lloro","tresor","pota de pal"],["vaixell","nus","gorra"]],
-["volcà","geiser",["lava","erupció","cràter"],["aigua calenta","Islàndia","vapor"]],["astronauta","pilot",["espai","coet","casc"],["avió","cabina","aeroport"]],
+["volcà","guèiser",["lava","erupció","cràter"],["aigua calenta","Islàndia","vapor"]],["astronauta","pilot",["espai","coet","casc"],["avió","cabina","aeroport"]],
 ["metge","infermer",["recepta","bata","consulta"],["injecció","hospital","torn de nit"]],["ascensor","escales mecàniques",["botó","pis","cabina"],["centre comercial","pujar","esglaons"]],
 ["Netflix","cinema",["sèrie","sofà","subscripció"],["crispetes","pantalla gran","entrada"]],["selfie","fotografia",["mòbil","braç","filtre"],["càmera","àlbum","record"]],
 ["pingüí","foca",["gel","esmòquing","no vola"],["gel","bigotis","aplaudir"]],["hamburguesa","entrepà",["pa rodó","carn","patates"],["barra","pernil","esmorzar"]],
@@ -1767,7 +1767,6 @@ EST.push(
   ["Quants dies té febrer en un any de traspàs?",29,'',1],
   ["En quin any va sortir el primer llibre de Harry Potter?",1997,'',2],
   ["En quin any es va estrenar 'Toy Story'?",1995,'',2],
-  ["Quants km fa de llarg l'Ebre?",910,'km',3],
   ["Quants cm fa el cèrcol d'una cistella de bàsquet?",45,'cm',3],
   ["En quin any es va construir el mur de Berlín?",1961,'',3],
   ["Quants anys va regnar Elisabet II del Regne Unit?",70,'',1],
@@ -1782,7 +1781,7 @@ LIAR.push(
   ['bombeta','espelma',['llum','endoll','interruptor'],['llum','foc','cera']],
   ['ratolí','hàmster',['formatge','cua','trampa'],['gàbia','roda','mascota']],
   ['bruixa','mag',['escombra','olla','berruga'],['barret','conill','vareta']],
-  ['cangur','koala',['bossa','salt','Austràlia'],['eucaliptus','arbre','Austràlia']],
+  ['cangur','coala',['bossa','salt','Austràlia'],['eucaliptus','arbre','Austràlia']],
   ['escacs','dames',['rei','alfil','torre'],['fitxes','tauler','menjar']],
   ['patinet','monopatí',['manillar','rodes','fre'],['taula','trucs','rampa']],
   ['rellotge','calendari',['agulles','hores','tictac'],['dies','mesos','paret']],
@@ -1795,12 +1794,50 @@ LIAR.push(
   ['veterinari','metge',['animals','vacuna','gos'],['hospital','bata','pacient']],
   ['xurros','bunyols',['xocolata','sucre','fregits'],['Quaresma','crema','fregits']],
   ['tió','arbre de Nadal',['bastó','manta','cantar'],['boles','llums','estrella']],
-  ['Park Güell','Sagrada Família',['drac','banc','trencadís'],['torres','obres','temple']],
-  ['casteller','dansaire',['pinya','faixa','enxaneta'],['ball','vestit','música']]
+  ['Park Güell','Sagrada Família',['drac','banc','trencadís'],['torres','obres','temple']]
 );
-Object.assign(HINT,{tortuga:'animal',paraigua:'roba',bombeta:'casa',ratolí:'animal',bruixa:'conte',cangur:'animal',escacs:'joc',patinet:'transport',rellotge:'temps',vaixell:'mar','microones':'cuina',tobogan:'parc','ninot de neu':'hivern',futbolí:'joc',carta:'missatge',veterinari:'feina',xurros:'esmorzar',tió:'Nadal','Park Güell':'Barcelona',casteller:'tradició'});
+Object.assign(HINT,{tortuga:'animal',paraigua:'roba',bombeta:'casa',ratolí:'animal',bruixa:'conte',cangur:'animal',escacs:'joc',patinet:'transport',rellotge:'temps',vaixell:'mar','microones':'cuina',tobogan:'parc','ninot de neu':'hivern',futbolí:'joc',carta:'missatge',veterinari:'feina',xurros:'esmorzar',tió:'Nadal','Park Güell':'Barcelona'});
 /* Dibuixa tu: paraules fàcils de dibuixar */
 WORD1.push('avió','bicicleta','cavall','cotxe','gelat','guitarra','hamburguesa','lluna','ocell','ou ferrat','pastís','peix','pilota','pizza','plàtan','poma','porc','serp','sol','tren','vaixell','vaca','dinosaure','elefant','globus','ulleres','sabata','mitjó','barret','bolet','núvol','arbre','flor','casa','ampolla','tassa','porró','calçot','gegant','llamp','muntanya','illa','pont','campana','espelma','regal','nau espacial','extraterrestre','cuc','cranc','conill','gos','gat','ànec','gira-sol','pastanaga','raïm','cirera','maduixa','síndria');
+/* més repertori (23 de desembre de 2026) */
+EST.push(
+  ['Quants planetes té el sistema solar?',8,'',1],
+  ["Quants colors té l'arc de Sant Martí?",7,'',1],
+  ['Quants minuts té un dia?',1440,'min',1],
+  ['En quin any va arribar l\'home a la Lluna?',1969,'',1],
+  ['Quants costats té un hexàgon?',6,'',1],
+  ['Quants jugadors té un equip de futbol al camp?',11,'',1],
+  ['Quants mesos de l\'any tenen 31 dies?',7,'',1],
+  ['En quin any es va enfonsar el Titanic?',1912,'',2],
+  ['Quantes fitxes té un dòmino clàssic?',28,'',2],
+  ['Quants cors té un pop?',3,'',2],
+  ['Quantes províncies té Espanya?',50,'',2],
+  ['Quants milers de km fa la llum en un segon (aprox.)?',300,'mil km',2],
+  ['Quants metres fa la torre de Collserola?',288,'m',3],
+  ['En quin any es va inaugurar el Liceu?',1847,'',3],
+  ['Quants km fa de llarg el canal de Suez?',193,'km',3],
+  ['Quants km² fa Catalunya (aprox.)?',32108,'km²',3],
+  ['Quants anys tenia Mozart quan va morir?',35,'anys',3]
+);
+MM.push(
+  {q:'Jugadors per equip al camp',u:'jugadors',it:[['Vòlei platja',2],['Polo',4],['Bàsquet',5],['Voleibol',6],['Handbol',7],['Beisbol',9],['Futbol',11],['Rugbi',15]]},
+  {q:'Any d\'inauguració',u:'',it:[['Estàtua de la Llibertat',1886],['Arc de Triomf de Barcelona',1888],['Torre Eiffel',1889],['Empire State Building',1931],['Golden Gate',1937],['Camp Nou',1957],['Òpera de Sydney',1973],['Burj Khalifa',2010]]},
+  {q:'Número a la taula periòdica',u:'',it:[['Hidrogen',1],['Heli',2],['Carboni',6],['Oxigen',8],['Sodi',11],['Alumini',13],['Ferro',26],['Coure',29],['Plata',47],['Or',79],['Plom',82],['Urani',92]]}
+);
+LIAR.push(
+  ['zebra','cavall',['ratlles','sabana','pas de vianants'],['galop','estable','genet']],
+  ['mussol','ratpenat',['ulls grossos','savi','nit'],['cova','cap per avall','nit']],
+  ['croissant','magdalena',['França','mantega','banya'],['motlle','esponjosa','esmorzar']],
+  ['castanyes','moniatos',['tardor','paperina','torrades'],['taronja','forn','dolç']],
+  ['esquí','surf',['neu','pals','telecadira'],['onades','taula','neoprè']],
+  ['ambulància','cotxe de policia',['llitera','sirena','hospital'],['multa','sirena','lladre']],
+  ['mosquit','abella',['picada','estiu','nit'],['mel','flor','fibló']],
+  ['maleta','motxilla',['rodes','facturar','viatge'],['esquena','escola','excursió']],
+  ['girafa','camell',['coll llarg','taques','alta'],['gepa','desert','set']],
+  ['karaoke','concert',['micròfon','lletra','desafinar'],['escenari','entrades','públic']]
+);
+Object.assign(HINT,{zebra:'animal',mussol:'bosc',croissant:'esmorzar',castanyes:'tardor','esquí':'esport','ambulància':'urgència',mosquit:'insecte',maleta:'viatge',girafa:'animal',karaoke:'festa'});
+WORD1.push('ambulància','anell','avet de nadal','bàscula','bústia','calavera','canya de pescar','caputxeta vermella','castanya','congelador','corda','dau','dent','despertador','dofí','escut','espasa','estel','formatge','forquilla','gorra','hipopòtam','karaoke','coala','llibre','lupa','mà','mosquit','nas','orella','os panda','ovella','pa amb tomàquet','palmera','panera','piruleta','quadre','ratolí','roda','rosa','samarreta','sandvitx','telèfon','televisor','tió','torrada','ull','xemeneia','zebra');
 /* fora repetits (la mateixa pregunta o paraula dues vegades) */
 {const dedup=(a,k)=>{const s=new Set(),o=a.filter(x=>{const t=k(x);if(s.has(t))return false;s.add(t);return true});a.length=0;a.push(...o)};
  const nk=t=>String(t).toLowerCase().replace(/[‘’'"«»]/g,'').replace(/\s+/g,' ').trim();
