@@ -513,7 +513,7 @@ async function color(list){
     await sleep(4600);
   }
   /* guanya qui suma més punts; al podi surten els punts (mgLabel) */
-  const ranked=rankBy(list,p=>pts.get(p));ranked.forEach(p=>p.mgLabel=tot(p));return ranked;
+  const ranked=rankBy(list,p=>pts.get(p));ranked.forEach(p=>{p.mgLabel=tot(p);if(pts.get(p))p.mgRec={v:pts.get(p)}});return ranked;
 }
 
 /* ======================================================================
@@ -567,7 +567,7 @@ async function mapa(list){
      await sleep(900);const el=$('#mapIn');if(el){const ox=clamp(.5-cx*z,1-z,0),oy=clamp(.5-cy*z,1-z,0);el.style.transform=`translate(${ox*100}%,${oy*100}%) scale(${z})`;el.querySelectorAll('.mpin').forEach(m=>{m.style.transform=`translate(-50%,-50%) scale(${1/z*1.6})`});el.querySelectorAll('line').forEach(l=>{l.setAttribute('stroke-width',3/z*1.4);l.setAttribute('stroke-dasharray',`${8/z} ${6/z}`)})}}
     await sleep(6200);
   }
-  const ranked=rankBy(list,p=>-err.get(p));ranked.forEach(p=>{p.mgLabel=err.get(p)+' km';p.mgRes=miss.has(p)?'—':fmt(err.get(p))+' km'});return ranked;
+  const ranked=rankBy(list,p=>-err.get(p));ranked.forEach(p=>{p.mgLabel=err.get(p)+' km';p.mgRes=miss.has(p)?'—':fmt(err.get(p))+' km';if(!miss.has(p))p.mgRec={v:err.get(p)}});return ranked;
 }
 
 /* ======================================================================
@@ -678,7 +678,7 @@ async function readyScreen(g,list){
   return{done,
     /* treu la prova i deixa la pantalla neta per a la partida */
     close(){over=true;clearInterval(iv);clearTimeout(tm);removeEventListener('resize',place);halt();MG3D.end();PRAC=onReady=null;MG3D.q=1;I.remove();bd.remove();
-      list.forEach(p=>{delete p.mgLabel;delete p.mgTie;delete p.mgRes});M.classList.remove('prac','show');M.style.transform=M.style.borderRadius=M.style.visibility='';screen(g.name,g.desc,g.color)}};
+      list.forEach(p=>{delete p.mgLabel;delete p.mgTie;delete p.mgRes;delete p.mgRec});M.classList.remove('prac','show');M.style.transform=M.style.borderRadius=M.style.visibility='';screen(g.name,g.desc,g.color)}};
 }
 /* ===== més repertori perquè no es repeteixi ===== */
 EST.push(
@@ -875,6 +875,18 @@ let last=[],timers=new Set();
 /* Castellers, fins a 4 */
 /* Estirar la corda va per equips: només amb 4 o 6 */
 const fits=(g,n)=>!(n>4&&['salta','castellers'].includes(g.id))&&!(g.id==='corda'&&n!==4&&n!==6)&&!(n<3&&['mentider','dibuixa'].includes(g.id));
+/* desa els rècords de la partida i, si algú ha batut el millor de tots, ho anuncia a la tele i al seu mòbil */
+async function newRecord(g,list){
+  let r=null;try{r=await Records.add(g.id,list,charOf)}catch(e){console.error('rècords',e)}if(!r)return;
+  const o=document.createElement('div');o.id='newRec';o.setAttribute('role','status');
+  o.innerHTML=`<style>#newRec{position:absolute;inset:0;z-index:45;display:grid;place-content:center;justify-items:center;gap:1.4vh;background:rgba(15,35,55,.96);color:#fff;font-family:"Lilita One",sans-serif;text-align:center;transition:opacity .3s;animation:nrI .3s}@keyframes nrI{from{opacity:0}}
+#newRec h2{margin:0;font:400 clamp(48px,9vh,120px)/1 "Lilita One",sans-serif;color:#ffd166;-webkit-text-stroke:10px #1f2d3d;paint-order:stroke fill;animation:nrT .5s cubic-bezier(.2,1.6,.4,1)}@keyframes nrT{from{transform:scale(.2)}}
+#newRec .nrF{display:flex;gap:5vw;justify-content:center}#newRec .nrF div{display:grid;justify-items:center;gap:1vh}#newRec .fig{height:40vh;width:auto;overflow:visible}#newRec .nrF b{font-weight:400;font-size:clamp(24px,3.6vh,48px);color:#fff;border-radius:99px;padding:2px 24px;text-shadow:0 1px 3px rgba(11,40,70,.65)}
+#newRec .nrV{font-size:clamp(40px,8vh,104px);line-height:1}#newRec small{font:800 clamp(18px,2.6vh,32px) Nunito,sans-serif}</style>
+    <h2>Nou rècord!</h2><div class="nrF">${r.win.map(p=>`<div>${charSVG(charOf(p)||{name:p.name,color:p.color},{pose:'win'})}<b style="background:${p.color}">${esc(p.name)}</b></div>`).join('')}</div>
+    <div class="nrV">${esc(Records.txt(g.id,r.rec))}</div><small>${esc(g.name)}${r.old?' · abans: '+esc(r.old.n)+', '+esc(Records.txt(g.id,r.old)):''}</small>`;
+  $('#board').appendChild(o);X.sfx('fanfare');r.win.forEach(p=>mg(p,{g:'msg',msg:'Nou rècord! '+Records.txt(g.id,r.rec)}));
+  await new Promise(f=>rawT(f,4200));o.style.opacity=0;await new Promise(f=>rawT(f,300));o.remove()}
 window.Minigames={
   GAMES,fits,
   iris,
@@ -886,7 +898,7 @@ window.Minigames={
     const ok=g=>fits(g,list.length);
     let pool=GAMES.filter(g=>ok(g)&&!played.has(g.id));if(!pool.length){played.clear();pool=GAMES.filter(g=>ok(g)&&!last.includes(g.id))}
     const g=forced?GAMES.find(x=>x.id===forced)||GAMES[0]:pool[Math.floor(Math.random()*pool.length)];
-    list.forEach(p=>{delete p.mgTie;delete p.mgRes;delete p.mgEq;if(!ctx.duel)delete p.mgDau});played.delete(g.id);played.add(g.id); /* al final de la llista: l'últim jugat */
+    list.forEach(p=>{delete p.mgTie;delete p.mgRes;delete p.mgRec;delete p.mgEq;if(!ctx.duel)delete p.mgDau});played.delete(g.id);played.add(g.id); /* al final de la llista: l'últim jugat */
     last=[g.id,...last].slice(0,2);
     X.sfx('zone');if(window.Board3D)Board3D.covered=true; /* l'illa queda quieta des que es comença a tapar: si no, es continuava dibuixant a sota i el cercle anava a batzegades */await iris(true,g.name+'!');screen(g.name,g.desc,g.color);if(g.id!=='corda')await iris(false);
     let skipRes;const skipP=new Promise(r=>skipRes=r);
@@ -913,7 +925,7 @@ window.Minigames={
         /* el cercle s'obre quan l'escena ja està muntada: muntar-la mentre s'obria feia una estrebada */iris(false).then(()=>{const q=$('#iris');if(q)q.style.zIndex=8});ranked=await Promise.race([run,skipP])}else ranked='skip';
     }finally{window.setTimeout=oT;window.setInterval=oI;SEEN={};const b=$('#mgSkip');if(b)b.remove()}
     if(ranked==='skip'){EPOCH++;timers.forEach(t=>{clearTimeout(t);clearInterval(t)});ranked=shuffle(list);ranked.forEach(p=>{p.mgLabel='—';delete p.mgRes});ranked.ties=[];mgAll(list,{g:'msg',msg:'Joc saltat'})}
-    else{ranked.forEach(p=>{if(!p.mgRes&&/^\d+ punts?$/.test(p.mgLabel||''))p.mgRes=p.mgLabel}); /* als jocs de punts, al podi hi surten els punts */ranked.ties=findTies(ranked)}
+    else{ranked.forEach(p=>{if(!p.mgRes&&/^\d+ punts?$/.test(p.mgLabel||''))p.mgRes=p.mgLabel}); /* als jocs de punts, al podi hi surten els punts */ranked.ties=findTies(ranked);if(ctx.records)await newRecord(g,list)}
     stop();await iris(true);closeScreen();MG3D.end();if(window.Board3D)Board3D.covered=false;iris(false);
     return ranked;
   },
