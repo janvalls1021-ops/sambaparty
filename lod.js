@@ -3,7 +3,7 @@
    que no es pot distingir de l'original des d'on és la càmera; les ombres fan servir la que ja en té prou per la seva nitidesa. */
 (function(){
 'use strict';
-const PX=2.4; /* error permès, en píxels de pantalla: per sota d'això no es nota */
+const PX=2.8; /* error permès, en píxels de pantalla: per sota d'això no es nota */
 /* ajunta els punts que cauen al mateix dau d'espai (i miren cap al mateix costat i tenen el mateix color) i treu els triangles que queden plans */
 function reduce(g,ix,cell){
   const p=g.attributes.position.array,n=g.attributes.normal&&g.attributes.normal.array,c=g.attributes.color,b=g.attributes.skinIndex,ca=c&&c.array,cs=c&&c.itemSize;
