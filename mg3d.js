@@ -1036,7 +1036,7 @@ function open(list,o){
 /* =============== ATURA EL TEMPS =============== */
 /* cadascú dalt d'una torre amb el seu cronòmetre: al segon 3 baixa la persiana i s'ha de comptar de cap */
 const DIG=new Map();
-function digit(ch,c){const key=ch+c;if(DIG.has(key))return DIG.get(key);const cv=document.createElement('canvas');cv.width=170;cv.height=300;DIG.set(key,cv);const g=cv.getContext('2d'),SG={0:63,1:6,2:91,3:79,4:102,5:109,6:125,7:7,8:127,9:111,' ':0},W=84,H=104,q=11,x=40,y=40,
+function digit(ch,c){const key=ch+c;if(DIG.has(key))return DIG.get(key);const cv=document.createElement('canvas');cv.width=170;cv.height=300;DIG.set(key,cv);const g=cv.getContext('2d',{willReadFrequently:true})/* com el marcador on es copien: si no, a cada fotograma s'havien de tornar a llegir de la gràfica */,SG={0:63,1:6,2:91,3:79,4:102,5:109,6:125,7:7,8:127,9:111,' ':0},W=84,H=104,q=11,x=40,y=40,
     hs=(x,y)=>{g.beginPath();g.moveTo(x+4,y);g.lineTo(x+4+q,y-q);g.lineTo(x+W-4-q,y-q);g.lineTo(x+W-4,y);g.lineTo(x+W-4-q,y+q);g.lineTo(x+4+q,y+q);g.fill()},vs=(x,y)=>{g.beginPath();g.moveTo(x,y+4);g.lineTo(x+q,y+4+q);g.lineTo(x+q,y+H-4-q);g.lineTo(x,y+H-4);g.lineTo(x-q,y+H-4-q);g.lineTo(x-q,y+4+q);g.fill()},
     on=o=>{g.fillStyle=o?c:'rgba(255,255,255,.055)';g.shadowColor=c;g.shadowBlur=o?22:0};
   if(ch===','){on(1);g.fillRect(x-5,y+2*H-8,20,20)}else{const m=SG[ch];[()=>hs(x,y),()=>vs(x+W,y),()=>vs(x+W,y+H),()=>hs(x,y+2*H),()=>vs(x,y+H),()=>vs(x,y),()=>hs(x,y+H)].forEach((f,i)=>{on(m>>i&1);f()})}return cv}
