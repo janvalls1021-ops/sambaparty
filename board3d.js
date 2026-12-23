@@ -621,13 +621,14 @@ function ruins(x,z,rnd){const THREE=T(),g=new THREE.Group(),{Part,loft,tube,ball
   for(const s of[-1,1]){P.add(tube([[s*.9,9.6,6.1,.4],[s*2.6,10,5.5,.45],[s*4,9.5,4.6,.3]],{seg:8}),st);P.add(tube([[s*1.3,8.6,6.25,.14],[s*2.6,8.3,6,.16],[s*3.8,8.6,5.2,.12]],{seg:6}),'#5a5c4e')}
   P.add(tube([[-2,4.3,6.3,.3],[0,4.6,6.6,.45],[2,4.3,6.3,.3]],{seg:8}),'#6d6f5e');
   g.add(P.mesh());g.position.set(x,H(x,z)-.4,z);g.rotation.y=rnd()*6;return g}
-function stoneArch(x,z,rnd){const THREE=T(),g=new THREE.Group(),{Part,loft,tube,ball,ring,block,tone}=Fig.kit,TAU=Math.PI*2,P=Part(),rk=(x,y,z)=>tone(Math.floor(y*.9)%2?'#9a9184':'#8a8174',.05*Math.sin(x*.7+z));
-  /* arc natural de roca: gruix variable, més ample a les potes, amb estrats */
-  const pts=[];for(let i=0;i<=12;i++){const a=Math.PI*i/12,w=1-Math.sin(a);pts.push([Math.cos(a)*13,Math.sin(a)*13-1,0,2.6+1.6*w+.35*Math.sin(i*2.3)])}
-  P.add(tube(pts,{seg:14,sub:3}),rk);
-  for(const s of[-1,1]){const b=new THREE.IcosahedronGeometry(4.5,3),q=b.attributes.position;for(let i=0;i<q.count;i++){const v=new THREE.Vector3().fromBufferAttribute(q,i),k=1+.12*Math.sin(v.x*1.3+s)+.08*Math.sin(v.z*2.1+v.y);q.setXYZ(i,v.x*k,v.y*k*.75,v.z*k)}b.computeVertexNormals();P.add(b,rk,[s*13,-.5,0])}
-  P.add(ball(12,6),'#5f9a45',[0,14.2,0],{s:[3,.5,2.2]});P.add(ball(10,6),'#5f9a45',[-9,10.8,.4],{s:[2,.4,1.6],r:[0,0,.7]});
-  g.add(P.mesh());g.position.set(x,H(x,z),z);g.rotation.y=rnd()*6;return g}
+/* porta de roca: dos pilars gruixuts de lloses apilades, desiguals, i un pont de pedra ample a sobre amb herba i liquen. De dalt es veu el forat i les dues potes */
+function stoneArch(x,z,rnd){const THREE=T(),g=new THREE.Group(),{Part,ball,tone}=Fig.kit,P=Part();
+  const R=(cx,cy,cz,sx,sy,sz,sd)=>{const b=new THREE.IcosahedronGeometry(1,2),q=b.attributes.position;for(let i=0;i<q.count;i++){const a=q.getX(i),d=q.getY(i),e=q.getZ(i),k=1+.16*Math.sin(a*3.1+sd)+.13*Math.sin(e*3.7+sd*2)+.1*Math.sin(d*4.3+sd*3),c=v=>Math.sign(v)*Math.pow(Math.abs(v),.72);q.setXYZ(i,c(a)*k,c(d)*k,c(e)*k)}b.computeVertexNormals();
+    P.add(b,(u,v,w)=>v>.72&&cy>11?tone('#6fa648',.08*Math.sin(u*9+w*7)):tone(['#a59c8e','#968d80','#b0a797'][Math.abs(Math.round(sd))%3],.06*Math.sin(v*5+sd)),[cx,cy,cz],{s:[sx,sy,sz],r:[0,sd,0],flat:1})};
+  for(const m of[-1,1]){R(m*10.5,1,0,5.4,3,5,1+m);R(m*10.2,5,.3*m,4.4,2.7,4.3,4+m);R(m*9.6,8.8,-.2*m,4.1,2.5,3.9,7+m)}
+  R(-5.6,12.4,.2,5,2.5,4.1,10);R(5.6,12.6,-.2,5.2,2.4,4.2,12);R(0,13.3,0,5,2.3,4.3,15);
+  R(-16.5,.4,3.2,2.3,1.6,2,20);R(15.8,.4,-3.6,2.6,1.7,2.2,23);R(5,.1,4.4,1.3,.9,1.2,26);
+  const m=P.mesh();g.add(m);g.position.set(x,H(x,z)-.4,z);g.rotation.y=Math.atan2(VC.x-x,VC.z-z);return g} /* el forat mira a la muntanya: es veu des del camí */
 function lagoon(x,z,rnd){const THREE=T(),g=new THREE.Group(),y=H(x,z);
   const sd=new THREE.Mesh(new THREE.CircleGeometry(24,36),M(0xf1d9a0,{roughness:.95,polygonOffset:true,polygonOffsetFactor:-2}));sd.rotation.x=-Math.PI/2;sd.position.y=.25;g.add(sd);
   const wt=new THREE.Mesh(new THREE.CircleGeometry(18,36),new THREE.MeshStandardMaterial({color:0x4fd8e6,roughness:.08,metalness:.1,polygonOffset:true,polygonOffsetFactor:-4}));wt.rotation.x=-Math.PI/2;wt.position.y=.4;g.add(wt);
