@@ -13,7 +13,7 @@ function reduce(g,ix,cell){
     let h=(Math.floor((p[i]-ax)*k)*2048+Math.floor((p[i+1]-ay)*k))*2048+Math.floor((p[i+2]-az)*k);
     h=h*27+(n?(Math.round(n[i])+1)*9+(Math.round(n[i+1])+1)*3+Math.round(n[i+2])+1:0);
     h=h*64+(ca?(q(ca[v*cs])>>1)*16+(q(ca[v*cs+1])>>1)*4+(q(ca[v*cs+2])>>1):0);
-    if(b)h=h+'_'+b.array[v*4];
+    if(b)h=h*128+b.array[v*4];
     r=M.get(h);if(r===undefined)M.set(h,r=v);return rep[v]=r};
   const out=[];for(let i=0;i<ix.length;i+=3){const a=of(ix[i]),d=of(ix[i+1]),e=of(ix[i+2]);if(a!==d&&d!==e&&a!==e)out.push(a,d,e)}return out}
 /* posa les versions dins la geometria: levels=[[mida,índex],...] de més fina a més grossa */
@@ -34,7 +34,7 @@ function hook(m){m.onBeforeRender=before;m.onBeforeShadow=shade}
 function add(m,cells){const g=m.geometry;
   if(!g.userData.lod){const n=g.attributes.position.count;let ix=g.index?g.index.array:null;if(!ix){ix=new Uint32Array(n);for(let i=0;i<n;i++)ix[i]=i}
     if(!g.boundingSphere)g.computeBoundingSphere();
-    const L=[];let last=ix.length;for(const c of cells){const r=reduce(g,ix,c);if(r.length<last*.78){L.push([c,r]);last=r.length}}
+    const L=[];let last=ix;for(const c of cells){const r=reduce(g,last,c);if(r.length<last.length*.78){L.push([c,r]);last=r}}
     if(!L.length)return;pack(g,ix,L)}
   hook(m)}
 window.Lod={add,pack,hook};
