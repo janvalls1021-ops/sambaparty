@@ -1064,8 +1064,22 @@ function lavaPool(x,z,rnd){const THREE=T(),m=new THREE.Mesh(new THREE.CylinderGe
 function lake(x,z,rnd){const THREE=T(),m=new THREE.Mesh(new THREE.CylinderGeometry(5+rnd()*4,5+rnd()*4,.3,16),new THREE.MeshStandardMaterial({color:0x2fbfd6,roughness:.1,metalness:.1,transparent:true,opacity:.9}));m.position.set(x,H(x,z)+.25,z);m.receiveShadow=true;
   const g=new THREE.Group();g.add(m);for(let i=0;i<3;i++){const l=new THREE.Mesh(new THREE.CylinderGeometry(.9,.9,.1,8),M(0x3cb35c));l.position.set(x+Math.cos(i*2)*3,H(x,z)+.45,z+Math.sin(i*2)*3);g.add(l)}return g}
 function cloud(x,y,z,s){const THREE=T(),g=new THREE.Group(),m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,transparent:true,opacity:.92,emissive:0xffffff,emissiveIntensity:.25});for(let i=0;i<6;i++){const b=new THREE.Mesh(new THREE.IcosahedronGeometry(5+Math.random()*4,2),m);b.scale.y=.7;b.position.set(i*6-12,Math.random()*3,Math.random()*4);g.add(b)}g.position.set(x,y,z);g.scale.setScalar(s);return g}
-function boat(){const THREE=T(),g=new THREE.Group();const hull=new THREE.Mesh(new THREE.BoxGeometry(12,3,5),M(0xa0612c));hull.position.y=1;g.add(hull);const mast=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,12,5),M(0xffffff));mast.position.y=8;g.add(mast);const sail=new THREE.Mesh(new THREE.PlaneGeometry(6,8),M(0xffffff,{side:THREE.DoubleSide}));sail.position.set(2.5,8,0);sail.rotation.y=Math.PI/2;g.add(sail);g.position.set(255,0,40);g.userData.boat=true;return g}
-
+/* barca de pesca (la proa mira a +x): buc de fusta corbat amb franges, bancs, cabina, vela inflada a ratlles, banderí i salvavides */
+function boat(){const THREE=T(),g=new THREE.Group(),{Part,loft,tube,ball,ring,block,tone}=Fig.kit,P=Part();
+  const h=new THREE.SphereGeometry(1,28,14,0,Math.PI*2,Math.PI/2,Math.PI/2),q=h.attributes.position;for(let i=0;i<q.count;i++){const x=q.getX(i),y=q.getY(i),z=q.getZ(i),f=x>0?1-.45*x*x:1-.12*x*x;q.setXYZ(i,x*8.6,y*3.1*(1-.15*Math.abs(x))+(x>0?x*x*1.7:x*x*.6)*(1+y),z*3.3*f)}h.computeVertexNormals();
+  P.add(h,(x,y)=>y>-.35?'#fff3d8':y>-1.15?'#e8484f':y>-1.4?'#fff3d8':'#2f6f9f',[0,2.6,0]);
+  P.add(new THREE.CylinderGeometry(1,1,.2,28),'#c98f55',[-.3,2.05,0],{s:[7.4,1,2.7]});
+  for(const m of[-1,1]){const R=[];for(let i=0;i<=8;i++){const x=-1+i/4,f=x>0?1-.45*x*x:1-.12*x*x;R.push([x*8.5,2.65+(x>0?x*x*1.7:x*x*.6),m*3.25*f*Math.sqrt(Math.max(0,1-x*x)),.24])}P.add(tube(R,{seg:7}),'#8a5a35')}
+  for(const x of[-1.2,3.4])P.add(block(1,.3,5.2,.1),'#a5713f',[x,2.75,0]);
+  P.add(block(3.2,2.7,3.2,.35),'#fff3d8',[-4.4,3.5,0]);P.add(block(3.9,.45,3.9,.2),'#e8484f',[-4.4,5,0]);P.add(block(.2,1,1.7,.1),'#3a7ca5',[-2.8,3.9,0]);for(const m of[-1,1])P.add(block(1.5,1,.2,.1),'#3a7ca5',[-4.4,3.9,m*1.6]);
+  P.add(tube([[.8,2,0,.24],[.8,8,0,.2],[.8,14.2,0,.12]],{seg:8}),'#8a5a35');P.add(tube([[.8,4.6,0,.13],[-3.2,6.2,0,.1]],{seg:6}),'#8a5a35');P.add(ball(8,6),'#ffc93c',[.8,14.3,0],{s:.28});
+  P.add(ring(.8,.26,20),(x,y)=>Math.sin(Math.atan2(y,x)*4)>0?'#ff7a3d':'#ffffff',[3,2.1,2.75],{r:[.35,0,0]});
+  g.add(P.mesh());
+  /* vela triangular inflada pel vent */
+  const n=8,v=[],c=[],ix=[],A=new THREE.Color('#fffdf6'),B=new THREE.Color('#ff5a5f');for(let i=0;i<=n;i++)for(let j=0;j<=n;j++){const u=i/n,w=j/n,L=6.8*(1-u);v.push(1.1+L*w,4.4+u*9.4,Math.sin(w*Math.PI)*Math.sin((u*.8+.15)*Math.PI)*1.5);const k=i%4<2?A:B;c.push(k.r,k.g,k.b)}
+  for(let i=0;i<n;i++)for(let j=0;j<n;j++){const a=i*(n+1)+j;ix.push(a,a+1,a+n+1,a+1,a+n+2,a+n+1)}
+  const vg=new THREE.BufferGeometry();vg.setAttribute('position',new THREE.Float32BufferAttribute(v,3));vg.setAttribute('color',new THREE.Float32BufferAttribute(c,3));vg.setIndex(ix);vg.computeVertexNormals();const sail=new THREE.Mesh(vg,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}));sail.castShadow=true;g.add(sail);
+  g.position.set(255,0,40);g.userData.boat=true;return g}
 /* --- caselles, barreres i elements especials --- */
 function tileMesh(p,i,info){
   const THREE=T(),r=i===0?7:LAYOUT_TYPES[i]==='X'?3.4:5.2; /* la casella del camí estret és petita */
