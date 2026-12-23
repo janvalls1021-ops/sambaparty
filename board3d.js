@@ -1951,6 +1951,11 @@ window.Board3D={
     /* s'asseu al tron, derrotat */
     opTo(o,OP.sit,700);await anim(700,k=>{const e=ease(k);o.body.position.y=-.1*e;o.legs.forEach(l=>l.rotation.x=-1.3*e);o.head.rotation.x=.5+.1*e});cam.shake=.5;
     await sleep(500);this.place();this.focus(p||players[0])},  async wallOpen(){},
+  /* partida continuada: deixa l'illa tal com era (ogre vençut al seu tron, número de la muralla, foguera i cadascú al seu lloc), sense cap animació */
+  restore({open,need}){if(WALL&&open&&!WALL.broken){const o=OGRE,b=WALL.sit;WALL.broken=true;WALL.g.visible=false;o.brows.forEach((r,i)=>r.rotation.z=(i?1:-1)*.4);o.g.position.set(b.x,b.y,b.z);o.g.rotation.y=WALL.sitR;opSet(o,OP.sit);o.body.position.y=-.1;o.legs.forEach(l=>l.rotation.x=-1.3);o.head.rotation.x=.6}
+    else if(need)this.wallNum(need);
+    const q=STAKE&&players.find(p=>p.burn&&p.pos===STAKE.tile);if(q){q.stake=1;STAKE.ropes.visible=STAKE.fire.visible=true;STAKE.fire.scale.setScalar(1);this.pose(q,'tied')}
+    this.place()},
   wallNum(n){if(!WALL)return;WALL.disc.material.map=numTex(n);WALL.disc.material.needsUpdate=true},
   /* falla: l'ogre s'enfada i persegueix muntanya avall tothom qui és al tram; s'amaguen a la cova petita, on l'ogre no hi cap */
   async wallBoulder(victims,to){

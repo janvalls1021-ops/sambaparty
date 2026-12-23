@@ -406,10 +406,13 @@ function waitAct(p,a,auto,ms){
     const key=p.id+':'+a;let done=false;
     const fin=v=>{if(done)return;done=true;waiters.delete(key);clearTimeout(tm);res(v)};
     waiters.set(key,fin);
+    fin.auto=()=>fin(typeof auto==='function'?auto():auto);
     const t=((p.bot||!p.online)&&a!=='press')?900+Math.random()*900:(ms||45000);
-    const tm=setTimeout(()=>fin(typeof auto==='function'?auto():auto),t);
+    const tm=setTimeout(fin.auto,t);
   });
 }
+/* un mòbil que marxa quan li toca: si en 8 s no ha tornat, la tele juga per ell i la partida segueix */
+function offline(p){setTimeout(()=>{if(p.online||!G)return;waiters.forEach((f,k)=>{if(k.startsWith(p.id+':')&&f.auto)f.auto()})},8000)}
 function onAct(p,d){if(window.Minigames&&Minigames.onAct(p,d))return;const f=waiters.get(p.id+':'+d.a);if(f)f(d.v)}
 
 /* ================= PROVA: REFLEXOS ================= */
@@ -644,6 +647,21 @@ async function intro(){
   center('');$('#hMsg').style.visibility='';
 }
 
+/* ================= PARTIDA GUARDADA =================
+   La tele desa la partida al seu navegador al començament de cada ronda i de cada torn. Si es tanca o es recarrega, es pot continuar des d'aquell punt
+   (mai a mitja animació) i a la mateixa sala. Les fotos van a part perquè pesen i no canvien */
+const SAVE='sp-partida',SAVEPH='sp-partida-fotos';let KEEPS=false;
+const PF=['id','char','name','face','look','color','bot','pos','beatX','inV','burn','burnN','st'];
+function save(order,i){if(!KEEPS)return;try{localStorage.setItem(SAVE,JSON.stringify({v:1,t:Date.now(),room:window.__room||'',n:G.players.length,round:G.round,order:order?order.map(p=>p.id):null,i:i||0,
+  players:G.players.map(p=>Object.fromEntries(PF.map(k=>[k,p[k]]))),gates:GATES.map(q=>({need:q.need,open:q.open})),hist:G.hist,played:[...G.played]}))}catch(e){console.warn('no es pot desar la partida',e)}}
+function saveClear(){KEEPS=false;try{localStorage.removeItem(SAVE);localStorage.removeItem(SAVEPH)}catch(e){}}
+/* torna la partida desada, o null si no n'hi ha, és de fa més de 12 hores o està malmesa */
+function saved(){try{const d=JSON.parse(localStorage.getItem(SAVE)||'null');if(!d)return null;const ok=v=>Number.isInteger(v),L=d.players,ids=new Set(L.map(p=>p.id));
+    if(d.v!==1||!(Date.now()-d.t<432e5)||!/^[A-Z]{4}$/.test(d.room)||!ok(d.round)||d.round<1||!Array.isArray(L)||L.length<2||L.length>6||ids.size!==L.length||d.gates.length!==GATES.length||!Array.isArray(d.hist)||!Array.isArray(d.played)
+      ||L.some(p=>!ok(p.pos)||p.pos<0||p.pos>LAST||typeof p.name!=='string'||!/^#[0-9a-f]{6}$/i.test(p.color)||!p.st||p.inV&&!ok(p.inV.step))||d.order&&(d.order.length!==L.length||d.order.some(i=>!ids.has(i))||!ok(d.i)||d.i<0||d.i>=L.length))throw new Error('dades malmeses');
+    const ph=JSON.parse(localStorage.getItem(SAVEPH)||'{}');L.forEach(p=>{if(ph[p.id])p.photo=ph[p.id];else if(p.face==='foto')p.face='guineu'});return d}
+  catch(e){console.warn('partida guardada ignorada:',e.message);try{localStorage.removeItem(SAVE)}catch(_){}return null}}
+
 /* ================= RONDA ================= */
 async function topRoll(p,dice){
   const s=await throwDice(p,dice,p.name+' al cim: treu '+NEED+' o més!','Prem el botó del mòbil',NEED);
@@ -695,12 +713,17 @@ async function turn(p,rank){
   await sleep(500);
 }
 async function loop(){
+  let RES=G.res;delete G.res;
   while(!G.winner){
     G.round++;
     await Minigames.iris(true,'Ronda '+G.round);
     $('#hRound').textContent='Ronda '+G.round;
     overview();setMe(null);
     await Minigames.iris(false);
+    let ranked=null,from=0;
+    if(RES&&RES.order){ranked=RES.order.map(id=>G.players.find(p=>p.id===id));from=RES.i} /* continuem a mig repartiment de torns: el minijoc d'aquesta ronda ja s'ha jugat */
+    RES=null;if(!ranked){
+    save();
     await sleep(1200);
     $('#hMsg').style.visibility='hidden';
     const QS=new URLSearchParams(location.search),PRACT=QS.get('jocs')||QS.get('prova');
@@ -720,7 +743,7 @@ async function loop(){
       center(`<div class="ban" style="background:#ffc93c">${esc((opts.find(o=>o.id===pickMg)||opts[0]).name)}!</div>`);await sleep(1600);center('');setMe(null);
     }
     Sfx.music(false); /* la cançó només sona a l'illa */
-    let ranked=await Minigames.play(G.players,{ui,sfx:n=>Sfx.mgPlay(n),practice:!!PRACT,played:G.played},pickMg);
+    ranked=await Minigames.play(G.players,{ui,sfx:n=>Sfx.mgPlay(n),practice:!!PRACT,played:G.played},pickMg);
     Sfx.music(true);
     if(PRACT){$('#hMsg').style.visibility='';await podiumRow(ranked);continue}
     $('#hMsg').style.visibility='';
@@ -730,7 +753,9 @@ async function loop(){
     drawRank(null);
     /* al tauler: qui ha guanyat la prova ho celebra, l'últim està trist */
     pose(ranked[0],'win',7000);if(ranked.length>1)pose(ranked[ranked.length-1],'sad',7000);
-    for(let i=0;i<ranked.length&&!G.winner;i++){
+    }else ranked.forEach((p,i)=>p.dice=diceFor(i));
+    for(let i=from;i<ranked.length&&!G.winner;i++){
+      save(ranked,i);
       $('#hZone').textContent=ZONES[ZONE_OF[ranked[i].pos]].icon+' '+ZONES[ZONE_OF[ranked[i].pos]].name;
       $('#hZone').style.background=ZONES[ZONE_OF[ranked[i].pos]].color;
       uiAll('watch',{msg:'Torn de '+ranked[i].name},ranked[i]);
@@ -738,7 +763,7 @@ async function loop(){
     }
     G.hist.push(G.players.map(p=>p.pos));
   }
-  const w=G.winner;
+  const w=G.winner;saveClear();
   /* al cim hi ha el castell: qui guanya tria a qui rescata */
   say(w.name+' arriba al castell!','Tria al mòbil: rescates la princesa o el príncep?');
   ui(w,'pick',{title:'A qui rescates?',opts:[{id:'princesa',name:'👸 La princesa'},{id:'princep',name:'🤴 El príncep'}]});
@@ -873,12 +898,15 @@ function phoneInit(box){if(box._fit)return;
 
 /* ================= API ================= */
 window.Game={
-  _G:()=>G,
-  async start(players){
+  _G:()=>G,offline,
+  saved,saveClear,
+  /* back: partida desada que es continua */
+  async start(players,back){
     css();
     G={players,round:0,winner:null};
     const sp=Math.max(0,Math.min(LAST,parseInt(new URLSearchParams(location.search).get('pos')||'0',10)||0));
     players.forEach(p=>{p.pos=sp;p.dice=null;p.st={luck:0,wins:0,last:0,vol:0,back:0,fwd:0,duel:0,dob:0}});G.hist=[players.map(p=>p.pos)];G.played=new Set();
+    if(back){players.forEach(p=>{const q=back.players.find(x=>x.id===p.id);PF.slice(7).forEach(k=>p[k]=q[k])});G.round=back.round-1;G.hist=back.hist;G.played=new Set(back.played);back.gates.forEach((q,i)=>{GATES[i].need=q.need;GATES[i].open=q.open});G.res=back}
     let el=$('#game');
     if(!el){el=document.createElement('section');el.id='game';document.body.appendChild(el)}
     el.innerHTML=`<div id="board">
@@ -895,6 +923,9 @@ window.Game={
     const PROVA=new URLSearchParams(location.search).get('prova'); /* enllaç de prova d'un joc: sense intro ni cinemàtiques */
     /* ?cine: per provar les cinemàtiques una a una. No arrenca la partida; __tile('A') fa caure el primer jugador en aquella casella */
     if(new URLSearchParams(location.search).has('cine')){window.__tile=(t,i)=>{const p=G.players[i||0];FORCE=t;return resolveTile(p,0)};window.__G=G;return}
+    KEEPS=!PROVA&&!new URLSearchParams(location.search).get('jocs');
+    if(KEEPS){const ph={};players.forEach(p=>{if(p.photo)ph[p.id]=p.photo});try{localStorage.setItem(SAVEPH,JSON.stringify(ph))}catch(e){}}
+    if(back){const w=GATES.find(q=>LAYOUT[q.g]==='Q');Board3D.restore({open:w&&w.open,need:w&&w.need});drawRank(null);Sfx.start();uiAll('watch',{msg:'Continuem la partida! Mira la tele'});say('Continuem!','La partida segueix on era');loop();return}
     let pi=null;if(!PROVA){await intro();pi=await presenterIntro();}
     Sfx.start();
     if(!PROVA)await((pi&&pi.salt)||Board3D.startCine()); /* també si s'ha saltat la intro: el salt amb paracaigudes obre la partida */
@@ -923,7 +954,7 @@ window.Game={
   phone(d,sendAct){
     css();
     const box=$('#pGame');if(!box)return;
-    $('#pIn').hidden=true;box.hidden=false;box.classList.remove('mgp');document.body.classList.add('playing');scrollTo(0,0);
+    for(const q of['#pIn','#pJoin','#pPick'])$(q).hidden=true; /* si el mòbil s'ha recarregat a mitja partida, la pantalla d'entrar no s'ha de quedar a sobre del comandament */box.hidden=false;box.classList.remove('mgp');document.body.classList.add('playing');scrollTo(0,0);
     /* capçalera amb la teva cara i el teu nom */
     const me=window.ME_INFO;if(me&&!$('#pHdr')){const c=charOf(me);box.insertAdjacentHTML('beforebegin',`<div id="pHdr" class="card"><span class="hc" style="background:${me.color}">${c?`<img src="${c.round}" alt="">`:''}</span><b>${esc(me.name)}</b></div>`)}
     phoneInit(box);requestAnimationFrame(()=>box._fit());

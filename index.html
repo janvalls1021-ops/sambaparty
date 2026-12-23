@@ -298,7 +298,7 @@ function startTV(){
     $('#bStart').addEventListener('click',()=>ld.remove())}
   if(demo&&!players.length){players=BOTS.slice(0,Math.min(demo,MAX)).map((b,i)=>({id:'bot-'+i,char:'bot-'+i,name:b.name,face:b.face,look:b.look,color:COLORS[i],bot:true,online:true}));players.forEach(p=>addChar(p));renderTV()}
   if(typeof SPNet==='undefined'||typeof mqtt==='undefined'){tvStatus('Sense connexió per als mòbils');return}
-  let c=null;try{c=sessionStorage.getItem('sp-tvroom');sessionStorage.removeItem('sp-tvroom')}catch(e){}c=c||newCode();window.__room=c; /* «tornar a jugar» manté la mateixa sala */
+  let c=null;try{c=sessionStorage.getItem('sp-tvroom');sessionStorage.removeItem('sp-tvroom')}catch(e){}const old=!c&&!PROVA&&!PROVES&&!new URLSearchParams(location.search).has('cine')&&Game.saved();if(old&&(!demo||old.players.every(p=>p.bot))){c=old.room;askBack(old)}c=c||newCode();window.__room=c; /* «tornar a jugar» manté la mateixa sala */
   tvStatus('Connectant…');
   SPNet.host(c,{
     onReady(){
@@ -321,7 +321,7 @@ function startTV(){
       /* un jugador que torna després d'un tall (encara que no digui hola): sense això la tele ignorava tot el que tocava */
       const bk=players.find(p=>p.id===conn.id);if(bk&&bk.conn!==conn){bk.conn=conn;bk.online=true;renderTV();if(bk.lastUI)conn.send(bk.lastUI)}
       conn.on('data',d=>onTV(conn,d));
-      conn.on('close',()=>{conns.delete(conn);if(drafts.has(conn)){dropDraft(conn);renderTV()}const p=players.find(p=>p.conn===conn);if(p){p.online=false;renderTV()}});
+      conn.on('close',()=>{conns.delete(conn);if(drafts.has(conn)){dropDraft(conn);renderTV()}const p=players.find(p=>p.conn===conn);if(p){p.online=false;renderTV();if(started&&window.Game)Game.offline(p)}});
     }
   });
 }
@@ -331,8 +331,22 @@ const okMsg=(p,ph)=>({t:'ok',name:p.name,char:p.char,color:p.color,face:p.face,l
 /* mentre algú tria el personatge al mòbil, la tele ja el mostra i va canviant (encara no és jugador) */
 const drafts=new Map();
 function dropDraft(conn){const q=drafts.get(conn);if(!q)return;drafts.delete(conn);const i=CHARS.findIndex(c=>c.id===q.char);if(i>=0)CHARS.splice(i,1)}
+/* hi ha una partida a mitges en aquesta tele: continuar-la o començar-ne una de nova. Mentre es tria, els mòbils que es tornen a connectar s'esperen */
+let pend=null;
+function askBack(S){pend=S;const d=document.createElement('div');d.id='back0';d.style.cssText='position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:rgba(15,50,75,.72)';
+  const L=[...S.players].sort((a,b)=>b.pos-a.pos),B='min-height:76px;padding:0 34px;border-radius:22px;font:400 30px "Lilita One",sans-serif;color:#fff;box-shadow:0 6px 0 rgba(0,0,0,.22);background:';
+  d.innerHTML=`<div class="card" role="dialog" aria-label="Partida a mitges" style="text-align:center;max-width:min(860px,92vw);padding:30px 38px"><h2 style="font:400 44px 'Lilita One',sans-serif;margin:0 0 6px">Teniu una partida a mitges!</h2>
+    <p style="font:800 20px Nunito,sans-serif;margin:0 0 18px">Ronda ${S.round} · sala ${esc(S.room)}</p><div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-bottom:24px">${L.map((p,i)=>`<span style="background:${p.color};color:#fff;border-radius:99px;padding:6px 18px;font:400 22px 'Lilita One',sans-serif">${i+1}. ${esc(p.name)}</span>`).join('')}</div>
+    <div style="display:flex;flex-wrap:wrap;gap:16px;justify-content:center"><button id="bkYes" style='${B}#22a884'>Continuar partida</button><button id="bkNo" style='${B}#5c6b7a'>Partida nova</button></div></div>`;
+  document.body.appendChild(d);$('#bkYes').focus();
+  const go=async yes=>{if(!pend)return;pend=null;d.remove();
+    if(yes){players=S.players.map(q=>({id:q.id,char:q.char,name:q.name,face:q.face,look:q.look,color:q.color,photo:q.photo,bot:q.bot,online:!!q.bot,conn:null}));started=true;
+      for(const p of players)await addChar(Object.assign({},p,{id:p.char}));renderTV();conns.forEach(c=>{if(c.open)onTV(c,{t:'hello',id:c.id})});HMODE='none';
+      setTimeout(()=>{$('#isla').remove();$('#tv').style.display='none'},4000);Game.start(players,S)}
+    else{Game.saveClear();conns.forEach(c=>{if(c.open)onTV(c,{t:'hello',id:c.id})})}};
+  $('#bkYes').onclick=()=>go(true);$('#bkNo').onclick=()=>go(false)}
 async function onTV(conn,d){
-  if(!d||typeof d!=='object')return;
+  if(!d||typeof d!=='object'||pend)return;
   if(d.t==='draft'){
     if(started||players.some(p=>p.conn===conn||p.id===String(d.id))||(!drafts.has(conn)&&players.length+drafts.size>=MAX))return;
     const has=(L,x)=>L.some(q=>q.id===x),old=drafts.get(conn);
@@ -343,7 +357,7 @@ async function onTV(conn,d){
   if(d.t==='hello'){
     const p=players.find(p=>p.id===d.id);
     if(p){p.conn=conn;p.online=true;conn.send(okMsg(p,true));if(p===hostP()){lastHost=p;setTimeout(()=>{try{conn.send({t:'host',mode:HMODE})}catch(e){}},400)}if(p.lastUI)setTimeout(()=>{try{conn.send(p.lastUI)}catch(e){}},300);renderTV();hop(p.id);return}
-    conn.send({t:'lobby',taken:taken(),faces:takenFaces(),full:players.length>=MAX,started});
+    conn.send({t:'lobby',nou:1,taken:taken(),faces:takenFaces(),full:players.length>=MAX,started});
   }else if(d.t==='join'){
     if(players.find(p=>p.id===d.id))return;
     if(started){conn.send({t:'no',why:'La partida ja ha començat.'});return}
@@ -566,6 +580,7 @@ function onPhone(d){
   if(d.t==='lobby'){
     lobby=d;
     if(AUTO&&!autoSent&&!d.started){autoSent=true;const b=BOTS[5];conn.send({t:'join',id:myId,name:'Jo',face:b.face,look:b.look,color:COLORS[5]});return}
+    if(uiN&&d.nou&&!d.started){uiN=0;location.reload();return} /* la tele ha començat una partida nova: tornem a la tria de personatge */
     if(!$('#pIn').hidden)return;
     if(d.started){phView('pJoin');$('#pJoin').classList.remove('auto');$('#pMsg').textContent='La partida ja ha començat.';$('#bJoin').disabled=false;return}
     if(d.full){phView('pJoin');$('#pJoin').classList.remove('auto');$('#pMsg').textContent='La sala és plena (màxim 6).';$('#bJoin').disabled=false;return}
@@ -579,7 +594,7 @@ function onPhone(d){
     if(!window.BACK){window.BACK=1;try{history.pushState(1,'')}catch(e){}addEventListener('popstate',()=>{try{history.pushState(1,'')}catch(e){}})}
     new Image().src='world.svg'; /* el mapa pesa: que ja hi sigui quan toqui jugar-hi */
     if(d.face==='foto'&&!d.photo)d.photo=me.photo;
-    addChar(Object.assign({},d,{id:d.char})).then(()=>{phView('pIn');setAvatar($('#pAv'),d)}); /* el mòbil també veu el teu personatge */
+    addChar(Object.assign({},d,{id:d.char})).then(()=>{if(!uiN)phView('pIn');setAvatar($('#pAv'),d)}); /* el mòbil també veu el teu personatge */
     window.ME_INFO=d;document.body.classList.add('ingame');document.body.style.setProperty('--me',d.color||'#ff5a5f');
     $('#pName').textContent=d.name;
     $('#pTxt').textContent=d.started?'La partida ha començat!':'Ets dins! Mira la tele.';
