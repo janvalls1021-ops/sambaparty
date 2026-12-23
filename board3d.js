@@ -1515,7 +1515,7 @@ window.Board3D={
   _tiny(){const THREE=T();if(!this._tn){const L=[],b=new THREE.Vector3();root.updateMatrixWorld(true);root.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh||!o.frustumCulled)return;if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();
         const r=o.geometry.boundingSphere.radius*o.matrixWorld.getMaxScaleOnAxis();if(r<4)L.push([o,r])});this._tn=L;this._tv=b}
     const k=C.projectionMatrix.elements[5]*R.domElement.height*.5,v=this._tv;for(const[o,r]of this._tn){v.setFromMatrixPosition(o.matrixWorld);const y=r*k/v.distanceTo(C.position)<1.7;if(y!==!!o._ty){o._ty=y;Lod.seen(o)}}},
-  _frame(now){if(this.paused){this._ft=0;return}
+  _frame(now){if(this.paused||this.covered){this._ft=0;return}
     const dt=Math.min(.05,Math.max(0,(now-(this._ft||now))/1000)),t=this._t=(this._t||0)+dt;this._ft=now;
     if(SHOW&&SHOW.on){SHOW.frame(dt,C.aspect);return}
     OCEAN_T.value=t;this._fr=(this._fr||0)+1; /* les onades les mou la targeta gràfica (oceanWaves) */
