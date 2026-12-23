@@ -58,7 +58,8 @@ window.SPNet={
     /* es torna a anunciar sovint, per si un servidor ha oblidat la sala; i si un mòbil no dona senyals en 30 s, es marca desconnectat */
     setInterval(()=>cs.forEach(c=>{if(c.connected)say(c)}),2500);
     setInterval(()=>{const now=Date.now();conns.forEach((k,id)=>{if(k.open&&now-(seen.get(id)||0)>30000){k.open=false;k.emit('close')}})},5000);
-    window.addEventListener('beforeunload',()=>cs.forEach(c=>{try{c.publish(T(code)+'/tv','',{retain:true,qos:1})}catch(e){}}));
+    /* pagehide i no beforeunload: si es demana confirmació i es queden, la sala no s'ha de tancar */
+    window.addEventListener('pagehide',()=>cs.forEach(c=>{try{c.publish(T(code)+'/tv','',{retain:true,qos:1})}catch(e){}}));
   },
   /* MÒBIL: busca la sala a tots els servidors i es queda amb el primer que la té */
   join(code,id){
