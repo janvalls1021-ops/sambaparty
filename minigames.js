@@ -640,12 +640,12 @@ function setStage(g,list){
 async function readyScreen(g,list){
   const h=HOW[g.id]||{d:'tap',t:[g.desc]};if(window.Sfx&&Sfx.jingle)Sfx.jingle('entrada');
   if(!$('#demoCss')){const st=document.createElement('style');st.id='demoCss';st.textContent=DEMO_CSS;document.head.appendChild(st)}
-  const ready=new Set(),M=$('#mg'),B=$('#board'),land=['cegues','punys','memory','gel','golf','cadires'].includes(g.id); /* es juguen amb el mòbil horitzontal */
+  const ready=new Set(),M=$('#mg'),B=$('#board'),land=['cegues','punys','memory','gel','golf','cadires','pica'].includes(g.id); /* es juguen amb el mòbil horitzontal */
   const pl=()=>list.map(p=>`<div class="ipl"><span class="ihd" style="background:${p.color}">${charOf(p)?`<img src="${charOf(p).round}" alt="" style="width:100%;height:100%;display:block">`:esc(p.name[0])}</span><span class="itag ${ready.has(p)?'ok':''}">${ready.has(p)?'LLEST ✓':esc(p.name)}</span></div>`).join('');
   const I=document.createElement('div');I.id='mgi';
   /* sota la prova hi ha el vídeo del joc (o l'exemple animat): es veu mentre carrega, o si la prova fallés */
   I.innerHTML=`<div class="icard"><div class="iban">${esc(g.name)}!</div>
-    <div class="irow"><div class="ivid"><div class="demo">${demoHTML(h.d)}</div>${['golf','cadires'].includes(g.id)?'':`<video src="mgv/${g.id}.mp4?v=1" autoplay muted loop playsinline></video>`}</div><div class="irules">${h.t.map((x,i)=>`<div class="irule"><b>${i+1}</b><span>${esc(x)}</span></div>`).join('')}</div></div>
+    <div class="irow"><div class="ivid"><div class="demo">${demoHTML(h.d)}</div>${['golf','cadires','pica'].includes(g.id)?'':`<video src="mgv/${g.id}.mp4?v=1" autoplay muted loop playsinline></video>`}</div><div class="irules">${h.t.map((x,i)=>`<div class="irule"><b>${i+1}</b><span>${esc(x)}</span></div>`).join('')}</div></div>
     <div class="ifoot"><div class="iplayers">${pl()}</div><div class="ihint">Proveu-lo amb el mòbil!<small>Quan ho tingueu clar, premeu «Estic llest!»</small></div><button id="rdGo" class="ibtn">Començar ja</button></div></div>`;
   B.appendChild(I);const v=I.querySelector('video');if(v)v.onerror=()=>v.remove();
   const bd=document.createElement('div');bd.id='ibadge';bd.textContent='🎮 PROVA · no compta';B.appendChild(bd);
@@ -736,7 +736,8 @@ const GAMES=[
   {id:'banderes',icon:'🏳️',name:'Banderes',desc:'Endevina de quin país és la bandera',color:'#3a86ff',run:banderes},
   {id:'mapa',icon:'🌍',name:'GeoGuesser',desc:'Marca la ciutat al mapa del món',color:'#19b5c9',run:mapa},
   {id:'golf',icon:'⛳',name:'Minigol',desc:'Estira el dit enrere, deixa\'l anar i arriba primer al forat',color:'#3fae57',run:J3.golf},
-  {id:'cadires',icon:'🪑',name:'Cadires musicals',desc:'Quan pari la música, corre a seure: sempre falta una cadira',color:'#ff7a3d',run:J3.cadires}
+  {id:'cadires',icon:'🪑',name:'Cadires musicals',desc:'Quan pari la música, corre a seure: sempre falta una cadira',color:'#ff7a3d',run:J3.cadires},
+  {id:'pica',icon:'👹',name:'Pica paret',desc:'Corre mentre l\'ogre pica i queda\'t quiet quan es gira',color:'#6f9a44',run:J3.pica}
 ];
 /* =============== MÉS REPERTORI (desembre 2026) =============== */
 /* On és?: més ciutats de cada nivell, repartides per tot el món */
@@ -889,7 +890,7 @@ window.Minigames={
       try{r0=await Promise.race([rs.done,skipP]);
         /* cercle negre per damunt de tot: es veu clar que la prova s'ha acabat i ara va de debò */
         if(r0!=='skip'){const w=iris(true,'Ara va de debò!'),q=$('#iris');q.style.zIndex=50;await w}}finally{rs.close()}
-      if(r0!=='skip'){mgAll(list,{g:'msg',msg:'Comença la partida! Mira la tele',land:['cegues','punys','memory','gel','golf','cadires'].includes(g.id)});iris(false).then(()=>{const q=$('#iris');if(q)q.style.zIndex=8})}
+      if(r0!=='skip'){mgAll(list,{g:'msg',msg:'Comença la partida! Mira la tele',land:['cegues','punys','memory','gel','golf','cadires','pica'].includes(g.id)});iris(false).then(()=>{const q=$('#iris');if(q)q.style.zIndex=8})}
       if(r0!=='skip'&&window.Sfx&&Sfx.mg)Sfx.mg(g.id); /* la música del minijoc comença quan es comença a jugar */
       if(r0!=='skip')setStage(g,list);
       if(r0!=='skip')ranked=await Promise.race([g.run(list).catch(e=>{if(e!==SKIP){console.error('minijoc',g.id,e);halt()}return'skip'}) /* un minijoc que falla es salta: no pot aturar la festa */,skipP]);else ranked='skip';
