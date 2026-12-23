@@ -46,13 +46,14 @@ function shadows(R0,light,scene,cull,redone){const THREE=window.THREE,sm=R0.shad
   const ver=o=>(o.geometry.attributes.position.version||0)+(o.isInstancedMesh?o.instanceMatrix.version+o.count*1e4:0);
   /* el dibuix d'un material no canvia l'ombra (cap no és retallat): sense, la gràfica no n'ha de preparar una variant a mitja partida */
   const plain=(r,o,c,sc,g,d)=>{if(!d.alphaTest)d.map=null};
-  function sort(cam){pass++;scene.traverseVisible(o=>{if(!o.isMesh||!o.castShadow)return;let q=o._om;
-      if(!q){q=o._om={m:o.matrixWorld.clone(),v:ver(o),k:o.isSkinnedMesh?2:pass===1?0:1,n:0,p:0,on:false};if(!Object.hasOwn(o,'onBeforeShadow'))o.onBeforeShadow=plain;if(!q.k)dirty=true}
+  function sort(cam){pass++;let nw=0;scene.traverseVisible(o=>{if(!o.isMesh||!o.castShadow)return;let q=o._om;
+      if(!q){q=o._om={m:o.matrixWorld.clone(),v:ver(o),k:o.isSkinnedMesh?2:pass===1?0:1,n:0,p:0,r:0,b:0,on:false};if(!Object.hasOwn(o,'onBeforeShadow'))o.onBeforeShadow=plain;if(!q.k)dirty=true}
       else if(q.k<2&&(!q.m.equals(o.matrixWorld)||q.v!==ver(o))){if(q.on)dirty=true;q.k=2}
+      else if(q.k===2&&!o.isSkinnedMesh&&q.b<3){if(!q.m.equals(o.matrixWorld)||q.v!==ver(o)){q.m.copy(o.matrixWorld);q.v=ver(o);q.r=0}else if(++q.r>300){q.k=1;q.n=q.r=0;q.b++}} /* la va moure un esdeveniment i ja fa estona que no es mou: torna a ser quieta (3 cops com a molt) */
       else if(q.k===1&&++q.n>90)q.k=0; /* nova però quieta: entrarà a la guardada el proper cop que es refaci */
-      q.p=pass;const on=q.k===0&&(q.on||dirty);if(on){if(!q.on){q.on=true;stat.push(o)}o.layers.mask=o.layers.mask&1|2}else{q.on=false;o.layers.mask=o.layers.mask&1|(!cull||o.isSkinnedMesh||cull(o,cam)?4:0)}});
+      q.p=pass;if(q.k===0&&!q.on)nw++;const on=q.k===0&&(q.on||dirty);if(on){if(!q.on){q.on=true;stat.push(o)}o.layers.mask=o.layers.mask&1|2}else{q.on=false;o.layers.mask=o.layers.mask&1|(!cull||o.isSkinnedMesh||cull(o,cam)?4:0)}});
     /* una de quieta que ja no hi és (amagada o treta): si torna, comptarà com de les que es mouen */
-    let gone=false;for(const o of stat)if(o._om.on&&o._om.p!==pass){o._om.on=false;o._om.k=2;gone=true}if(gone)dirty=true;
+    let gone=false;for(const o of stat)if(o._om.on&&o._om.p!==pass){o._om.on=false;o._om.k=2;gone=true}if(gone||nw>11)dirty=true;
     if(dirty){stat=[];scene.traverseVisible(o=>{const q=o._om;if(!q||q.p!==pass||!o.castShadow)return;if(q.k===0){q.on=true;stat.push(o);o.layers.mask=o.layers.mask&1|2}})}}
   sm.render=function(L,S,cam){if(S!==scene||!sm.enabled||!sm.needsUpdate||!L.includes(light)||R0.getContext().isContextLost())return base.call(sm,L,S,cam);
     sort(cam);
@@ -83,10 +84,10 @@ function still(R0,scene,root,skip){const THREE=window.THREE,gl=R0.getContext(),A
   return{clear,get hid(){return hid.length},
     render(cam,pos,look){
       if(p0.distanceToSquared(pos)>.01||l0.distanceToSquared(look)>.01){p0.copy(pos);l0.copy(look);if(n||hid.length||wait)clear()}else n++;
-      for(const e of hid)if(!e.m.equals(e.o.matrixWorld)){clear();break}
+      for(let i=hid.length;i--;){const e=hid[i];if(!e.m.equals(e.o.matrixWorld)){e.o._oq=false;e.o._nq=true;seen(e.o);hid.splice(i,1)}} /* una que es mou torna a sortir ella sola, i ja no s'amaga més */
       if(wait&&gl.getQueryParameter(wait[wait.length-1].q,gl.QUERY_RESULT_AVAILABLE)){const W=wait;wait=null;for(const e of W){if(!gl.getQueryParameter(e.q,gl.QUERY_RESULT)&&e.m.equals(e.o.matrixWorld)){e.o._oq=true;seen(e.o);hid.push(e)}gl.deleteQuery(e.q)}}
       if(n!==8){R0.render(scene,cam);return}
-      const L=[],up=[];let cur=null;root.traverseVisible(o=>{if(!o.isMesh)return;const m=o._om;if(o.isSkinnedMesh||m&&!m.on||skip(o)){o.renderOrder++;up.push(o);return}
+      const L=[],up=[];let cur=null;root.traverseVisible(o=>{if(!o.isMesh)return;const m=o._om;if(o.isSkinnedMesh||o._nq||m&&!m.on||skip(o)){o.renderOrder++;up.push(o);return}
         if(!o.frustumCulled||Array.isArray(o.material)||!(o.layers.mask&1))return;L.push([o,o.onBeforeRender,o.onAfterRender]);
         const b=o.onBeforeRender,a=o.onAfterRender;o.onBeforeRender=function(...x){b.apply(this,x);cur=gl.createQuery();gl.beginQuery(AS,cur)};o.onAfterRender=function(...x){gl.endQuery(AS);W.push({o,q:cur,m:o.matrixWorld.clone()});a.apply(this,x)}});
       const W=[];try{R0.render(scene,cam)}finally{for(const[o,b,a]of L){o.onBeforeRender=b;o.onAfterRender=a}for(const o of up)o.renderOrder--}
