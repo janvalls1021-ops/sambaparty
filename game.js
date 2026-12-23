@@ -269,7 +269,7 @@ body.ingame button:active{transform:translateY(4px);box-shadow:inset 0 -5px 0 rg
 #hZone{border:0!important;text-shadow:0 2px 0 rgba(0,0,0,.2)!important;box-shadow:0 4px 0 rgba(0,0,0,.12)!important}
 #hRound{color:#1f2d3d}#hRound::before{content:'';display:inline-block;width:10px;height:10px;border-radius:50%;background:#ff5a5f;margin-right:8px;vertical-align:2px}
 #hMute{border-radius:99px}
-#hMsg{border-radius:99px!important;padding-left:96px!important}#hMsg .hm{width:72px;height:72px;top:-16px}#hMsg b{color:#1f2d3d!important}#hMsg span{color:#8a96a3!important;opacity:1}
+#hMsg:empty{display:none}/* abans del primer missatge hi sortia una píndola blanca buida */#hMsg{border-radius:99px!important;padding-left:96px!important}#hMsg .hm{width:72px;height:72px;top:-16px}#hMsg b{color:#1f2d3d!important}#hMsg span{color:#8a96a3!important;opacity:1}
 #hCenter .ban{background:transparent!important;border:0;box-shadow:none;-webkit-text-stroke:0;color:#fff;text-shadow:0 4px 0 rgba(0,0,0,.22),0 8px 28px rgba(0,0,0,.3);padding:0 20px 22px;position:relative;text-align:center}
 #hCenter .ban::after{content:'';position:absolute;left:50%;bottom:0;width:90px;height:8px;margin-left:-45px;border-radius:9px;background:var(--c,#ffd166)}
 #hCenter .ban small{opacity:1;margin-top:4px;text-shadow:0 2px 8px rgba(0,0,0,.6)}
