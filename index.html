@@ -185,7 +185,9 @@ window.QRIN=/[?&]sala=[^&]{4}(&|$)/.test(location.search)&&!/[?&]proves\b/.test(
 #pWait{display:none;justify-items:center;gap:14px;text-align:center;padding:14px 0}#pWait i{width:56px;height:56px;border-radius:50%;border:7px solid #d8e3e8;border-top-color:var(--coral);animation:gira .9s linear infinite}@keyframes gira{to{transform:rotate(360deg)}}
 #pJoin.auto>*{display:none}#pJoin.auto>#pWait{display:grid}
 .av{background-size:cover;background-position:center}
-#pIn{text-align:center}
+#pIn{text-align:center}#pIn button[hidden]{display:none}
+/* mentre es canvia el personatge, la barra de l'amfitrió no ha de tapar «Llest!» */
+body:has(#phone.pick:not([hidden])){padding-bottom:0!important}body:has(#phone.pick:not([hidden])) #hostBar{display:none!important}
 #pIn .figbox{height:230px;margin:4px auto 10px}
 #pIn p{margin:6px 0 20px}
 #pIn button{width:100%;min-height:76px;font-size:22px}
@@ -223,6 +225,7 @@ window.QRIN=/[?&]sala=[^&]{4}(&|$)/.test(location.search)&&!/[?&]proves\b/.test(
       <h2 id="pName"></h2>
       <p id="pTxt">Ets dins! Mira la tele.</p>
       <button id="bWave">Saluda 👋</button>
+      <button id="bEdit" type="button" style="margin-top:12px;background:#3a86ff">✏️ Canviar el personatge</button>
       <div class="msg" id="pMsg2" role="status"></div>
     </div>
     <div class="card" id="pGame" hidden></div>
@@ -246,24 +249,24 @@ window.QRIN=/[?&]sala=[^&]{4}(&|$)/.test(location.search)&&!/[?&]proves\b/.test(
 addEventListener('error',e=>{const s=e.target&&e.target.tagName==='SCRIPT'?e.target.src.split('/').pop().split('?')[0]:null;if(s)box('No s\'ha pogut carregar el joc ('+s+'). Revisa la connexió.');else if(e.message)box('El joc ha fallat en aquest mòbil: '+e.message+' <small>('+String(e.filename||'').split('/').pop()+':'+e.lineno+':'+e.colno+')</small>')},true);
 setTimeout(()=>{if(!window.__ok)box('El joc està tardant molt a carregar. Si no avança, torna-ho a provar.')},25000)})();</script>
 <script src="lib/mqtt.min.js"></script>
-<script src="net.js?v=1590"></script>
+<script src="net.js?v=1591"></script>
 <script src="lib/qrcode.min.js"></script>
-<script src="chars.js?v=1590"></script>
+<script src="chars.js?v=1591"></script>
 <script src="lib/three.min.js"></script>
-<script src="audio.js?v=1590"></script>
-<script src="lod.js?v=1590"></script>
-<script src="figures.js?v=1590"></script>
-<script src="persona.js?v=1590"></script>
-<script src="scan.js?v=1590"></script>
-<script src="gestos.js?v=1590"></script>
-<script src="mii3d.js?v=1590"></script>
-<script src="show.js?v=1590"></script>
-<script src="board3d.js?v=1590"></script>
-<script src="figs.js?v=1590"></script>
-<script src="mg3d.js?v=1590"></script>
-<script src="records.js?v=1590"></script>
-<script src="minigames.js?v=1590"></script>
-<script src="game.js?v=1590"></script>
+<script src="audio.js?v=1591"></script>
+<script src="lod.js?v=1591"></script>
+<script src="figures.js?v=1591"></script>
+<script src="persona.js?v=1591"></script>
+<script src="scan.js?v=1591"></script>
+<script src="gestos.js?v=1591"></script>
+<script src="mii3d.js?v=1591"></script>
+<script src="show.js?v=1591"></script>
+<script src="board3d.js?v=1591"></script>
+<script src="figs.js?v=1591"></script>
+<script src="mg3d.js?v=1591"></script>
+<script src="records.js?v=1591"></script>
+<script src="minigames.js?v=1591"></script>
+<script src="game.js?v=1591"></script>
 <script>
 /* GitHub Pages deixa la pàgina guardada uns minuts: si n'hi ha una de més nova, la baixem i recarreguem (un sol cop) */
 (function(){const cur=(document.querySelector('script[src*="game.js"]').src.match(/v=(\d+)/)||[])[1];
@@ -293,11 +296,13 @@ function setAvatar(el,p){el.innerHTML=figOf(p,{full:1})}
 let players=[],started=false,tvPeer=null;const conns=new Set();
 function newCode(){const L='ABCDEFGHJKLMNPQRSTUVWXYZ';let c='';for(let i=0;i<4;i++)c+=L[Math.floor(Math.random()*L.length)];return c}
 function tvStatus(t){$('#tvSt').textContent=t}
-function taken(){return players.map(p=>p.color)}
+function taken(x){return players.filter(p=>p!==x).map(p=>p.color)}
 /* les cares no es poden repetir (la foto i les skins sí) */
-function takenFaces(){return players.map(p=>p.face).filter(f=>f!=='foto')}
-function freeFace(){const t=takenFaces();return(Persona.FACES.find(f=>f.id!=='foto'&&!t.includes(f.id))||{id:'guineu'}).id}
-function sendLobby(){for(const c of conns)if(c.open)try{c.send({t:'lobby',taken:taken(),faces:takenFaces(),full:players.length>=MAX,started})}catch(e){}}
+function takenFaces(x){return players.filter(p=>p!==x).map(p=>p.face).filter(f=>f!=='foto')}
+function freeFace(x){const t=takenFaces(x);return(Persona.FACES.find(f=>f.id!=='foto'&&!t.includes(f.id))||{id:'guineu'}).id}
+/* qui ha desmarcat «Llest» (p.edit) conserva el lloc, i la seva cara i el seu color no li surten com a agafats */
+function lobbyMsg(c){const x=players.find(p=>p.conn===c&&p.edit);return{t:'lobby',edit:x?1:undefined,taken:taken(x),faces:takenFaces(x),full:!x&&players.length>=MAX,started}}
+function sendLobby(){for(const c of conns)if(c.open)try{c.send(lobbyMsg(c))}catch(e){}}
 function startTV(){
   if(startTV.on)return;startTV.on=1; /* pot arribar per l'inici automàtic i per «tornar a jugar» alhora */
   show('tv');renderTV();goFull();if(window.Sfx)Sfx.track('menu'); /* música de la sala i la tria de personatges */['pointerdown','keydown'].forEach(t=>document.addEventListener(t,goFull));
@@ -341,7 +346,7 @@ function startTV(){
     }
   });
 }
-function freeColor(){const used=players.map(p=>p.color);return COLORS.find(c=>!used.includes(c))||COLORS[0]}
+function freeColor(x){const used=taken(x);return COLORS.find(c=>!used.includes(c))||COLORS[0]}
 /* el que el mòbil ha de saber del seu personatge (amb la foto, només si torna a entrar) */
 const okMsg=(p,ph)=>({t:'ok',name:p.name,char:p.char,color:p.color,face:p.face,look:p.look,photo:ph?p.photo:undefined,started});
 /* mentre algú tria el personatge al mòbil, la tele ja el mostra i va canviant (encara no és jugador) */
@@ -372,16 +377,19 @@ async function onTV(conn,d){
     if(drafts.get(conn)===q)renderTV();return}
   if(d.t==='hello'){
     const p=players.find(p=>p.id===d.id);
-    if(p){p.conn=conn;p.online=true;conn.send(okMsg(p,true));if(p===hostP()){lastHost=p;setTimeout(()=>{try{conn.send({t:'host',mode:HMODE})}catch(e){}},400)}if(p.lastUI)setTimeout(()=>{try{conn.send(Game.back(p))}catch(e){}},300);renderTV();hop(p.id);return}
+    if(p){p.conn=conn;p.online=true;conn.send(p.edit&&!started?lobbyMsg(conn):okMsg(p,true));if(p===hostP()){lastHost=p;setTimeout(()=>{try{conn.send({t:'host',mode:HMODE})}catch(e){}},400)}if(p.lastUI)setTimeout(()=>{try{conn.send(Game.back(p))}catch(e){}},300);renderTV();hop(p.id);return}
     conn.send({t:'lobby',nou:1,taken:taken(),faces:takenFaces(),full:players.length>=MAX,started});
+  }else if(d.t==='edit'){
+    const p=players.find(p=>p.conn===conn);if(!p||started)return;p.edit=true;conn.send(lobbyMsg(conn));renderTV();
   }else if(d.t==='join'){
-    if(players.find(p=>p.id===d.id))return;
+    const old=players.find(p=>p.id===d.id);if(old&&!old.edit)return;
+    if(old&&started){conn.send(okMsg(old,true));return}
     if(started){conn.send({t:'no',why:'La partida ja ha començat.'});return}
-    if(players.length>=MAX){conn.send({t:'no',why:'La sala és plena (màxim 6).'});return}
+    if(!old&&players.length>=MAX){conn.send({t:'no',why:'La sala és plena (màxim 6).'});return}
     const okImg=s=>typeof s==='string'&&/^data:image\/(png|jpeg);base64,/.test(s)&&s.length<200000,has=(L,x)=>L.some(q=>q.id===x);
-    const p={id:String(d.id),char:'p-'+d.id,name:String(d.name||'Jugador').trim().slice(0,14)||'Jugador',face:has(Persona.FACES,d.face)&&!takenFaces().includes(d.face)?d.face:freeFace(),look:has(Persona.SKINS,d.look)?d.look:'normal',color:COLORS.includes(d.color)&&!taken().includes(d.color)?d.color:freeColor()};
-    if(p.face==='foto'){if(okImg(d.photo))p.photo=d.photo;else p.face=freeFace()}
-    dropDraft(conn);p.conn=conn;p.online=true;players.push(p);await addChar(Object.assign({},p,{id:p.char}));
+    let p={id:String(d.id),char:'p-'+d.id,name:String(d.name||'Jugador').trim().slice(0,14)||'Jugador',face:has(Persona.FACES,d.face)&&!takenFaces(old).includes(d.face)?d.face:freeFace(old),look:has(Persona.SKINS,d.look)?d.look:'normal',color:COLORS.includes(d.color)&&!taken(old).includes(d.color)?d.color:freeColor(old)};
+    if(p.face==='foto'){if(okImg(d.photo))p.photo=d.photo;else p.face=freeFace(old)}
+    dropDraft(conn);p.conn=conn;p.online=true;if(old){delete old.photo;p=Object.assign(old,p,{edit:false})}else players.push(p);await addChar(Object.assign({},p,{id:p.char}));
     conn.send(okMsg(p));
     renderTV();hop(p.id);sendLobby();refreshHost();
     if(new URLSearchParams(location.search).get('prova'))setTimeout(()=>{if(!started&&!$('#bStart').disabled)$('#bStart').click()},1500); /* prova d'un joc: comença tan bon punt entres */
@@ -408,7 +416,7 @@ function renderTV(){
     const p=players[i],q=!p&&dr[i-players.length],x=p||q,key=x?x.id:'buit'+i;let el=[...box.children].find(e=>e.dataset.id===key);
     if(!el){el=document.createElement('div');el.dataset.id=key;el.className=x?'slot on drop':'slot';el.addEventListener('animationend',()=>el.classList.remove('drop','hop'))}
     if(x){el.classList.toggle('off',!!p&&!p.online);el.classList.toggle('dr',!!q);el.style.setProperty('--c',x.color);
-      const f=avatarHTML(x),n=(p&&p===hostP()?'👑 ':'')+(x.name||'…'),t=q?'Triant…':p.online?'':'Desconnectat';
+      const f=avatarHTML(x),n=(p&&p===hostP()?'👑 ':'')+(x.name||'…'),t=q||p.edit&&!started?'Triant…':p.online?'':'Desconnectat';
       if(el._f!==f){const o=el.querySelector('.figbox'),w=document.createElement('div');w.innerHTML=f;if(o)o.replaceChildren(...w.firstChild.childNodes);else el.append(w.firstChild,Object.assign(document.createElement('div'),{className:'nm'}));el._f=f}
       el.querySelector('.nm').textContent=n;let m=el.querySelector('small');if(!m)el.append(m=document.createElement('small'));m.innerHTML=t?`<b>${t}</b>`:''}
     if(box.children[i]!==el)box.insertBefore(el,box.children[i]||null);
@@ -555,7 +563,7 @@ const Creator=(()=>{
     if(me.face==='foto'&&marks)return msg('Toca els ulls i la boca a la foto.');
     if(me.face==='foto'&&!photoIm)return msg('Primer fes-te una foto, o tria una altra cara.');
     me.name=$('#iName').value.trim();if(!me.name){$('#iName').focus();return msg('Escriu el teu nom.')}
-    save();busy(true);setTimeout(()=>busy(false),6000);
+    save();$('#iName').blur();busy(true);setTimeout(()=>busy(false),6000);
     conn.send({t:'join',id:myId,name:me.name,face:me.face,look:me.look,color:me.color,photo:me.face==='foto'?me.photo:undefined})});
   return{busy,
     async open(){if(on)return;on=true;$('#iName').value=me.name||'';if(me.photo&&!photoIm)photoIm=await loadPhoto(me.photo).catch(()=>null);
@@ -606,6 +614,7 @@ function onPhone(d){
   if(d.t==='ui'){if(d.n&&d.n===uiN)return;uiN=d.n||0;if(window.Game)Game.phone(d,(a,v)=>{if(conn&&conn.open)conn.send({t:'act',a,v})});return}
   if(d.t==='lobby'){
     lobby=d;
+    if(d.edit){if($('#pPick').hidden)phView('pPick');Creator.lobby();return}
     if(AUTO&&!autoSent&&!d.started){autoSent=true;const b=BOTS[5];conn.send({t:'join',id:myId,name:'Jo',face:b.face,look:b.look,color:COLORS[5]});return}
     if(uiN&&d.nou&&!d.started){uiN=0;location.reload();return} /* la tele ha començat una partida nova: tornem a la tria de personatge */
     if(!$('#pIn').hidden)return;
@@ -623,10 +632,11 @@ function onPhone(d){
     if(d.face==='foto'&&!d.photo)d.photo=me.photo;
     addChar(Object.assign({},d,{id:d.char})).then(()=>{if(!uiN)phView('pIn');setAvatar($('#pAv'),d)}); /* el mòbil també veu el teu personatge */
     window.ME_INFO=d;document.body.classList.add('ingame');document.body.style.setProperty('--me',d.color||'#ff5a5f');
-    $('#pName').textContent=d.name;
+    $('#pName').textContent=d.name;$('#bEdit').hidden=!!d.started;
     $('#pTxt').textContent=d.started?'La partida ha començat!':'Ets dins! Mira la tele.';
     if(matchMedia('(pointer:coarse)').matches)setTimeout(rotTip,1200); /* temps perquè l'Android es bloquegi sol */
   }
+  if(d.t==='start'){if(!$('#pPick').hidden&&window.ME_INFO)phView('pIn');$('#bEdit').hidden=true}
   if(d.t==='start')$('#pTxt').textContent='La partida ha començat! 🌴';
 }
 /* al mòbil no es pot fer zoom sense voler (pessic, doble toc) */
@@ -649,6 +659,7 @@ function rotTip(){if(window.LOCKED||window.ROT)return;window.ROT=true;const ip=/
   <ol class="pt">${ip?'<li>Llisca avall des de la <b>cantonada de dalt a la dreta</b>.</li><li>Toca la icona del <b>cadenat amb la fletxa</b>, com aquesta.</li><li>Torna aquí i prova de girar el mòbil.</li>':'<li>Llisca avall des de <b>dalt de la pantalla</b>.</li><li>Desactiva el <b>Gir automàtic</b>.</li><li>Torna aquí i prova de girar el mòbil.</li>'}</ol>
   <button type="button" class="pt">Ja està bloquejat!</button><p class="ls"><b>La pantalla encara gira!</b> Activa el bloqueig i torna a posar el mòbil dret.</p></div></div>`);
   $('#rotTip button').onclick=()=>$('#rotTip').remove()}
+$('#bEdit').addEventListener('click',()=>{if(conn&&conn.open)conn.send({t:'edit'})}); /* la tele respon amb la sala i s'obre la tria */
 $('#bWave').addEventListener('click',()=>{if(conn&&conn.open)conn.send({t:'wave'})});
 
 

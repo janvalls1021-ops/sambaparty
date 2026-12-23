@@ -245,7 +245,7 @@ async function trilero(list){
   const D=(TX+1.2)/Math.tan(C.fov*Math.PI/360)/st.C.aspect;C.position.set(0,5.4+D*.3,Math.max(11,D*.84)+1.5);C.lookAt(0,.75,0);
   const draw=dt=>{cups.forEach(c=>{if(c.ball>=0&&!c.open){const b=balls[c.ball];b.position.x=c.m.position.x;b.position.z=c.m.position.z}});st.render()};
   const toHome=(dt)=>H.forEach((h,i)=>h.position.lerp(new THREE.Vector3(...home[i]),Math.min(1,dt*6)));
-  const PL=[[7,.62,0],[12,.4,0],[27,.21,1]];
+  const PL=[[12,.4,0],[27,.21,1],[31,.185,1]]; /* [canvis, segons per canvi, dos parells alhora] */
   for(let r=0;r<(MG3D.q<1?1:3);r++){ /* a la prova en petit, una sola ronda */
     const pos=A.shuffle(cups.map((_,i)=>i)).slice(0,n);cups.forEach((c,i)=>{c.slot=i;c.ball=pos.indexOf(i);c.open=0;c.m.position.set(sx(i),6.4,0);c.m.rotation.set(0,0,0)});balls.forEach((b,i)=>{b.position.set(sx(pos[i]),.74,0);b.rotation.set(0,0,0)});nums.forEach(q=>q.visible=false);
     A.mgAll(list,{g:'msg',msg:'Segueix la teva bola a la tele!'});const off=title(st,`<small>Ronda ${r+1} · ${['Escalfament','Més ràpid!','Bona sort...'][r]}</small>`);$('#s3 .ttl3').style.top='14%';
@@ -1686,12 +1686,14 @@ async function memory(list){
 let PONG=null;const buzz=v=>{try{navigator.vibrate(v)}catch(e){}};
 /* dits sobre un requadre. A cada avís, el mòbil diu quins dits hi ha de debò a la pantalla: així cap dit es queda enganxat ni es perd.
    down/move(p) amb p={id,x,y}; up(p,ok): ok és fals si el sistema ha tallat el toc. Torna els dits que hi ha ara, de més vell a més nou */
-function fingers(el,on){const F=new Map(),live=()=>document.body.contains(el),f=(k,...a)=>on[k]&&live()&&on[k](...a);el.style.touchAction='none';
+function fingers(el,on){const F=new Map(),
+  /* posició des del document i no des de la finestra: a l'iPhone, després del teclat, la finestra pot quedar desplaçada i el toc sortia més amunt del dit */
+  X=t=>t.pageX+document.documentElement.getBoundingClientRect().left,Y=t=>t.pageY+document.documentElement.getBoundingClientRect().top,live=()=>document.body.contains(el),f=(k,...a)=>on[k]&&live()&&on[k](...a);el.style.touchAction='none';
   const mine=e=>el.contains(e.target)&&!e.target.closest('button'); /* els botons de dins van a part */
   const put=(id,x,y)=>{const o=F.get(id);if(!o){const p={id,x,y};F.set(id,p);f('down',p)}else if(o.x!==x||o.y!==y){o.x=x;o.y=y;f('move',o)}},drop=(id,ok)=>{const p=F.get(id);if(p){F.delete(id);f('up',p,ok)}};
   const sync=e=>{if(e.cancelable&&mine(e))e.preventDefault();const now=[...e.touches].filter(mine),end=e.type==='touchend'?[...e.changedTouches]:[];
-    for(const t of end)if(F.has(t.identifier))put(t.identifier,t.clientX,t.clientY);
-    for(const id of[...F.keys()])if(id!=='m'&&!now.some(t=>t.identifier===id))drop(id,end.some(t=>t.identifier===id));for(const t of now)put(t.identifier,t.clientX,t.clientY)};
+    for(const t of end)if(F.has(t.identifier))put(t.identifier,X(t),Y(t));
+    for(const id of[...F.keys()])if(id!=='m'&&!now.some(t=>t.identifier===id))drop(id,end.some(t=>t.identifier===id));for(const t of now)put(t.identifier,X(t),Y(t))};
   for(const t of['touchstart','touchmove','touchend','touchcancel'])el.addEventListener(t,sync,{passive:false});
   /* ratolí, per provar-ho a l'ordinador */
   const ms=g=>e=>{if(e.pointerType==='mouse'&&mine(e))g(e)};el.addEventListener('pointerdown',ms(e=>{e.preventDefault();try{el.setPointerCapture(e.pointerId)}catch(_){}put('m',e.clientX,e.clientY)}));el.addEventListener('pointermove',ms(e=>{if(F.has('m'))put('m',e.clientX,e.clientY)}));
