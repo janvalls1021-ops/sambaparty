@@ -46,8 +46,11 @@ const title=(st,h)=>{const e=st.add(`<div class="ttl3">${h}</div>`);return()=>e.
 const play=(ms,fn)=>A.loop(ms,fn);
 async function count(st,fn){for(const n of['3','2','1','Som-hi!']){A.sfx(n==='Som-hi!'?'go':'tick');const off=title(st,n);await play(n==='Som-hi!'?450:700,fn);off()}}
 async function results(st,rows,ms,fn){st.hud.innerHTML='';st.add(`<div class="res">${rows.map((r,i)=>`<div><span>${r.n||i+1}</span>${A.headHTML(r.p,44)}<span>${A.esc(r.p.name)}</span><span>${A.esc(r.txt)}</span></div>`).join('')}</div>`);A.sfx('good');await play(ms,fn)}
-/* resultat sense punts: només l'ordre; qui empata (mateix mgLabel) té el mateix número */
-const onlyOrder=L=>L.map(p=>({p,txt:'',n:L.findIndex(q=>q.mgLabel===p.mgLabel)+1}));
+/* resultat sense punts: l'ordre i què ha fet cadascú (p.mgRes: metres, segons, alçada...; f, si a la taula hi va un text més llarg que al podi).
+   Qui empata (mateix mgLabel) té el mateix número */
+/* quant s'ha desviat de l'objectiu, amb d decimals */
+const dif=(e,d)=>+Math.abs(e).toFixed(d)?` (${e>0?'+':'−'}${Math.abs(e).toFixed(d).replace('.',',')})`:' (exacte!)';
+const onlyOrder=(L,f)=>L.map(p=>({p,txt:(f?f(p):p.mgRes)||'',n:L.findIndex(q=>q.mgLabel===p.mgLabel)+1}));
 const clock=(st)=>{const e=st.add('<div class="clk"></div>');let l=-1;return s=>{s=Math.max(0,Math.ceil(s));if(s!==l){l=s;e.textContent=s;e.classList.toggle('hot',s<=5);if(s<=5&&s>0)A.sfx('tick')}}};
 
 /* ---------- peces compartides ---------- */
@@ -116,7 +119,8 @@ async function cegues(list){
   A.sfx('whoosh');const px=C.position.clone();await play(1500,(dt,el)=>{const k=ease(Math.min(1,el/900)),b=Math.min(1,el/700);C.position.set(lerp(px.x,Tg*U-6,k),lerp(px.y,5.4,k),lerp(px.z,TW/2+9,k));C.lookAt(lerp(px.x+4.5,Tg*U,k),1.6,-1);arc.position.y=b<1?30*(1-b*b):Math.abs(Math.sin((el-700)/130))*Math.max(0,.8-(el-700)/600);if(b>=1&&!arc.hit){arc.hit=1;A.sfx('land')}sh(dt)});
   ord[0].pose('win');if(n>1)ord[n-1].pose('sad');A.sfx('fanfare');const w=title(st,`<small>${A.esc(ord[0].p.name)} s'hi ha acostat més!</small>`);$('#s3 .ttl3').style.top='12%';
   const c0=C.position.clone();await play(2600,(dt,el)=>{const k=ease(Math.min(1,el/1300)),X=ord[0].g.position.x;C.position.set(lerp(c0.x,X+2.5,k),lerp(c0.y,3,k),lerp(c0.z,ord[0].z+8.5,k));C.lookAt(lerp(Tg*U,X,k),2,lerp(-1,ord[0].z,k));sh(dt)});w();
-  ord.forEach(a=>a.p.mgLabel=dec(a.diff)+' m');await results(st,onlyOrder(ord.map(a=>a.p)),3400,sh);return ord.map(a=>a.p)}
+  ord.forEach(a=>{a.p.mgLabel=dec(a.diff)+' m';a.p.mgRes=dec(a.d)+' m'});
+  await results(st,onlyOrder(ord.map(a=>a.p),p=>p.mgRes+dif(of.get(p).d-Tg,1)),4200,dt=>{if(!sh.t)sh.t=st.add(`<div class="pill" style="left:50%;top:14px;transform:translateX(-50%);font-size:30px;padding:6px 22px;background:#ffd166">Objectiu: ${Tg} m</div>`);sh(dt)});return ord.map(a=>a.p)}
 
 /* =============== SALTA AMUNT =============== */
 async function salta(list){
@@ -159,7 +163,7 @@ async function salta(list){
   A.mgAll(list,{g:'tilt',title:'Salta amunt!',sub:'Inclina el mòbil a esquerra i dreta. El salt és automàtic'});A.listen((p,d)=>{if(d.a==='tilt'&&of.has(p))of.get(p).inp=clamp(+d.v||0,-1,1)});
   await count(st,draw);const clk=clock(st);$('#s3 .clk').style.cssText='right:50%;transform:translateX(50%)';let t0=0;
   await play(secs*1000,(dt,el)=>{let r=dt;while(r>0){const q=Math.min(.012,r);r-=q;tt+=q;act.forEach(a=>step(a,q))}t0=el;clk(secs-el/1000);draw(dt)});
-  A.stop();A.mgAll(list,{g:'msg',msg:'Temps! Mira la tele'});const ord=[...act].sort((a,b)=>b.best-a.best);ord[0].pose('win');ord.forEach(a=>a.p.mgLabel=Math.floor(a.best/50)+' m');
+  A.stop();A.mgAll(list,{g:'msg',msg:'Temps! Mira la tele'});const ord=[...act].sort((a,b)=>b.best-a.best);ord[0].pose('win');ord.forEach(a=>a.p.mgLabel=a.p.mgRes=Math.floor(a.best/50)+' m');
   await results(st,onlyOrder(ord.map(a=>a.p)),3600,dt=>{draw(dt)});return ord.map(a=>a.p)}
 
 /* =============== TRILERO =============== */
@@ -238,7 +242,7 @@ async function drac(list){
     /* el drac entra i passa pel centre al cap de ~1/4 de segon: el temps de reacció d'una persona */
     const tc=.28,dir=pick([-1,1]),hw=Math.tan(C.fov*Math.PI/360)*15*C.aspect,L=hw+5.2,v=L/tc,dy=rnd(-.8,1.2),place=t=>{const x=-L+v*t;dr.visible=t>=0&&x<L+6;dr.position.set(x*dir,5+dy+Math.sin(t*3)*.4,2);dr.rotation.y=dir>0?0:Math.PI;dr.rotation.z=.06;dr.w.forEach(w=>w.rotation.x=w.s*(.75+Math.sin(t*26)*.55));return x};
     const snap=new Map();let t0=null,go=rnd(3.5,11),el0=0,bt=Math.random()<.75?rnd(1,go-1.5):99;
-    A.mgAll(list,{g:'snap'});const off=title(st,`<small>Quan passi el drac... dispara!</small>`);await play(2300,dt=>{calm(dt);st.render()});off();
+    A.mgAll(list,{g:'snap'});const off=title(st,`<small>Quan passi el drac... dispara!</small>`);await play(2300,dt=>{calm(dt);st.render()});off();list.forEach(p=>p.mgRes='0%');
     const shoot=(p,at)=>{if(snap.has(p))return;snap.set(p,at);A.sfx('foto');const f=st.add('<div class="flash"></div>');setTimeout(()=>f.remove(),400)};
     A.listen((p,d)=>{if(d.a==='ping')A.mg(p,{g:'pong',v:d.v});if(d.a==='snap'&&off0.has(p))shoot(p,performance.now()-clamp(+d.v||0,0,400))});
     await play(60000,(dt,el)=>{calm(dt);const s=el/1000;if(s>bt&&s<bt+2.4){bird.visible=true;bird.position.set(lerp(-14,14,(s-bt)/2.4),8+Math.sin(s*9)*.3,0);bird.rotation.x=Math.sin(s*16)*.35}else bird.visible=false;
@@ -246,12 +250,12 @@ async function drac(list){
       if(t0!=null)place((performance.now()-t0)/1000);st.render();return !(t0!=null&&performance.now()-t0>2*tc*1000+1500)});
     A.stop();A.mgAll(list,{g:'msg',msg:'Mira les fotos a la tele!'});
     /* revelat: es torna a dibuixar l'escena a l'instant exacte de cada foto */
-    const W=st.W,H=st.H,rows=list.map(p=>{const at=snap.get(p);if(at==null)return{p,s:0,msg:'Sense foto'};const t=(at-t0)/1000,x=place(t);R.setPixelRatio(1);R.setSize(520,Math.round(520/C.aspect),false);st.render();const u=R.domElement.toDataURL('image/jpeg',.82),q=dr.visible?Math.max(0,Math.round(100*(1-Math.abs(x)/(hw+3)))):0;if(q)off0.set(p,Math.abs(x));return{p,u,s:q,msg:t<0?'Massa d\'hora!':q>85?'Ben centrat!':q?'Gairebé!':'Ja havia passat!'}});
+    const W=st.W,H=st.H,rows=list.map(p=>{const at=snap.get(p);if(at==null)return{p,s:0,msg:'Sense foto'};const t=(at-t0)/1000,x=place(t);R.setPixelRatio(1);R.setSize(520,Math.round(520/C.aspect),false);st.render();const u=R.domElement.toDataURL('image/jpeg',.82),q=dr.visible?Math.max(0,Math.round(100*(1-Math.abs(x)/(hw+3)))):0;if(q)off0.set(p,Math.abs(x));p.mgRes=q?q+'%':'0%';return{p,u,s:q,msg:t<0?'Massa d\'hora!':q>85?'Ben centrat!':q?'Gairebé!':'Ja havia passat!'}});
     R.setPixelRatio(SPR());st.size();dr.visible=false;rows.sort((a,b)=>off0.get(a.p)-off0.get(b.p));
     const c=n<=3?n:n<=8?Math.ceil(n/2):4,w=Math.min(400,(W-80)/c-24,((H-60)/Math.ceil(n/c)-70)*C.aspect);
     const pan=st.add(`<div style="position:absolute;inset:0;background:rgba(20,40,60,.35);display:flex;flex-wrap:wrap;gap:18px;justify-content:center;align-content:center;padding:20px">${rows.map((q,i)=>`<div class="pol" style="width:${w}px;rotate:${(i%2?1:-1)*(1+i%3)}deg;animation-delay:${i*.25}s">${q.u?`<img src="${q.u}" alt="" style="width:100%;display:block">`:`<div style="aspect-ratio:${C.aspect};background:#33414f"></div>`}<span style="display:flex;align-items:center;gap:8px;justify-content:space-between"><span style="display:flex;gap:8px;align-items:center">${A.headHTML(q.p,34)}${A.esc(q.p.name)}</span><b style="font:inherit;color:${q.s>60?'#2ea84f':q.s?'#e08a00':'#e8484f'}">${q.msg}</b></span></div>`).join('')}</div>`);
     rows.forEach((q,i)=>setTimeout(()=>A.sfx('hop'),i*250));await play(4600+n*250,dt=>{calm(dt);st.render()});pan.remove()}
-  const ord=[...list].sort((a,b)=>off0.get(a)-off0.get(b));ord.forEach(p=>p.mgLabel=off0.get(p).toFixed(2));await results(st,onlyOrder(ord),3400,dt=>{calm(dt);st.render()});return ord}
+  const ord=[...list].sort((a,b)=>off0.get(a)-off0.get(b));ord.forEach(p=>p.mgLabel=off0.get(p).toFixed(2));await results(st,onlyOrder(ord,p=>p.mgRes+' centrat'),3400,dt=>{calm(dt);st.render()});return ord}
 
 /* =============== COPS DE PUNY =============== */
 /* plataforma rodona al cel: el puny surt disparat i torna. Al cul, fora; de cara, recules (i a la vora, caus) */
@@ -898,8 +902,8 @@ async function golf(list){
   const rk=[...teams].sort((a,b)=>(a.done?a.place:99)-(b.done?b.place:99)||left(a.ball.x,a.ball.z)-left(b.ball.x,b.ball.z)),w=rk[0],lab=tm=>tm.done?'Gol ('+tm.place+'a)':left(tm.ball.x,tm.ball.z).toFixed(1).replace('.',',')+' m';
   w.m.forEach(c=>c.cheer=9);cheer=3;rk.forEach((tm,i)=>tm.m.forEach(c=>A.mg(c.p,{g:'msg',msg:i?(i+1)+'a parella. Mira la tele':'Heu guanyat!',land:1})));
   A.sfx('good');{const off=title(st,`<small>Guanyen ${A.esc(w.m.map(c=>c.p.name).join(' i '))}!</small>`);$('#s3 .ttl3').style.top='14%';await play(2600,tick);off()}
-  st.hud.innerHTML='';st.add(`<div class="res">${rk.map((tm,i)=>`<div style="grid-template-columns:40px auto 1fr auto"><span>${i+1}</span><span style="display:flex;gap:4px">${tm.m.map(c=>A.headHTML(c.p,44)).join('')}</span><span style="color:${TC[tm.k]}">${A.esc(tm.m.map(c=>c.p.name).join(' + '))}</span><span></span></div>`).join('')}</div>`);await play(3800,tick);
-  const out=[];rk.forEach(tm=>tm.m.forEach(c=>{c.p.mgLabel=lab(tm);c.p.mgTeam=tm.k+1;out.push(c.p)}));return out}
+  st.hud.innerHTML='';st.add(`<div class="res">${rk.map((tm,i)=>`<div style="grid-template-columns:40px auto 1fr auto"><span>${i+1}</span><span style="display:flex;gap:4px">${tm.m.map(c=>A.headHTML(c.p,44)).join('')}</span><span style="color:${TC[tm.k]}">${A.esc(tm.m.map(c=>c.p.name).join(' + '))}</span><span>${tm.done?'Gol!':'a '+lab(tm)}</span></div>`).join('')}</div>`);await play(3800,tick);
+  const out=[];rk.forEach(tm=>tm.m.forEach(c=>{c.p.mgLabel=lab(tm);c.p.mgRes=tm.done?'Gol!':'a '+lab(tm);c.p.mgTeam=tm.k+1;out.push(c.p)}));return out}
 
 /* =============== EL TREN =============== */
 async function tren(list){
@@ -914,7 +918,7 @@ async function tren(list){
   /* vagó cobert: només es veuen per les tres finestres */
   const wagon=c=>{const P=kit.Part(),d=kit.tone(c,-.15);P.add(box(6.4,.3,2.9),'#39434f',[0,.85,0]);P.add(box(6.4,3.3,.14),'#ffe9c4',[0,2.6,-1.4]);P.add(box(6.4,1.1,.16),c,[0,1.5,1.35]);P.add(box(6.4,.42,.16),c,[0,4.1,1.35]);for(const x of[-3.07,-1.05,1.05,3.07])P.add(box(.26,2,.16),c,[x,3,1.35]);for(const s of[-1,1])P.add(box(.16,3.4,2.8),d,[s*3.13,2.6,0]);
     P.add(box(6.5,.12,.3),'#fff3d8',[0,2.05,1.4]);P.add(box(6.5,.12,.22),'#fff3d8',[0,3.9,1.4]);P.add(box(6.7,.22,3.2),'#fff3d8',[0,4.4,0]);P.add(box(6.3,.2,2.2),d,[0,4.6,0]);for(const s of[-1,1])for(const x of[-2.1,2.1])P.add(cyl(.45,.45,.18,20),'#ffd166',[x,.55,s*1.2],{r:[Math.PI/2,0,0]});P.add(box(.7,.14,.2),'#39434f',[3.45,.85,0]);return P.mesh()};
-  const err=new Map(list.map(p=>[p,999])); /* de quantes persones s'equivoca cadascú */let off=title(st,'<small>El tren passa de pressa...<br>Compta els passatgers!</small>');await play(60,()=>{});
+  let tot=0;const err=new Map(list.map(p=>[p,999])); /* de quantes persones s'equivoca cadascú */let off=title(st,'<small>El tren passa de pressa...<br>Compta els passatgers!</small>');await play(60,()=>{});
   const build=tot=>{const g=new THREE.Group();g.add(loco());const ps=[];let x=-3.4-WL/2,w=0;while(ps.length<tot){const c=Math.min(tot-ps.length,int(1,3)),m=wagon(COL[w++%6]),sl=A.shuffle([-1,0,1]),car=[];m.position.x=x;g.add(m);for(let j=0;j<c;j++){const a=actor(g,{face:pick(FC).id,look:pick(LK),color:pick(COL)},{bare:1});a.g.scale.setScalar(1.1);a.cx=x;a.sl=sl[j];a.car=car;car.push(a);a.g.position.set(x+a.sl*2.1,1,.35);a.g.rotation.y=rnd(-.3,.3);a.pose(pick(['','win','']));ps.push(a)}x-=WL}g.len=-x;S.add(g);return{g,ps}};
   {
     const right=int(15,21),V=15.5,{g,ps}=build(right),ans=new Map(),X=13;
@@ -937,10 +941,10 @@ async function tren(list){
     /* recompte: el tren torna a poc a poc i cada passatger rep el seu número */
     g.visible=true;g.position.y=0;let k=0;ps.forEach(a=>{a.mv=null;a.g.position.set(a.cx+a.sl*2.1,1,.35);a.g.rotation.y=0});ps.sort((a,b)=>b.g.position.x-a.g.position.x);const cnt=st.add('<div class="ttl3" style="top:14%">0</div>'),ms=2600+ps.length*380;const x1=g.len-6;
     await play(ms,(dt,el)=>{const u=Math.min(1,el/(ms-500));g.position.x=lerp(2,x1,u);view(Math.min(1,el/500));crowd(dt);const w=ps[k];if(w&&w.g.position.x+g.position.x>-2){k++;{w.pose('win');const c=k,t=tag(String(c),{bg:'#ffd166',h:.8});t.position.set(0,4.4,0);w.g.add(t);cnt.textContent=c;A.sfx('hop')}}st.render()});cnt.textContent=right;
-    list.forEach(p=>{const a=ans.get(p);if(a!=null)err.set(p,Math.abs(a-right))});A.sfx('good');
+    list.forEach(p=>{const a=ans.get(p);if(a!=null)err.set(p,Math.abs(a-right));p.mgRes=a==null?'—':String(a);tot=right});A.sfx('good');
     const pan=st.add(`<div style="position:absolute;left:0;right:0;bottom:24px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap">${list.map(p=>{const a=ans.get(p),ok=a===right;return `<div class="pill" style="position:static;background:${ok?'#6fd34e':'#fff8e8'}">${A.headHTML(p,44)}<span style="font-size:30px">${a==null?'—':a}</span></div>`}).join('')}</div>`);
     await play(2800,dt=>{crowd(dt);st.render()});pan.remove();cnt.remove();g.traverse(o=>{if(o.isMesh&&!o.userData.keep)o.geometry.dispose()});S.remove(g)}
-  const ord=[...list].sort((a,b)=>err.get(a)-err.get(b));ord.forEach(p=>p.mgLabel='±'+err.get(p));await results(st,onlyOrder(ord),3400,()=>st.render());return ord}
+  const ord=[...list].sort((a,b)=>err.get(a)-err.get(b));ord.forEach(p=>p.mgLabel='±'+err.get(p));await results(st,onlyOrder(ord,p=>p.mgRes==='—'?'—':p.mgRes+dif(p.mgRes-tot,0)),3400,()=>st.render());return ord}
 
 /* =============== EL PLATÓ: els concursos, amb els ninots de debò darrere de faristols ===============
    Va per sota de l'HTML dels jocs (pregunta, mapa, dibuix…): foot() de minigames.js li diu com està cadascú. */
@@ -1049,7 +1053,7 @@ async function atura(list){
   /* les persianes pugen una a una: del que s'ha equivocat més al que ho ha clavat */
   tw.forEach(t=>{t.diff=t.res==null?99:Math.abs(t.res/1000-TG)});
   const ord=[...tw].sort((a,b)=>a.diff-b.diff);for(const t of[...ord].reverse()){const w=t===ord[0]&&t.res!=null;if(w){A.sfx('ready');await play(700,tick)}dial(t,t.res==null?null:t.res/1000,t.diff<.3?'#4dff7c':t.diff<1?'#ffd23c':'#ff4b3e');t.want=0;t.a.pose(w?'win':t.diff<.6?'':'sad');A.sfx(w?'good':'hop');if(w){t.jump=0;fx.burst(t.x,6.4,.6,60)}await play(w?2400:850,tick)}
-  sign.remove();ord.forEach(t=>t.p.mgLabel='±'+t.diff.toFixed(2));await results(st,onlyOrder(ord.map(t=>t.p)),3800,tick);return ord.map(t=>t.p)}
+  sign.remove();ord.forEach(t=>{t.p.mgLabel='±'+t.diff.toFixed(2);t.p.mgRes=t.res==null?'—':f2(t.res/1000)+' s'});await results(st,onlyOrder(ord.map(t=>t.p),p=>p.mgRes==='—'?'—':p.mgRes+dif(of.get(p).res/1000-TG,2)),3800,tick);return ord.map(t=>t.p)}
 
 /* =============== MEMORY =============== */
 async function memory(list){
@@ -1078,7 +1082,7 @@ async function memory(list){
     A.stop();await play(350,tick);const[a,b]=picks.map(i=>cards[i]);
     if(a.f===b.f){a.by=b.by=p;a.fly=b.fly=0;pts.set(p,pts.get(p)+1);A.sfx('good');msg='Parella! '+p.name+' torna a tirar';s.a.pose('win');s.jump=0;await play(1250,tick);s.tg(pts.get(p));msg=''}
     else{A.sfx('bad');msg='No! Passa el torn';s.a.pose('sad');await play(2300,tick);/* destapades prou estona per memoritzar-les */a.up=b.up=0;await play(350,tick);s.a.pose('');msg='';cur=(cur+1)%n}}
-  A.mgAll(list,{g:'msg',msg:'Fi del memory!'});const ord=[...list].sort((a,b)=>pts.get(b)-pts.get(a));of.get(ord[0]).a.pose('win');of.get(ord[0]).jump=0;ord.forEach(p=>p.mgLabel=pts.get(p)+' parelles');await results(st,onlyOrder(ord),3400,tick);return ord}
+  A.mgAll(list,{g:'msg',msg:'Fi del memory!'});const ord=[...list].sort((a,b)=>pts.get(b)-pts.get(a));of.get(ord[0]).a.pose('win');of.get(ord[0]).jump=0;ord.forEach(p=>p.mgLabel=p.mgRes=pts.get(p)+(pts.get(p)===1?' parella':' parelles'));await results(st,onlyOrder(ord),3400,tick);return ord}
 
 /* ---------- comandaments del mòbil ---------- */
 let PONG=null;const buzz=v=>{try{navigator.vibrate(v)}catch(e){}};

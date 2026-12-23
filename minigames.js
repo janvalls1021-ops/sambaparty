@@ -867,7 +867,8 @@ async function color(list){
     body(`<div style="display:grid;gap:18px;justify-items:center;width:100%"><div style="display:flex;align-items:center;gap:14px;font:400 30px 'Lilita One'"><span style="width:90px;height:90px;border-radius:22px;background:${hslS(tg)};border:5px solid #fff"></span>Objectiu</div><div style="display:flex;flex-wrap:wrap;gap:14px;justify-content:center">${rows.map(r=>`<div style="display:grid;justify-items:center;gap:6px;font:400 22px 'Lilita One'"><div style="position:relative;width:110px;height:110px;border-radius:24px;overflow:hidden;border:4px solid #fff"><i style="position:absolute;inset:0 50% 0 0;background:${hslS(tg)}"></i><i style="position:absolute;inset:0 0 0 50%;background:${r.a?hslS(r.a):'#555'}"></i></div><span style="display:flex;align-items:center;gap:6px">${headHTML(r.p,28)}${esc(r.p.name)}</span></div>`).join('')}</div></div>`);
     await sleep(4600);
   }
-  const ranked=rankBy(list,p=>-err.get(p));ranked.forEach(p=>p.mgLabel=err.get(p).toFixed(1));return ranked;
+  /* al podi, com s'assembla de mitjana als colors demanats (764 = de blanc a negre) */
+  const ranked=rankBy(list,p=>-err.get(p));ranked.forEach(p=>{p.mgLabel=err.get(p).toFixed(1);p.mgRes=Math.max(0,Math.round(100-err.get(p)/R/7.64))+'%'});return ranked;
 }
 
 /* ======================================================================
@@ -1370,7 +1371,7 @@ const geo2n=(lat,lon)=>[((lon-MAPV.L0)*MAPV.K)/MAPV.W,((MAPV.A1-lat)*MAPV.K)/MAP
 const n2geo=(x,y)=>[MAPV.A1-y*MAPV.H/MAPV.K,x*MAPV.W/MAPV.K+MAPV.L0];
 const hav=(a,b,c,d)=>{const R=6371,t=Math.PI/180,dl=(c-a)*t,dn=(d-b)*t,h=Math.sin(dl/2)**2+Math.cos(a*t)*Math.cos(c*t)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
 async function mapa(list){
-  const err=new Map(list.map(p=>[p,0])),cs=PRAC?fresh('wcityE',CITY_E,1):[...fresh('wcityE',CITY_E,1),...fresh('wcityM',CITY_M,1),...fresh('wcityH',CITY_H,1)],LV=['Fàcil','Mitjana','Difícil'];let n=0;
+  const err=new Map(list.map(p=>[p,0])),cs=PRAC?fresh('wcityE',CITY_E,1):[...fresh('wcityE',CITY_E,1),...fresh('wcityM',CITY_M,1),...fresh('wcityH',CITY_H,1)],LV=['Fàcil','Mitjana','Difícil'],miss=new Set();let n=0;
   for(const [name,lat,lon] of cs){
     n++;info('Ciutat '+n+' de '+cs.length+' · marqueu-la al mapa del mòbil (feu zoom amb dos dits)');foot(list,null);
     const mapBox=(inner,id)=>`<div style="position:relative;width:min(100%,calc((100vh - 230px)*${MAPV.W/MAPV.H}));aspect-ratio:${MAPV.W}/${MAPV.H};border-radius:22px;overflow:hidden;border:5px solid #fff;box-shadow:0 10px 0 rgba(0,0,0,.25)"><div id="${id||'mapIn'}" style="position:absolute;inset:0;transform-origin:0 0;transition:transform 1.4s cubic-bezier(.3,.7,.3,1)"><img src="${MAPV.img}" alt="" style="width:100%;height:100%;display:block">${inner||''}</div></div>`;
@@ -1382,7 +1383,7 @@ async function mapa(list){
     list.filter(p=>p.bot).forEach(p=>setTimeout(()=>{if(!ans.has(p)){hit(p);const e=()=>(Math.random()+Math.random()-1)*.06;ans.set(p,[clamp(tx+e(),0,1),clamp(ty+e()*2,0,1)]);foot(list,q=>ans.has(q)?'ok':'')}},4000+Math.random()*12000));
     await timerBar(25000,()=>ans.size>=list.length);stop();
     list.forEach(p=>{if(!ans.has(p)&&prev.has(p))ans.set(p,prev.get(p))}); /* ha posat el punt però no ha premut Confirmar: també val */
-    const rows=list.map(p=>{const a=ans.get(p);if(!a){err.set(p,err.get(p)+20000);return{p,km:null}}const [la,lo]=n2geo(a[0],a[1]);const km=Math.round(hav(lat,lon,la,lo));err.set(p,err.get(p)+km);return{p,a,km}}).sort((x,y)=>(x.km==null?1e9:x.km)-(y.km==null?1e9:y.km));
+    const rows=list.map(p=>{const a=ans.get(p);if(!a){miss.add(p);err.set(p,err.get(p)+20000);return{p,km:null}}const [la,lo]=n2geo(a[0],a[1]);const km=Math.round(hav(lat,lon,la,lo));err.set(p,err.get(p)+km);return{p,a,km}}).sort((x,y)=>(x.km==null?1e9:x.km)-(y.km==null?1e9:y.km));
     X.sfx('good');mgAll(list,{g:'msg',msg:name+': mira la tele!'});
     const pins=rows.filter(r=>r.a).map(r=>`<svg style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none" viewBox="0 0 1000 1000" preserveAspectRatio="none"><line x1="${tx*1000}" y1="${ty*1000}" x2="${r.a[0]*1000}" y2="${r.a[1]*1000}" stroke="${r.p.color||'#fff'}" stroke-width="3" stroke-dasharray="8 6" vector-effect="non-scaling-stroke"/></svg><div class="mpin" style="position:absolute;left:${r.a[0]*100}%;top:${r.a[1]*100}%;transform:translate(-50%,-50%);display:grid;justify-items:center">${headHTML(r.p,30)}<b style="font:800 11px Nunito;background:rgba(0,0,0,.65);padding:1px 6px;border-radius:8px;white-space:nowrap">${r.km} km</b></div>`).join('');
     body(`<div style="display:grid;gap:10px;justify-items:center;width:100%"><div class="big" style="font-size:38px">${esc(name)} · guanya ${rows[0].km!=null?esc(rows[0].p.name):'ningú'}</div>${mapBox(pins+`<div class="mpin" style="position:absolute;left:${tx*100}%;top:${ty*100}%;transform:translate(-50%,-50%);width:14px;height:14px;border-radius:50%;background:#ff1f2d;border:2px solid #fff;box-shadow:0 0 0 2px #1f2d3d,0 0 12px #ff1f2d"></div>`)}</div>`);
@@ -1394,7 +1395,7 @@ async function mapa(list){
      await sleep(900);const el=$('#mapIn');if(el){const ox=clamp(.5-cx*z,1-z,0),oy=clamp(.5-cy*z,1-z,0);el.style.transform=`translate(${ox*100}%,${oy*100}%) scale(${z})`;el.querySelectorAll('.mpin').forEach(m=>{m.style.transform=`translate(-50%,-50%) scale(${1/z*1.6})`});el.querySelectorAll('line').forEach(l=>{l.setAttribute('stroke-width',3/z*1.4);l.setAttribute('stroke-dasharray',`${8/z} ${6/z}`)})}}
     await sleep(6200);
   }
-  const ranked=rankBy(list,p=>-err.get(p));ranked.forEach(p=>p.mgLabel=err.get(p)+' km');return ranked;
+  const ranked=rankBy(list,p=>-err.get(p));ranked.forEach(p=>{p.mgLabel=err.get(p)+' km';p.mgRes=miss.has(p)?'—':fmt(err.get(p))+' km'});return ranked;
 }
 
 /* ======================================================================
@@ -1653,7 +1654,7 @@ async function readyScreen(g,list){
   return{done,
     /* treu la prova i deixa la pantalla neta per a la partida */
     close(){over=true;clearInterval(iv);clearTimeout(tm);removeEventListener('resize',place);halt();MG3D.end();PRAC=onReady=null;MG3D.q=1;I.remove();bd.remove();
-      list.forEach(p=>{delete p.mgLabel;delete p.mgTeam;delete p.mgTie});M.classList.remove('prac','show');M.style.transform=M.style.borderRadius=M.style.visibility='';screen(g.name,g.desc,g.color)}};
+      list.forEach(p=>{delete p.mgLabel;delete p.mgTeam;delete p.mgTie;delete p.mgRes});M.classList.remove('prac','show');M.style.transform=M.style.borderRadius=M.style.visibility='';screen(g.name,g.desc,g.color)}};
 }
 /* =============== catàleg =============== */
 /* ===== més repertori perquè no es repeteixi ===== */
@@ -1822,7 +1823,7 @@ window.Minigames={
     const ok=g=>fits(g,list.length);
     let pool=GAMES.filter(g=>ok(g)&&!played.has(g.id));if(!pool.length){played.clear();pool=GAMES.filter(g=>ok(g)&&!last.includes(g.id))}
     const g=forced?GAMES.find(x=>x.id===forced)||GAMES[0]:pool[Math.floor(Math.random()*pool.length)];
-    list.forEach(p=>delete p.mgTie);if(!ctx.duel)played.add(g.id);
+    list.forEach(p=>{delete p.mgTie;delete p.mgRes});if(!ctx.duel)played.add(g.id);
     last=[g.id,...last].slice(0,2);
     X.sfx('zone');await iris(true,g.name+'!');screen(g.name,g.desc,g.color);await iris(false);
     let skipRes;const skipP=new Promise(r=>skipRes=r);
@@ -1844,8 +1845,8 @@ window.Minigames={
       if(r0!=='skip')setStage(g,list);
       if(r0!=='skip')ranked=await Promise.race([g.run(list).catch(e=>{if(e!==SKIP){console.error('minijoc',g.id,e);halt()}return'skip'}) /* un minijoc que falla es salta: no pot aturar la festa */,skipP]);else ranked='skip';
     }finally{window.setTimeout=oT;window.setInterval=oI;SEEN={};const b=$('#mgSkip');if(b)b.remove()}
-    if(ranked==='skip'){EPOCH++;timers.forEach(t=>{clearTimeout(t);clearInterval(t)});ranked=shuffle(list);ranked.forEach(p=>p.mgLabel='—');ranked.ties=[];mgAll(list,{g:'msg',msg:'Joc saltat'})}
-    else ranked.ties=findTies(ranked);
+    if(ranked==='skip'){EPOCH++;timers.forEach(t=>{clearTimeout(t);clearInterval(t)});ranked=shuffle(list);ranked.forEach(p=>{p.mgLabel='—';delete p.mgRes});ranked.ties=[];mgAll(list,{g:'msg',msg:'Joc saltat'})}
+    else{ranked.forEach(p=>{if(!p.mgRes&&/^\d+ punts?$/.test(p.mgLabel||''))p.mgRes=p.mgLabel}); /* als jocs de punts, al podi hi surten els punts */ranked.ties=findTies(ranked)}
     stop();await iris(true);closeScreen();MG3D.end();iris(false);
     return ranked;
   },
