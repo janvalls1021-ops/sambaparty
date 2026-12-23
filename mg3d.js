@@ -839,7 +839,7 @@ async function equips(list,obre){
 /* =============== ESTIRAR LA CORDA: dos equips sobre els núvols i, al mig, un drac amb la boca oberta que es menja qui cau. S'ha de tocar el mòbil a cada cop de tambor; el ritme es va accelerant i qui va a destemps rellisca. Al millor de tres =============== */
 /* cada parella: [al començament de la ronda, al màxim]; totes les rondes són iguals. PER = ritme inicial, MIN = el més ràpid, OK/BE = marge (ms) per a «Perfecte!» i «Bé!»,
    CAN = quant s'accelera a cada canvi de ritme, CADA = cada quants cops canvia. Fins als FACIL segons és ben fàcil i, durant els PUJA següents, puja a poc a poc fins al màxim */
-const CORDA={PER:820,MIN:[660,340],ACC:[.998,.985],OK:[60,26],BE:[140,50],CAN:[.93,.68],CADA:[9,4],FACIL:15,PUJA:35,SECS:60};
+const CORDA={PER:820,MIN:[640,320],ACC:[.997,.98],OK:[60,23],BE:[135,43],CAN:[.9,.66],CADA:[6,3],FACIL:2,PUJA:23,SECS:30};
 /* els equips de la corda: els fa la cinemàtica d'abans de la prova (p.mgEq); si no n'hi ha, a l'atzar */
 const teamsOf=list=>{const h=Math.ceil(list.length/2);if(list.filter(p=>p.mgEq===0).length!==h||list.filter(p=>p.mgEq===1).length!==list.length-h)A.shuffle([...list]).forEach((p,k)=>p.mgEq=k<h?0:1);return[...list].sort((a,b)=>a.mgEq-b.mgEq)};
 /* el cap del drac mirant cap a la càmera. up i lo són les dues barres (giren pel darrere); open(k): 0 tancada, 1 ben oberta */
@@ -903,7 +903,7 @@ async function corda(list){
     /* de pressa els primers tocs i molt poc després: si no, el joc perdonaria qui va tard */
     if(!c.p.bot&&!b.nou&&ae<(c.n<8?320:200))c.bias=clamp(c.bias+err*(c.n++<8?.35:.06),-60,300);
     if(!b.live){c.hv=.7;return}if(!run||c.slip>.3)return;
-    const G=.155*(.45+1.9*dif())/size[c.e]; /* al tros fàcil es guanya poc terreny: la ronda es decideix quan es complica */
+    const G=.155*(.6+2*dif())/size[c.e]; /* al tros fàcil es guanya poc terreny: la ronda es decideix quan es complica */
     if(b.got.has(c)||ae>Math.min(dv('BE')*(b.nou?1.4:1),per*.34)){/* tocar dos cops al mateix compàs anul·la l'encert: picar com un boig no pot sortir a compte */
       const had=b.got.get(c)||0;if(had)c.ok--;c.slip=.6;xT-=c.s*(had+G*.7);say(c,2);A.sfx('hop');A.mg(c.p,{g:'buzz'});b.got.set(c,0);return}
     const q=ae<=dv('OK'),w=G*(q?1:.65);b.got.set(c,w);c.ok++;c.hv=1;xT+=c.s*w;say(c,q?0:1)}
