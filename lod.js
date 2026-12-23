@@ -37,5 +37,59 @@ function add(m,cells){const g=m.geometry;
     const L=[];let last=ix;for(const c of cells){const r=reduce(g,last,c);if(r.length<last.length*.78){L.push([c,r]);last=r}}
     if(!L.length)return;pack(g,ix,L)}
   hook(m)}
-window.Lod={add,pack,hook};
+/* ombres en dues parts: la de tot el que està quiet es guarda i es copia; a cada fotograma només s'hi dibuixa la del que es mou.
+   Una peça és «quieta» fins que es mou; llavors passa per sempre a les que es mouen i l'ombra guardada es refà un sol cop.
+   Capes: 2 = quieta, 4 = es mou (la càmera d'ombres té les seves pròpies capes i no li afecta el que s'amaga a la vista) */
+function shadows(R0,light,scene,cull,redone){const THREE=window.THREE,sm=R0.shadowMap,gl=R0.getContext(),base=sm.render,cam0=light.shadow.camera;let still=null,dirty=true,pass=0,stat=[];
+  const fb=rt=>R0.properties.get(rt).__webglFramebuffer;
+  const copy=(from,to)=>{const w=light.shadow.mapSize.x,h=light.shadow.mapSize.y;gl.bindFramebuffer(gl.READ_FRAMEBUFFER,fb(from));gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,fb(to));gl.blitFramebuffer(0,0,w,h,0,0,w,h,gl.DEPTH_BUFFER_BIT,gl.NEAREST);gl.bindFramebuffer(gl.READ_FRAMEBUFFER,fb(to))};
+  const ver=o=>(o.geometry.attributes.position.version||0)+(o.isInstancedMesh?o.instanceMatrix.version+o.count*1e4:0);
+  function sort(cam){pass++;scene.traverseVisible(o=>{if(!o.isMesh||!o.castShadow)return;let q=o._om;
+      if(!q){q=o._om={m:o.matrixWorld.clone(),v:ver(o),k:o.isSkinnedMesh?2:pass===1?0:1,n:0,p:0,on:false};if(!q.k)dirty=true}
+      else if(q.k<2&&(!q.m.equals(o.matrixWorld)||q.v!==ver(o))){if(q.on)dirty=true;q.k=2}
+      else if(q.k===1&&++q.n>90)q.k=0; /* nova però quieta: entrarà a la guardada el proper cop que es refaci */
+      q.p=pass;const on=q.k===0&&(q.on||dirty);if(on){if(!q.on){q.on=true;stat.push(o)}o.layers.mask=o.layers.mask&1|2}else{q.on=false;o.layers.mask=o.layers.mask&1|(!cull||o.isSkinnedMesh||cull(o,cam)?4:0)}});
+    /* una de quieta que ja no hi és (amagada o treta): si torna, comptarà com de les que es mouen */
+    let gone=false;for(const o of stat)if(o._om.on&&o._om.p!==pass){o._om.on=false;o._om.k=2;gone=true}if(gone)dirty=true;
+    if(dirty){stat=[];scene.traverseVisible(o=>{const q=o._om;if(!q||q.p!==pass||!o.castShadow)return;if(q.k===0){q.on=true;stat.push(o);o.layers.mask=o.layers.mask&1|2}})}}
+  sm.render=function(L,S,cam){if(S!==scene||!sm.enabled||!sm.needsUpdate||!L.includes(light)||R0.getContext().isContextLost())return base.call(sm,L,S,cam);
+    sort(cam);
+    if(dirty||!still){dirty=false;if(redone)redone();cam0.layers.mask=2;base.call(sm,L,S,cam);
+      if(!still){still=new THREE.WebGLRenderTarget(light.shadow.mapSize.x,light.shadow.mapSize.y);const d=light.shadow.map.depthTexture;still.depthTexture=new THREE.DepthTexture(still.width,still.height,d.type);still.depthTexture.format=d.format;R0.initRenderTarget(still)}
+      const rt=R0.getRenderTarget();R0.setRenderTarget(still);copy(light.shadow.map,still);R0.setRenderTarget(rt);sm.needsUpdate=true}
+    cam0.layers.mask=4;const c=R0.clear;R0.clear=()=>copy(still,light.shadow.map);try{base.call(sm,L,S,cam)}finally{R0.clear=c}};
+  return{redo(){dirty=true},get info(){return{pass,quietes:stat.length}}}}
+/* peces quietes que la muntanya tapa del tot: no es dibuixen. H(x,z)=alçada del terreny.
+   Per a cada peça es miren 9 punts de dalt de tot de la seva capsa; si el terreny talla la línia fins a tots, no es pot veure */
+function hill(root,H,skip){const THREE=window.THREE,L=[],bx=new THREE.Box3(),M=1.5;let cur=0,left=0,px=1e9,py=0,pz=0;
+  root.updateMatrixWorld(true);root.traverse(o=>{if(!o.isMesh||o.isSkinnedMesh||!o.frustumCulled||skip(o))return;
+    if(o.isInstancedMesh){o.computeBoundingBox();bx.copy(o.boundingBox)}else{if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();bx.copy(o.geometry.boundingBox)}bx.applyMatrix4(o.matrixWorld);
+    if(bx.isEmpty()||bx.max.x-bx.min.x>260||bx.max.z-bx.min.z>260)return;const P=new Float32Array(18);let k=0;for(const[i,j]of[[1,1],[0,0],[2,2],[0,2],[2,0],[1,0],[0,1],[2,1],[1,2]]){P[k++]=bx.min.x+(bx.max.x-bx.min.x)*i/2;P[k++]=bx.min.z+(bx.max.z-bx.min.z)*j/2}
+    L.push({o,P,y:bx.max.y+1,s:new Float32Array(9),hid:false,m:o.matrixWorld.clone()})});
+  const show=(e,v)=>{e.hid=!v;e.o._oc=!v;seen(e.o)};
+  const at=(e,i,s,m)=>{const x=px+(e.P[i*2]-px)*s,z=pz+(e.P[i*2+1]-pz)*s;return H(x,z)>py+(e.y-py)*s+m};
+  const full=e=>{for(let i=0;i<9;i++){const d=Math.hypot(e.P[i*2]-px,e.P[i*2+1]-pz),st=Math.min(.2,5/Math.max(1,d));let ok=false;for(let s=st;s<1;s+=st)if(at(e,i,s,M)){e.s[i]=s;ok=true;break}if(!ok)return false}return true};
+  const quick=e=>{for(let i=0;i<9;i++){const s=e.s[i];if(!at(e,i,s,.5)&&!at(e,i,s*.98,.5)&&!at(e,i,Math.min(1,s*1.02),.5))return false}return true};
+  return{L,off(){for(const e of L)if(e.hid)show(e,true);px=1e9},
+    step(c){if(Math.abs(c.x-px)+Math.abs(c.y-py)+Math.abs(c.z-pz)>.05){px=c.x;py=c.y;pz=c.z;left=L.length;for(const e of L)if(e.hid&&!quick(e))show(e,true)}
+      for(let n=Math.min(left,60);n>0&&L.length;n--){left--;cur=(cur+1)%L.length;const e=L[cur];if(!e.m.equals(e.o.matrixWorld)){if(e.hid)show(e,true);L.splice(cur,1);continue}
+        if(!e.hid&&full(e))show(e,false)}}}}
+/* càmera quieta (daus, torns): es pregunta a la gràfica quines peces quietes no han deixat ni un píxel, i no es tornen a dibuixar fins que la càmera es mou.
+   El que es mou es dibuixa al final en aquell fotograma: així mai no compta que un personatge o un dau tapi res */
+function still(R0,scene,root,skip){const THREE=window.THREE,gl=R0.getContext(),AS=gl.ANY_SAMPLES_PASSED_CONSERVATIVE,p0=new THREE.Vector3(1e9,0,0),l0=new THREE.Vector3();let n=0,wait=null,hid=[];
+  const clear=()=>{for(const e of hid){e.o._oq=false;seen(e.o)}hid=[];if(wait){wait.forEach(e=>gl.deleteQuery(e.q));wait=null}n=0};
+  return{clear,get hid(){return hid.length},
+    render(cam,pos,look){
+      if(p0.distanceToSquared(pos)>.01||l0.distanceToSquared(look)>.01){p0.copy(pos);l0.copy(look);if(n||hid.length||wait)clear()}else n++;
+      for(const e of hid)if(!e.m.equals(e.o.matrixWorld)){clear();break}
+      if(wait&&gl.getQueryParameter(wait[wait.length-1].q,gl.QUERY_RESULT_AVAILABLE)){const W=wait;wait=null;for(const e of W){if(!gl.getQueryParameter(e.q,gl.QUERY_RESULT)&&e.m.equals(e.o.matrixWorld)){e.o._oq=true;seen(e.o);hid.push(e)}gl.deleteQuery(e.q)}}
+      if(n!==8){R0.render(scene,cam);return}
+      const L=[],up=[];let cur=null;root.traverseVisible(o=>{if(!o.isMesh)return;const m=o._om;if(o.isSkinnedMesh||m&&!m.on||skip(o)){o.renderOrder++;up.push(o);return}
+        if(!o.frustumCulled||Array.isArray(o.material)||!(o.layers.mask&1))return;L.push([o,o.onBeforeRender,o.onAfterRender]);
+        const b=o.onBeforeRender,a=o.onAfterRender;o.onBeforeRender=function(...x){b.apply(this,x);cur=gl.createQuery();gl.beginQuery(AS,cur)};o.onAfterRender=function(...x){gl.endQuery(AS);W.push({o,q:cur,m:o.matrixWorld.clone()});a.apply(this,x)}});
+      const W=[];try{R0.render(scene,cam)}finally{for(const[o,b,a]of L){o.onBeforeRender=b;o.onAfterRender=a}for(const o of up)o.renderOrder--}
+      if(W.length)wait=W}}}
+/* capa 1 = la veu la càmera: fora si és massa petita (_ty) o la tapa la muntanya (_oc) o una altra peça (_oq) */
+function seen(o){o.layers.mask=o.layers.mask&~1|(o._ty||o._oc||o._oq?0:1)}
+window.Lod={add,pack,hook,shadows,hill,still,seen};
 })();
