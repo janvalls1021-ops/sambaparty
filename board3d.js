@@ -1177,17 +1177,23 @@ function rexMesh(){
   return {rex,jaw,head};
 }
 /* limusina: silueta de cotxe llarg (el morro mira a +x), negre lluent, vidres foscos, franja d'or, llums i llandes */
-function limoMesh(){const THREE=T(),g=new THREE.Group(),V2=q=>new THREE.Vector2(...q),ex=(pts,d,bev,m,y)=>{const s=new THREE.Shape(pts.map(V2)),geo=new THREE.ExtrudeGeometry(s,{depth:d,bevelEnabled:!!bev,bevelThickness:bev,bevelSize:bev,bevelSegments:3,curveSegments:8});geo.translate(0,0,-d/2);const o=new THREE.Mesh(geo,m);o.position.y=y||0;o.castShadow=true;g.add(o);return o};
-  const bk=new THREE.MeshPhysicalMaterial({color:0x15151c,roughness:.28,metalness:.45,clearcoat:1,clearcoatRoughness:.12}),gl=new THREE.MeshPhysicalMaterial({color:0x1d2a3c,roughness:.08,metalness:.3,clearcoat:1}),gold=M(0xffd166,{metalness:.85,roughness:.2}),chr=M(0xdfe6ee,{metalness:.9,roughness:.18});
-  ex([[-9.2,1],[9.4,1],[9.7,2.3],[9,2.9],[5.8,3.1],[4.6,4.5],[-7.4,4.6],[-8.7,3.4],[-9.5,2.6]],3.9,.35,bk);
-  ex([[4.3,3.2],[3.6,4.25],[-7.1,4.3],[-8,3.3]],4.62,0,gl);
-  const st=new THREE.Mesh(new THREE.BoxGeometry(18.6,.22,4.7),gold);st.position.y=2.55;g.add(st);
-  for(const x of[-6,6.2])for(const z of[-2.2,2.2]){const w=new THREE.Mesh(new THREE.CylinderGeometry(1.15,1.15,.7,20),M(0x111114,{roughness:.9}));w.rotation.x=Math.PI/2;w.position.set(x,1.1,z);g.add(w);const h=new THREE.Mesh(new THREE.CylinderGeometry(.55,.55,.74,16),chr);h.rotation.x=Math.PI/2;h.position.copy(w.position);g.add(h)}
-  for(const z of[-1.5,1.5]){const l=new THREE.Mesh(new THREE.BoxGeometry(.3,.45,1),new THREE.MeshBasicMaterial({color:0xfff3b0}));l.position.set(9.6,2.15,z);g.add(l);const r=new THREE.Mesh(new THREE.BoxGeometry(.3,.4,.9),new THREE.MeshBasicMaterial({color:0xff3b3b}));r.position.set(-9.55,2.3,z);g.add(r)}
-  const gr=new THREE.Mesh(new THREE.BoxGeometry(.25,.7,2.2),chr);gr.position.set(9.7,1.6,0);g.add(gr);
-  /* banderetes d'or al morro */
-  for(const z of[-1.9,1.9]){const pl=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,1.4,6),chr);pl.position.set(8.6,3.6,z);g.add(pl);const fl=new THREE.Mesh(new THREE.PlaneGeometry(.9,.55),new THREE.MeshBasicMaterial({color:0xffd166,side:THREE.DoubleSide}));fl.position.set(8.15,4.05,z);g.add(fl)}
-  return g}
+function limoMesh(){const THREE=T(),g=new THREE.Group(),{Part,ball,ring,block,tone}=Fig.kit,P=Part(),V2=q=>new THREE.Vector2(...q),
+  ex=(pts,d,bev,y)=>{const s=new THREE.Shape(pts.map(V2)),q=new THREE.ExtrudeGeometry(s,{depth:d,bevelEnabled:!!bev,bevelThickness:bev,bevelSize:bev,bevelSegments:3,curveSegments:8});q.translate(0,y||0,-d/2);return q},W='#f7f3ea',W2='#e4ddd0',G='#ffc23a',CR='#cfd8e2',GL='#2c4f7c';
+  /* carrosseria blanca perlada, sostre, i un baix més fosc: abans, tot negre, no se'n distingia res */
+  P.add(ex([[-9.2,1],[9.4,1],[9.7,2.3],[9,2.95],[5.9,3.1],[-8.8,3.1],[-9.5,2.6]],3.9,.35),W);P.add(ex([[-9,.75],[9.2,.75],[9.5,1.5],[-9.3,1.5]],4.05,.3),W2);
+  P.add(ex([[5.5,3.1],[4.5,4.45],[-7.4,4.55],[-8.6,3.1]],3.35,.25),GL);P.add(ex([[4.45,4.42],[4.1,4.78],[-7.1,4.86],[-7.55,4.5]],3.5,.22),W);
+  /* muntants entre finestres, portes i manetes */
+  for(const x of[3.4,1.1,-1.2,-3.5,-5.8])P.add(block(.34,1.6,4.02,.08),W,[x,3.75,0]);for(const m of[-1,1]){for(const x of[3.4,1.1,-3.5,-5.8])P.add(block(.07,1.75,.06,.02),'#b9b0a2',[x,2.05,m*2.31]);for(const x of[2.6,-4.3])P.add(block(.6,.13,.12,.05),G,[x,2.62,m*2.35]);
+    P.add(block(18.6,.2,.1,.05),G,[0,1.62,m*2.36]);P.add(ball(10,8),CR,[4.7,3.25,m*2.55],{s:[.28,.24,.34]})}
+  /* un brillant blau clar a cada vidre: es veuen com vidres i no com un forat */
+  for(const m of[-1,1])for(const x of[2.25,-.05,-2.35,-4.65])P.add(block(.28,1.05,.05,.02),'#9fd0f5',[x+.35,3.78,m*1.96],{r:[m*-.02,0,-.35],flat:1});
+  for(const x of[-6,6.2])for(const z of[-2.2,2.2]){P.add(new THREE.CylinderGeometry(1.2,1.2,.75,24),'#23262e',[x,1.1,z],{r:[Math.PI/2,0,0]});P.add(new THREE.CylinderGeometry(.68,.68,.8,18),CR,[x,1.1,z],{r:[Math.PI/2,0,0]});P.add(ball(8,6),G,[x,1.1,z+Math.sign(z)*.42],{s:[.2,.2,.1]})}
+  P.add(block(.35,.95,2.3,.12),CR,[9.85,1.75,0]);for(const k of[-.8,-.4,0,.4,.8])P.add(block(.12,.75,.1,.03),'#59626e',[10.04,1.75,k]);P.add(block(.4,.35,4.5,.12),CR,[9.95,.95,0]);P.add(block(.4,.35,4.5,.12),CR,[-9.85,1.05,0]);
+  for(const z of[-1.75,1.75]){P.add(ball(12,8),'#fff6c4',[9.85,2.15,z],{s:[.28,.36,.46],flat:1});P.add(block(.2,.42,.9,.1),'#ff3b3b',[-9.85,2.3,z],{flat:1})}
+  P.add(ball(10,8),G,[9.1,3.15,0],{s:[.3,.42,.2]}); /* figureta d'or al morro */
+  /* banderetes de festa */
+  for(const z of[-1.9,1.9]){P.add(new THREE.CylinderGeometry(.06,.06,1.5,6),CR,[8.4,3.6,z]);P.add(block(1,.6,.06,.02),'#ff5a5f',[7.85,4.05,z],{flat:1})}
+  const m=P.mesh();m.material=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.3});g.add(m);return g}
 /* goril·la esquena platejada (davant = +z), fet amb les peces de l'ogre: cos continu amb el pelatge pintat als vèrtexs,
    pit i cara de pell, cresta al cap, mandíbula que s'obre, i braços llargs espatlla > colze > puny per caminar amb els artells */
 function gorillaMesh(){const THREE=T(),{Part,loft,tube,ball,tone,mix,smooth}=Fig.kit,g=new THREE.Group(),body=new THREE.Group();body.position.y=6.4;g.add(body);
