@@ -462,7 +462,7 @@ async function podiumRow(ranked,noDice){
     const e=$('#hCenter .pnum');if(e)e.innerHTML=nums(out);await sleep(500);
   }
   if(!noDice){row.dice();Sfx.play('good')}
-  const hum=out.filter(p=>!p.bot&&p.online);out.forEach((p,i)=>ui(p,'watch',{msg:(i+1)+'è lloc! Mira la tele',skip:1}));
+  const hum=out.filter(p=>!p.bot&&p.online);out.forEach((p,i)=>ui(p,'watch',{msg:['1r','2n','3r','4t'][i]?['1r','2n','3r','4t'][i]+' lloc! Mira la tele':(i+1)+'è lloc! Mira la tele',skip:1}));
   await Promise.race([sleep(noDice?1500:3600),...hum.map(p=>waitAct(p,'skip',null,3700))]);
   hum.forEach(p=>{const f=waiters.get(p.id+':skip');if(f)f(null);ui(p,'watch',{msg:'Mira la tele!'})});Board3D.paused=false;center('');$('#board').classList.remove('blr');
   return out;
