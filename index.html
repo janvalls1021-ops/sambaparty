@@ -147,8 +147,8 @@ window.QRIN=/[?&]sala=[^&]{4}(&|$)/.test(location.search)&&!/[?&]proves\b/.test(
 #phone h2{font-size:26px;text-align:center}
 #pJoin>button{width:100%;margin-top:20px}
 /* triar personatge: a dalt el personatge a l'illa, a sota un full amb pestanyes i graelles; el nom i «Llest!» sempre a la vista */
-#phone.pick{display:block;min-height:0;padding:0;height:100vh;height:100dvh}#phone.pick h1{display:none}#phone.pick>div{width:100%;height:100%}
-#phone.pick:not([hidden])~#isla{height:42vh;height:42dvh}
+#phone.pick{display:block;min-height:0;padding:0;height:100vh;height:var(--P,var(--H,100dvh))}html:has(#phone.pick:not([hidden])),body:has(#phone.pick:not([hidden])){overflow:hidden;overscroll-behavior:none}#phone.pick h1{display:none}#phone.pick>div{width:100%;height:100%}
+#phone.pick:not([hidden])~#isla{height:42vh;height:calc(var(--P,var(--H,100dvh))*.42)}
 #pPick{height:100%;display:flex;flex-direction:column;padding:0;background:none;box-shadow:none;border-radius:0}
 #cBox{position:relative;flex:0 0 38%;min-height:0}
 #cView{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:grab}
@@ -249,24 +249,24 @@ body:has(#phone.pick:not([hidden])){padding-bottom:0!important}body:has(#phone.p
 addEventListener('error',e=>{const s=e.target&&e.target.tagName==='SCRIPT'?e.target.src.split('/').pop().split('?')[0]:null;if(s)box('No s\'ha pogut carregar el joc ('+s+'). Revisa la connexió.');else if(e.message)box('El joc ha fallat en aquest mòbil: '+e.message+' <small>('+String(e.filename||'').split('/').pop()+':'+e.lineno+':'+e.colno+')</small>')},true);
 setTimeout(()=>{if(!window.__ok)box('El joc està tardant molt a carregar. Si no avança, torna-ho a provar.')},25000)})();</script>
 <script src="lib/mqtt.min.js"></script>
-<script src="net.js?v=1593"></script>
+<script src="net.js?v=1594"></script>
 <script src="lib/qrcode.min.js"></script>
-<script src="chars.js?v=1593"></script>
+<script src="chars.js?v=1594"></script>
 <script src="lib/three.min.js"></script>
-<script src="audio.js?v=1593"></script>
-<script src="lod.js?v=1593"></script>
-<script src="figures.js?v=1593"></script>
-<script src="persona.js?v=1593"></script>
-<script src="scan.js?v=1593"></script>
-<script src="gestos.js?v=1593"></script>
-<script src="mii3d.js?v=1593"></script>
-<script src="show.js?v=1593"></script>
-<script src="board3d.js?v=1593"></script>
-<script src="figs.js?v=1593"></script>
-<script src="mg3d.js?v=1593"></script>
-<script src="records.js?v=1593"></script>
-<script src="minigames.js?v=1593"></script>
-<script src="game.js?v=1593"></script>
+<script src="audio.js?v=1594"></script>
+<script src="lod.js?v=1594"></script>
+<script src="figures.js?v=1594"></script>
+<script src="persona.js?v=1594"></script>
+<script src="scan.js?v=1594"></script>
+<script src="gestos.js?v=1594"></script>
+<script src="mii3d.js?v=1594"></script>
+<script src="show.js?v=1594"></script>
+<script src="board3d.js?v=1594"></script>
+<script src="figs.js?v=1594"></script>
+<script src="mg3d.js?v=1594"></script>
+<script src="records.js?v=1594"></script>
+<script src="minigames.js?v=1594"></script>
+<script src="game.js?v=1594"></script>
 <script>
 /* GitHub Pages deixa la pàgina guardada uns minuts: si n'hi ha una de més nova, la baixem i recarreguem (un sol cop) */
 (function(){const cur=(document.querySelector('script[src*="game.js"]').src.match(/v=(\d+)/)||[])[1];
@@ -642,9 +642,17 @@ function onPhone(d){
 /* iPhone: en tancar el teclat, Safari pot deixar la pantalla desplaçada i llavors els tocs surten més amunt o més avall del dit (errors 254861 i 300523 de WebKit).
    Quan ja no s'escriu, es mou la pàgina un píxel i es torna a lloc: així torna a calcular on és tot */
 {const V=window.visualViewport,typing=()=>/^(INPUT|TEXTAREA)$/.test((document.activeElement||{}).tagName||'')&&document.activeElement.type!=='range';let last=0;
+/* --H: alçada que es veu de debò. A l'iPhone, amb Chrome, la mida que diu el CSS pot comptar també la barra del navegador, i llavors la pàgina es desplaça i la barra tapa el que hi ha a dalt.
+   --P: mentre s'escriu el nom, el que queda per sobre del teclat; així tot hi cap i no cal moure la pantalla */
+const size=()=>{if($('#phone').hidden)return;const s=document.documentElement.style,w=typing();if(!w)s.setProperty('--H',innerHeight+'px');
+  if(w&&V&&!$('#pPick').hidden&&V.height<innerHeight-80){s.setProperty('--P',Math.round(V.height)+'px');if(scrollY||V.offsetTop>.5)scrollTo(0,0)}else s.removeProperty('--P')};
+size();for(const k of['resize','orientationchange','pageshow'])addEventListener(k,()=>{size();setTimeout(()=>{size();fix()},350)});
+new MutationObserver(size).observe($('#phone'),{attributes:true,attributeFilter:['hidden','class']});
+/* si la pàgina queda desplaçada sense que ningú escrigui, torna a dalt */
+addEventListener('scroll',()=>{if(scrollY>0&&!typing()&&!$('#phone').hidden&&(document.body.classList.contains('playing')||!$('#pPick').hidden))scrollTo(0,0)});
 const fix=()=>{if($('#phone').hidden||typing()||(V&&V.scale>1.01))return;const b=document.body.style,o=b.minHeight;b.minHeight='calc(100vh + 200px)';scrollTo(0,1);scrollTo(0,0);b.minHeight=o;document.body.scrollTop=0};
-document.addEventListener('focusout',()=>[50,350,800].forEach(t=>setTimeout(fix,t)));
-if(V)for(const k of['resize','scroll'])V.addEventListener(k,()=>{const n=Date.now();if(V.offsetTop>.5&&n-last>250){last=n;setTimeout(fix,60)}})}
+document.addEventListener('focusout',()=>[50,350,800].forEach(t=>setTimeout(()=>{size();fix()},t)));
+if(V)for(const k of['resize','scroll'])V.addEventListener(k,()=>{size();const n=Date.now();if(V.offsetTop>.5&&n-last>250){last=n;setTimeout(fix,60)}})}
 /* al mòbil no es pot fer zoom sense voler (pessic, doble toc) */
 ['gesturestart','gesturechange'].forEach(t=>document.addEventListener(t,e=>e.preventDefault()));
 document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
