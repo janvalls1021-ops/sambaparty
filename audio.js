@@ -64,6 +64,8 @@ const FX={
   'teló'(t){[[48,55,60,64,67],[53,60,65,69,72],[55,62,67,71,74],[48,60,67,72,76]].forEach((c,i)=>{const u=t+[0,.36,.54,.9][i],d=[.3,.16,.3,2.2][i];c.forEach(m=>{tone(N(m),u,d,'sawtooth',.06,null,null,.02);tone(N(m)*1.004,u,d,'sawtooth',.04,null,null,.03)});tone(70,u,.5,'sine',.4,null,40)});noise(t,1.6,.16,5000);noise(t+.9,2,.2,6000);[84,88,91,96,100].forEach((m,i)=>bell(m,t+1+i*.07,.07,1.4))},
   whoosh(t){noise(t,.6,.1,1200)},
   tick(t){bell(91,t,.05,.15)},
+  /* k = d'aquí a quants segons ha de sonar */
+  tambor(t,k){t+=k||0;tone(120,t,.34,'sine',.6,null,52);tone(240,t,.12,'triangle',.16,null,120);noise(t,.06,.2,1100)},
   /* molla: cada bot més agut (k = 0, 1, 2...) */
   boing(t,k){const f=N(55+(k||0)*4);tone(f,t,.45,'sine',.22,null,f*2.6);tone(f*1.5,t,.25,'triangle',.06,null,f*3)},
   /* moneda per casella: una escala que puja (k = 0, 1, 2...) */
@@ -102,8 +104,8 @@ window.Sfx={
   toggle(){on=!on;if(ac())master.gain.value=on?.8:0;if(window.__bgm){if(on&&musicOn!==false&&!held)window.__bgm.play().catch(()=>{});else window.__bgm.pause()}return on},
   /* true: música del tauler; false: la del minijoc */
   music(v){track(v?'tauler':null)},
-  /* música de cada minijoc, quan comença a jugar-se: el drac en silenci; els altres, una de les dues cançons a l'atzar */
-  mg(id){track(id==='drac'?null:'minijoc-calma'+(1+Math.floor(Math.random()*2)))},
+  /* música de cada minijoc, quan comença a jugar-se: el drac i la corda (hi ha el tambor) en silenci; els altres, una de les dues cançons a l'atzar */
+  mg(id){track(id==='drac'||id==='corda'?null:'minijoc-calma'+(1+Math.floor(Math.random()*2)))},
   /* talla la música en sec (true) i la torna a engegar on era (false): cadires musicals */
   hold(v){held=v;const a=window.__bgm;if(!a)return;if(v)a.pause();else if(on&&musicOn!==false){a.play().catch(()=>{});fade(a,curV,null,60)}},
   /* canvia la velocitat (1 = normal) i el volum de la música sense aturar-la: trampes de cadires musicals */
