@@ -606,7 +606,7 @@ async function resolveTile(p,rank){
     ui(p,'pick',{title:'Tria el minijoc del duel',opts:opts.map(x=>({id:x.id,name:(x.icon||'')+' '+x.name}))});
     const mv=await waitAct(p,'pick',()=>opts[0].id,25000);ui(p,'watch',{msg:'Mira la tele!'});center('');
     Sfx.music(false);
-    let res=await Minigames.play([p,o],{ui,sfx:(n,k)=>Sfx.mgPlay(n,k),duel:true,played:G.played},(opts.find(x=>x.id===mv)||opts[0]).id);
+    let res=await Minigames.play([p,o],{ui,sfx:(n,k)=>Sfx.mgPlay(n,k),duel:true,played:G.played,records:KEEPS},(opts.find(x=>x.id===mv)||opts[0]).id);
     Sfx.music(true);if(res.ties.length)res=await podiumRow(res,true); /* empat: es tira el dau */
     if(res[0].st)res[0].st.duel++;
     if(res[0]===p){await banner(p.name+' guanya el duel!','+5 per a '+p.name+' · −5 per a '+o.name,'#2ec4b6',1800);
@@ -754,7 +754,7 @@ async function loop(){
       center(`<div class="ban" style="background:#ffc93c">${esc((opts.find(o=>o.id===pickMg)||opts[0]).name)}!</div>`);await sleep(1600);center('');setMe(null);
     }
     Sfx.music(false); /* la cançó només sona a l'illa */
-    ranked=await Minigames.play(G.players,{ui,sfx:(n,k)=>Sfx.mgPlay(n,k),practice:!!PRACT,played:G.played},pickMg);
+    ranked=await Minigames.play(G.players,{ui,sfx:(n,k)=>Sfx.mgPlay(n,k),practice:!!PRACT,played:G.played,records:KEEPS},pickMg);
     Sfx.music(true);
     if(PRACT){$('#hMsg').style.visibility='';await podiumRow(ranked);continue}
     $('#hMsg').style.visibility='';

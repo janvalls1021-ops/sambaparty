@@ -175,7 +175,7 @@ async function cegues(list){
   A.sfx('whoosh');const px=C.position.clone();await play(1500,(dt,el)=>{const k=ease(Math.min(1,el/900)),b=Math.min(1,el/700);C.position.set(lerp(px.x,Tg*U-6,k),lerp(px.y,5.4,k),lerp(px.z,TW/2+9,k));C.lookAt(lerp(px.x+4.5,Tg*U,k),1.6,-1);arc.position.y=b<1?30*(1-b*b):Math.abs(Math.sin((el-700)/130))*Math.max(0,.8-(el-700)/600);if(b>=1&&!arc.hit){arc.hit=1;A.sfx('land')}sh(dt)});
   ord[0].pose('win');if(n>1)ord[n-1].pose('sad');A.sfx('fanfare');const w=title(st,`<small>${A.esc(ord[0].p.name)} s'hi ha acostat més!</small>`);$('#s3 .ttl3').style.top='12%';
   const c0=C.position.clone();await play(2600,(dt,el)=>{const k=ease(Math.min(1,el/1300)),X=ord[0].g.position.x;C.position.set(lerp(c0.x,X+2.5,k),lerp(c0.y,3,k),lerp(c0.z,ord[0].z+8.5,k));C.lookAt(lerp(Tg*U,X,k),2,lerp(-1,ord[0].z,k));sh(dt)});w();
-  ord.forEach(a=>{a.p.mgLabel=dec(a.diff)+' m';a.p.mgRes=dec(a.d)+' m'});
+  ord.forEach(a=>{a.p.mgLabel=dec(a.diff)+' m';a.p.mgRes=dec(a.d)+' m';if(a.d>0)a.p.mgRec={v:Math.round(a.diff*100)/100}});
   await results(st,onlyOrder(ord.map(a=>a.p),p=>p.mgRes+dif(of.get(p).d-Tg,1)),4200,dt=>{if(!sh.t)sh.t=st.add(`<div class="pill" style="left:50%;top:14px;transform:translateX(-50%);font-size:30px;padding:6px 22px;background:#ffd166">Objectiu: ${Tg} m</div>`);sh(dt)});return ord.map(a=>a.p)}
 
 /* =============== SALTA AMUNT =============== */
@@ -221,7 +221,7 @@ async function salta(list){
   A.mgAll(list,{g:'sides',title:'Salta amunt!'});A.listen((p,d)=>{if(d.a==='mv'&&Array.isArray(d.v)&&of.has(p))of.get(p).inp=clamp(+d.v[0]||0,-1,1)});
   await count(st,draw);const clk=clock(st);$('#s3 .clk').style.cssText='right:50%;transform:translateX(50%)';let t0=0;
   await play(secs*1000,(dt,el)=>{let r=dt;while(r>0){const q=Math.min(.012,r);r-=q;tt+=q;act.forEach(a=>step(a,q))}t0=el;clk(secs-el/1000);draw(dt)});
-  A.stop();A.mgAll(list,{g:'msg',msg:'Temps! Mira la tele'});const ord=[...act].sort((a,b)=>b.best-a.best);ord[0].pose('win');ord.forEach(a=>a.p.mgLabel=a.p.mgRes=Math.floor(a.best/50)+' m');
+  A.stop();A.mgAll(list,{g:'msg',msg:'Temps! Mira la tele'});const ord=[...act].sort((a,b)=>b.best-a.best);ord[0].pose('win');ord.forEach(a=>{const m=Math.floor(a.best/50);a.p.mgLabel=a.p.mgRes=m+' m';if(m>0)a.p.mgRec={v:m}});
   await results(st,onlyOrder(ord.map(a=>a.p)),3600,dt=>{draw(dt)});return ord.map(a=>a.p)}
 
 /* =============== TRILERO =============== */
@@ -310,7 +310,7 @@ async function drac(list){
       if(t0!=null)place((performance.now()-t0)/1000);st.render();return !(t0!=null&&performance.now()-t0>2*tc*1000+1500)});
     A.stop();A.mgAll(list,{g:'msg',msg:'Mira les fotos a la tele!'});
     /* revelat: es torna a dibuixar l'escena a l'instant exacte de cada foto */
-    const W=st.W,H=st.H,rows=list.map(p=>{const at=snap.get(p);if(at==null)return{p,s:0,msg:'Sense foto'};const t=(at-t0)/1000,x=place(t);R.setPixelRatio(1);R.setSize(520,Math.round(520/C.aspect),false);st.render();const u=R.domElement.toDataURL('image/jpeg',.82),q=dr.visible?Math.max(0,Math.round(100*(1-Math.abs(x)/(hw+3)))):0;if(q)off0.set(p,Math.abs(x));p.mgRes=q?q+'%':'0%';return{p,u,s:q,msg:t<0?'Massa d\'hora!':q>85?'Ben centrat!':q?'Gairebé!':'Ja havia passat!'}});
+    const W=st.W,H=st.H,rows=list.map(p=>{const at=snap.get(p);if(at==null)return{p,s:0,msg:'Sense foto'};const t=(at-t0)/1000,x=place(t);R.setPixelRatio(1);R.setSize(520,Math.round(520/C.aspect),false);st.render();const u=R.domElement.toDataURL('image/jpeg',.82),q=dr.visible?Math.max(0,Math.round(100*(1-Math.abs(x)/(hw+3)))):0;if(q)off0.set(p,Math.abs(x));p.mgRes=q?q+'%':'0%';if(q)p.mgRec={v:Math.round(1000*(1-Math.abs(x)/(hw+3)))/10};return{p,u,s:q,msg:t<0?'Massa d\'hora!':q>85?'Ben centrat!':q?'Gairebé!':'Ja havia passat!'}});
     R.setPixelRatio(SPR());st.size();dr.visible=false;rows.sort((a,b)=>off0.get(a.p)-off0.get(b.p));
     const c=n<=3?n:n<=8?Math.ceil(n/2):4,w=Math.min(400,(W-80)/c-24,((H-60)/Math.ceil(n/c)-70)*C.aspect);
     const pan=st.add(`<div style="position:absolute;inset:0;background:rgba(20,40,60,.35);display:flex;flex-wrap:wrap;gap:18px;justify-content:center;align-content:center;padding:20px">${rows.map((q,i)=>`<div class="pol" style="width:${w}px;rotate:${(i%2?1:-1)*(1+i%3)}deg;animation-delay:${i*.25}s">${q.u?`<img src="${q.u}" alt="" style="width:100%;display:block">`:`<div style="aspect-ratio:${C.aspect};background:#33414f"></div>`}<span style="display:flex;align-items:center;gap:8px;justify-content:space-between"><span style="display:flex;gap:8px;align-items:center">${A.headHTML(q.p,34)}${A.esc(q.p.name)}</span><b style="font:inherit;color:${q.s>60?'#2ea84f':q.s?'#e08a00':'#e8484f'}">${q.msg}</b></span></div>`).join('')}</div>`);
@@ -805,7 +805,7 @@ async function talla(list){
       o.res=tag(s?(c.dev?'Error: '+dec(c.dev)+' %':'Exacte!'):'No ha tallat',{bg:s&&c.dev<=2?'#a5ec8f':s&&c.dev<=8?'#ffd166':'#ff8a80',h:.4});o.res.position.set(0,-1.8,.3);o.res.visible=false;g.add(o.res);cells.push(o)});
     hud();const best=Math.min(...cs.map(c=>c.dev)),bs=cs.filter(c=>c.dev===best);await wait(1300+n*320);
     if(best<50&&n>1){A.sfx('good');const o=title(st,bs.length===1?'Millor tall: '+A.esc(bs[0].p.name)+'!':'Empat al millor tall!');const e=$('#s3 .ttl3');e.style.top='5%';e.style.fontSize=st.H*.065+'px';await wait(3200);o()}else await wait(2200)}
-  const ord=[...cs].sort((a,b)=>a.tot-b.tot);ord.forEach(c=>{c.p.mgLabel=c.p.mgRes=dec(c.tot)+' %'});
+  const ord=[...cs].sort((a,b)=>a.tot-b.tot);ord.forEach(c=>{c.p.mgLabel=c.p.mgRes=dec(c.tot)+' %';if(c.tot<50)c.p.mgRec={v:c.tot}});
   if(!PR0)cs.forEach(c=>A.mg(c.p,{g:'msg',msg:c.tot===ord[0].tot?'Quin pols! Mira la tele':'Mira la tele'}));
   await results(st,onlyOrder(ord.map(c=>c.p),p=>p.mgRes+' d\'error'),PR0?2000:4200,tick);return ord.map(c=>c.p)}
 
@@ -1079,7 +1079,7 @@ async function castellers(list){
   cs.forEach(c=>{const nm=tag(c.p.name,{bg:c.col,col:'#fff',h:vh*.042});nm.position.set(0,-.1,3.2);c.g.add(nm);const q=c.q=tag(pis(c.N),{bg:c===best?'#ffd166':'#fff8e8',h:vh*(c===best?.07:.055)});q.position.set(c.X,H*c.N+1.25+vh*.02,.5);q.visible=false;c.g.add(q)});
   A.sfx('whoosh');const L2=[...ord].reverse();
   await play(3400+n*350,(dt,el)=>{const k=ease(Math.min(1,el/1500));L2.forEach((c,j)=>{if(!c.q.visible&&el>900+j*350){c.q.visible=true;if(c===best){A.sfx('good');c.m.spr.material.map='win'}else A.sfx('hop')}});const z=lerp(.85,1,k),cy=lerp(vh*.36,vh/2-1.4,k);C.position.set(0,cy+2.2,D*z);C.lookAt(0,cy,0);tick(dt)});
-  ord.forEach(c=>{c.p.mgLabel=c.p.mgRes=pis(c.N);c.p.mgTie=key(c)});A.mgAll(list,{g:'msg',msg:'Mira la tele!'});
+  ord.forEach(c=>{c.p.mgLabel=c.p.mgRes=pis(c.N);c.p.mgTie=key(c);if(c.N>1)c.p.mgRec={v:c.N,x:Math.round(c.t*10)/10}});A.mgAll(list,{g:'msg',msg:'Mira la tele!'});
   await results(st,ord.map(c=>({p:c.p,txt:pis(c.N)+(c.N===PIS?' en '+dec(c.t)+' s':''),n:ord.findIndex(q=>key(q)===key(c))+1})),4200,tick);return ord.map(c=>c.p)}
 
 /* =============== MINIGOLF: cadascú amb la seva pilota i tots alhora. Al mòbil s'estira el dit enrere per apuntar i triar la força, i en deixar-lo anar surt el xut.
@@ -1533,7 +1533,7 @@ async function atura(list){
   /* els telons s'obren un a un: del que s'ha equivocat més al que ho ha clavat */
   tw.forEach(t=>{t.diff=t.res==null?99:Math.abs(t.res/1000-TG)});
   const ord=[...tw].sort((a,b)=>a.diff-b.diff);for(const t of[...ord].reverse()){const w=t===ord[0]&&t.res!=null;if(w){A.sfx('ready');await play(700,tick)}own(t,t.res==null?null:t.res/1000,t.diff<.3?'#4dff7c':t.diff<1?'#ffd23c':'#ff4b3e');t.want=0;t.a.pose(w?'win':t.diff<.6?'':'sad');A.sfx(w?'good':'hop');if(w){t.jump=0;fx.burst(t.x,6.4,.6,60)}await play(w?2400:850,tick)}
-  sign.remove();ord.forEach(t=>{t.p.mgLabel=t.res==null?'—':'±'+t.diff.toFixed(2);t.p.mgRes=t.res==null?'—':f2(t.res/1000)+' s'});await results(st,onlyOrder(ord.map(t=>t.p),p=>p.mgRes==='—'?'—':p.mgRes+dif(of.get(p).res/1000-TG,2)),3800,tick);return ord.map(t=>t.p)}
+  sign.remove();ord.forEach(t=>{t.p.mgLabel=t.res==null?'—':'±'+t.diff.toFixed(2);t.p.mgRes=t.res==null?'—':f2(t.res/1000)+' s';if(t.res!=null)t.p.mgRec={v:Math.round(t.diff*1000)/1000}});await results(st,onlyOrder(ord.map(t=>t.p),p=>p.mgRes==='—'?'—':p.mgRes+dif(of.get(p).res/1000-TG,2)),3800,tick);return ord.map(t=>t.p)}
 
 /* =============== MEMORY =============== */
 async function memory(list){
