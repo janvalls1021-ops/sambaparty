@@ -238,6 +238,7 @@ setTimeout(()=>{if(!window.__ok)box('El joc està tardant molt a carregar. Si no
 <script src="chars.js?v=1551"></script>
 <script src="lib/three.min.js"></script>
 <script src="audio.js?v=1551"></script>
+<script src="lod.js?v=1551"></script>
 <script src="figures.js?v=1551"></script>
 <script src="persona.js?v=1551"></script>
 <script src="scan.js?v=1551"></script>
@@ -393,7 +394,7 @@ function hop(id){
   if(!el||el.classList.contains('drop'))return;el.classList.remove('hop');void el.offsetWidth;el.classList.add('hop');
 }
 $('#bStart').addEventListener('click',()=>{
-  started=true;renderTV();setTimeout(()=>$('#isla').remove(),4000); /* el joc la tapa: que no gasti */
+  started=true;renderTV();setTimeout(()=>{$('#isla').remove();$('#tv').style.display='none'},4000); /* el joc les tapa: que no gastin (les lletres del títol es movien tota la partida) */
   for(const p of players)if(p.online&&p.conn)try{p.conn.send({t:'start'})}catch(e){}
   tvStatus('Partida començada!');
   Game.start(players.filter(p=>p.online||p.bot));
