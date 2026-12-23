@@ -1036,11 +1036,15 @@ function wayside(){const THREE=T(),g=new THREE.Group(),{Part,loft,tube,ball,ring
   bunting([.4,1.4,2.3],11);sign(2.75,10,'La Platja');pots(3.5,9.5,0);lamp(4.4,10,0);crates(6.5,10.5);bunting([7.4,8.5],11);pots(9.5,9.5,1);lamp(10.5,10,3);crates(12.5,10.5);bunting([13.4,14.55],11);pots(15.5,9.5,2);lamp(18.7,10,1);sign(17.6,10,'La Jungla');
   pots(1.5,-9.5,2);pots(5.5,9.5,1);pots(7.5,-9.5,1);crates(10,11);pots(11.5,-9.5,2);pots(13,-9.5,0);pots(16,-9.5,1);
   return g}
-function umbrella(x,z,rnd){const THREE=T(),g=new THREE.Group(),cols=[0xff5a5f,0xffb400,0x2ec4b6,0x7b61ff];
-  const pole=new THREE.Mesh(new THREE.CylinderGeometry(.15,.15,6,5),M(0xffffff));pole.position.y=3;g.add(pole);
-  const top=new THREE.Mesh(new THREE.ConeGeometry(4,1.6,8),M(cols[Math.floor(rnd()*4)]));top.position.y=6.2;top.castShadow=true;g.add(top);
-  const towel=new THREE.Mesh(new THREE.BoxGeometry(2.2,.1,4.2),M(cols[Math.floor(rnd()*4)]));towel.position.set(2.4,.1,0);g.add(towel);
-  g.position.set(x,H(x,z),z);g.rotation.y=rnd()*6;return g}
+/* para-sol de lona: vuit gallons de dos colors amb la vora ondulada, pal inclinat, bola a dalt i una tovallola ratllada */
+function umbrella(x,z,rnd){const THREE=T(),g=new THREE.Group(),{Part,tube,ball,block}=Fig.kit,P=Part(),C=[['#ff5a5f','#fffdf6'],['#ffb400','#fffdf6'],['#2ec4b6','#fffdf6'],['#7b61ff','#ffe9a8']][Math.floor(rnd()*4)],N=8,K=4,M2=5;
+  const v=[],n=N*K,ix=[],col=[];for(let r=0;r<=M2;r++)for(let k=0;k<=n;k++){const a=k/n*6.283,t=r/M2,f=Math.abs(Math.sin(a*N/2)),R=4.3*Math.sin(t*1.45)*(1-.05*t*(1-f)),y=2.05*Math.cos(t*1.5)+(r===M2?-.35*f:0)+.14*f*t;v.push(Math.cos(a)*R,y,Math.sin(a)*R)}
+  const geo=q=>{const G=new THREE.BufferGeometry(),I=[];for(let r=0;r<M2;r++)for(let k=0;k<n;k++)if(Math.floor(k/K)%2===q){const a=r*(n+1)+k,b=a+1,c=a+n+1,d=c+1;I.push(a,b,c,b,d,c,a,c,b,b,c,d)}G.setAttribute('position',new THREE.Float32BufferAttribute(v,3));G.setIndex(I.filter((_,i)=>i%12<6));G.computeVertexNormals();return G};
+  const tl=[.16,0,.1];
+  for(const q of[0,1])P.add(geo(q),C[q],[.95,5.7,0],{r:tl});
+  P.add(tube([[0,-.6,0,.17],[.5,3,0,.16],[1.15,7.4,0,.12]],{seg:7}),'#f3ead8');P.add(ball(8,6),C[0],[1.2,7.85,0],{s:.3});
+  P.add(block(2.5,.14,4.8,.06),C[0],[-2.6,.16,1.2],{r:[0,.35,0]});for(const k of[-1.5,0,1.5])P.add(block(2.52,.16,.55,.06),C[1],[-2.6+Math.sin(.35)*k,.18,1.2+Math.cos(.35)*k],{r:[0,.35,0]});
+  const m=P.mesh();m.material=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});g.add(m);g.position.set(x,H(x,z),z);g.rotation.y=rnd()*6.28;return g}
 function jungleTree(x,z,rnd){
   const THREE=T(),g=new THREE.Group(),s=1.05+rnd()*.9,ln=(rnd()-.5)*3;
   g.add(trunk(9,1.15,0x6b4a30,ln));
