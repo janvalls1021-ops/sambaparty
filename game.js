@@ -276,7 +276,7 @@ body.ingame button:active{transform:translateY(4px);box-shadow:inset 0 -5px 0 rg
 #hCenter .dtot{text-shadow:0 4px 0 rgba(0,0,0,.25),0 8px 24px rgba(0,0,0,.3)}
 .hSteps{text-shadow:0 4px 0 rgba(0,0,0,.25),0 8px 24px rgba(0,0,0,.3)}.hSteps.pop{animation:stepPop .22s}@keyframes stepPop{from{transform:translateX(-50%) scale(1.3)}to{transform:translateX(-50%)}}
 #hCenter .ttl,.vs b,.hnd em{-webkit-text-stroke:0;text-shadow:0 3px 0 rgba(0,0,0,.22),0 6px 20px rgba(0,0,0,.25)}
-#hCenter .toy .ttl{color:#1f2d3d;text-shadow:none}.pnum{display:grid;justify-items:center}.pnum span{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;font:400 32px 'Lilita One';color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.25);box-shadow:0 4px 0 rgba(0,0,0,.15),0 8px 18px rgba(0,0,0,.2)}#bdg.cols{display:grid;gap:8px;align-items:start}#bdg.cols>div{display:grid;gap:6px;padding:0 4px}#bdg.cols .bdg{gap:8px;padding:6px 10px 6px 6px}#bdg.cols .med{width:44px;height:44px;font-size:24px;flex:none}#bdg.cols b{font-size:15px;line-height:1.1}#bdg.cols small{font-size:12px}#hCenter .toy .toy>div:first-child{border-bottom:0!important}.hnd span{border-color:#fff!important}
+#hCenter .toy .ttl{color:#1f2d3d;text-shadow:none}.pnum{display:grid;justify-items:center}.pnum div{display:grid;justify-items:center;align-content:start;gap:8px}.pnum b{font:400 24px 'Lilita One';color:#1f2d3d;background:#fff8e8;border:3px solid #1f2d3d;border-radius:99px;padding:2px 12px;white-space:nowrap}.pnum span{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;font:400 32px 'Lilita One';color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.25);box-shadow:0 4px 0 rgba(0,0,0,.15),0 8px 18px rgba(0,0,0,.2)}#bdg.cols{display:grid;gap:8px;align-items:start}#bdg.cols>div{display:grid;gap:6px;padding:0 4px}#bdg.cols .bdg{gap:8px;padding:6px 10px 6px 6px}#bdg.cols .med{width:44px;height:44px;font-size:24px;flex:none}#bdg.cols b{font-size:15px;line-height:1.1}#bdg.cols small{font-size:12px}#hCenter .toy .toy>div:first-child{border-bottom:0!important}.hnd span{border-color:#fff!important}
 .bdg .med{border:0;box-shadow:inset 0 -6px 0 rgba(0,0,0,.15),0 4px 10px rgba(0,0,0,.2)}/* mentre es juga, el mòbil és un comandament: la capçalera és una tira fina i els botons omplen la pantalla */
 html:has(body.playing){overflow:hidden;overscroll-behavior:none}
 body.playing{overflow:hidden;padding:0!important;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -442,8 +442,8 @@ async function podiumRow(ranked,noDice){
   /* cauen tots de dalt amb la seva posició; els empatats tiren un dau 3D, es recol·loquen i llavors surten els daus guanyats.
      L'illa queda difuminada darrere. Torna l'ordre definitiu */
   const L=[...ranked],ties=ranked.ties||[],w=L.length*150,num=l=>l.map((p,i)=>{const t=ties.find(g=>g.includes(p));return t&&l===L?L.indexOf(t[0]):i});
-  const nums=a=>a.map(i=>`<span style="background:${['#ffc93c','#b9c4d0','#e0935a'][i]||'#a3afbb'}">${i+1}</span>`).join('');
-  center(`<div class="prow" style="flex-direction:column;gap:0"><div class="l3" style="width:${w}px;height:calc(300px + 50vh);margin-top:-50vh"></div><div class="pnum" style="width:${w}px;grid-template-columns:repeat(${L.length},1fr)">${nums(num(L))}</div></div>`);$('#board').classList.add('blr');Board3D.paused=true; /* l'illa de darrere es queda quieta: dibuixar-la i difuminar-la alhora feia anar el podi a batzegades */
+  const nums=l=>num(l).map((i,k)=>`<div><span style="background:${['#ffc93c','#b9c4d0','#e0935a'][i]||'#a3afbb'}">${i+1}</span>${l[k].mgRes?`<b>${esc(l[k].mgRes)}</b>`:''}</div>`).join('');
+  center(`<div class="prow" style="flex-direction:column;gap:0"><div class="l3" style="width:${w}px;height:calc(300px + 50vh);margin-top:-50vh"></div><div class="pnum" style="width:${w}px;grid-template-columns:repeat(${L.length},1fr)">${nums(L)}</div></div>`);$('#board').classList.add('blr');Board3D.paused=true; /* l'illa de darrere es queda quieta: dibuixar-la i difuminar-la alhora feia anar el podi a batzegades */
   const row=MG3D.lineup($('#hCenter .l3'),L.map((p,i)=>({ch:charOf(p),dice:noDice?[]:diceFor(i),win:i===0&&!(ties[0]&&ties[0][0]===p)})),1,{late:1});
   L.forEach(p=>ui(p,'watch',{msg:'Mira la tele!'}));
   await sleep(1300+L.length*300);
@@ -456,7 +456,7 @@ async function podiumRow(ranked,noDice){
     await sleep(1100);
     out=[...L];ties.forEach(g=>{const at=L.indexOf(g[0]);out.splice(at,g.length,...[...g].sort((a,b)=>val.get(b)-val.get(a)))});
     msg.remove();row.order(out.map(p=>L.indexOf(p)));Sfx.play('whoosh');await sleep(450);
-    const e=$('#hCenter .pnum');if(e)e.innerHTML=nums(num(out));await sleep(500);
+    const e=$('#hCenter .pnum');if(e)e.innerHTML=nums(out);await sleep(500);
   }
   if(!noDice){row.dice();Sfx.play('good')}
   const hum=out.filter(p=>!p.bot&&p.online);out.forEach((p,i)=>ui(p,'watch',{msg:(i+1)+'è lloc! Mira la tele',skip:1}));
