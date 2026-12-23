@@ -1262,10 +1262,16 @@ function ufoMesh(){const THREE=T(),{Part,loft,tube,ball,ring,mix,smooth}=Fig.kit
   const beam=new THREE.Mesh(new THREE.CylinderGeometry(3,7.5,1,32,1,true),new THREE.MeshBasicMaterial({color:0x9ffff0,alphaMap:fade,transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
   beam.geometry.translate(0,-.5,0);beam.position.y=-1.5;g.add(beam);
   return{g,beam,lights,alien:al}}
-function trampMesh(){const THREE=T(),g=new THREE.Group(),{Part,tube,ring}=Fig.kit,P=Part(),N=6; /* el típic trampolí rodó negre: tela negra, coixí gris fosc i potes metàl·liques */
-  P.add(ring(5.5,.5,40),'#2a2d33',[0,2.6,0],{r:[Math.PI/2,0,0]});
-  for(let i=0;i<N;i++){const a=i/N*Math.PI*2,c=Math.cos(a),s=Math.sin(a);P.add(tube([[c*5.5,2.5,s*5.5,.16],[c*5.9,1.2,s*5.9,.16],[c*5.9,0,s*5.9,.18]],{seg:6,sub:4}),'#aab3bf')}
-  g.add(P.mesh());const mat=new THREE.Mesh(new THREE.CylinderGeometry(5.05,5.05,.12,40),M(0x15171b,{roughness:.95}));mat.position.y=2.6;g.add(mat);return{g,mat}}
+function trampMesh(){const THREE=T(),g=new THREE.Group(),{Part,tube,ring,ball}=Fig.kit,P=Part(),TAU=Math.PI*2;
+  /* trampolí de fira: coixí de gallons blaus i grocs, molles, sis potes en V amb peus de goma i una estrella a la tela */
+  const pad=new THREE.TorusGeometry(5.55,.62,10,48);{const n=pad.attributes.position;for(let k=0;k<n.count;k++)n.setZ(k,n.getZ(k)*.72)}pad.computeVertexNormals();
+  P.add(pad,(x,y)=>Math.floor((Math.atan2(y,x)/TAU+1)*12+.001)%2?'#2f7fe0':'#ffc93c',[0,2.6,0],{r:[Math.PI/2,0,0]});P.add(ring(5.6,.17,40),'#aab3bf',[0,2.05,0],{r:[Math.PI/2,0,0]});
+  for(let i=0;i<24;i++){const a=i/24*TAU,c=Math.cos(a),q=Math.sin(a);P.add(tube([[c*4.55,2.6,q*4.55,.07],[c*5.1,2.6,q*5.1,.07]],{seg:4,sub:1}),'#dfe6ee')}
+  for(let i=0;i<6;i++){const a=i/6*TAU;for(const d of[-.17,.17]){const b=a+d;P.add(tube([[Math.cos(a+d*.3)*5.6,2.1,Math.sin(a+d*.3)*5.6,.17],[Math.cos(b)*6,0.05,Math.sin(b)*6,.17]],{seg:6,sub:2}),'#aab3bf');P.add(ball(8,6),'#e8484f',[Math.cos(b)*6,.1,Math.sin(b)*6],{s:[.32,.2,.32]})}}
+  g.add(P.mesh());
+  const Q=Part(),st=new THREE.Shape();for(let k=0;k<10;k++){const a=k/10*TAU+TAU/4,r=k%2?.95:2.2;st[k?'lineTo':'moveTo'](Math.cos(a)*r,Math.sin(a)*r)}
+  Q.add(new THREE.CylinderGeometry(4.6,4.6,.12,40),'#26324a');Q.add(new THREE.RingGeometry(3.3,3.65,40),'#5fd0ff',[0,.075,0],{r:[-Math.PI/2,0,0],flat:1});Q.add(new THREE.ShapeGeometry(st),'#ffc93c',[0,.08,0],{r:[-Math.PI/2,0,0],flat:1});
+  const mat=Q.mesh();mat.position.y=2.6;g.add(mat);return{g,mat}}
 const styleOf=g=>Math.max(0,Math.min(3,ZS.filter(z=>z<=g).length-2));
 function gateMesh(k){
   const THREE=T(),g=GATE_IDX[k],A=PATH[g-1],B=PATH[g],st=GATE_STYLE[styleOf(g)];
