@@ -96,7 +96,8 @@ function bake(root,skip){const THREE=T(),by=new Map();root.updateMatrixWorld(tru
       /* al lloc de la peça hi queda un punt buit amb la mateixa posició: és el seu os */
       const q=new THREE.Object3D(),p=o.parent;q.position.copy(o.position);q.quaternion.copy(o.quaternion);q.scale.copy(o.scale);p.children[p.children.indexOf(o)]=q;q.parent=p;o.parent=null;bones.push(q)});
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));g.setAttribute('color',new THREE.BufferAttribute(C,3));g.setAttribute('skinIndex',new THREE.BufferAttribute(SI,4));g.setAttribute('skinWeight',new THREE.BufferAttribute(SW,4));g.setIndex(new THREE.BufferAttribute(I,1));
-    const m=new THREE.SkinnedMesh(g,L[0].material);m.castShadow=L[0].castShadow;m.receiveShadow=L[0].receiveShadow;m.frustumCulled=false;root.add(m);m.bind(new THREE.Skeleton(bones,bones.map(()=>new THREE.Matrix4())),new THREE.Matrix4())}}
+    const m=new THREE.SkinnedMesh(g,L[0].material);m.castShadow=L[0].castShadow;m.receiveShadow=L[0].receiveShadow;
+    /* esfera generosa (hi caben braços, salts i mascotes): si el personatge no surt a la pantalla, no es dibuixa */m.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,1.5,0),6);m.userData.lodC=1;if(ni>900)Lod.add(m,[.03,.07,.16]);root.add(m);m.bind(new THREE.Skeleton(bones,bones.map(()=>new THREE.Matrix4())),new THREE.Matrix4())}}
 
 /* ---------- estudi de fotos: un llenç petit a part, amb la mateixa llum que l'illa ---------- */
 function studio(canvas,w,h){const THREE=T(),R=new THREE.WebGLRenderer({canvas:canvas||document.createElement('canvas'),alpha:true,antialias:true,preserveDrawingBuffer:!canvas});R.debug.checkShaderErrors=false;R.setSize(w,h,false);R.toneMapping=THREE.NeutralToneMapping;

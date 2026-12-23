@@ -169,8 +169,8 @@ function zoneMix(x,z,c,c2,i){/* color segons la zona, amb transició suau */
   const p=zoneP(x,z);let k=0;for(let q=1;q<ZS.length;q++)if(p>=ZS[q])k=q;
   const nx=k+1<ZS.length?ZS[k+1]:1e9,f=sstep(nx-1.2,nx+.3,p);c.setHex(ZPAL[k][i]);if(f>0&&k<4)c.lerp(c2.setHex(ZPAL[k+1][i]),f);return c}
 /* soroll suau repetible (32 cel·les) en una textura: molt més barat que calcular-lo a cada píxel */
-function noiseTex(){const THREE=T(),n=256,d=new Uint8Array(n*n*4),f=t=>t*t*(3-2*t);for(let y=0;y<n;y++)for(let x=0;x<n;x++){const a=x/8,b=y/8,i=a|0,j=b|0,u=f(a-i),v=f(b-j),h=(p,q)=>hash2(p%32+50,q%32+90),k=(y*n+x)*4;d[k]=d[k+1]=d[k+2]=255*((h(i,j)*(1-u)+h(i+1,j)*u)*(1-v)+(h(i,j+1)*(1-u)+h(i+1,j+1)*u)*v);d[k+3]=255}
-  const t=new THREE.DataTexture(d,n,n);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=4;t.needsUpdate=true;return t}
+function noiseTex(){const THREE=T(),n=256,d=new Uint8Array(n*n*4),f=t=>t*t*(3-2*t);for(let y=0;y<n;y++)for(let x=0;x<n;x++){const a=x/8,b=y/8,i=a|0,j=b|0,u=f(a-i),v=f(b-j),h=(p,q)=>hash2(p%32+50,q%32+90),k=(y*n+x)*4;for(let c=0;c<4;c++){const g=(p,q)=>h(p+c*11,q+c*7);d[k+c]=255*((g(i,j)*(1-u)+g(i+1,j)*u)*(1-v)+(g(i,j+1)*(1-u)+g(i+1,j+1)*u)*v)}}
+  const t=new THREE.DataTexture(d,n,n);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=2;t.needsUpdate=true;return t}
 const cellOf=(x,z)=>Math.floor((x+500)/170)*10+Math.floor((z+500)/170);
 /* colors fixos ja convertits: només es llegeixen */
 const HXC=new Map(),HX=h=>{let c=HXC.get(h);if(!c)HXC.set(h,c=new (T().Color)(h));return c};
@@ -209,28 +209,31 @@ function terrain(){
     col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b;
   }
   g.setAttribute('color',new THREE.BufferAttribute(col,3));
-  const mat=TERR_MAT=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.93,metalness:0});
+  const mat=TERR_MAT=new THREE.MeshLambertMaterial({vertexColors:true}); /* mat: sense brillantor es veu igual i costa menys */
   mat.onBeforeCompile=sh=>{sh.uniforms.nz={value:noiseTex()};
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;varying vec3 vWN;').replace('#include <begin_vertex>','#include <begin_vertex>\nvWP=(modelMatrix*vec4(position,1.)).xyz;vWN=normalize(mat3(modelMatrix)*normal);');
-    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;varying vec3 vWN;float rk=0.;vec3 tilt=vec3(0.);float th(vec2 p){p=fract(p*vec2(.1031,.1137));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*7.13);}uniform sampler2D nz;float tn(vec2 p){return texture2D(nz,p/32.).r;}').replace('#include <color_fragment>',`#include <color_fragment>
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;varying vec3 vWN;float rk=0.;vec3 tilt=vec3(0.);uniform sampler2D nz;').replace('#include <color_fragment>',`#include <color_fragment>
       float stp=1.-smoothstep(.5,.82,vWN.y);
-      {vec2 q=vWP.xz;float n1=tn(q*.35),n2=tn(q*1.7+9.),n3=tn(q*.06+4.);
+      {vec2 q=vWP.xz;vec4 a1=texture2D(nz,q*(.38/32.));vec2 a3=texture2D(nz,q*(.09/32.)+.12).rg;float n1=a1.r,n2=texture2D(nz,q*(1.7/32.)+.28).r,n3=a3.r;
       diffuseColor.rgb*=.86+.1*n1+.08*n2+.16*n3;
       float gr=smoothstep(.02,.12,diffuseColor.g-max(diffuseColor.r,diffuseColor.b));
-      diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.14,1.1,.85),gr*smoothstep(.5,.8,tn(q*.5+n1*2.)));
-      diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.8,.88,.82),gr*smoothstep(.5,.85,tn(q*.4-30.)));
+      diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.14,1.1,.85),gr*smoothstep(.5,.8,a1.g));
+      diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.8,.88,.82),gr*smoothstep(.5,.85,a1.b));
       /* roca: lloses planes, cadascuna amb el seu to i la seva inclinació, i esquerda fosca */
       float mx=max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b)),mn=min(diffuseColor.r,min(diffuseColor.g,diffuseColor.b));
       rk=(1.-smoothstep(.2,.36,(mx-mn)/max(mx,.001)))*step(1.,vWP.y);
       /* roca: un sol to amb taques suaus, sense peces */
-      if(rk>.01)diffuseColor.rgb*=mix(1.,.94+.12*tn(q*.12+vWP.y*.08),rk);}
+      if(rk>.01)diffuseColor.rgb*=mix(1.,.94+.12*a3.g,rk);}
       float band=sin(vWP.y*.9+sin(vWP.x*.11)*1.2+sin(vWP.z*.09)*1.2);
       diffuseColor.rgb*=mix(1.,1.1+.04*band,stp); /* penya-segats: una mica més clars (reben menys llum) perquè lliguin amb la resta de la roca */
       diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*1.12,smoothstep(.86,.95,vWN.y)*(1.-smoothstep(.95,1.,vWN.y)));`).replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nnormal=normalize(normal+mat3(viewMatrix)*tilt);')};
   const tg=new THREE.Group();
   {const ix=g.index.array,out={},far=k=>{const x=pos.getX(k),z=pos.getZ(k);return Math.hypot(x,z)/coastR(Math.atan2(z,x))>1.12};for(let i=0;i<ix.length;i+=3)if(!far(ix[i])||!far(ix[i+1])||!far(ix[i+2]))(out[cellOf(pos.getX(ix[i]),pos.getZ(ix[i]))]||=[]).push(ix[i],ix[i+1],ix[i+2]);
-    for(const k in out){const q=new THREE.BufferGeometry(),bb=new THREE.Box3(),pa=pos.array,mn=bb.min,mx=bb.max;for(const n in g.attributes)q.setAttribute(n,g.attributes[n]);q.setIndex(out[k]);for(const j of out[k]){const X=pa[j*3],Y=pa[j*3+1],Z=pa[j*3+2];if(X<mn.x)mn.x=X;if(X>mx.x)mx.x=X;if(Y<mn.y)mn.y=Y;if(Y>mx.y)mx.y=Y;if(Z<mn.z)mn.z=Z;if(Z>mx.z)mx.z=Z}q.boundingSphere=bb.getBoundingSphere(new THREE.Sphere());
-      const m=new THREE.Mesh(q,mat);m.receiveShadow=true;m.matrixAutoUpdate=false;tg.add(m)}}
+    /* versió de lluny: la graella de dos en dos. Els punts que comparteixen dos trossos no es toquen mai: així no s'obren esquerdes */
+    const own=new Int32Array(pos.count).fill(-1),lk=new Uint8Array(pos.count);{let id=0;for(const k in out){for(const j of out[k]){if(own[j]>=0&&own[j]!==id)lk[j]=1;own[j]=id}id++}}
+    const thin=(L,st)=>{const r=j=>{if(lk[j])return j;const x=j%421,z=(j-x)/421;return Math.min(420,Math.round(z/st)*st)*421+Math.min(420,Math.round(x/st)*st)},o=[];for(let i=0;i<L.length;i+=3){const a=r(L[i]),b=r(L[i+1]),c=r(L[i+2]);if(a!==b&&b!==c&&a!==c)o.push(a,b,c)}return o};
+    for(const k in out){const q=new THREE.BufferGeometry(),bb=new THREE.Box3(),pa=pos.array,mn=bb.min,mx=bb.max;for(const n in g.attributes)q.setAttribute(n,g.attributes[n]);q.setIndex(out[k]);for(const j of out[k]){const X=pa[j*3],Y=pa[j*3+1],Z=pa[j*3+2];if(X<mn.x)mn.x=X;if(X>mx.x)mx.x=X;if(Y<mn.y)mn.y=Y;if(Y>mx.y)mx.y=Y;if(Z<mn.z)mn.z=Z;if(Z>mx.z)mx.z=Z}q.boundingSphere=bb.getBoundingSphere(new THREE.Sphere());Lod.pack(q,out[k],[[.6,thin(out[k],2)],[2.2,thin(out[k],4)]]);
+      const m=new THREE.Mesh(q,mat);Lod.hook(m);m.receiveShadow=true;m.matrixAutoUpdate=false;tg.add(m)}}
   return tg;
 }
 /* gespa i flors amb instàncies. THIN: les mates que, de lluny, es dibuixen de mica en mica més clares (no es nota i estalvia molta feina) */
@@ -248,7 +251,7 @@ function grass(){
     const a=Math.floor(rnd()*6),b2=rnd()<.5?2:Math.floor(rnd()*6),R0=2+rnd()*3.5;for(let k=0,n=10+rnd()*14;k<n;k++){const an=rnd()*6.28,r=Math.sqrt(rnd())*R0,fx=x+Math.cos(an)*r,fz=z+Math.sin(an)*r;if(good(fx,fz,6.4))B.push([fx,fz,FC[rnd()<.7?a:b2]])}}
   const blades=n=>{const p=[];for(let i=0;i<n;i++){const a=i/n*6.283,w=.2,l=.55,cx=Math.cos(a),sz=Math.sin(a);p.push(-sz*w,0,cx*w,sz*w,0,-cx*w,cx*l,1.5+(i%2)*.5,sz*l);p.push(...p.slice(-9,-6),...p.slice(-3),...p.slice(-6,-3))}const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute(p,3));const nn=new Float32Array(p.length);for(let i=1;i<nn.length;i+=3)nn[i]=1;q.setAttribute('normal',new THREE.BufferAttribute(nn,3));return q};
   const put=(geo,all,mat,f,thin)=>{const by={};all.forEach(e=>(by[Math.floor((e[0]+500)/85)*20+Math.floor((e[1]+500)/85)]||=[]).push(e));for(const q in by)put1(geo,by[q],mat,f,thin)},put1=(geo,list,mat,f,thin)=>{const im=new THREE.InstancedMesh(geo,mat,list.length);list.forEach((e,k)=>{f(e,k);d.updateMatrix();im.setMatrixAt(k,d.matrix);im.setColorAt(k,c)});im.receiveShadow=true;im.matrixAutoUpdate=false;im.computeBoundingSphere();if(thin)THIN.push([im,list.length]);g.add(im)};
-  const gm=new THREE.MeshStandardMaterial({roughness:.9});
+  const gm=new THREE.MeshLambertMaterial();
   put(blades(6),G,gm,([x,z])=>{const q=1+rnd()*1.1;d.position.set(x,H(x,z)-.1,z);d.rotation.set(0,rnd()*6,0);d.scale.set(q,q*(.8+rnd()*.5),q);c.setHex([0x6fb02c,0x8cc63c,0x4f9427,0xa4cf48][Math.floor(rnd()*4)])});
   B.forEach(e=>e.push(.8+rnd()*.7));
   put(blades(4),B,gm,([x,z,,q])=>{d.position.set(x,H(x,z)-.1,z);d.rotation.set(0,x*9,0);d.scale.set(q*.9,q*.8,q*.9);c.setHex(0x4f9a30)});
@@ -256,7 +259,7 @@ function grass(){
   const fp=[],fc=[];for(let i=0;i<6;i++){const a=i/6*6.283,w=.42,x=Math.cos(a),z=Math.sin(a);const v=[[0,0,0],[x*.5-z*w*.6,.22,z*.5+x*w*.6],[x*.95,.3,z*.95],[0,0,0],[x*.95,.3,z*.95],[x*.5+z*w*.6,.22,z*.5-x*w*.6]];v.forEach(q=>{fp.push(...q);fc.push(1,1,1)})}
   for(let i=0;i<4;i++){const a=i/4*6.283,b=(i+1)/4*6.283;[[0,.34,0],[Math.cos(b)*.24,.14,Math.sin(b)*.24],[Math.cos(a)*.24,.14,Math.sin(a)*.24]].forEach(q=>{fp.push(...q);fc.push(1,.75,.1)})}
   const fg=new THREE.BufferGeometry();fg.setAttribute('position',new THREE.Float32BufferAttribute(fp,3));fg.setAttribute('color',new THREE.Float32BufferAttribute(fc,3));{const nn=new Float32Array(fp.length);for(let i=1;i<nn.length;i+=3)nn[i]=1;fg.setAttribute('normal',new THREE.BufferAttribute(nn,3))}
-  put(fg,B,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.7,side:THREE.DoubleSide}),([x,z,col,q])=>{d.position.set(x,H(x,z)+1.15*q,z);d.rotation.set((rnd()-.5)*.7,rnd()*6,(rnd()-.5)*.7);d.scale.setScalar(q);c.setHex(col)});
+  put(fg,B,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}),([x,z,col,q])=>{d.position.set(x,H(x,z)+1.15*q,z);d.rotation.set((rnd()-.5)*.7,rnd()*6,(rnd()-.5)*.7);d.scale.setScalar(q);c.setHex(col)});
   /* prat de la sortida: mates espesses de brins corbats, fosques a la base i clares a la punta, que el vent mou (ho fa la targeta gràfica) */
   {const L=[],p=[],cl=[],n=8;for(let i=0;i<n;i++){const a=i/n*6.283+(i%2)*.35,ca=Math.cos(a),sa=Math.sin(a),h=1.25+(i*5%4)*.28,o=.18+(i%3)*.16,w=.21,lean=.4+(i*3%5)*.13;
       const q=(t,k)=>[ca*(o+lean*t*t)-sa*w*k,h*t,sa*(o+lean*t*t)+ca*w*k],A=q(0,-1),B=q(0,1),D=q(.55,.75),E=q(.55,-.75),F=q(1,0);
@@ -264,7 +267,7 @@ function grass(){
     const tg=new THREE.BufferGeometry();tg.setAttribute('position',new THREE.Float32BufferAttribute(p,3));tg.setAttribute('color',new THREE.Float32BufferAttribute(cl,3));{const nn=new Float32Array(p.length);for(let i=1;i<nn.length;i+=3)nn[i]=1;tg.setAttribute('normal',new THREE.BufferAttribute(nn,3))}
     let nr=0,fr=0;for(let t=0;t<160000&&(nr<11000||fr<3500);t++){const x=(rnd()-.5)*780,z=(rnd()-.5)*560,rd=roadD(x,z);if(rd<18?nr>=11000:fr>=3500)continue;if(rd<6.3||zoneAt(x,z)!==0||!good(x,z,6.3))continue;
       if(fbm(x*.09+3,z*.09,2)+rnd()*.6<.3)continue;if(rd<18)nr++;else fr++;L.push([x,z])}
-    const m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.85,side:THREE.DoubleSide});
+    const m=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
     m.onBeforeCompile=sh=>{sh.uniforms.sT=SWAY_T;sh.vertexShader='uniform float sT;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n{vec3 ip=instanceMatrix[3].xyz;transformed.xz+=vec2(.13,.07)*sin(sT*1.7+ip.x*.13+ip.z*.09)*position.y*position.y;}');
       sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize(vNormal);')};
     put(tg,L,m,([x,z])=>{const q=.85+rnd()*.75;d.position.set(x,H(x,z)-.12,z);d.rotation.set(0,rnd()*6.28,0);d.scale.set(q*1.15,q*(.75+rnd()*.5),q*1.15);c.setHex([0x5fae3c,0x74bf45,0x4f9f38,0x86c94c][Math.floor(rnd()*4)])},1)}
@@ -554,7 +557,7 @@ function mergeMeshes(list,inv){const THREE=T(),by=new Map();
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));g.setAttribute('color',new THREE.BufferAttribute(CA,3));g.setIndex(e.I);g.computeBoundingSphere();
     /* peces que es gronxen (palmeres): cada vèrtex sap on és la seva base, l'eix i la fase, i el gronxa la targeta gràfica */
     const sw=e.s.some(Boolean);if(sw){const n=L/3,SW=new Float32Array(n*4),AX=new Float32Array(n*3);let v=0;e.p.forEach((a,i)=>{const q=e.s[i]||[0,0,0,0,0,0,0];for(let j=0;j<a.length/3;j++,v++){SW.set(q.slice(0,4),v*4);AX.set(q.slice(4,7),v*3)}});g.setAttribute('sw',new THREE.BufferAttribute(SW,4));g.setAttribute('sax',new THREE.BufferAttribute(AX,3))}
-    const k=matKey(e.m)+(sw?'|sway':'');if(!MERGED_MATS.has(k)){const m=e.m;MERGED_MATS.set(k,(sw?swayMat:x=>x)(new THREE.MeshStandardMaterial({vertexColors:true,roughness:m.roughness,metalness:m.metalness,side:m.side,flatShading:m.flatShading,emissive:m.emissive,emissiveIntensity:m.emissiveIntensity,polygonOffset:m.polygonOffset,polygonOffsetFactor:m.polygonOffsetFactor})))}
+    const k=matKey(e.m)+(sw?'|sway':'');if(!MERGED_MATS.has(k)){const m=e.m;MERGED_MATS.set(k,(sw?swayMat:x=>x)(new THREE[!(m.roughness<.8||m.metalness)?'MeshLambertMaterial':'MeshStandardMaterial']({vertexColors:true,...(!(m.roughness<.8||m.metalness)?{}:{roughness:m.roughness,metalness:m.metalness}),side:m.side,flatShading:m.flatShading,emissive:m.emissive,emissiveIntensity:m.emissiveIntensity,polygonOffset:m.polygonOffset,polygonOffsetFactor:m.polygonOffsetFactor})))}
     const mesh=new THREE.Mesh(g,MERGED_MATS.get(k));mesh.castShadow=true;mesh.receiveShadow=true;out.push(mesh)}
   return out}
 const OCC=[],SLIDE=[];
@@ -787,7 +790,7 @@ function pitMesh(){
   const RS=76,RD=7,vp=new Float32Array(2*(RS+1)*RD*3),vn=new Float32Array(vp.length),vc=new Float32Array(vp.length),vi=[],cA=new THREE.Color(0x5f9632),cB=new THREE.Color(0x9acb4c);
   for(let s=0;s<2;s++)for(let i=0;i<=RS;i++)for(let j=0;j<RD;j++){const o=((s*(RS+1)+i)*RD+j)*3,k=.8+.25*Math.sin(i*1.9+s*2),c=s?cB:cA;vc[o]=c.r*k;vc[o+1]=c.g*k;vc[o+2]=c.b*k;if(i<RS){const A=(s*(RS+1)+i)*RD+j,D=(s*(RS+1)+i)*RD+(j+1)%RD;vi.push(A,A+RD,D,D,A+RD,D+RD)}}
   const vg=new THREE.BufferGeometry();vg.setAttribute('position',new THREE.BufferAttribute(vp,3));vg.setAttribute('normal',new THREE.BufferAttribute(vn,3));vg.setAttribute('color',new THREE.BufferAttribute(vc,3));vg.setIndex(vi);
-  const vine=new THREE.Mesh(vg,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.75,side:THREE.DoubleSide}));vine.castShadow=true;vine.frustumCulled=false;vine.userData.noRay=1;g.add(vine);
+  const vine=new THREE.Mesh(vg,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.75,side:THREE.DoubleSide}));vine.castShadow=true;vine.frustumCulled=false;vine.userData.noRay=1;vine.userData.noLod=1;g.add(vine);
   const lfG=new THREE.BufferGeometry();lfG.setAttribute('position',new THREE.Float32BufferAttribute([0,0,0,.9,.18,.62,1.05,-.05,0, 1.05,-.05,0,.9,.18,.62,2.3,-.25,0, 0,0,0,1.05,-.05,0,.9,.18,-.62, 1.05,-.05,0,2.3,-.25,0,.9,.18,-.62],3));lfG.computeVertexNormals();
   const NL=26,NF=16,lm=new THREE.MeshStandardMaterial({roughness:.7,side:THREE.DoubleSide}),lvs=new THREE.InstancedMesh(lfG,lm,NL),fal=new THREE.InstancedMesh(lfG,lm,NF);[lvs,fal].forEach(m=>{m.frustumCulled=false;m.userData.noRay=1;g.add(m)});lvs.castShadow=true;
   for(let i=0;i<NL;i++)lvs.setColorAt(i,new THREE.Color([0x5fb63c,0x86cc4c,0x479f3c][i%3]));for(let i=0;i<NF;i++)fal.setColorAt(i,new THREE.Color([0x7cc244,0xa8d653,0xe0c24a][i%3]));
@@ -1376,7 +1379,7 @@ window.Board3D={
     R.toneMapping=THREE.NeutralToneMapping;R.toneMappingExposure=1; /* manté els colors vius (ACES els rentava) */
     container.prepend(R.domElement);R.domElement.style.cssText='position:absolute;inset:0;width:100%;height:100%';
     S=new THREE.Scene();S.fog=new THREE.Fog(0x99d4ee,380,1700);sky=skyDome();S.add(sky);
-    try{const pm=new THREE.PMREMGenerator(R),es=new THREE.Scene();es.add(skyDome());S.environment=pm.fromScene(es,.02).texture;S.environmentIntensity=.6}catch(e){}
+    /* sense reflex del cel (environment): el que hi havia sortia negre i costava uns 3 ms per fotograma */
     C=new THREE.PerspectiveCamera(42,1,1,3400);
     S.add(new THREE.HemisphereLight(0xc4ddff,0xd9b27c,1.55)); /* cel blau a dalt, rebot càlid de sorra a baix */
     const sun=new THREE.DirectionalLight(0xffe6bd,3.1);sun.position.set(260,330,190);sun.castShadow=true;
@@ -1408,6 +1411,10 @@ window.Board3D={
     scatterZ(2,8,9,bush,73,{slope:1.2,maxY:34});scatterZ(2,5,10,roundTree,79,{slope:1.2,maxY:30});corals(root);
     clearView();village(root);flattenDecor();life(root);
     if(STAKE&&VILL){let s=991;const r=()=>{s=(s*16807)%2147483647;return s/2147483647};this._mobs=Array.from({length:5},(_,k)=>{const m=mob(VILL.x,VILL.z,r,k);m.visible=false;root.add(m);return m})} /* fets d'entrada: res de parades a mitja partida */
+    /* versions lleugeres de les peces grosses (lod.js); fora la liana i la bandera, que canvien de forma */
+    {const no=new Set();root.traverse(o=>{if(o.userData.flag||o.userData.noLod)o.traverse(q=>no.add(q))});root.updateMatrixWorld(true);
+      root.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh||no.has(o)||o.geometry.userData.lod||Array.isArray(o.material)||o===ocean||o.geometry.groups.length>1)return;const g=o.geometry,n=g.index?g.index.count:g.attributes.position.count;if(n<900)return;
+        const k=o.matrixWorld.getMaxScaleOnAxis();Lod.add(o,[.15,.4,1,2.4].map(c=>c/k))})}
     for(let k=0;k<6;k++)clouds.push(cloud(Math.cos(k)*520,190+k*10,Math.sin(k*1.7)*420,1.5+k%3*.35));clouds.forEach(c=>root.add(c));
     const sm=M(0xd9d4cf,{transparent:true,opacity:.7});
     /* sense fum al cim: ara és una muntanya de roca */
@@ -1432,6 +1439,17 @@ window.Board3D={
     const loop=()=>{this._frame();requestAnimationFrame(loop)};loop();ld.remove();
     this.ready=true;
   },
+  /* només fan ombra les peces que la tenen a la vista (elles o el tros de terra on cau): abans es redibuixava tota l'illa per a cada ombra.
+     Torna true si n'hi ha una que ara es veu i no era al mapa d'ombres */
+  _castCull(){const THREE=T();if(!this._cast){const L=[];root.traverse(o=>{if(o.isMesh&&o.castShadow&&!o.isInstancedMesh&&!o.isSkinnedMesh&&o.frustumCulled){if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();L.push(o)}});
+      this._cast=L;this._cf=new THREE.Frustum();this._cm=new THREE.Matrix4();this._cs=new THREE.Sphere();this._cc=new THREE.Vector3()}
+    C.updateMatrixWorld();const F=this._cf.setFromProjectionMatrix(this._cm.multiplyMatrices(C.projectionMatrix,C.matrixWorldInverse)),q=this._cs,c=this._cc;let add=false;
+    for(const o of this._cast){q.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld);c.copy(q.center);let on=false;
+      if(!o.parent)continue;
+      /* el sol ve de (260,330,190): per cada unitat que es baixa, l'ombra se'n va .79 i .58 */
+      for(let k=0,h=Math.min(90,Math.max(0,c.y+q.radius));k<4&&!on;k++){const t=h*k/3;q.center.set(c.x-.788*t,c.y-t,c.z-.576*t);on=F.intersectsSphere(q)}
+      if(on!==o.castShadow){o.castShadow=on;if(on)add=true}}
+    return add},
   _frame(){if(this.paused)return;
     const dt=Math.min(.05,clock.getDelta()),t=clock.elapsedTime;
     if(SHOW&&SHOW.on){SHOW.frame(dt,C.aspect);return}
@@ -1479,6 +1497,7 @@ window.Board3D={
     C.position.copy(cam.pos);C.position.y+=cam.lift;if(cam.shake>0){cam.shake=Math.max(0,cam.shake-dt*2.2);C.position.x+=Math.sin(t*41)*cam.shake*1.5;C.position.y+=Math.sin(t*53+1)*cam.shake*1.5}C.lookAt(cam.look);if(this._fr%6===0)thinGrass(C.position);
     this.tune('b',()=>R.setPixelRatio(this.pr()));
     const lvl=this._quality('b').lvl;
+    if(this._fr%2===0&&this._castCull())R.shadowMap.needsUpdate=true;
     if((animating&&this._fr%(lvl<2?2:3)===0) /* l'ombra, un fotograma sí i un no: no es nota i estalvia la meitat */||this._fr<5||this._fr%30===0)R.shadowMap.needsUpdate=true;R.render(S,C);
   },
   slot(p){
@@ -1605,7 +1624,7 @@ window.Board3D={
     anim(500,k=>{G.position.lerpVectors(s1,s2,k);G.position.y+=Math.sin(k*Math.PI)*8;G.lookAt(s2.x,G.position.y,s2.z);legs(-Math.sin(k*Math.PI),Math.sin(k*Math.PI))}).then(()=>{root.remove(G);G.traverse(m=>{if(m.isMesh)m.geometry.dispose()})});
     const b=this.slot(p);this._pop(String(to-from),b.x,b.y+20,b.z,{col:'#ff5a5f',size:8,ms:900});this.place();this.focus(p);await sleep(450);
   },
-  _world(w){if((this._w||'main')===w)return false;this._w=w;if(this._volW)this._volW.visible=w==='vol';const THREE=T();R.toneMapping=w==='vol'?THREE.ACESFilmicToneMapping:THREE.NeutralToneMapping; /* amb el to neutre la lava surt rosa */if(w==='vol'){S.background=new THREE.Color(0x1a0805);S.fog=new THREE.Fog(0x2a0c05,120,420);if(sky)sky.visible=false;this._env=this._env||S.environment;S.environment=null}else{S.background=null;S.fog=new THREE.Fog(0x99d4ee,380,1700);if(sky)sky.visible=true;if(this._env)S.environment=this._env}return true},
+  _world(w){if((this._w||'main')===w)return false;this._w=w;if(this._volW)this._volW.visible=w==='vol';const THREE=T();R.toneMapping=w==='vol'?THREE.ACESFilmicToneMapping:THREE.NeutralToneMapping; /* amb el to neutre la lava surt rosa */if(w==='vol'){S.background=new THREE.Color(0x1a0805);S.fog=new THREE.Fog(0x2a0c05,120,420);if(sky)sky.visible=false;}else{S.background=null;S.fog=new THREE.Fog(0x99d4ee,380,1700);if(sky)sky.visible=true;}return true},
   burst(x,y,z,o){o=o||{};const THREE=T(),n=o.n||30;for(let i=0;i<n;i++){const col=o.cols?o.cols[i%o.cols.length]:(o.col||0xffd166);const m=new THREE.Mesh(new THREE.SphereGeometry(o.size||.8,6,5),new THREE.MeshBasicMaterial({color:col,transparent:true,fog:false}));m.position.set(x,y,z);const a=Math.random()*Math.PI*2,b=Math.acos(o.up?Math.random():Math.random()*2-1),sp=(o.speed||25)*(.5+Math.random()*.6);const v=new THREE.Vector3(Math.sin(b)*Math.cos(a)*sp,Math.cos(b)*sp,Math.sin(b)*Math.sin(a)*sp);root.add(m);const l=(o.life||1.4)*(.7+Math.random()*.5);parts.push({m,v,g:o.g==null?18:o.g,life:l,l0:l,grow:o.grow})}},
   orbitAt(x,y,z,dist,h,speed){cam.mode='orbitAt';cam.oc=new (T().Vector3)(x,y,z);cam.od=dist||60;cam.oh=h||30;cam.os=speed==null?.3:speed;const dx=cam.pos.x-x,dz=cam.pos.z-z;cam.oa=Math.atan2(dz,dx)},
   async erupt(ms){const P=new (T().Vector3)(VC.x,H(VC.x,VC.z)+6,VC.z);cam.shake=1.4;const t0=performance.now();while(performance.now()-t0<(ms||1500)){this.burst(P.x,P.y,P.z,{n:6,cols:[0xff4500,0xff7a1a,0xffd166],speed:40,up:1,g:30,size:1.4,life:1.6});await sleep(90)}},
