@@ -1061,9 +1061,13 @@ function bush(x,z,rnd){const THREE=T(),g=new THREE.Group(),c=[[0x5fa030,0x7cbc3a
   g.position.set(x,H(x,z),z);return g}
 function reed(x,z,rnd){const THREE=T(),g=new THREE.Group();for(let i=0;i<5;i++){const r=new THREE.Mesh(new THREE.CylinderGeometry(.08,.1,3+rnd()*2,3),M(0x6b8e23));r.position.set((rnd()-.5)*1.6,1.6,(rnd()-.5)*1.6);r.rotation.z=(rnd()-.5)*.3;g.add(r)}g.position.set(x,H(x,z),z);return g}
 function spire(x,z,rnd){const THREE=T(),s=.8+rnd()*1.2,m=new THREE.Mesh(new THREE.CylinderGeometry(1.2,2.8,9,10),M(0x9ca2b2));m.geometry.translate(0,4.5,0);m.position.set(x,H(x,z)-.5,z);m.scale.set(s,s*(1+rnd()),s);m.rotation.y=rnd()*6;m.castShadow=true;return m}
-function crystal(x,z,rnd){const THREE=T(),g=new THREE.Group(),c=rnd()<.5?0x9b7bff:0x3fe0ff;
-  for(let i=0;i<3;i++){const m=new THREE.Mesh(new THREE.OctahedronGeometry(1.1,0),new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:.9,flatShading:true,roughness:.2}));m.scale.set(.7,2+rnd()*1.5,.7);m.position.set((i-1)*.9,1.8,(i%2)*.6);m.rotation.z=(i-1)*.35;g.add(m)}
-  g.position.set(x,H(x,z),z);g.userData.glow=rnd()*6;return g}
+/* geoda: prismes de sis cares amb punxa, de mides diferents, que surten en ventall d'una base de roca */
+function crystal(x,z,rnd){const THREE=T(),g=new THREE.Group(),c=rnd()<.5?['#8a63ff','#c9b3ff']:['#22b8e8','#b6f3ff'],{Part,ball,tone,mix}=Fig.kit,P=Part(),Q=Part();
+  for(let i=0;i<7;i++){const a=i*2.4+rnd(),d=i?1+.5*rnd():0,h=i?2.2+rnd()*2.4:6,r=i?.5+rnd()*.25:.95,b=new THREE.CylinderGeometry(r*.92,r,h*.74,6).toNonIndexed(),t=new THREE.ConeGeometry(r*.92,h*.26,6).toNonIndexed();b.translate(0,h*.37,0);t.translate(0,h*.87,0);b.computeVertexNormals();t.computeVertexNormals();
+    const o={r:[Math.sin(a)*(i?.42:0),0,-Math.cos(a)*(i?.42:.06)],flat:1},at=[Math.cos(a)*d,.2,Math.sin(a)*d],f=(u,v)=>mix(c[0],c[1],Math.min(1,v/h));P.add(b,f,at,o);P.add(t,f,at,o)}
+  for(let i=0;i<6;i++){const a=i*1.05+rnd()*.4;Q.add(new THREE.DodecahedronGeometry(1,0),tone('#8d857a',.1*rnd()),[Math.cos(a)*2.1,.15,Math.sin(a)*2.1],{s:[1+rnd()*.5,.7+rnd()*.3,.9+rnd()*.4],r:[0,a,0],flat:1})}
+  const m=P.mesh();m.material=new THREE.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.25,emissive:c[0],emissiveIntensity:.35});g.add(m,Q.mesh());
+  g.position.set(x,H(x,z),z);g.scale.setScalar(1.15);return g}
 function obsidian(x,z,rnd){const THREE=T(),m=new THREE.Mesh(new THREE.IcosahedronGeometry(2,2),M(0x5a3424,{roughness:.5}));m.position.set(x,H(x,z)+.6,z);m.scale.set(1+rnd(),.8+rnd()*.8,1+rnd());m.rotation.set(rnd(),rnd(),rnd());m.castShadow=true;return m}
 function lavaPool(x,z,rnd){const THREE=T(),m=new THREE.Mesh(new THREE.CylinderGeometry(2.5+rnd()*2.5,2.8+rnd()*2.5,.4,12),new THREE.MeshStandardMaterial({color:0xff6a00,emissive:0xff4500,emissiveIntensity:1.3}));m.position.set(x,H(x,z)+.15,z);m.userData.glow=rnd()*6;return m}
 function lake(x,z,rnd){const THREE=T(),m=new THREE.Mesh(new THREE.CylinderGeometry(5+rnd()*4,5+rnd()*4,.3,16),new THREE.MeshStandardMaterial({color:0x2fbfd6,roughness:.1,metalness:.1,transparent:true,opacity:.9}));m.position.set(x,H(x,z)+.25,z);m.receiveShadow=true;
