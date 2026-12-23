@@ -742,7 +742,7 @@ const GAMES=[
   {id:'tren',icon:'🚂',name:'El tren ple',desc:'Compta quants passatgers hi van',color:'#e8484f',run:J3.tren},
   {id:'banderes',icon:'🏳️',name:'Banderes',desc:'Endevina de quin país és la bandera',color:'#3a86ff',run:banderes},
   {id:'mapa',icon:'🌍',name:'GeoGuesser',desc:'Marca la ciutat al mapa del món',color:'#19b5c9',run:mapa},
-  {id:'golf',icon:'⛳',name:'Minigol',desc:'Estira el dit enrere, deixa\'l anar i arriba primer al forat',color:'#3fae57',run:J3.golf},
+  {id:'golf',icon:'⛳',name:'Minigolf',desc:'Estira el dit enrere, deixa\'l anar i arriba primer al forat',color:'#3fae57',run:J3.golf},
   {id:'cadires',icon:'🪑',name:'Cadires musicals',desc:'Quan pari la música, corre a seure: sempre falta una cadira',color:'#ff7a3d',run:J3.cadires},
   {id:'pica',icon:'👹',name:'Pica paret',desc:'Corre mentre l\'ogre pica i queda\'t quiet quan es gira',color:'#6f9a44',run:J3.pica},
   {id:'talla',icon:'🧀',name:'Talla per la meitat',desc:'Fes una ratlla amb el dit i parteix la figura en dues meitats iguals',color:'#f5a623',run:J3.talla}
@@ -869,7 +869,7 @@ WORD1.push('ambulància','anell','avet de nadal','bàscula','bústia','calavera'
 
 let last=[],timers=new Set();
 /* quins minijocs tenen gràcia amb n jugadors: amb 5 o 6, Salta amunt parteix massa la pantalla; amb 2, els de grup no funcionen */
-/* Minigol va per parelles: només amb 4 o 6 */
+/* Minigolf va per parelles: només amb 4 o 6 */
 const fits=(g,n)=>!(n>4&&g.id==='salta')&&!(n<3&&['mentider','dibuixa'].includes(g.id));
 window.Minigames={
   GAMES,fits,
