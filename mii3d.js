@@ -32,6 +32,8 @@ function make(ch,raw){
   let was=false;
   function act(){const A=spr.act;if(!A){if(was){was=false;[...arms,...legs].forEach(l=>l.scale.set(1,1,1))}return}was=true;const w=A.w||0,h=A.h||0,q=A.side?1:0,mix=(a,b,c)=>(a+(b-a)*w)*(1-h)+c*h;
     if(A.kind==='slide'){arms.forEach((a,i)=>{if(!(W.fixArm&&i))a.rotation.set(-.3,0,(i?1:-1)*(2.1+Math.sin(performance.now()/70+i)*.25))});legs.forEach((l,i)=>l.rotation.set(-1.4,0,(i?1:-1)*.16));body.rotation.set(A.tilt||0,0,0);return}
+    /* capbussada: braços per davant del cap i cames estirades que pataleja */
+    if(A.kind==='dive'){arms.forEach((a,i)=>{if(!(W.fixArm&&i))a.rotation.set(0,0,(i?1:-1)*2.9)});legs.forEach((l,i)=>l.rotation.set((i?1:-1)*Math.sin(performance.now()/45)*.35,0,0));body.rotation.set(A.tilt||0,0,0);return}
     /* botó: braç amunt i cop avall */
     if(A.kind==='press'){const i=W.fixArm?0:q;arms[i].rotation.set(mix(-.3,-2.7,-1.1),0,0);arms[i].scale.set(1,1+.15*h,1);body.rotation.x=.3*h-.1*w*(1-h);return}
     /* estirar la corda: braços endavant i cames clavades; h = estrebada */

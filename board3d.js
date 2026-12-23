@@ -569,6 +569,12 @@ const OCC=[],SLIDE=[];
 function flattenDecor(){const THREE=T();if(!DECOR)return;
   {const hit=o=>(o.position.x||o.position.z)&&SLIDE.some(p=>Math.hypot(p.x-o.position.x,p.z-o.position.z)<9);for(const ch of DECOR.children.slice()){if(hit(ch))DECOR.remove(ch);else if(!ch.position.x&&!ch.position.z)for(const t of ch.children.slice())if(hit(t))ch.remove(t)}}
   DECOR.updateMatrixWorld(true);
+  /* el viatge de la limusina es veu de costat: cap arbre enganxat al camí en aquest tros */
+  if(LIMO){const THREE=T(),b=new THREE.Box3(),z=new THREE.Vector3(),c=new THREE.Vector3(),out=[],way=[],near=o=>{b.setFromObject(o);if(b.isEmpty())return false;b.getSize(z);b.getCenter(c);if(z.y<8||Math.max(z.x,z.z)<6||Math.max(z.x,z.z)>45)return false;
+      for(const[P,n]of way){const x=c.x-P.x,y=c.z-P.z,l=-(x*n.x+y*n.z);if(l>3&&l<46&&Math.abs(-x*n.z+y*n.x)<12+Math.max(z.x,z.z)/2)return true}return false},
+      walk=o=>{for(const ch of o.children){if(ch.userData.villager||ch.userData.house)continue;if(near(ch)&&!ch.children.some(q=>q.children.length||q.position.x||q.position.z))out.push(ch);else walk(ch)}};
+    /* la càmera no canvia de costat encara que el camí giri */
+    for(let i=LIMO.at,n0=null;i<=Math.min(PATH.length-1,LIMO.at+10);i++){const{P,n}=LIMO.spot(i);if(n0&&n.dot(n0)<0)n.negate();n0=n;way.push([P,n])}walk(DECOR);out.forEach(o=>o.parent.remove(o))}
   DECOR.traverse(o=>{if(!o.isMesh)return;if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();const b=o.geometry.boundingSphere.clone().applyMatrix4(o.matrixWorld);if(b.radius>1.6)OCC.push([b.center,b.radius*.8])});
   const ok=o=>o.isMesh&&!o.isInstancedMesh&&!o.material.map&&!o.material.transparent&&!Array.isArray(o.material);
   const hasUD=o=>{let r=false;o.traverse(q=>{for(const k in q.userData){r=true;break}});return r};
@@ -1191,24 +1197,79 @@ function rexMesh(){
   const arm=new THREE.Mesh(new THREE.BoxGeometry(2,.8,.8),dark);arm.position.set(3.6,10.6,2.4);rex.add(arm);
   return {rex,jaw,head};
 }
-/* limusina: silueta de cotxe llarg (el morro mira a +x), negre lluent, vidres foscos, franja d'or, llums i llandes */
-function limoMesh(){const THREE=T(),g=new THREE.Group(),{Part,ball,ring,block,tone}=Fig.kit,P=Part(),V2=q=>new THREE.Vector2(...q),
-  ex=(pts,d,bev,y)=>{const s=new THREE.Shape(pts.map(V2)),q=new THREE.ExtrudeGeometry(s,{depth:d,bevelEnabled:!!bev,bevelThickness:bev,bevelSize:bev,bevelSegments:3,curveSegments:8});q.translate(0,y||0,-d/2);return q},W='#f7f3ea',W2='#e4ddd0',G='#ffc23a',CR='#cfd8e2',GL='#2c4f7c';
-  /* carrosseria blanca perlada, sostre, i un baix més fosc: abans, tot negre, no se'n distingia res */
-  P.add(ex([[-9.2,1],[9.4,1],[9.7,2.3],[9,2.95],[5.9,3.1],[-8.8,3.1],[-9.5,2.6]],3.9,.35),W);P.add(ex([[-9,.75],[9.2,.75],[9.5,1.5],[-9.3,1.5]],4.05,.3),W2);
-  P.add(ex([[5.5,3.1],[4.5,4.45],[-7.4,4.55],[-8.6,3.1]],3.35,.25),GL);P.add(ex([[4.45,4.42],[4.1,4.78],[-7.1,4.86],[-7.55,4.5]],3.5,.22),W);
-  /* muntants entre finestres, portes i manetes */
-  for(const x of[3.4,1.1,-1.2,-3.5,-5.8])P.add(block(.34,1.6,4.02,.08),W,[x,3.75,0]);for(const m of[-1,1]){for(const x of[3.4,1.1,-3.5,-5.8])P.add(block(.07,1.75,.06,.02),'#b9b0a2',[x,2.05,m*2.31]);for(const x of[2.6,-4.3])P.add(block(.6,.13,.12,.05),G,[x,2.62,m*2.35]);
-    P.add(block(18.6,.2,.1,.05),G,[0,1.62,m*2.36]);P.add(ball(10,8),CR,[4.7,3.25,m*2.55],{s:[.28,.24,.34]})}
-  /* un brillant blau clar a cada vidre: es veuen com vidres i no com un forat */
-  for(const m of[-1,1])for(const x of[2.25,-.05,-2.35,-4.65])P.add(block(.28,1.05,.05,.02),'#9fd0f5',[x+.35,3.78,m*1.96],{r:[m*-.02,0,-.35],flat:1});
-  for(const x of[-6,6.2])for(const z of[-2.2,2.2]){P.add(new THREE.CylinderGeometry(1.2,1.2,.75,24),'#23262e',[x,1.1,z],{r:[Math.PI/2,0,0]});P.add(new THREE.CylinderGeometry(.68,.68,.8,18),CR,[x,1.1,z],{r:[Math.PI/2,0,0]});P.add(ball(8,6),G,[x,1.1,z+Math.sign(z)*.42],{s:[.2,.2,.1]})}
-  P.add(block(.35,.95,2.3,.12),CR,[9.85,1.75,0]);for(const k of[-.8,-.4,0,.4,.8])P.add(block(.12,.75,.1,.03),'#59626e',[10.04,1.75,k]);P.add(block(.4,.35,4.5,.12),CR,[9.95,.95,0]);P.add(block(.4,.35,4.5,.12),CR,[-9.85,1.05,0]);
-  for(const z of[-1.75,1.75]){P.add(ball(12,8),'#fff6c4',[9.85,2.15,z],{s:[.28,.36,.46],flat:1});P.add(block(.2,.42,.9,.1),'#ff3b3b',[-9.85,2.3,z],{flat:1})}
-  P.add(ball(10,8),G,[9.1,3.15,0],{s:[.3,.42,.2]}); /* figureta d'or al morro */
-  /* banderetes de festa */
-  for(const z of[-1.9,1.9]){P.add(new THREE.CylinderGeometry(.06,.06,1.5,6),CR,[8.4,3.6,z]);P.add(block(1,.6,.06,.02),'#ff5a5f',[7.85,4.05,z],{flat:1})}
-  const m=P.mesh();m.material=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.3});g.add(m);return g}
+/* reflex del cel per a la pintura, els vidres i els cromats de la limusina. Només el porten els seus materials: posat a tota l'illa costava uns 3 ms per fotograma */
+let SHINE=null;
+function shine(){if(SHINE)return SHINE;const THREE=T(),sc=new THREE.Scene(),g=new THREE.SphereGeometry(50,32,24),p=g.attributes.position,c=new Float32Array(p.count*3),q=new THREE.Color(),mixc=(a,b,k)=>q.set(a).lerp(new THREE.Color(b),k);
+  for(let i=0;i<p.count;i++){const y=p.getY(i)/50;if(y>0)mixc(0xf4fbff,0x3f93dc,Math.min(1,y*1.6));else mixc(0xb9c98a,0x4f7a35,Math.min(1,-y*2.5));c.set([q.r,q.g,q.b],i*3)}
+  g.setAttribute('color',new THREE.BufferAttribute(c,3));sc.add(new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide})));
+  /* dos núvols molt clars: són els brillants que corren per la carrosseria */
+  for(const[x,y,z,w,h]of[[22,26,18,26,9],[-26,22,-14,30,8],[0,34,-20,22,10]]){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:new THREE.Color(4,4,3.8),side:THREE.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);sc.add(m)}
+  const G=new THREE.PMREMGenerator(R);SHINE=G.fromScene(sc,.02).texture;G.dispose();return SHINE}
+/* limusina (el morro mira a +x): carrosseria arrodonida, vidres transparents amb seients vermells a dins, sostre obert, portes, fars i rodes que giren.
+   Només n'hi ha una a tota l'illa: l'aparcada al costat de la casella és la que et recull */
+let LIMO=null;const LS=1.35;
+function limoMesh(){const THREE=T(),g=new THREE.Group(),body=new THREE.Group(),{Part,loft,ball,ring,block,tube}=Fig.kit,P=Part(),Q=Part(),I=Part(),PI=Math.PI,
+  W='#f4efe6',W2='#d9d1c4',G='#ffc23a',CR='#dfe6ee',RD='#c8283a',RD2='#8f1828',DK='#22252d',
+  turn=new THREE.Matrix4().set(0,1,0,0,0,0,1,0,1,0,0,0,0,0,0,1),
+  /* volum estirat de cua a morro: [x, mitja amplada, mitja alçada, alçada del centre], amb els cantons arrodonits */
+  hull=(L,n)=>loft(L,{seg:40,sub:5,mod:a=>Math.pow(Math.abs(Math.cos(a))**n+Math.abs(Math.sin(a))**n,-1/n)}).applyMatrix4(turn),
+  std=(o)=>new THREE.MeshStandardMaterial({envMap:shine(),...o});
+  g.rotation.order='YZX';g.add(body);
+  /* carrosseria, faldó i capó */
+  P.add(hull([[-10,1.5,.55,2.25],[-9.6,2.1,.9,2.25],[-8.4,2.36,1.08,2.22],[-4,2.42,1.12,2.2],[1,2.42,1.12,2.2],[5.6,2.42,1.1,2.18],[8.4,2.3,.98,2.08],[9.7,2,.8,1.98],[10.1,1.5,.55,1.95]],4.5),W);
+  P.add(hull([[5,1.2,.3,3.05],[6,1.5,.34,3.05],[8.2,1.3,.3,2.9],[9.4,.8,.18,2.7]],3),W);
+  P.add(hull([[-9.6,1.9,.3,1.15],[-8,2.4,.36,1.12],[0,2.44,.36,1.1],[8,2.36,.36,1.1],[9.7,1.85,.3,1.15]],4),W2);
+  /* sostre en dues peces: al mig hi ha el sostre obert */
+  P.add(hull([[-7.9,1.5,.1,4.86],[-7.2,1.88,.2,4.98],[-5,1.95,.24,5.04],[-2.5,1.95,.24,5.05],[-2.25,1.9,.2,5.05]],4),W);P.add(hull([[1.15,1.9,.2,5.05],[1.4,1.95,.24,5.05],[3,1.92,.23,5.02],[4.1,1.8,.18,4.93],[4.6,1.45,.09,4.84]],4),W);
+  for(const m of[-1,1]){P.add(block(3.6,.3,.34,.1),W,[-.55,5.04,m*1.75]);
+    /* muntants */
+    for(const[x0,x1,r]of[[6,4.35,.13],[1.25,1.25,.17],[-2.35,-2.35,.17],[-5.1,-5.1,.13],[-8.9,-7.6,.18]])P.add(tube([[x0,3.15,m*2.12,r],[(x0+x1)/2,4.05,m*2.04,r],[x1,4.95,m*1.82,r]],{seg:8,sub:2}),W);
+    /* filet d'or, passos de roda, mirall i manetes */
+    Q.add(tube([[-9.3,2.52,m*2.2,.05],[-8,2.5,m*2.44,.07],[0,2.5,m*2.47,.07],[7.6,2.42,m*2.42,.07],[9.3,2.3,m*2.1,.05]],{seg:6}),G);
+    for(const x of[-6.3,6.5]){I.add(new THREE.CylinderGeometry(1.58,1.58,.1,28),'#14161b',[x,1.42,m*2.42],{r:[PI/2,0,0]});Q.add(new THREE.TorusGeometry(1.6,.09,6,28,PI),CR,[x,1.42,m*2.46])}
+    Q.add(tube([[5,3.3,m*2.2,.07],[5.1,3.55,m*2.6,.07]],{seg:6}),CR);P.add(ball(14,10),W,[5.1,3.7,m*2.72],{s:[.24,.32,.4]});
+    Q.add(block(.62,.13,.12,.05),G,[-5.8,2.8,m*2.46])}
+  /* morro: graella, para-xocs, figureta; cua: para-xocs i matrícula */
+  Q.add(block(.3,1,2.1,.12),CR,[10.02,1.98,0]);for(let k=-4;k<=4;k++)I.add(block(.1,.78,.1,.03),'#3a4049',[10.18,1.98,k*.21]);
+  Q.add(tube([[8.9,1.12,-2.4,.16],[10.2,1.08,-1.7,.22],[10.5,1.08,0,.24],[10.2,1.08,1.7,.22],[8.9,1.12,2.4,.16]],{seg:10}),CR);Q.add(tube([[-9,1.2,-2.4,.16],[-10.1,1.2,-1.7,.22],[-10.3,1.2,0,.24],[-10.1,1.2,1.7,.22],[-9,1.2,2.4,.16]],{seg:10}),CR);
+  Q.add(tube([[9,3.05,0,.16],[9.05,3.4,0,.1],[8.85,3.75,0,.05]],{seg:8}),G);Q.add(ball(10,8),G,[9.1,3.5,0],{s:[.2,.2,.2]});
+  for(const m of[-1,1])Q.add(ring(.5,.1,24),CR,[9.86,2.2,m*1.58],{r:[0,PI/2,0]});
+  /* interior: terra, seients vermells encoixinats, volant i minibar */
+  I.add(block(13.4,.2,3.7,.08),RD2,[-1.4,3.3,0]);
+  for(const x of[-6.9,-3.6,2.7]){I.add(block(.55,1.35,3.2,.22),RD,[x,3.95,0],{r:[0,0,.12]});for(const z of[-1,0,1])I.add(ball(10,8),'#e24a58',[x+.28,3.95,z],{s:[.14,.5,.42]})}
+  I.add(ring(.42,.07,18),DK,[4,3.85,-.9],{r:[0,PI/2,0]});I.add(block(.8,.5,3.3,.12),DK,[4.9,3.45,0]);
+  const dark=M(0xffffff,{vertexColors:true,roughness:.7}),paint=std({vertexColors:true,roughness:.2,metalness:.12,envMapIntensity:.55}),metal=std({vertexColors:true,roughness:.16,metalness:.85,envMapIntensity:1.15}),
+    glass=std({color:0x16283c,roughness:.04,metalness:.2,envMapIntensity:1.1,transparent:true,opacity:.42,depthWrite:false}),
+    put=(p,m,to)=>{const o=p.mesh();o.material=m;(to||body).add(o);return o};
+  /* portes (una a cada banda, davant del sostre obert): el forat fosc és a la carrosseria i la porta el tapa */
+  const doors=[-1,1].map(m=>{I.add(block(2.9,2,.06,.02),RD2,[-.55,2.35,m*2.425]);const d=new THREE.Group(),A=Part(),B=Part();d.position.set(.95,0,m*2.46);
+    A.add(block(2.95,2.02,.16,.07),W,[-1.5,2.35,0]);A.add(tube([[-.05,3.3,-m*.2,.12],[-.12,4.2,-m*.32,.11],[-.25,4.85,-m*.55,.1],[-2.75,4.85,-m*.55,.1],[-2.88,4.2,-m*.32,.11],[-2.95,3.3,-m*.2,.12]],{seg:8}),W);
+    B.add(block(2.85,.13,.1,.04),G,[-1.5,2.5,m*.09]);B.add(block(.62,.13,.16,.05),G,[-2.4,2.85,m*.12]);put(A,paint,d);put(B,metal,d);body.add(d);return{d,m}});
+  put(P,paint);put(Q,metal);put(I,dark);
+  {const sh=new THREE.Shape([[5.75,3.2],[4.35,4.85],[-7.55,4.9],[-8.75,3.2]].map(q=>new THREE.Vector2(...q))),e=new THREE.ExtrudeGeometry(sh,{depth:3.5,bevelEnabled:true,bevelThickness:.16,bevelSize:.06,bevelSegments:2});e.translate(0,0,-1.75);const w=new THREE.Mesh(e,glass);w.renderOrder=2;body.add(w)}
+  /* fars i pilots: apagats, fins que arrenca */
+  const lampM=new THREE.MeshBasicMaterial({color:0xe9e2c8}),stopM=new THREE.MeshBasicMaterial({color:0xb01e26}),LP=Part(),SP=Part();
+  for(const m of[-1,1]){LP.add(ball(16,10),'#ffffff',[9.86,2.2,m*1.58],{s:[.26,.46,.46]});SP.add(ball(16,10),'#ffffff',[-9.72,2.4,m*1.5],{s:[.24,.34,.62]})}put(LP,lampM);put(SP,stopM);
+  /* llum dels fars: dos cons que s'esvaeixen (no són llums de veritat: canviar-ne el nombre faria preparar tots els materials) */
+  const bg=new THREE.CylinderGeometry(.45,2.9,13,24,1,true);bg.translate(0,-6.5,0);bg.rotateZ(PI/2);{const p=bg.attributes.position,c=new Float32Array(p.count*3);for(let i=0;i<p.count;i++){const k=(1-Math.min(1,Math.abs(p.getX(i))/13))**1.5;c.set([k,k*.9,k*.6],i*3)}bg.setAttribute('color',new THREE.BufferAttribute(c,3))}
+  const beam=new THREE.Group(),bm=new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.13,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:false});for(const m of[-1,1]){const b=new THREE.Mesh(bg,bm);b.position.set(10,2.2,m*1.58);beam.add(b)}beam.visible=false;body.add(beam);
+  /* rodes: pneumàtic amb franja blanca, llanda de radis i botó d'or */
+  const wheels=[];for(const x of[-6.3,6.5])for(const m of[-1,1]){const st=new THREE.Group(),sp=new THREE.Group(),A=Part(),B=Part();
+    A.add(new THREE.LatheGeometry([[.7,-.34],[1.12,-.38],[1.26,-.24],[1.3,0],[1.26,.24],[1.12,.38],[.7,.34]].map(q=>new THREE.Vector2(...q)),30),DK,[0,0,0],{r:[PI/2,0,0]});A.add(new THREE.TorusGeometry(.93,.07,6,30),'#f7f3ea',[0,0,m*.36]);A.add(new THREE.CylinderGeometry(.72,.72,.5,24),'#3a4049',[0,0,0],{r:[PI/2,0,0]});
+    B.add(new THREE.TorusGeometry(.72,.08,6,28),CR,[0,0,m*.32]);for(let k=0;k<8;k++){const a=k*PI/4;B.add(block(.62,.12,.1,.03),CR,[Math.cos(a)*.4,Math.sin(a)*.4,m*.32],{r:[0,0,a]})}B.add(ball(12,8),G,[0,0,m*.36],{s:[.2,.2,.14]});
+    put(A,dark,sp);put(B,metal,sp);st.add(sp);st.position.set(x,1.3,m*2.28);g.add(st);wheels.push({st,sp,front:x>0})}
+  g.scale.setScalar(LS);
+  /* per a les ombres (Lod.shadows) és de les que es mouen des del principi: si no, el primer cop que arrenca es refaria l'ombra de tota l'illa */
+  g.traverse(o=>{if(o.isMesh&&o.material!==paint&&!(o.material===dark&&o.parent!==body))o.castShadow=false; /* l'ombra la fan la carrosseria i les rodes: la resta queda a dins */if(o.isMesh)o._om={m:new THREE.Matrix4(),v:0,k:2,n:0,p:0,r:0,b:3,on:false}});
+  return{g,body,doors,beam,lampM,stopM,wheels,
+    /* la posa a (x,y,z) mirant cap a t (pot pujar o baixar) i fa rodar les rodes segons el que ha avançat */
+    put(x,y,z,t,yaw){const d=(x-g.position.x)*t.x+(z-g.position.z)*t.z;if(Math.abs(d)<40)wheels.forEach(w=>w.sp.rotation.z-=d/(1.3*LS));g.position.set(x,y,z);g.rotation.set(t.roll||0,Math.atan2(-t.z,t.x)+(yaw||0),Math.atan2(t.y,Math.hypot(t.x,t.z)))},
+    lights(on,stop){lampM.color.set(on?0xfffbe0:0xe9e2c8);stopM.color.set(stop?0xff4a3a:0xb01e26);beam.visible=!!on},
+    /* aparcada a la banda de dins del camí, una mica abans de la casella i: així mai no tapa el jugador */
+    spot(i){const A=PATH[Math.max(0,i-1)],P=PATH[i],B=PATH[Math.min(PATH.length-1,i+1)],t=new THREE.Vector3(B.x-A.x,0,B.z-A.z).normalize(),n=new THREE.Vector3(-t.z,0,t.x);if(n.x*(P.x-VC.x)+n.z*(P.z-VC.z)>0)n.negate();
+      const x=P.x+n.x*14-t.x*12,z=P.z+n.z*14-t.z*12;return{P,t,n,x,z}},
+    ground(x,z,t){const L=6.4*LS,w=2.3*LS,h=(a,b)=>H(x+t.x*L*a-t.z*w*b,z+t.z*L*a+t.x*w*b),A=h(1,1),B=h(1,-1),C2=h(-1,1),D=h(-1,-1),d=new THREE.Vector3(t.x,(A+B-C2-D)/(4*L),t.z);d.roll=Math.atan2(B+D-A-C2,4*w);return{y:Math.max((A+B+C2+D)/4,H(x,z)-.3)+.1,t:d}}, /* amb les quatre rodes a terra, també de costat */
+    park(i){const s=this.spot(i),q=this.ground(s.x,s.z,s.t);this.put(s.x,q.y,s.z,q.t);this.lights(0,0);body.position.set(0,0,0);body.rotation.set(0,0,0);wheels.forEach(w=>w.st.rotation.y=0);doors.forEach(d=>d.d.rotation.y=0);g.visible=true}}}
 /* goril·la esquena platejada (davant = +z), fet amb les peces de l'ogre: cos continu amb el pelatge pintat als vèrtexs,
    pit i cara de pell, cresta al cap, mandíbula que s'obre, i braços llargs espatlla > colze > puny per caminar amb els artells */
 function gorillaMesh(){const THREE=T(),{Part,loft,tube,ball,tone,mix,smooth}=Fig.kit,g=new THREE.Group(),body=new THREE.Group();body.position.y=6.4;g.add(body);
@@ -1317,8 +1378,7 @@ function specialMesh(type,i){
     N.add(tube([[2.5,1.4,1,.05],[3.1,3.2,1.3,.42],[3.5,5,1.5,.02]],{seg:8,flat:.16}),(u,v)=>v>3.9?'#fffdf6':'#5a3a22');
     g.add(N.mesh());g.scale.setScalar(1.15);
     g.position.set(sx,H(sx,sz),sz);
-  }else if(type==='Z'){ /* limusina aparcada */
-    const lm=limoMesh();lm.scale.setScalar(.8);g.add(lm);g.position.set(sx,H(sx,sz),sz);g.lookAt(P.x,H(sx,sz),P.z);g.rotateY(Math.PI/2);
+  }else if(type==='Z'&&!LIMO){LIMO=limoMesh();LIMO.at=i;LIMO.park(i);{const s=LIMO.spot(i);for(const k of[-9,2,13])SLIDE.push({x:s.x+s.t.x*k,z:s.z+s.t.z*k})} /* cap fanal ni test a sobre del cotxe */return LIMO.g /* limusina aparcada: la mateixa que surt a la cinemàtica */
   }
   return g;
 }
@@ -1477,9 +1537,9 @@ function royalMesh(kind){const R=Fig.royal(kind);R.g.scale.setScalar(3.5);return
 /* gala de presentació (show.js): mentre és `on`, es dibuixa el teatre en lloc de l'illa */
 let SHOW=null;
 
-/* models que surten a mitja partida (àliga, tigre, goril·la, OVNI, limusina): es fan un sol cop, mentre carrega l'illa, i es tornen a fer servir.
+/* models que surten a mitja partida (àliga, tigre, goril·la, OVNI): es fan un sol cop, mentre carrega l'illa, i es tornen a fer servir.
    Cada cop surten tal com eren acabats de fer */
-const KEEP={eagle:()=>eagleMesh(),tiger:()=>tigerMesh(),gorilla:()=>gorillaMesh(),ufo:()=>ufoMesh(),limo:()=>limoMesh()},KEPT={};
+const KEEP={eagle:()=>eagleMesh(),tiger:()=>tigerMesh(),gorilla:()=>gorillaMesh(),ufo:()=>ufoMesh()},KEPT={};
 function kept(k){let e=KEPT[k];if(!e){const o=KEEP[k](),L=[];(o.g||o).traverse(n=>L.push([n,n.position.clone(),n.quaternion.clone(),n.scale.clone(),n.visible]));e=KEPT[k]={o,L}}
   else e.L.forEach(([n,p,q,z,v])=>{n.position.copy(p);n.quaternion.copy(q);n.scale.copy(z);n.visible=v});return e.o}
 /* ---------- API ---------- */
@@ -2249,30 +2309,56 @@ window.Board3D={
     }finally{Lv.busy=false;Lv.pin=null;Lv.load=0;Lv.str=1;s.hang=undefined;s.air=0;s.scale.set(W,HH,1);s.material.rotation=0;s.material.map='';p.pos=to}
     this.place();this.focus(p);
   },
-  /* LIMUSINA, ràpida: arriba frenant, el jugador surt pel sostre saludant, recorre el camí (una nota per casella), baixa d'un salt i el cotxe marxa */
+  /* LIMUSINA, uns 4 s: l'aparcada engega i derrapa fins al jugador, hi entra de cap per la porta, viatja amb mig cos fora del sostre i la frenada el dispara fins a la casella */
   async limo(p,to){
-    const THREE=T(),lm=kept('limo'),V=(x,y,z)=>new THREE.Vector3(x,y,z),from=p.pos,a=PATH[from],pts=[];root.add(lm);
-    for(let i=from;i<=to;i++)pts.push(V(PATH[i].x,PATH[i].y+.4,PATH[i].z));if(pts.length<2)pts.push(pts[0].clone().add(V(1,0,0)));
-    const curve=new THREE.CatmullRomCurve3(pts),put=(q,tg)=>{lm.position.copy(q);lm.lookAt(q.x+tg.x,q.y,q.z+tg.z);lm.rotateY(-Math.PI/2)};
-    const shot=(px,py,pz,lx,ly,lz)=>{cam.pos.set(px,py,pz);cam.look.set(lx,ly,lz);cam.tpos.copy(cam.pos);cam.tlook.copy(cam.look)};cam.mode='follow';
-    const t0=curve.getTangent(0),side=q=>{const s=V(-q.z,0,q.x);return s.dot(V(cam.pos.x-a.x,0,cam.pos.z-a.z))<0?s.negate():s},sd=side(t0),D=44;
-    /* arriba frenant fins al jugador */
-    const st=V(a.x-t0.x*45,0,a.z-t0.z*45),c0=cam.pos.clone(),l0=cam.look.clone();Sfx.play('whoosh');
-    await anim(600,k=>{const e=1-(1-k)**3,x=st.x+(a.x-st.x)*e,z=st.z+(a.z-st.z)*e;put(V(x,H(x,z)+.4,z),t0);lm.rotateZ(-.06*Math.sin(Math.min(1,k*1.3)*Math.PI));
-      shot(c0.x+(a.x+sd.x*D-c0.x)*e,c0.y+(a.y+13-c0.y)*e,c0.z+(a.z+sd.z*D-c0.z)*e,l0.x+(a.x-l0.x)*e,l0.y+(a.y+5-l0.y)*e,l0.z+(a.z-l0.z)*e)});
-    /* salta dins i surt pel sostre */
-    Sfx.play('hop');this.pose(p,'win');const p0=p.g.position.clone();
-    await anim(300,k=>{p.g.position.set(p0.x+(lm.position.x-p0.x)*k,p0.y+Math.sin(k*Math.PI)*6+(lm.position.y+1.2-p0.y)*k,p0.z+(lm.position.z-p0.z)*k)});
-    /* recorregut: acceleració, creuer i frenada; la càmera el segueix de costat */
-    const ms=Math.min(1900,Math.max(1200,curve.getLength()*7));let lit=0;
-    await anim(ms,k=>{const u=Math.min(1,Math.max(0,k<.2?k*k/.4:k>.8?1-(1-k)*(1-k)/.4:(k-.1)/.8)),q=curve.getPointAt(u),tg=curve.getTangentAt(Math.min(.999,u));put(q,tg);
-      p.g.position.set(q.x,q.y+1.2,q.z);const s=side(tg);shot(q.x+s.x*D-tg.x*10,q.y+13,q.z+s.z*D-tg.z*10,q.x+tg.x*6,q.y+5,q.z+tg.z*6);
-      const n=to-from;while(lit<n&&u>=(lit+1)/n){Sfx.play('coin',Math.min(7,lit));lit++}});
-    /* baixa d'un salt a la casella i el cotxe marxa */
-    p.pos=to;const b=this.slot(p),q0=p.g.position.clone(),tg=curve.getTangentAt(.999);Sfx.play('hop');
-    await anim(320,k=>{p.g.position.set(q0.x+(b.x-q0.x)*k,q0.y+(b.y-q0.y)*k+Math.sin(k*Math.PI)*6,q0.z+(b.z-q0.z)*k)});
-    this.place();Sfx.play('land');this._pop('+'+(to-from),b.x,b.y+20,b.z,{col:'#ffd166',size:8,ms:900});Sfx.play('whoosh');
-    const l1=lm.position.clone();await anim(450,k=>{lm.position.copy(l1).addScaledVector(tg,k*k*40)});root.remove(lm);
+    const THREE=T(),V=(x,y,z)=>new THREE.Vector3(x,y,z);if(!LIMO){LIMO=limoMesh();root.add(LIMO.g)}
+    const L=LIMO,{g,body,doors,wheels}=L,from=p.pos,s=p.spr,W=17*368/1160,a=p.g.position.clone(),id=L.run=(L.run||0)+1,{P,t,n}=L.spot(from),sd=n.clone().negate();L.park(from);const st=g.position.clone(); /* la càmera, sempre a l'altra banda del cotxe */
+    const shot=(px,py,pz,lx,ly,lz)=>{cam.pos.set(px,Math.max(py,H(px,pz)+4),pz);cam.look.set(lx,ly,lz);cam.tpos.copy(cam.pos);cam.tlook.copy(cam.look)},mood=m=>{p._rx=(p._rx||0)+1;s.position.y=0;s.scale.set(W,17,1);s.material.map=p.tex[m]},
+      c0=cam.pos.clone(),l0=cam.look.clone(),D=37,near=V(P.x+sd.x*D+t.x*2,P.y+10,P.z+sd.z*D+t.z*2),nl=V(P.x+n.x*4-t.x*2,P.y+6,P.z+n.z*4-t.z*2),
+      go=e=>shot(c0.x+(near.x-c0.x)*e,c0.y+(near.y-c0.y)*e,c0.z+(near.z-c0.z)*e,l0.x+(nl.x-l0.x)*e,l0.y+(nl.y-l0.y)*e,l0.z+(nl.z-l0.z)*e);cam.mode='follow';
+    /* 1. encén els fars, s'arronsa per agafar embranzida i surt derrapant fins al costat del jugador */
+    L.lights(1,0);Sfx.play('whoosh');mood('');const e1=V(P.x+n.x*9+t.x*1.2,0,P.z+n.z*9+t.z*1.2);
+    await anim(210,k=>{go(ease(k*.32));body.rotation.z=.05*Math.sin(k*Math.PI/2);body.position.x=-.35*k;body.position.y=Math.sin(k*50)*.05});
+    let sk=0;await anim(620,k=>{const e=1-(1-k)**2.4,x=st.x+(e1.x-st.x)*e,z=st.z+(e1.z-st.z)*e,q=L.ground(x,z,t),dr=Math.sin(Math.min(1,k*1.15)*Math.PI)*.5*Math.sign(t.x*n.z-t.z*n.x);
+      L.put(x,q.y,z,q.t,dr);wheels.forEach(w=>w.front&&(w.st.rotation.y=-dr*.9));body.position.x=-.35*(1-e);body.rotation.x=-dr*.16;body.rotation.z=k<.45?.05*(1-k/.45):-.05*Math.sin((k-.45)/.55*Math.PI);go(ease(.32+.68*k));
+      if(k>.45&&!sk){sk=1;L.lights(1,1);Sfx.play('land');for(const w of[-1,1])this.burst(x-t.x*8+n.x*w*3,q.y+.6,z-t.z*8+n.z*w*3,{n:4,col:0xe8dcc0,speed:6,g:3,size:1.1,life:.5,grow:.8})}});
+    /* 2. s'obre la porta i el jugador hi entra de cap; el cotxe s'enfonsa amb el pes */
+    const dz=Math.sign(V(0,0,1).applyQuaternion(g.quaternion).dot(sd))||1,door=doors.find(d=>d.m===dz),lp=(x,y,z)=>g.localToWorld(V(x,y,z)),into=lp(-.55,1.1,dz*1.2),back=()=>{p.sh.visible=p.ring.visible=true;p.g.visible=true;s.act=null;s.air=0;delete s.face;s.material.rotation=0;s.scale.set(W,17,1)};
+    try{
+      const swing=k=>door.d.rotation.y=dz*1.25*k;anim(170,k=>swing(ease(k)));s.face=Math.atan2(n.x,n.z);
+      await anim(170,k=>s.scale.set(W*(1+.14*k),17*(1-.2*k),1)); /* s'ajup */
+      Sfx.play('hop');p.sh.visible=p.ring.visible=false;s.act={kind:'dive',tilt:0};
+      await anim(330,k=>{s.act.tilt=1.5*ease(Math.min(1,k*1.5));const u=k>.6?1-(k-.6)/.4*.45:1;s.scale.set(W*u,17*u,1);p.g.position.set(a.x+(into.x-a.x)*k,a.y+(into.y-a.y)*k+Math.sin(k*Math.PI)*6.5,a.z+(into.z-a.z)*k)});
+      p.g.visible=false;s.act=null;mood('win');Sfx.play('land');cam.shake=.25;
+      await anim(230,k=>{const q=Math.sin(k*Math.PI*2)*(1-k);body.position.y=-.5*Math.sin(Math.min(1,k*1.6)*Math.PI)*(1-k*.4);body.rotation.x=dz*.07*q;swing(1-ease(Math.min(1,k*1.4)))});
+      /* 3. arrenca aixecant el morro; el jugador treu mig cos pel sostre obert, braços enlaire. Frena abans de la casella */
+      const pts=[g.position.clone()];for(let i=from+1;i<=to;i++)pts.push(V(PATH[i].x,PATH[i].y+.4,PATH[i].z));if(pts.length<2)pts.push(pts[0].clone().addScaledVector(t,30));
+      const cv=new THREE.CatmullRomCurve3(pts,false,'centripetal'),len=cv.getLength(),end=Math.max(.35,1-19/len),nT=to-from,ms=Math.min(1550,Math.max(1100,len*7)),cl=[cam.pos.clone(),cam.look.clone()],ch=V(0,0,0),q=V(0,0,0),tg=V(0,0,0);let lit=0,out=0,stop=0,roll=0,sN=sd.clone();const r0=g.rotation.x;
+      /* si un arbre queda entre la càmera i el cotxe, la càmera s'acosta (a poc a poc) i li passa per davant */
+      const N=40,free=Array.from({length:N+1},(_,i)=>{const q=cv.getPointAt(i/N*end),d0=cv.getTangentAt(Math.min(.999,i/N*end)),sx=V(-d0.z,0,d0.x).normalize();if(sx.dot(sd)<0)sx.negate();let d=34;for(const o of[-7,0,7]){const ax=q.x+d0.x*o,ay=q.y+d0.y*o+6,az=q.z+d0.z*o;for(const[c,r]of OCC){const ex=c.x-ax,ez=c.z-az,l=ex*sx.x+ez*sx.z;if(l>9&&l<36+r){const ey=c.y-ay;if(ex*ex+ey*ey+ez*ez-l*l<(r+1.5)**2)d=Math.min(d,l-r-1.5)}}}return Math.max(27,d)}),
+        low=free.map((_,i)=>Math.min(...free.slice(Math.max(0,i-4),i+5))),room=low.map((_,i)=>{const w=low.slice(Math.max(0,i-4),i+5);return w.reduce((x,y)=>x+y,0)/w.length});
+      Sfx.play('whoosh');L.lights(1,0);this.burst(g.position.x-t.x*9,g.position.y+.6,g.position.z-t.z*9,{n:6,col:0xe8dcc0,speed:8,g:3,size:1.2,life:.5,grow:.8});
+      await anim(ms,k=>{const v=end*(k<.25?2.548*k*k:k>.82?1-3.539*(1-k)*(1-k):1.274*(k-.125));cv.getPointAt(v,q);cv.getTangentAt(Math.min(.999,v),tg);cv.getTangentAt(Math.min(.999,v+.05),ch);
+        const cu=tg.x*ch.z-tg.z*ch.x;roll+=(Math.max(-.11,Math.min(.11,-cu*.5))-roll)*.2;if(k<.18){const m=k/.18;tg.lerpVectors(t,tg.clone(),ease(m)).normalize();tg.roll=r0*(1-ease(m))}else tg.roll=0;
+        L.put(q.x,q.y,q.z,tg);body.rotation.x=roll;wheels.forEach(w=>w.front&&(w.st.rotation.y=Math.max(-.45,Math.min(.45,-cu*2))));
+        body.rotation.z=k<.3?.1*Math.sin(k/.3*Math.PI):k>.8?-.07*Math.sin((k-.8)/.2*Math.PI/2):0;body.position.set(0,.04*Math.sin(k*70),0);
+        if(k>.8&&!stop){stop=1;L.lights(1,1);Sfx.play('land')}
+        if(k>.1){if(!out){out=1;p.g.visible=true;Sfx.play('hop')}const h=elastic(Math.min(1,(k-.1)/.28));s.scale.set(W*(1.12-.12*h),17*Math.max(.3,.3+.7*h),1);g.updateMatrixWorld(true);p.g.position.copy(body.localToWorld(ch.set(-.55,1.7,0)));
+          s.material.rotation=0;const yt=Math.atan2(tg.x,tg.z),yc=Math.atan2(sN.x,sN.z);s.face=yt+angd(yc-yt)*.5}
+        while(lit<nT&&v/end>=(lit+1)/nT-.001){Sfx.play('coin',Math.min(7,lit));lit++}
+        const sg=V(-tg.z,0,tg.x).normalize();if(sg.dot(sN)<0)sg.negate();sN.lerp(sg,.25).normalize();
+        const m=ease(Math.min(1,k*3)),ri=v/end*N,i0=Math.min(N-1,Math.floor(ri)),d=room[i0]+(room[i0+1]-room[i0])*(ri-i0),fx=q.x+sN.x*d+tg.x*8,fz=q.z+sN.z*d+tg.z*8;shot(cl[0].x+(fx-cl[0].x)*m,cl[0].y+(q.y+8-cl[0].y)*m,cl[0].z+(fz-cl[0].z)*m,cl[1].x+(q.x+tg.x*4-cl[1].x)*m,cl[1].y+(q.y+7-cl[1].y)*m,cl[1].z+(q.z+tg.z*4-cl[1].z)*m)});
+      /* 4. la frenada el dispara pel sostre: una tombarella i cau dret a la casella */
+      p.pos=to;const b=this.slot(p),h0=p.g.position.clone(),cp=cam.pos.clone(),ck=cam.look.clone(),t2=tg.clone().setY(0).normalize(),pz=body.rotation.z,cs=V(b.x+sN.x*33,b.y+9,b.z+sN.z*33);
+      s.scale.set(W,17,1);s.air=1;Sfx.play('whoosh');const dir=V(b.x,b.y,b.z).project(C).x>h0.clone().project(C).x?-1:1;
+      anim(420,k=>{if(L.run===id)body.rotation.z=pz*(1-k)*Math.cos(k*9)});
+      await anim(560,k=>{p.g.position.lerpVectors(h0,b,k);p.g.position.y+=Math.sin(k*Math.PI)*11;s.material.rotation=dir*ease(Math.min(1,Math.max(0,(k-.08)/.74)))*Math.PI*2;const e=ease(k)*.8;shot(cp.x+(cs.x-cp.x)*e,cp.y+(cs.y-cp.y)*e,cp.z+(cs.z-cp.z)*e,ck.x+(b.x-t2.x*5-ck.x)*e,ck.y+(b.y+8-ck.y)*e,ck.z+(b.z-t2.z*5-ck.z)*e)});
+      back();this.place();Sfx.play('fall');cam.shake=.3;this._wave(b.x,b.y+.5,b.z,0xffd166,12,420);this._pop('+'+(to-from),b.x,b.y+20,b.z,{col:'#ffd166',size:8,ms:900});
+      /* el cotxe esquiva el jugador per darrere, marxa i torna a l'aparcament quan ja no se'l veu */
+      {const r=[g.position.clone(),V(b.x-sN.x*10,0,b.z-sN.z*10),V(b.x-sN.x*9+t2.x*34,0,b.z-sN.z*9+t2.z*34),V(b.x-sN.x*9+t2.x*75,0,b.z-sN.z*9+t2.z*75)],cg=new THREE.CatmullRomCurve3(r);
+        L.lights(1,0);anim(1000,k=>{if(L.run!==id)return;const u=k*k*.6+k*.4,q2=cg.getPointAt(u),d=cg.getTangentAt(Math.min(.999,u)).setY(0).normalize(),gr=L.ground(q2.x,q2.z,d),y=k<.25?g.position.y+(gr.y-g.position.y)*k*4:gr.y;L.put(q2.x,y,q2.z,k<.25?d:gr.t);body.rotation.z=.05*(1-k)}).then(()=>{if(L.run===id){if(L.at===undefined)g.visible=false;else L.park(L.at)}})}
+      await anim(220,k=>{const q3=Math.sin(k*Math.PI)*.2;s.scale.set(W*(1+q3*.6),17*(1-q3),1)});this.pose(p,'win');await sleep(200);
+    }finally{back()}
     this.focus(p);
   },
   /* arc de Sant Martí: el follet surt del calder, li clava una puntada al cul i el jugador rellisca arc avall fins 10 caselles enrere */
