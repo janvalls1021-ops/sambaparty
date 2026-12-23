@@ -249,24 +249,24 @@ body:has(#phone.pick:not([hidden])){padding-bottom:0!important}body:has(#phone.p
 addEventListener('error',e=>{const s=e.target&&e.target.tagName==='SCRIPT'?e.target.src.split('/').pop().split('?')[0]:null;if(s)box('No s\'ha pogut carregar el joc ('+s+'). Revisa la connexió.');else if(e.message)box('El joc ha fallat en aquest mòbil: '+e.message+' <small>('+String(e.filename||'').split('/').pop()+':'+e.lineno+':'+e.colno+')</small>')},true);
 setTimeout(()=>{if(!window.__ok)box('El joc està tardant molt a carregar. Si no avança, torna-ho a provar.')},25000)})();</script>
 <script src="lib/mqtt.min.js"></script>
-<script src="net.js?v=1592"></script>
+<script src="net.js?v=1593"></script>
 <script src="lib/qrcode.min.js"></script>
-<script src="chars.js?v=1592"></script>
+<script src="chars.js?v=1593"></script>
 <script src="lib/three.min.js"></script>
-<script src="audio.js?v=1592"></script>
-<script src="lod.js?v=1592"></script>
-<script src="figures.js?v=1592"></script>
-<script src="persona.js?v=1592"></script>
-<script src="scan.js?v=1592"></script>
-<script src="gestos.js?v=1592"></script>
-<script src="mii3d.js?v=1592"></script>
-<script src="show.js?v=1592"></script>
-<script src="board3d.js?v=1592"></script>
-<script src="figs.js?v=1592"></script>
-<script src="mg3d.js?v=1592"></script>
-<script src="records.js?v=1592"></script>
-<script src="minigames.js?v=1592"></script>
-<script src="game.js?v=1592"></script>
+<script src="audio.js?v=1593"></script>
+<script src="lod.js?v=1593"></script>
+<script src="figures.js?v=1593"></script>
+<script src="persona.js?v=1593"></script>
+<script src="scan.js?v=1593"></script>
+<script src="gestos.js?v=1593"></script>
+<script src="mii3d.js?v=1593"></script>
+<script src="show.js?v=1593"></script>
+<script src="board3d.js?v=1593"></script>
+<script src="figs.js?v=1593"></script>
+<script src="mg3d.js?v=1593"></script>
+<script src="records.js?v=1593"></script>
+<script src="minigames.js?v=1593"></script>
+<script src="game.js?v=1593"></script>
 <script>
 /* GitHub Pages deixa la pàgina guardada uns minuts: si n'hi ha una de més nova, la baixem i recarreguem (un sol cop) */
 (function(){const cur=(document.querySelector('script[src*="game.js"]').src.match(/v=(\d+)/)||[])[1];
@@ -555,7 +555,7 @@ const Creator=(()=>{
   $('#phZoom').addEventListener('input',e=>{ed.z=+e.target.value;draw();bake()});
   {const c=$('#phCv');let p=null,far=0;c.addEventListener('pointerdown',e=>{p=[e.clientX,e.clientY];far=0;c.setPointerCapture(e.pointerId)});
     c.addEventListener('pointermove',e=>{if(!p||!ed.im||cam)return;const w=c.clientWidth,dx=e.clientX-p[0],dy=e.clientY-p[1],q=ed.z*.6;far+=Math.hypot(dx,dy);if(marks&&far<8)return;ed.x=Math.max(-q,Math.min(q,ed.x+dx/w));ed.y=Math.max(-q,Math.min(q,ed.y+dy/w));p=[e.clientX,e.clientY];draw();bake()});
-    c.addEventListener('pointerup',e=>{if(p&&marks&&far<8){const b=c.getBoundingClientRect();mark((e.clientX-b.left)/b.width,(e.clientY-b.top)/b.height)}p=null});c.addEventListener('pointercancel',()=>p=null)}
+    c.addEventListener('pointerup',e=>{if(p&&marks&&far<8){const b=c.getBoundingClientRect(),o=document.documentElement.getBoundingClientRect();mark((e.pageX+o.left-b.left)/b.width,(e.pageY+o.top-b.top)/b.height)}p=null});c.addEventListener('pointercancel',()=>p=null)}
   /* ---- entrar ---- */
   const busy=b=>{$('#bNext').disabled=b;if(b)$('#pMsg3').textContent='Entrant…'};
   $('#iName').addEventListener('input',()=>{me.name=$('#iName').value;save()});
@@ -639,6 +639,12 @@ function onPhone(d){
   if(d.t==='start'){if(!$('#pPick').hidden&&window.ME_INFO)phView('pIn');$('#bEdit').hidden=true}
   if(d.t==='start')$('#pTxt').textContent='La partida ha començat! 🌴';
 }
+/* iPhone: en tancar el teclat, Safari pot deixar la pantalla desplaçada i llavors els tocs surten més amunt o més avall del dit (errors 254861 i 300523 de WebKit).
+   Quan ja no s'escriu, es mou la pàgina un píxel i es torna a lloc: així torna a calcular on és tot */
+{const V=window.visualViewport,typing=()=>/^(INPUT|TEXTAREA)$/.test((document.activeElement||{}).tagName||'')&&document.activeElement.type!=='range';let last=0;
+const fix=()=>{if($('#phone').hidden||typing()||(V&&V.scale>1.01))return;const b=document.body.style,o=b.minHeight;b.minHeight='calc(100vh + 200px)';scrollTo(0,1);scrollTo(0,0);b.minHeight=o;document.body.scrollTop=0};
+document.addEventListener('focusout',()=>[50,350,800].forEach(t=>setTimeout(fix,t)));
+if(V)for(const k of['resize','scroll'])V.addEventListener(k,()=>{const n=Date.now();if(V.offsetTop>.5&&n-last>250){last=n;setTimeout(fix,60)}})}
 /* al mòbil no es pot fer zoom sense voler (pessic, doble toc) */
 ['gesturestart','gesturechange'].forEach(t=>document.addEventListener(t,e=>e.preventDefault()));
 document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
