@@ -1078,7 +1078,7 @@ async function memory(list){
     const t=msg||'Torn de '+p.name;if(pill.textContent!==t)pill.textContent=t;pill.style.background=msg?'#ffd166':'#fff8e8';fx.step(dt);const H=Math.max(13,17.5*st.H/st.W),D=H/2/Math.tan(C.fov*Math.PI/360);C.position.set(0,H/2-.45,D);C.lookAt(0,H/2-1.1,0);st.render()}; /* el cartell de qui juga (surt endavant) ha de cabre sencer a baix */
   const rest=()=>cards.map((c,i)=>i).filter(i=>!cards[i].by);
   while(cards.some(c=>!c.by)){const p=list[cur],s=of.get(p),picks=[],free=()=>rest().filter(i=>!picks.includes(i));left.textContent='Queden '+rest().length/2;s.a.pose('');
-    list.forEach(q=>A.mg(q,q===p?{g:'mem',n:N,cols:COLS,done:cards.map(c=>c.by?c.f:'')}:{g:'msg',msg:'Torn de '+p.name+' 🃏',land:1}));
+    list.forEach(q=>A.mg(q,q===p?{g:'mem',cols:COLS,/* sense «n»: és el número de missatge (send, a game.js) i trepitjava el de cartes: al mòbil no en sortia cap */done:cards.map(c=>c.by?c.f:'')}:{g:'msg',msg:'Torn de '+p.name+' 🃏',land:1}));
     A.listen((q,d)=>{if(q===p&&d.a==='pick'){const i=+d.v;if(Number.isInteger(i)&&i>=0&&i<N&&!cards[i].by&&!picks.includes(i)&&picks.length<2)picks.push(i)}});
     for(let k=0;k<2;k++){
       if(p.bot){/* el bot recorda algunes cartes vistes */const kn=[...seen].filter(([i])=>!cards[i].by&&!picks.includes(i));let c=null;
