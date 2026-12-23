@@ -148,7 +148,8 @@ async function salta(list){
   const px=(q,t)=>q.t==='m'?q.x+Math.sin(t*1.1+q.ph)*60:q.x,c1=new THREE.Color('#8fd8f7'),c2=new THREE.Color('#4a86e8'),c3=new THREE.Color('#1b1550');
   let tt=0;
   const step=(a,dt)=>{
-    if(a.p.bot){const base=pl[a.lp].y;if(a.tg==null||pl[a.tg].y<=base){const i=pl.findIndex((q,j)=>q.t!=='b'&&q.y>base+15&&q.y<base+222&&!a.br.has(j));a.tg=i<0?null:i;a.er=rnd(-1,1)*70*(1.05-a.sk)}if(a.tg!=null)a.inp=clamp((px(pl[a.tg],tt)+a.er-a.x)/38,-1,1)*a.sk}
+    if(a.p.bot){/* va cap a la plataforma més alta on pot caure amb aquest salt (després d'un bolet o un coet, una de ben amunt: si no, tornava sempre al mateix bolet) */
+      const top=a.vy>0?a.y+a.vy*a.vy/2/G-18:a.y;if(a.boost<=0&&(a.tg==null||a.tl!==a.lp||pl[a.tg].y>top||a.vy>0&&!a.up)){a.tl=a.lp;let b=null;for(let j=0;j<pl.length&&pl[j].y<top;j++)if(pl[j].t!=='b'&&pl[j].y>top-300)b=j;a.tg=b;a.er=rnd(-1,1)*70*(1.05-a.sk)}a.up=a.vy>0;if(a.tg!=null)a.inp=clamp((px(pl[a.tg],tt)+a.er-a.x)/38,-1,1)*a.sk}
     a.vx+=(a.inp*430-a.vx)*Math.min(1,dt*(Math.abs(a.inp)>.05?11:8));a.x+=a.vx*dt;if(a.x<-12)a.x+=CW+24;if(a.x>CW+12)a.x-=CW+24;
     const py=a.y;if(a.boost>0){a.boost-=dt;a.vy=1250}else a.vy-=G*dt;a.y+=a.vy*dt;a.sq=Math.max(0,a.sq-dt*4.5);
     if(a.vy<0&&a.boost<=0)for(let i=0;i<pl.length;i++){const q=pl[i];if(q.y>py+1)break;if(a.y>q.y||py<q.y||a.br.has(i)||Math.abs(a.x-px(q,tt))>q.w/2+12)continue;
@@ -919,9 +920,10 @@ async function tren(list){
   const wagon=c=>{const P=kit.Part(),d=kit.tone(c,-.15);P.add(box(6.4,.3,2.9),'#39434f',[0,.85,0]);P.add(box(6.4,3.3,.14),'#ffe9c4',[0,2.6,-1.4]);P.add(box(6.4,1.1,.16),c,[0,1.5,1.35]);P.add(box(6.4,.42,.16),c,[0,4.1,1.35]);for(const x of[-3.07,-1.05,1.05,3.07])P.add(box(.26,2,.16),c,[x,3,1.35]);for(const s of[-1,1])P.add(box(.16,3.4,2.8),d,[s*3.13,2.6,0]);
     P.add(box(6.5,.12,.3),'#fff3d8',[0,2.05,1.4]);P.add(box(6.5,.12,.22),'#fff3d8',[0,3.9,1.4]);P.add(box(6.7,.22,3.2),'#fff3d8',[0,4.4,0]);P.add(box(6.3,.2,2.2),d,[0,4.6,0]);for(const s of[-1,1])for(const x of[-2.1,2.1])P.add(cyl(.45,.45,.18,20),'#ffd166',[x,.55,s*1.2],{r:[Math.PI/2,0,0]});P.add(box(.7,.14,.2),'#39434f',[3.45,.85,0]);return P.mesh()};
   let tot=0;const err=new Map(list.map(p=>[p,999])); /* de quantes persones s'equivoca cadascú */let off=title(st,'<small>El tren passa de pressa...<br>Compta els passatgers!</small>');await play(60,()=>{});
-  const build=tot=>{const g=new THREE.Group();g.add(loco());const ps=[];let x=-3.4-WL/2,w=0;while(ps.length<tot){const c=Math.min(tot-ps.length,int(1,3)),m=wagon(COL[w++%6]),sl=A.shuffle([-1,0,1]),car=[];m.position.x=x;g.add(m);for(let j=0;j<c;j++){const a=actor(g,{face:pick(FC).id,look:pick(LK),color:pick(COL)},{bare:1});a.g.scale.setScalar(1.1);a.cx=x;a.sl=sl[j];a.car=car;car.push(a);a.g.position.set(x+a.sl*2.1,1,.35);a.g.rotation.y=rnd(-.3,.3);a.pose(pick(['','win','']));ps.push(a)}x-=WL}g.len=-x;S.add(g);return{g,ps}};
+  /* un personatge per fotograma: fer-los tots de cop aturava la imatge mig segon */
+  const build=async tot=>{const g=new THREE.Group();g.add(loco());const ps=[];let x=-3.4-WL/2,w=0;while(ps.length<tot){const c=Math.min(tot-ps.length,int(1,3)),m=wagon(COL[w++%6]),sl=A.shuffle([-1,0,1]),car=[];m.position.x=x;g.add(m);for(let j=0;j<c;j++){const a=actor(g,{face:pick(FC).id,look:pick(LK),color:pick(COL)},{bare:1});a.g.scale.setScalar(1.1);a.cx=x;a.sl=sl[j];a.car=car;car.push(a);a.g.position.set(x+a.sl*2.1,1,.35);a.g.rotation.y=rnd(-.3,.3);a.pose(pick(['','win','']));ps.push(a);await play(60,()=>{st.render();return false})}x-=WL}g.len=-x;S.add(g);return{g,ps}};
   {
-    const right=int(15,21),V=15.5,{g,ps}=build(right),ans=new Map(),X=13;
+    const right=int(15,21),V=15.5,{g,ps}=await build(right),ans=new Map(),X=13;
     /* tot el tren es carrega mentre es llegeix el títol, fora de pantalla i un passatger per fotograma: si no, la imatge es quedava gelada quan apareixia */
     let up=0;g.position.x=-X-6;ps.forEach(a=>a.g.visible=false);g.children.forEach(m=>{if(m.isMesh)m.frustumCulled=false});
     A.mgAll(list,{g:'msg',msg:'Compta els passatgers del tren!'});await play(9000,(dt,el)=>{if(st.ok&&up<ps.length)ps[up++].g.visible=true;st.render();return up<ps.length||el<2700});off();off=null;
