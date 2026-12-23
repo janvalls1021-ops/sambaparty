@@ -601,12 +601,12 @@ async function resolveTile(p,rank){
     const o=others.find(c=>c.id===v)||others[0];
     center(`<div class="vs" style="animation:banIn .5s">${figOf(p)}<b>VS</b>${figOf(o)}</div>`);await sleep(2000);
     /* tria un minijoc 1 contra 1 entre 3 opcions */
-    let pool=Minigames.GAMES.filter(x=>['atura','cegues','salta','trilero','drac','punys','tren','gel','cadires','pica','talla','castellers'].includes(x.id)) /* curts i d'un contra un */;const opts=pool.sort(()=>Math.random()-.5).slice(0,3);
+    const opts=duelOpts(G.players.length,G.played);
     center(`<div class="toy" style="padding:24px 30px;text-align:center;pointer-events:auto"><div class="ttl" style="font-size:42px">${esc(p.name)} tria el duel!</div><div style="font-weight:800;margin:6px 0 16px">Si ${esc(p.name)} guanya: +5 per a ell i −5 per a ${esc(o.name)}</div>${gameCards(opts)}</div>`);
     ui(p,'pick',{title:'Tria el minijoc del duel',opts:opts.map(x=>({id:x.id,name:(x.icon||'')+' '+x.name}))});
     const mv=await waitAct(p,'pick',()=>opts[0].id,25000);ui(p,'watch',{msg:'Mira la tele!'});center('');
     Sfx.music(false);
-    let res=await Minigames.play([p,o],{ui,sfx:(n,k)=>Sfx.mgPlay(n,k),duel:true},(opts.find(x=>x.id===mv)||opts[0]).id);
+    let res=await Minigames.play([p,o],{ui,sfx:(n,k)=>Sfx.mgPlay(n,k),duel:true,played:G.played},(opts.find(x=>x.id===mv)||opts[0]).id);
     Sfx.music(true);if(res.ties.length)res=await podiumRow(res,true); /* empat: es tira el dau */
     if(res[0].st)res[0].st.duel++;
     if(res[0]===p){await banner(p.name+' guanya el duel!','+5 per a '+p.name+' · −5 per a '+o.name,'#2ec4b6',1800);
@@ -668,6 +668,13 @@ function saved(){try{const d=JSON.parse(localStorage.getItem(SAVE)||'null');if(!
   catch(e){console.warn('partida guardada ignorada:',e.message);try{localStorage.removeItem(SAVE)}catch(_){}return null}}
 
 /* ================= RONDA ================= */
+/* 3 opcions que encara no han sortit (ni en ronda ni en duel); si ja han sortit totes, les que fa més temps. 'key' petita = surt abans */
+function freshOpts(pool,played,key=Math.random){
+  const rnd=(a,k)=>a.map(g=>[k(g),g]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]),fresh=pool.filter(g=>!played.has(g.id)),old=[...played];
+  return rnd((fresh.length?rnd(fresh,key):rnd(pool,g=>old.indexOf(g.id))).slice(0,3),Math.random)}
+/* duel: jocs curts i d'un contra un. Els que no caben a les rondes de tanta gent (Salta amunt i Castellers amb 5 o 6) gairebé sempre hi són */
+function duelOpts(n,played){
+  return freshOpts(Minigames.GAMES.filter(g=>['atura','cegues','salta','trilero','drac','punys','tren','gel','cadires','pica','talla','castellers'].includes(g.id)),played,g=>Math.random()-(!Minigames.fits(g,n)&&Math.random()<.85?1:0))}
 async function topRoll(p,dice){
   const s=await throwDice(p,dice,p.name+' al cim: treu '+NEED+' o més!','Prem el botó del mòbil',NEED);
   if(s>=NEED){G.winner=p;return}
@@ -739,8 +746,7 @@ async function loop(){
     if(!PRACT&&!forcedMg&&G.round>=5){
       const low=Math.min(...G.players.map(p=>p.pos)),cands=G.players.filter(p=>p.pos===low),lp=pickR(cands);
       const ok=o=>Minigames.fits(o,G.players.length);
-      let pool=Minigames.GAMES.filter(o=>ok(o)&&!G.played.has(o.id));if(pool.length<3)pool=Minigames.GAMES.filter(ok);
-      const opts=[...pool].sort(()=>Math.random()-.5).slice(0,3);
+      const opts=freshOpts(Minigames.GAMES.filter(ok),G.played);
       center(`<div class="toy" style="padding:24px 30px;text-align:center;pointer-events:auto"><div class="ttl" style="font-size:44px">${esc(lp.name)} tria el minijoc!</div><div style="font-weight:800;margin:6px 0 16px">Va últim, així que escull al mòbil</div>${gameCards(opts)}</div>`);
       setMe(lp);ui(lp,'pick',{title:'Tria el minijoc!',opts:opts.map(o=>({id:o.id,name:(o.icon||'')+' '+o.name}))});
       const v=await waitAct(lp,'pick',()=>opts[0].id,25000);ui(lp,'watch',{msg:'Mira la tele!'});
