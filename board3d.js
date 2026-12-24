@@ -1095,7 +1095,7 @@ function meadowPalm(x,z,rnd){const THREE=T(),g=new THREE.Group(),s=.95+rnd()*.5,
   g.position.set(x,H(x,z),z);g.scale.setScalar(s);g.rotation.y=rnd()*6;g.userData.sway=rnd()*6;g._mt=1;return g}
 /* cap arbre del prat entre la càmera (que mira des de fora) i una casella */
 /* arbres que taparien el jugador: al prat de la sortida s'aparten tots els de davant; a la resta del camí, només els que hi són a tocar */
-function clearView(){const L=[];DECOR.traverse(o=>{if(o._mt&&PATH.some((p,i)=>{const w=i<21&&o._mt<2||(window.__LAYOUT||'')[i]==='T'; /* a les feres, la càmera del dau és lluny: res al mig */const r=Math.hypot(p.x,p.z),ux=p.x/r,uz=p.z/r,dx=o.position.x-p.x,dz=o.position.z-p.z,a=dx*ux+dz*uz;return a>4&&a<(w?58:26)&&Math.abs(dx*uz-dz*ux)<(w?11+a*.12:7)}))L.push(o)});L.forEach(o=>o.parent.remove(o))}
+function clearView(){const L=[];DECOR.traverse(o=>{if(o._mt&&PATH.some((p,i)=>{const w=i<21&&o._mt<2||'TI'.includes((window.__LAYOUT||'')[i]||'-'); /* a les feres i a l'OVNI, la càmera del dau és lluny: res al mig */const r=Math.hypot(p.x,p.z),ux=p.x/r,uz=p.z/r,dx=o.position.x-p.x,dz=o.position.z-p.z,a=dx*ux+dz*uz;return a>4&&a<(w?58:26)&&Math.abs(dx*uz-dz*ux)<(w?11+a*.12:7)}))L.push(o)});L.forEach(o=>o.parent.remove(o))}
 /* detalls al costat del camí del prat: testos, banderetes, fanals amb flors, caixes i cartells. Els alts van sempre al costat de dins,
    perquè la càmera mira des de fora i així no tapen mai cap casella */
 function wayside(){const THREE=T(),g=new THREE.Group(),{Part,loft,tube,ball,ring,block,tone}=Fig.kit,n=PATH.length,FC=['#ff5a7d','#ffc22e','#ffffff','#c06bff','#ff8a3a'];let sd=77;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};
@@ -1410,26 +1410,57 @@ function gorillaMesh(){const THREE=T(),{Part,loft,tube,ball,tone,mix,smooth}=Fig
     L.add(ball(14,10),SKN,[0,-6,.9],{s:[1.55,.62,2.2]});for(let k=0;k<4;k++)L.add(ball(8,6),SK2,[(k-1.5)*.6,-6.15,2.85],{s:[.32,.3,.4]});
     return bone(L,[s*2.6,6.4,-.2],g)});
   return{g,body,head:hd,jaw,arms,el,fists,legs}}
-/* OVNI (amunt = +y): plat metàl·lic continu amb franja i llums de colors, cúpula de vidre amb un marcianet a dins,
-   anell que brilla per sota i un raig tractor que s'esvaeix cap a terra */
-function ufoMesh(){const THREE=T(),{Part,loft,tube,ball,ring,mix,smooth}=Fig.kit,g=new THREE.Group();
-  const P=Part();P.add(loft([[-1.6,2.6,2.6],[-1.4,4.6,4.6],[-.9,7.6,7.6],[-.3,9.6,9.6],[.15,10,10],[.5,9.4,9.4],[.95,7.4,7.4],[1.45,5.2,5.2],[1.7,4.3,4.3]],{seg:56,sub:4}),
-    (x,y)=>y>.05&&y<.3?'#ff6b8a':mix('#7d8796','#e9eef4',smooth(-1.4,1.4,y)));
-  P.add(ring(4.35,.28,40),'#c7cfda',[0,1.7,0],{r:[Math.PI/2,0,0]});
-  const hull=P.mesh();hull.material=new THREE.MeshStandardMaterial({vertexColors:true,metalness:.55,roughness:.28});g.add(hull);
-  const glow=new THREE.Mesh(new THREE.TorusGeometry(3.4,.45,10,36),new THREE.MeshBasicMaterial({color:0x8ffff0}));glow.rotation.x=Math.PI/2;glow.position.y=-1.55;g.add(glow);
-  /* marcianet */
-  const A=Part();A.add(ball(18,14),'#7fdc6a',[0,3.2,0],{s:[1.5,1.35,1.4]});A.add(loft([[1.2,.9,.9],[1.9,1.1,1.1],[2.3,.7,.7]],{seg:16}),'#5fbf52');
-  for(const s of[-1,1]){A.add(ball(14,10),'#111522',[s*.62,3.25,1.15],{s:[.42,.55,.3],flat:1});A.add(ball(6,4),'#ffffff',[s*.55,3.45,1.42],{s:.1,flat:1});
-    A.add(tube([[s*.5,4.3,0,.09],[s*.8,5.2,-.1,.07],[s*.95,5.7,0,.05]],{seg:6}),'#5fbf52');A.add(ball(8,6),'#ffd166',[s*.95,5.8,0],{s:.22})}
-  const al=A.mesh();al.position.y=.2;g.add(al);
-  const dome=new THREE.Mesh(new THREE.SphereGeometry(4.25,32,16,0,Math.PI*2,0,Math.PI/2),new THREE.MeshPhysicalMaterial({color:0xbff6ff,transparent:true,opacity:.32,roughness:.05,metalness:0,clearcoat:1,depthWrite:false}));dome.position.y=1.6;g.add(dome);
-  const lights=[];for(let i=0;i<14;i++){const a=i/14*Math.PI*2,l=new THREE.Mesh(new THREE.SphereGeometry(.42,10,8),new THREE.MeshBasicMaterial({color:0xffd166}));l.position.set(Math.cos(a)*9.25,.42,Math.sin(a)*9.25);g.add(l);lights.push(l)}
-  /* raig: con obert, més intens a dalt, que s'esvaeix a terra */
-  const fade=canvasTex(4,128,(c,w,h)=>{const q=c.createLinearGradient(0,0,0,h);q.addColorStop(0,'#fff');q.addColorStop(1,'#000');c.fillStyle=q;c.fillRect(0,0,w,h)});
-  const beam=new THREE.Mesh(new THREE.CylinderGeometry(3,7.5,1,32,1,true),new THREE.MeshBasicMaterial({color:0x9ffff0,alphaMap:fade,transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
-  beam.geometry.translate(0,-.5,0);beam.position.y=-1.5;g.add(beam);
-  return{g,beam,lights,alien:al}}
+/* RAIG de l'OVNI: con de llum amb feixos que giren i anells que pugen, rotllana a terra, i herba i espurnes que s'enlairen. Una sola peça, tot a la gràfica.
+   uO: força · uS: fins on ha baixat (0 dalt, 1 terra). S'escala en y a l'alçada que calgui */
+const BEAM={uT:{value:0},uO:{value:0},uS:{value:0}};
+function beamMesh(){const THREE=T(),P=[],C=[],K=[],I=[],TAU=Math.PI*2,R0=3,R1=7.6,v4=(x,y,z,u,v,m,q)=>{P.push(x,y,z);C.push(u,v);K.push(m,q);return P.length/3-1};
+  const S=48;for(let i=0;i<=S;i++)for(const v of[0,.5,1]){const an=i/S*TAU,r=R0+(R1-R0)*v;v4(Math.cos(an)*r,-v,Math.sin(an)*r,i/S,v,0,0)}for(let i=0;i<S;i++)for(let j=0;j<2;j++){const k=i*3+j;I.push(k,k+1,k+3,k+1,k+4,k+3)}
+  const D=9,o=v4(0,-1,0,0,0,1,0);for(let i=0;i<=S;i++)v4(Math.cos(i/S*TAU)*D,-1,Math.sin(i/S*TAU)*D,i/S,1,1,0);for(let i=0;i<S;i++)I.push(o,o+i+2,o+i+1);
+  for(let k=0;k<54;k++){const q=(k*.618)%1,an=k*2.4,m=k%3?2:3;const n=P.length/3;for(const[u,v]of[[-.5,-.5],[.5,-.5],[.5,.5],[-.5,.5]])v4(Math.cos(an)*(.45+.5*((k*.37)%1)),0,Math.sin(an)*(.45+.5*((k*.37)%1)),u,v,m,q);I.push(n,n+1,n+2,n,n+2,n+3)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('aC',new THREE.Float32BufferAttribute(C,2));g.setAttribute('aK',new THREE.Float32BufferAttribute(K,2));g.setIndex(I);
+  const mt=new THREE.ShaderMaterial({uniforms:BEAM,transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,
+    vertexShader:`uniform float uT;attribute vec2 aC,aK;varying vec2 vU;varying vec4 vK;
+void main(){float m=aK.x,q=aK.y,f=1.,l=0.;vec4 b;
+if(m<1.5){b=modelMatrix*vec4(position,1.);vec2 n=normalize(position.xz+vec2(1e-4)),c=normalize(cameraPosition.xz-b.xz);f=abs(dot(n,c));}
+else{l=fract(uT*(.55+.35*fract(q*5.3))+q);float a=uT*1.6+l*3.,r=mix(${R1.toFixed(1)},${R0.toFixed(1)},l);vec2 p=mat2(cos(a),-sin(a),sin(a),cos(a))*position.xz*r;b=modelMatrix*vec4(p.x,l-1.,p.y,1.);
+float w=m<2.5?.42*(1.-.5*l):.34,h=m<2.5?w:1.25,t=m<2.5?0.:uT*5.*(q-.5)+q*20.;vec2 c=mat2(cos(t),-sin(t),sin(t),cos(t))*vec2(aC.x*w,aC.y*h);
+b.xyz+=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0])*c.x+vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1])*c.y;}
+vU=aC;vK=vec4(m,q,l,f);gl_Position=projectionMatrix*viewMatrix*b;}`,
+    fragmentShader:`uniform float uT,uO,uS;varying vec2 vU;varying vec4 vK;
+void main(){float m=vK.x,l=vK.z,a=0.,k=.7;vec3 c=vec3(.35,1.,.9);
+if(m<.5){float v=vU.y,e=pow(1.-vK.w,1.7),st=.5+.5*sin(vU.x*50.265+uT*3.+v*2.5),fr=fract(v*2.6+uT*1.5),rg=smoothstep(.72,.95,fr)*(1.-smoothstep(.96,1.,fr));
+a=(.13+.5*e+.13*st*st+.34*rg)*(1.-.35*v)*(1.-smoothstep(uS-.06,uS,v));c=mix(c,vec3(.93,1.,.98),clamp(rg*.8+e*.35+(1.-v)*.3,0.,1.));k=.62;}
+else if(m<1.5){float r=vU.y,fr=fract(r*2.-uT*1.3);a=(.5*smoothstep(1.,.55,r)+.45*smoothstep(.75,.95,fr)*(1.-smoothstep(.95,1.,fr))*(1.-r))*smoothstep(.9,1.,uS);k=.6;}
+else{a=smoothstep(0.,.12,l)*smoothstep(1.,.8,l)*step(1.-l,uS);if(m<2.5){a*=smoothstep(.5,.1,length(vU));c=vec3(.9,1.,.75);k=.8;}else{a*=step(abs(vU.x),.5-abs(vU.y)*.9);c=mix(vec3(.3,.62,.13),vec3(.55,.8,.25),fract(vK.y*7.));k=1.;}}
+a*=uO;if(a<.004)discard;gl_FragColor=vec4(c,1.);
+#include <colorspace_fragment>
+gl_FragColor=vec4(gl_FragColor.rgb*a,a*k);}`});
+  const o2=new THREE.Mesh(g,mt);o2.renderOrder=3;return o2}
+/* OVNI (amunt = +y): el casc gira (spin); la cabina i l'extraterrestre no (top, mira cap a +z) */
+function ufoMesh(){const THREE=T(),{Part,loft,tube,ball,ring,mix,smooth}=Fig.kit,g=new THREE.Group(),spin=new THREE.Group(),top=new THREE.Group(),TAU=Math.PI*2,PI=Math.PI;g.add(spin,top);
+  const fr=x=>x-Math.floor(x),metal=(o)=>new THREE.MeshStandardMaterial({vertexColors:true,envMap:shine(),metalness:.6,roughness:.24,envMapIntensity:1.15,...o});
+  /* casc: planxes amb juntes, franja rosa, i panxa amb aletes de turbina */
+  const P=Part();P.add(loft([[-2,2.9,2.9],[-1.75,4.7,4.7],[-1.1,7.6,7.6],[-.4,9.6,9.6],[.1,10.15,10.15],[.5,9.6,9.6],[1,7.6,7.6],[1.55,5.6,5.6],[1.85,4.7,4.7]],{seg:128,sub:4}),
+    (x,y,z)=>{const an=Math.atan2(z,x)/TAU+1;if(y>-.02&&y<.26)return '#ff4f7d';if(y>.26){const j=Math.abs(fr(an*16)-.5)>.478||Math.abs(y-1.05)<.035;return j?'#5d6877':mix('#cfd8e2','#ffffff',smooth(.4,1.8,y)*.6+(Math.floor(an*16)%2)*.25)}return mix('#56617a','#aab6c8',smooth(-1.9,-.1,y)*(.55+.45*Math.sin(an*TAU*20)))});
+  P.add(ring(4.75,.3,56),'#e9eef4',[0,1.85,0],{r:[PI/2,0,0]});P.add(ring(9.95,.16,72),'#ffb3c8',[0,.32,0],{r:[PI/2,0,0]});
+  for(let i=0;i<32;i++){const a=(i+.5)/32*TAU;P.add(ball(6,5),'#8c98a8',[Math.cos(a)*6.7,1.27,Math.sin(a)*6.7],{s:[.13,.09,.13]})}
+  for(let i=0;i<3;i++){const a=i/3*TAU;P.add(ball(18,12),'#c3ccd8',[Math.cos(a)*6.1,-1.45,Math.sin(a)*6.1],{s:[1.25,.8,1.25]});P.add(ball(10,8),'#ff4f7d',[Math.cos(a)*6.1,-2.05,Math.sin(a)*6.1],{s:[.5,.3,.5]})}
+  const hull=P.mesh();hull.material=metal({emissive:0x8fa3c4,emissiveIntensity:.13});spin.add(hull);
+  /* llums de la vora, en dos jocs que s'alternen */
+  const lights=[0,1].map(q=>{const L=Part();for(let i=q;i<20;i+=2){const a=i/20*TAU;L.add(ball(12,8),'#ffffff',[Math.cos(a)*8.75,.78,Math.sin(a)*8.75],{s:[.5,.36,.5]})}const m=L.mesh();m.material=new THREE.MeshBasicMaterial({color:0xffd166});m.castShadow=m.receiveShadow=false;spin.add(m);return m});
+  const G=Part();for(const[r,t]of[[3.1,.42],[1.7,.3]])G.add(ring(r,t,44),'#ffffff',[0,-1.95,0],{r:[PI/2,0,0]});G.add(ball(18,10),'#ffffff',[0,-1.8,0],{s:[1.1,.5,1.1]});const glow=G.mesh();glow.material=new THREE.MeshBasicMaterial({color:0x8ffff0});glow.castShadow=glow.receiveShadow=false;spin.add(glow);
+  /* cabina: seient, quadre de comandaments i costelles de la cúpula */
+  const Q=Part();Q.add(new THREE.CylinderGeometry(4.5,4.5,.2,40),'#39435a',[0,1.85,0]);Q.add(loft([[1.9,1.5,1.2,-1.1],[3,1.7,.55,-1.7],[4.4,1.45,.4,-1.95],[4.9,.7,.25,-1.95]],{seg:20,sub:4}),'#7b4fd0');
+  Q.add(loft([[1.9,2.1,.55,2.5],[2.6,2.3,.6,2.6],[2.85,2.1,.5,2.55]],{seg:24,sub:3}),'#5d6877');for(let i=0;i<7;i++)Q.add(ball(8,6),['#ff5a5f','#ffd166','#5fe08a','#5fb8f5'][i%4],[(i-3)*.52,2.9,2.7],{s:[.17,.12,.17],flat:1});
+  Q.add(tube([[0,6.55,0,.1],[0,7.4,0,.07]],{seg:8}),'#c7cfda');Q.add(ball(12,10),'#ff4f7d',[0,7.55,0],{s:.32});top.add(Q.mesh());
+  /* extraterrestre: vestit platejat, cap gros, ulls enormes i somriure */
+  const alien=new THREE.Group();alien.position.set(0,1.9,.1);top.add(alien);const B=Part();B.add(loft([[0,1.05,.85],[.6,1.1,.9],[1.2,.8,.68],[1.5,.42,.42]],{seg:22,sub:4}),(x,y)=>y>.25&&y<.45?'#ff4f7d':'#dfe6ee');B.add(ball(10,8),'#ffd166',[0,.85,.82],{s:[.24,.24,.1]});alien.add(B.mesh());
+  const head=new THREE.Group();head.position.set(0,1.45,0);alien.add(head);const A=Part(),GR='#7ee069',GD='#4fae45';A.add(loft([[0,.55,.55,.05],[.35,1.15,1.05,.1],[1.05,1.72,1.5,.05],[1.8,1.6,1.42,-.05],[2.4,.95,.9,-.1],[2.6,.2,.2,-.1]],{seg:30,sub:5}),(x,y,z)=>mix(GR,'#b4f59a',smooth(.4,1.5,z)*.5));
+  for(const q of[-1,1]){A.add(ball(20,16),'#0d1220',[q*.72,1.22,1.12],{s:[.56,.72,.42],r:[0,q*.35,q*-.28],flat:1});A.add(ball(10,8),'#ffffff',[q*.62,1.55,1.5],{s:.17,flat:1});A.add(ball(8,6),'#7fd7ff',[q*.86,.95,1.46],{s:[.16,.1,.07],flat:1});A.add(tube([[q*.6,2.2,-.1,.12],[q*.85,2.75,-.1,.08],[q*1.15,3.1,0,.06]],{seg:8}),GD);A.add(ball(12,10),'#ffd166',[q*1.17,3.18,0],{s:.24});A.add(ball(8,6),GD,[q*1.65,1.05,0],{s:[.2,.34,.3]});A.add(ball(8,6),'#ff9db0',[q*1.12,.62,1.02],{s:[.24,.13,.1],flat:1})}
+  A.add(tube([[-.42,.5,1.12,.05],[-.2,.36,1.22,.08],[.2,.36,1.22,.08],[.42,.5,1.12,.05]],{seg:8}),'#2c5a28');head.add(A.mesh());
+  const arms=[-1,1].map(q=>{const L=Part();L.add(tube([[0,0,0,.3],[q*.35,-.55,.3,.24],[q*.3,-.95,.75,.2]],{seg:12}),'#dfe6ee');L.add(ball(10,8),GR,[q*.3,-1,.9],{s:.27});for(const k of[-1,0,1])L.add(tube([[q*.3+k*.12,-1,1,.1],[q*.3+k*.24,-1,1.32,.11]],{seg:6}),GR);const h=new THREE.Group();h.position.set(q*.82,1.12,.1);h.add(L.mesh());alien.add(h);return h});
+  const dome=new THREE.Mesh(new THREE.SphereGeometry(4.6,40,20,0,TAU,0,PI/2),new THREE.MeshStandardMaterial({color:0xbff6ff,envMap:shine(),envMapIntensity:1.1,transparent:true,opacity:.24,roughness:.05,metalness:.1,depthWrite:false}));dome.scale.y=1.04;dome.position.y=1.85;dome.castShadow=false;dome.renderOrder=2;top.add(dome);
+  const beam=beamMesh();beam.position.y=-1.9;beam.visible=true;g.add(beam);g.traverse(m=>{m.userData.noRay=1;if(m.isMesh&&m!==hull){m.castShadow=false;m.receiveShadow=false}});hull.receiveShadow=false; /* l'ombra la fa el casc sol */actor(g);return{g,spin,top,beam,lights,alien,head,arms}}
 function trampMesh(){const THREE=T(),g=new THREE.Group(),{Part,tube,ring,ball}=Fig.kit,P=Part(),TAU=Math.PI*2;
   /* trampolí de fira: coixí de gallons blaus i grocs, molles, sis potes en V amb peus de goma i una estrella a la tela */
   const pad=new THREE.TorusGeometry(5.55,.62,10,48);{const n=pad.attributes.position;for(let k=0;k<n.count;k++)n.setZ(k,n.getZ(k)*.72)}pad.computeVertexNormals();
@@ -2107,45 +2138,59 @@ window.Board3D={
     this.burst(b.x,b.y+1,b.z,{n:8,col:0xd9c7a0,speed:7,g:6,size:.9,life:.5});this._pop(String(to-from),b.x,b.y+20,b.z,{col:'#ff5a5f',size:8,ms:900});
     await sleep(350);this.focus(p);
   },
-  /* OVNI, ràpid: baixa sobre A i se l'endú amb el raig, vola llampant fins a B, al mateix raig puja B i baixa A,
-     torna i deixa B on era A, i marxa. Càmera de costat a cada lloc i seguint-lo de lluny al vol */
+  /* OVNI, uns 5 s: arriba i se l'endú A amb el raig, vola fins a B, al mateix raig puja B i baixa A i es creuen,
+     torna, deixa B on era A, l'extraterrestre saluda i se'n va. Càmera baixa i a prop */
   async ufoSwap(a,b){
-    const THREE=T(),V=(x,y,z)=>new THREE.Vector3(x,y,z),{g,beam,lights,alien}=kept('ufo');root.add(g);
-    const A=a.g.position.clone(),B=b.g.position.clone(),pa=a.pos,pb=b.pos,sa=a.spr.scale.clone(),sb=b.spr.scale.clone();
-    let top=Math.max(A.y,B.y);for(let k=0;k<=20;k++){const x=A.x+(B.x-A.x)*k/20,z=A.z+(B.z-A.z)*k/20;top=Math.max(top,H(x,z))}
-    const HOV=22,hy=P=>P.y+HOV,cruise=top+40;
-    const shot=(px,py,pz,lx,ly,lz)=>{cam.pos.set(px,py,pz);cam.look.set(lx,ly,lz);cam.tpos.copy(cam.pos);cam.tlook.copy(cam.look)};cam.mode='follow';
-    const out=P=>{const o=V(P.x,0,P.z);if(o.length()<1)o.set(1,0,0);return o.normalize()};
-    const near=P=>{const o=out(P),s=V(-o.z,0,o.x);return[P.x+o.x*66+s.x*14,P.y+18,P.z+o.z*66+s.z*14,P.x,P.y+13,P.z]};
-    let t0=performance.now();const tick=()=>{const t=(performance.now()-t0)/1000;g.rotation.y=t*2.2;g.rotation.z=Math.sin(t*3)*.05;alien.rotation.y=-t*2.2+Math.sin(t*2)*.5;
-      lights.forEach((l,i)=>l.material.color.setHex((i+Math.floor(t*10))%3===0?0xffffff:(i%2?0xff6b8a:0xffd166)))};
-    const beamOn=async(P,on)=>{beam.scale.set(1,HOV-1.5,1);await anim(120,k=>{beam.material.opacity=.55*(on?k:1-k);tick()})};
-    /* el jugador puja (o baixa) dins el raig, girant i encongint-se */
-    const ride=(pl,P,s0,up,k)=>{const e=ease(k),u=up?e:1-e;pl.g.position.set(P.x,P.y+u*(HOV-4),P.z);pl.spr.material.rotation=u*Math.PI*2;const q=1-u*.6;pl.spr.scale.set(s0.x*q,s0.y*q,1)};
-    /* 1. arriba planant sobre A */
-    const c0=[cam.pos.x,cam.pos.y,cam.pos.z,cam.look.x,cam.look.y,cam.look.z],nA=near(A),from=V(A.x-out(A).z*80,hy(A)+30,A.z+out(A).x*80);
-    Sfx.play('zone');
-    await anim(550,k=>{const e=1-(1-k)**3;g.position.set(from.x+(A.x-from.x)*e,from.y+(hy(A)-from.y)*e+Math.sin(k*Math.PI)*-4,from.z+(A.z-from.z)*e);g.rotation.x=(1-e)*.35;
-      const c=ease(Math.min(1,k*1.4));shot(...c0.map((v,i)=>v+(nA[i]-v)*c));tick()});g.rotation.x=0;
-    /* 2. s'endú A */
-    await beamOn(A,1);Sfx.play('whoosh');await anim(420,k=>{ride(a,A,sa,1,k);tick()});a.g.visible=false;await beamOn(A,0);
-    /* 3. vol llampant fins a B: s'enfila, creua i baixa; la càmera el segueix des de lluny */
-    const fly=async(F,Tt,ms)=>{const f=V(F.x,hy(F),F.z),t2=V(Tt.x,hy(Tt),Tt.z),d=V(t2.x-f.x,0,t2.z-f.z).normalize(),sd=V(-d.z,0,d.x),ctr=V((f.x+t2.x)/2,0,(f.z+t2.z)/2);if(sd.dot(V(cam.pos.x-ctr.x,0,cam.pos.z-ctr.z))<0)sd.negate();
-      const c1=[cam.pos.x,cam.pos.y,cam.pos.z,cam.look.x,cam.look.y,cam.look.z];Sfx.play('whoosh');
-      await anim(ms,k=>{const e=ease(k),y=f.y+(t2.y-f.y)*e+Math.sin(k*Math.PI)*(cruise-Math.max(f.y,t2.y)),x=f.x+(t2.x-f.x)*e,z=f.z+(t2.z-f.z)*e;g.position.set(x,y,z);
-        g.rotation.x=Math.sin(k*Math.PI)*.25;const D=95,tgt=[x+sd.x*D,y+22,z+sd.z*D,x,y-4,z],w=ease(Math.min(1,k*2.5)),end=near(Tt),w2=ease(Math.max(0,(k-.7)/.3));
-        shot(...c1.map((v,i)=>{const m=v+(tgt[i]-v)*w;return m+(end[i]-m)*w2}));tick()});g.rotation.x=0};
-    await fly(A,B,650);
-    /* 4. al mateix raig: puja B i baixa A */
-    a.pos=pb;b.pos=pa;const sB=this.slot(a);await beamOn(B,1);a.g.visible=true;Sfx.play('swap');
-    await anim(520,k=>{ride(b,B,sb,1,k);ride(a,sB,sa,0,k);tick()});b.g.visible=false;await beamOn(B,0);
-    /* 5. torna i deixa B on era A */
-    await fly(B,A,600);
-    const sA=this.slot(b);await beamOn(A,1);b.g.visible=true;await anim(400,k=>{ride(b,sA,sb,0,k);tick()});await beamOn(A,0);
-    a.spr.material.rotation=b.spr.material.rotation=0;a.spr.scale.copy(sa);b.spr.scale.copy(sb);this.place();Sfx.play('fall');
-    /* 6. marxa disparat */
-    Sfx.play('whoosh');const g0=g.position.clone(),o=out(A);await anim(380,k=>{const e=k*k;g.position.set(g0.x-o.z*120*e,g0.y+40*e,g0.z+o.x*120*e);tick()});
-    root.remove(g);this.focus(b);
+    const THREE=T(),V=(x,y,z)=>new THREE.Vector3(x,y,z),{g,spin,top,beam,lights,alien,head,arms}=kept('ufo'),play=(n,o)=>window.Sfx&&Sfx.play(n,o),W0=17*368/1160,sm=k=>{k=Math.max(0,Math.min(1,k));return k*k*(3-2*k)};
+    if(a.pos!==b.pos){this._aside(a,1);this._aside(b,1)}
+    const A=a.g.position.clone(),B=b.g.position.clone(),pa=a.pos,pb=b.pos,HOV=25,hy=P=>P.y+HOV;BEAM.uO.value=BEAM.uS.value=0;beam.visible=false;root.add(g);cam.mode='follow';
+    let hi=Math.max(A.y,B.y);for(let k=0;k<=20;k++)hi=Math.max(hi,H(A.x+(B.x-A.x)*k/20,A.z+(B.z-A.z)*k/20));const cruise=hi+38;
+    const set=(c,l)=>{cam.pos.copy(c);cam.pos.y=Math.max(c.y,H(c.x,c.z)+3.5);cam.look.copy(l);cam.tpos.copy(cam.pos);cam.tlook.copy(l)};
+    /* pla de cada lloc: des de fora de l'illa, baix; si hi ha res al mig, més amunt */
+    const view=(P,i)=>{const o=V(P.x,0,P.z);if(o.length()<5)o.set(0,0,1);o.normalize();const s=V(-o.z,0,o.x),Q=PATH[i],el=this._clearEl(Q.x,Q.y,Q.z,new THREE.Vector2(o.x,o.z),40),e=el<.6?.17:el*.62,D=53;
+      const c=V(P.x+(o.x*Math.cos(e)+s.x*.16)*D,P.y+9+Math.sin(e)*D*.8,P.z+(o.z*Math.cos(e)+s.z*.16)*D);return{o,c,l:V(P.x,P.y+15.5,P.z),r:V(c.z-P.z,0,P.x-c.x).normalize(),yaw:Math.atan2(c.x-P.x,c.z-P.z)}};
+    const vA=view(A,pa),vB=view(B,pb);
+    /* la nau: s'inclina cap a on va; la cabina mira sempre a la càmera */
+    const Y=V(0,1,0),ax=V(1,0,0);let lx=0,lz=0,wave=0,pull=0;const t0=performance.now();
+    const lean=(d,q)=>{lx=d.x*q;lz=d.z*q},tick=()=>{const t=(performance.now()-t0)/1000,q=Math.hypot(lx,lz);BEAM.uT.value=t%600;if(q>1e-4)ax.set(lz/q,0,-lx/q);g.quaternion.setFromAxisAngle(ax,q);spin.rotation.y=t*2.6;top.rotation.y=Math.atan2(cam.pos.x-g.position.x,cam.pos.z-g.position.z);
+      const f=Math.floor(t*7)%2;lights[0].material.color.setHex(f?0xffe08a:0xff5d8f);lights[1].material.color.setHex(f?0x5df2e0:0xffffff);
+      head.rotation.set(.1+.16*pull+Math.sin(t*3)*.05,Math.sin(t*2.1)*.22*(1-wave),Math.sin(t*(wave?9:2.6))*(.07+.09*wave));arms[0].rotation.set(-.25+Math.sin(t*16)*.22*pull,0,0);arms[1].rotation.set((-.25-Math.sin(t*16)*.22*pull)*(1-wave)-.15*wave,0,wave*(2.1+Math.sin(t*15)*.38));arms[1].scale.setScalar(1+.95*wave);arms[1].position.x=.82+.35*wave}; /* saluda amb el braç ben estirat, que el cap no el tapi */
+    const dust=(P,n)=>this.burst(P.x,P.y+.6,P.z,{n,col:0xe3efcf,speed:12,up:1,g:4,size:.8,life:.5,grow:1});
+    const beamOn=async(on,ms)=>{beam.scale.y=HOV-1.9;if(on){BEAM.uO.value=1;beam.visible=true}await anim(ms||130,k=>{BEAM.uS.value=on?k*1.07:(1-k)*1.07;tick()});if(!on){BEAM.uO.value=0;beam.visible=false}};
+    /* un jugador dins el raig: u alçada (0 terra, 1 dins la nau), th angle dins el con, rad distància al centre, w voltes */
+    const ride=(p,P,u,th,rad,w,v,k)=>{const s=p.spr,q=1-.68*sm((u-.7)/.3);p.g.position.set(P.x+v.r.x*Math.cos(th)*rad+v.o.x*Math.sin(th)*rad,P.y+u*(HOV-5),P.z+v.r.z*Math.cos(th)*rad+v.o.z*Math.sin(th)*rad);
+      s.face=v.yaw+w;s.air=.55+Math.sin(k*30+(p===a?0:2))*.4;s.material.rotation=Math.sin(k*8+(p===a?0:1.5))*.28*Math.min(1,u*6);s.scale.set(W0*q,17*q,1)};
+    const rest=p=>{const s=p.spr;delete s.face;s.air=0;s.material.rotation=0;s.scale.set(W0,17,1);p.g.visible=true};
+    const squash=p=>anim(300,k=>{const q=Math.exp(-k*4)*Math.cos(k*14)*.2;p.spr.scale.set(W0*(1+q*.7),17*(1-q),1)});
+    try{
+      /* 1. arriba inclinada, frena sobre A i s'hi queda gronxant; A la mira espantat */
+      const c0=cam.pos.clone(),l0=cam.look.clone(),dA=V(-vA.o.x*.45+vA.r.x*.9,0,-vA.o.z*.45+vA.r.z*.9).normalize(),fr=V(A.x-dA.x*105,hy(A)+34,A.z-dA.z*105);play('zone');
+      await anim(520,k=>{const e=1-Math.pow(1-k,3);g.position.set(fr.x+(A.x-fr.x)*e,fr.y+(hy(A)-fr.y)*e-Math.sin(k*Math.PI)*4,fr.z+(A.z-fr.z)*e);lean(dA,k<.55?.42:.42-.75*sm((k-.55)/.25)+.33*sm((k-.8)/.2));const c=sm(k*1.7);set(c0.clone().lerp(vA.c,c),l0.clone().lerp(vA.l,c));tick();if(k>.4&&a.spr.material.map!=='sad')this.pose(a,'sad')});
+      /* 2. el raig l'aixeca: primer tremola a terra, després puja giravoltant i pataleant */
+      play('whoosh');await beamOn(1);dust(A,8);pull=1;cam.shake=.3;const c1=vA.c.clone().lerp(vA.l,.12);
+      await anim(540,k=>{const u=k<.2?.05*(k/.2)+Math.sin(k*150)*.012:.05+.95*Math.pow((k-.2)/.8,1.7);ride(a,A,u,0,0,Math.max(0,k-.2)*7.8,vA,k*1.2);lean(vA.r,Math.sin(k*9)*.05);set(vA.c.clone().lerp(c1,sm(k)),vA.l);tick()});
+      a.g.visible=false;play('tick');await beamOn(0,100);pull=0;
+      /* 3. vol: la càmera va al costat de la nau */
+      const fly=async(F,G2,v2,ms)=>{const f=V(F.x,hy(F),F.z),e2=V(G2.x,hy(G2),G2.z),d=V(e2.x-f.x,0,e2.z-f.z);if(d.length()<1)d.set(1,0,0);d.normalize();const sd=V(-d.z,0,d.x),m=V((f.x+e2.x)/2,0,(f.z+e2.z)/2);if(sd.dot(m)<0)sd.negate();
+        const cc=cam.pos.clone(),ll=cam.look.clone(),c=V(0,0,0),l=V(0,0,0);let n=0;play('whoosh');
+        await anim(ms,k=>{const e=ease(k),up=Math.sin(k*Math.PI);g.position.set(f.x+(e2.x-f.x)*e,f.y+(e2.y-f.y)*e+up*(cruise-Math.max(f.y,e2.y)),f.z+(e2.z-f.z)*e);lean(d,.5*Math.sin(k*Math.PI*2)*(k<.5?1:.75));const q=g.position;
+          if(k*9>n&&k<.85){n++;this.burst(q.x-d.x*8,q.y-1,q.z-d.z*8,{n:2,cols:[0x8ffff0,0xffffff],speed:5,g:2,size:.6,life:.5})}
+          c.set(q.x+sd.x*41+d.x*13,q.y+8,q.z+sd.z*41+d.z*13);l.set(q.x,q.y+1,q.z);const w=sm(k*2.8);if(w<1){c.lerpVectors(cc,c,w);l.lerpVectors(ll,l,w)}const w2=sm((k-.58)/.42);c.lerp(v2.c,w2);l.lerp(v2.l,w2);set(c,l);tick()});lean(d,0)};
+      const far=Math.min(1,Math.hypot(B.x-A.x,B.z-A.z)/300);this.pose(b,'sad');await fly(A,B,vB,540+140*far);
+      /* 4. al mateix raig, B puja i A baixa: fan mitja volta l'un al voltant de l'altre i es creuen de costat */
+      a.pos=pb;b.pos=pa;const sB=this.slot(a),sA=this.slot(b);await beamOn(1,110);dust(B,8);pull=1;a.g.visible=true;play('swap');const c2=vB.c.clone().lerp(vB.l,.1);
+      await anim(840,k=>{const u=k<.12?.04*(k/.12):.04+.96*sm((k-.12)/.88),r=4.7*Math.pow(Math.sin(k*Math.PI),.7),th=(k-.5)*2.6;ride(b,B,u,th,r,th*1.5,vB,k*1.6);const A2={x:B.x+(sB.x-B.x)*sm(k*1.2),y:sB.y,z:B.z+(sB.z-B.z)*sm(k*1.2)};ride(a,A2,1-sm(k/.94),th+Math.PI,r,-th*1.5,vB,k*1.6);set(vB.c.clone().lerp(c2,Math.sin(k*Math.PI)),vB.l);tick()});
+      b.g.visible=false;rest(a);a.g.position.set(sB.x,sB.y,sB.z);dust(sB,6);play('land');squash(a);await beamOn(0,100);pull=0;
+      /* 5. torna i deixa B on era A */
+      await fly(B,A,vA,460+130*far);await beamOn(1,100);b.g.visible=true;pull=1;
+      await anim(400,k=>{ride(b,sA,1-k*k*(1.6-.6*k),0,0,(1-k)*5.5,vA,k);set(vA.c,vA.l);tick()});rest(b);b.g.position.set(sA.x,sA.y,sA.z);dust(sA,8);cam.shake=.35;play('fall');squash(b);beamOn(0,120);pull=0;
+      /* 6. l'extraterrestre s'inclina cap a nosaltres i saluda; se'n va disparat per sobre la càmera */
+      const g0=g.position.clone(),tc=V(vA.c.x-g0.x,0,vA.c.z-g0.z).normalize();
+      const c4=vA.c.clone().lerp(g0,.17),l4=V(A.x,A.y+16.2,A.z);await anim(560,k=>{const w=sm(k*2.2);wave=sm(k*5);alien.position.y=1.9+.55*w;lean(tc,.34*sm(k*3));g.position.set(g0.x+tc.x*5*sm(k*2),g0.y-3*sm(k*2)+Math.sin(k*12)*.4,g0.z+tc.z*5*sm(k*2));set(vA.c.clone().lerp(c4,w),vA.l.clone().lerp(l4,w));tick()});
+      play('whoosh');const g1=g.position.clone(),dv=vA.r.clone().multiplyScalar(-1).addScaledVector(tc,.35).normalize();
+      anim(420,k=>{set(c4.clone().lerp(vA.c,sm(k*1.6)),l4.clone().lerp(vA.l,sm(k*1.6)));const e=k<.22?-.03*Math.sin(k/.22*Math.PI):Math.pow((k-.22)/.78,2);wave=1-k;lean(dv,k<.22?-.25*sm(k*5):.55);g.position.set(g1.x+dv.x*170*e,g1.y+62*e,g1.z+dv.z*170*e);tick()}).then(()=>{root.remove(g);BEAM.uO.value=0});await sleep(300);
+    }finally{rest(a);rest(b)}
+    this.place();this.focus(b);
   },
 
   /* ---- daus: primer pla del jugador, que salta i colpeja els blocs amb el cap ---- */
@@ -2595,10 +2640,10 @@ window.Board3D={
   _walk(L,ms){if(!L.length)return;const M2=L.map(([q,s])=>({q,s,a:q.g.position.clone(),pos:q.pos,v:q.inV}));
     return anim(ms,k=>{const e=ease(k);M2.forEach(({q,s,a,pos,v})=>{if(q.pos===pos&&q.inV===v)q.g.position.set(a.x+(s.x-a.x)*e,a.y+(s.y-a.y)*e+Math.sin(k*Math.PI)*1.5,a.z+(s.z-a.z)*e)})})},
   /* cinemàtiques: els companys de casella s'aparten a l'altra banda del camí, lluny de la càmera; en acabar, place() els torna a lloc */
-  _aside(p){const P=PATH[p.pos],A=PATH[Math.max(0,p.pos-1)],B=PATH[Math.min(PATH.length-1,p.pos+1)],L=Math.hypot(B.x-A.x,B.z-A.z)||1,t={x:(B.x-A.x)/L,z:(B.z-A.z)/L},s={x:-t.z,z:t.x};
+  _aside(p,along){const P=PATH[p.pos],A=PATH[Math.max(0,p.pos-1)],B=PATH[Math.min(PATH.length-1,p.pos+1)],L=Math.hypot(B.x-A.x,B.z-A.z)||1,t={x:(B.x-A.x)/L,z:(B.z-A.z)/L},s={x:-t.z,z:t.x};
     if(s.x*(cam.pos.x-P.x)+s.z*(cam.pos.z-P.z)>0){s.x*=-1;s.z*=-1}
     const M2=players.filter(q=>q!==p&&q.pos===p.pos&&!q.inV&&!q.stake);
-    this._walk(M2.map((q,i)=>{const u=(i-(M2.length-1)/2)*6,x=P.x+s.x*12+t.x*u,z=P.z+s.z*12+t.z*u;return[q,{x,y:Math.max(H(x,z),P.y-6)+.3,z}]}),300)},
+    this._walk(M2.map((q,i)=>{const u=(i-(M2.length-1)/2)*6,sx=P.x+s.x*12+t.x*u,sz=P.z+s.z*12+t.z*u,st=along&&Math.abs(H(sx,sz)-P.y)>6,x=st?P.x+t.x*(15+i*7):sx,z=st?P.z+t.z*(15+i*7):sz; /* si al costat hi ha paret o precipici, camí enllà */return[q,{x,y:Math.max(H(x,z),P.y-6)+.3,z}]}),300)},
   async hop(p,to,h,ms){
     const a=p.g.position.clone();p.pos=to;const b=this.slot(p),s=p.spr,W=17*368/1160,sq=q=>s.scale.set(W*(2-q),17*q,1),gl=s.glide,up=(gl||h||8)+Math.max(0,b.y-a.y)*.5;
     this.focus(p,.7); /* mentre avança, la càmera més lluny: es veu on va */
