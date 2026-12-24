@@ -303,7 +303,7 @@ function throne(){const THREE=T(),g=new THREE.Group(),P=Part();let n=3;const r=(
 
 /* ---------- castell (davant = +z) ----------
    Torna el grup, la porta (frontissa a baix) i les banderes, que board3d.js fa onejar */
-function castle(){const THREE=T(),g=new THREE.Group(),P=Part(),G=Part(),flags=[];let n=11;const r=()=>{n=(n*16807)%2147483647;return n/2147483647};
+function castle(){const THREE=T(),g=new THREE.Group(),P=Part(),G=Part(),flags=[],LG=[Part(),Part(),Part()];let n=11,wn=0;const r=()=>{n=(n*16807)%2147483647;return n/2147483647};
   const ST='#eadcc0',S2='#cdbb9b',S3='#f6ecd6',RF='#c63f4a',TR='#a89372',GL='#ffcf70',box=(w,h,d)=>new THREE.BoxGeometry(w,h,d),pk=()=>[S2,S3,'#dccaa6','#e2d0b4'][Math.floor(r()*4)];
   /* terrassa i basament */
   P.add(box(42,30,32),TR,[0,-15,0]);for(let k=0;k<26;k++){const a=k/26*TAU,c=Math.cos(a),q=Math.sin(a),m=Math.min(21/Math.max(.01,Math.abs(c)),16/Math.max(.01,Math.abs(q)));P.add(block(5,2.6+r()*1.4,3,.35),mix(TR,S2,r()),[c*m,-1.2-r()*.6,q*m],{r:[0,-a+Math.PI/2,0]})}
@@ -316,7 +316,7 @@ function castle(){const THREE=T(),g=new THREE.Group(),P=Part(),G=Part(),flags=[]
   for(let j=-3;j<=3;j++)for(const x of[-1,1]){P.add(block(1.6,1.8,1.3,.25),S2,[x*15.7,24.8,j*2.8]);if(j%2===0)P.add(block(1.8,3,3,.3),ST,[x*15.2,28.4,j*2.8])}
   /* finestra amb arc, marc i llum càlida; es posa a la cara que mira cap a l'angle a */
   const win=(x,y,z,a,w,h)=>{const q=(dx,dz)=>[x+Math.cos(a)*dx+Math.sin(a)*dz,y,z-Math.sin(a)*dx+Math.cos(a)*dz],sh=new THREE.Shape(),sf=new THREE.Shape(),arc=(s,w,h)=>{s.moveTo(-w/2,-h/2);s.lineTo(w/2,-h/2);s.lineTo(w/2,h/2);s.absarc(0,h/2,w/2,0,Math.PI,false);s.lineTo(-w/2,-h/2)};arc(sf,w+.9,h+.5);arc(sh,w,h);
-    P.add(new THREE.ExtrudeGeometry(sf,{depth:.5,bevelEnabled:false,curveSegments:8}),S3,q(0,-.1),{r:[0,a,0]});P.add(new THREE.ExtrudeGeometry(sh,{depth:.2,bevelEnabled:false,curveSegments:8}),GL,q(0,.3),{r:[0,a,0],flat:1});
+    P.add(new THREE.ExtrudeGeometry(sf,{depth:.5,bevelEnabled:false,curveSegments:8}),S3,q(0,-.1),{r:[0,a,0]});P.add(new THREE.ExtrudeGeometry(sh,{depth:.2,bevelEnabled:false,curveSegments:8}),GL,q(0,.3),{r:[0,a,0],flat:1});LG[wn++%3].add(new THREE.ShapeGeometry(sh,8),'#ffffff',q(0,.53),{r:[0,a,0],flat:1});
     P.add(box(.18,h+w*.5,.16),'#6b4a30',[q(0,.56)[0],y+w*.25,q(0,.56)[2]],{r:[0,a,0]});P.add(box(w,.18,.16),'#6b4a30',q(0,.56),{r:[0,a,0]});const b=q(0,.55);P.add(box(w+1.4,.45,1),S2,[b[0],y-h/2-.3,b[2]],{r:[0,a,0]})};
   /* torre: peu eixamplat, corona volada amb merlets i teulada corba de teules */
   const tower=(x,z,R,h,rr,seed)=>{P.add(loft([[-2,R*1.3,R*1.3],[1.5,R*1.22,R*1.22],[4,R*1.03,R*1.03],[h*.5,R*.97,R*.97],[h-4.5,R,R],[h-2.6,R*1.2,R*1.2],[h,R*1.24,R*1.24],[h+.2,R*1.1,R*1.1]],{seg:30}),(a,y)=>y>h-3?S3:ST,[x,0,z]);
@@ -346,7 +346,14 @@ function castle(){const THREE=T(),g=new THREE.Group(),P=Part(),G=Part(),flags=[]
   for(let k=-4;k<=4;k++){const x=k*1.18,h=12.7+Math.sqrt(Math.max(0,30.2-x*x));D.add(box(1.0,h,.22),k%2?'#9c6636':'#85522a',[x,h/2+.1,.42])}
   for(const y of[3.4,11]){D.add(box(10.8,1,.3),'#3a3a44',[0,y,.6]);for(let k=-4;k<=4;k++)D.add(ball(8,6),'#70707c',[k*1.18,y,.78],{s:.22})}
   D.add(ring(1,.2,22),'#f5bd38',[3,7.2,.85]);D.add(ball(10,8),'#f5bd38',[3,8.2,.8],{s:.36});
-  const door=bone(D,[0,.4,11.4],g);return{g,door,flags}}
+  const door=bone(D,[0,.4,11.4],g);
+  /* la porta feta a trossos (taulons partits amb els seus ferros): surt quan la rebenten */
+  const bits=new THREE.Group(),shards=[];bits.position.set(0,.4,11.4);bits.visible=false;g.add(bits);
+  for(let k=-4;k<=4;k++){const x=k*1.18,h=12.7+Math.sqrt(Math.max(0,30.2-x*x)),c=h*(.36+r()*.22);for(const [y0,y1] of[[0,c],[c,h]]){const Q=Part(),m=(y0+y1)/2,l=y1-y0;Q.add(block(1.16,l,.9,.1),k%2?'#9c6636':'#85522a');
+      Q.add(new THREE.ConeGeometry(.5,1.5,4),'#c08a52',[0,(y0?-1:1)*l/2,0],{r:[y0?Math.PI:0,.78,0]});for(const y of[3.4,11])if(y>y0&&y<y1){Q.add(box(1.2,1,.3),'#3a3a44',[0,y-m,.55]);Q.add(ball(8,6),'#70707c',[0,y-m,.75],{s:.22})}const b=bone(Q,[x,m,0],bits);b.userData.home=b.position.clone();shards.push(b)}}
+  /* llums de festa: vidres de colors per a cada grup de finestres i el portal */
+  const glow=LG.map(q=>{const m=q.mesh();m.material=new THREE.MeshBasicMaterial({color:0xffcf70,toneMapped:false,fog:false});m.castShadow=m.receiveShadow=false;m.visible=false;g.add(m);return m}),gate=new THREE.Mesh(new THREE.ShapeGeometry(arch(5.7,13.1),14),new THREE.MeshBasicMaterial({color:0xffcf70,toneMapped:false,fog:false}));gate.position.set(0,.4,11.16);gate.visible=false;g.add(gate);
+  return{g,door,flags,bits,shards,glow,gate}}
 /* plaça rodona del cim: lloses i una estrella d'or */
 function dais(){const THREE=T(),P=Part();P.add(loft([[-1.3,11.4,11.4],[-1.2,11.6,11.6],[.9,10.9,10.9],[1.22,10.5,10.5],[1.3,9.6,9.6]],{seg:40,sub:3}),'#c9b99a');
   for(let k=0;k<20;k++){const a=k/20*TAU;P.add(block(2.9,.5,2.6,.15),k%2?'#e6d8ba':'#b8a584',[Math.cos(a)*9,1.1,Math.sin(a)*9],{r:[0,Math.PI/2-a,0]})}
