@@ -277,11 +277,13 @@ function grass(){
 function slope(x,z){const e=1.5;return Math.hypot(H(x+e,z)-H(x-e,z),H(x,z+e)-H(x,z-e))/(2*e)}
 
 /* cel amb degradat i halo de sol */
+const SKYN={value:0}; /* 0 de dia, 1 cap al tard: els focs del final */
 function skyDome(){
-  const THREE=T(),mat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{sun:{value:new THREE.Vector3(220,300,160).normalize()}},
+  const THREE=T(),mat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{nit:SKYN,sun:{value:new THREE.Vector3(220,300,160).normalize()}},
     vertexShader:'varying vec3 vP;void main(){vP=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     /* núvols de conte: bancs de boles amb la vora neta, blancs a dalt i blavosos a baix */
-    fragmentShader:`uniform vec3 sun;varying vec3 vP;
+    fragmentShader:`uniform vec3 sun;uniform float nit;varying vec3 vP;
+      vec3 fosc(vec3 c){float l=dot(c,vec3(.3,.5,.2));return mix(c,mix(vec3(.05,.06,.2),vec3(.36,.24,.5),pow(1.-clamp(vP.y*1.6,0.,1.),3.))*(.55+.75*l),nit);}
       float h1(float n){return fract(sin(n*127.1)*43758.5453);}
       vec4 bank(float a,float e,float N,float base,float sz,float seed){
         if(e<base-sz*.4||e>base+sz*1.05)return vec4(0.); /* fora de la franja d'aquest banc no hi pot haver cap núvol */
@@ -290,7 +292,7 @@ function skyDome(){
           float r=sz*env*(.55+.6*h1(i*1.7+seed)),cx=(id+float(k)+.5+(h1(i+seed*3.)-.5)*.7)/N*6.283;
           vec2 q=vec2(a*6.283-cx,e-base);q.y*=q.y<0.?3.:1.15;float m=1.-length(q)/r;if(m>d){d=m;sh=q.y/r;}}
         return vec4(smoothstep(0.,.035,d),clamp(sh,0.,1.),d,1.);}
-      void main(){if(vP.y<-.1){gl_FragColor=vec4(.6,.84,.93,1.);return;} /* sota l'horitzó tot és d'un color, i el tapa el mar */
+      void main(){if(vP.y<-.1){gl_FragColor=vec4(fosc(vec3(.6,.84,.93)),1.);return;} /* sota l'horitzó tot és d'un color, i el tapa el mar */
       float e=asin(clamp(vP.y,-1.,1.)),a=atan(vP.z,vP.x)/6.28318+.5,h=max(vP.y,0.);
       vec3 c=mix(vec3(.62,.85,.97),vec3(.1,.42,.86),pow(h,.5));
       float s=max(dot(vP,sun),0.);c+=vec3(1.,.85,.55)*(pow(s,90.)*.8+pow(s,8.)*.14);
@@ -298,7 +300,7 @@ function skyDome(){
       vec4 b=bank(a,e,22.,.3,.13,4.);c=mix(c,mix(lo,hi,smoothstep(.0,.55,b.y)),b.x*.9);
       b=bank(a,e,30.,.05,.24,1.);c=mix(c,mix(lo,hi,smoothstep(.1,.75,b.y))*.97,b.x*.95);
       b=bank(a,e,44.,.0,.13,7.);c=mix(c,mix(vec3(.74,.88,.96),hi,smoothstep(.1,.8,b.y)),b.x);
-      c=mix(vec3(.6,.84,.93),c,smoothstep(-.1,.02,vP.y));gl_FragColor=vec4(c,1.);}`});
+      c=mix(vec3(.6,.84,.93),c,smoothstep(-.1,.02,vP.y));gl_FragColor=vec4(fosc(c),1.);}`});
   const m=new THREE.Mesh(new THREE.SphereGeometry(2600,32,16),mat);m.renderOrder=1;return m; /* després del que és opac: només es pinta el cel que es veu */
 }
 function nearPath(x,z,d){return roadD(x,z)<d}
@@ -1651,13 +1653,32 @@ function volcanoWorld(){
 }
 /* cim: el castell. Qui guanya hi rescata el príncep o la princesa */
 let CASTLE=null;
+/* FOCS ARTIFICIALS: una sola malla de punts que mou la targeta gràfica. Cada coet escriu el seu tros de la llista: cua que puja i esclat
+   (esfera doble, palmera, anell o cor). Els puntets de darrere surten un pèl més tard: fan l'estela */
+const FW={uT:{value:0},uH:{value:700},N:7200,i:0,mesh(){const THREE=T(),g=new THREE.BufferGeometry(),A=(n,k)=>{const a=new THREE.BufferAttribute(new Float32Array(this.N*k),k);a.setUsage(THREE.DynamicDrawUsage);g.setAttribute(n,a);return a};
+    this.o=A('position',3);this.d=A('aD',3);this.c=A('aC',3);this.k=A('aK',4);for(let i=0;i<this.N;i++)this.k.array[i*4]=-99;
+    const m=new THREE.ShaderMaterial({uniforms:{uT:this.uT,uH:this.uH},transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,vertexShader:`attribute vec3 aD,aC;attribute vec4 aK;uniform float uT,uH;varying vec4 vC;
+void main(){float a=uT-aK.x,q=a/aK.y;if(q<0.||q>1.){gl_Position=vec4(2.,2.,2.,1.);gl_PointSize=0.;vC=vec4(0.);return;}
+vec3 p=position+aD*(1.-exp(-2.8*a))-vec3(0.,aK.z*a*a,0.);vec4 v=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*v;float tw=.75+.25*sin(a*31.+position.x+aD.x*9.+aD.y*5.);
+gl_PointSize=max(1.5,aK.w*2.1*(1.-.45*q)*uH/-v.z);vC=vec4(aC,(1.-q*q)*mix(1.,tw,smoothstep(.35,.8,q)));}`,fragmentShader:`varying vec4 vC;void main(){float r=length(gl_PointCoord-.5)*2.;if(r>1.)discard;float c=smoothstep(.5,.0,r),h=pow(1.-r,1.6);gl_FragColor=vec4((vC.rgb*h*1.35+vec3(c*.38))*vC.a,1.);}`});
+    const p=this.p=new THREE.Points(g,m);p.frustumCulled=false;p.renderOrder=6;p.visible=false;p.userData.noRay=1;return p},
+  put(x,y,z,dx,dy,dz,c,t,life,gr,sz){const i=this.i;this.i=(i+1)%this.N;this.o.setXYZ(i,x,y,z);this.d.setXYZ(i,dx,dy,dz);this.c.setXYZ(i,c.r,c.g,c.b);this.k.setXYZW(i,t,life,gr,sz)},
+  /* x,y,z = on esclata; dreta = eix horitzontal de la pantalla, perquè el cor i l'anell es vegin de cara */
+  shoot(x,y,z,right,kind,c1,c2,R){const THREE=T(),t0=this.uT.value+.02,up=.62,A=new THREE.Color(c1),B=new THREE.Color(c2),W=new THREE.Color(0xffe2a0),t=t0+up,rr=Math.random;
+    for(let k=0;k<26;k++){const q=k/26;this.put(x+(rr()-.5)*.8,y-46*(1-q)*(1-q)-1,z,(rr()-.5)*2,-3,(rr()-.5)*2,W,t0+up*q,.34,1,1.1)}
+    const st=(dx,dy,dz,c,l,g,s,n)=>{for(let e=0;e<(n||3);e++)this.put(x,y,z,dx,dy,dz,c,t+e*.045,l,g,s*(1-e*.24))};
+    if(kind==='cor')for(let k=0;k<84;k++){const a=k/84*Math.PI*2,u=16*Math.pow(Math.sin(a),3)/16*R,v=(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a))/16*R,m=k%3?1:.6;st(right.x*u*m,v*m,right.z*u*m,k%3?A:B,1.9,1.6,1.9)}
+    else if(kind==='palmera')for(let k=0;k<13;k++){const a=k/13*Math.PI*2+rr()*.3,h=.35+rr()*.6;for(let j=0;j<9;j++){const q=.35+j/9*.75;st(Math.cos(a)*R*q,h*R*q+6,Math.sin(a)*R*q,j>5?B:A,1.7+q*.5,6.5,2.1,2)}}
+    else{const n=kind==='anell'?70:100;for(let k=0;k<n;k++){const v=1-2*(k+.5)/n,a=k*2.39996,h=Math.sqrt(1-v*v);st(h*Math.cos(a)*R,v*R,h*Math.sin(a)*R,A,1.75,3,1.9)}
+      if(kind==='anell')for(let k=0;k<54;k++){const a=k/54*Math.PI*2,u=Math.cos(a)*R*1.55,v=Math.sin(a)*R*.45;st(right.x*u,v+u*.25,right.z*u,B,1.7,3,1.9)}else for(let k=0;k<44;k++){const v=1-2*(k+.5)/44,a=k*2.39996,h=Math.sqrt(1-v*v);st(h*Math.cos(a)*R*.5,v*R*.5,h*Math.sin(a)*R*.5,B,1.4,2.4,1.9)}}
+    for(const q of[this.o,this.d,this.c,this.k])q.needsUpdate=true}};
 function volcanoTop(){
   const THREE=T(),g=new THREE.Group(),y=H(VC.x,VC.z),N=PATH.length-1,A=PATH[N-1],B=PATH[N];
   const plat=Fig.dais();plat.position.set(VC.x,y+.6,VC.z);g.add(plat);
   /* el castell va al costat del cim on queda més lluny del camí; la porta mira cap al cim */
   const CD=22;let best=-1,f=null;for(let k=0;k<36;k++){const a=k/36*Math.PI*2,ux=Math.cos(a),uz=Math.sin(a);let mn=1e9;for(let j=Math.max(0,N-14);j<N;j++)mn=Math.min(mn,Math.hypot(B.x+ux*CD-PATH[j].x,B.z+uz*CD-PATH[j].z));if(mn>best){best=mn;f=new THREE.Vector3(-ux,0,-uz)}}
   const cg=new THREE.Group();cg.position.set(B.x-f.x*CD,y-.2,B.z-f.z*CD);cg.rotation.y=Math.atan2(f.x,f.z);cg.scale.setScalar(.8);g.add(cg);const K=Fig.castle();cg.add(K.g);
-  CASTLE={g:cg,door:K.door,f,royal:null};
+  CASTLE={g:cg,door:K.door,f,royal:null,k:K.g,bits:K.bits,shards:K.shards,glow:K.glow,gate:K.gate};g.add(FW.mesh());
   return g;
 }
 /* el príncep o la princesa (davant = +z) */
@@ -1768,6 +1789,7 @@ window.Board3D={
   /* una mostra de cada material que surt a mitja partida. Es guarda per sempre: si es llencés, la gràfica l'hauria de tornar a preparar */
   _samples(){if(this._smp)return this._smp;const THREE=T(),g=this._smp=new THREE.Group(),geo=new THREE.SphereGeometry(1,6,5),tx=canvasTex(4,4,()=>{}),add=(m,o)=>{const q=new THREE.Mesh(geo,m);Object.assign(q,o||{});g.add(q)};
     for(const k in KEEP){const o=kept(k);g.add((o.g||o).clone())}
+    if(CASTLE){const a=FW.p.clone(),b=CASTLE.gate.clone();a.visible=b.visible=true;g.add(a,b)}
     add(new THREE.MeshBasicMaterial({transparent:true,fog:false}));add(new THREE.MeshBasicMaterial({transparent:true,side:THREE.DoubleSide,depthWrite:false}));add(new THREE.MeshStandardMaterial({transparent:true}));
     g.add(new THREE.Sprite(new THREE.SpriteMaterial({map:tx,transparent:true,depthTest:false,depthWrite:false})),new THREE.Sprite(new THREE.SpriteMaterial({map:tx,transparent:true,depthWrite:false})));
     for(const v of[1,2,3,4,5,6])add(this._dieMat(v,'w'));for(const k of[6,3,2])for(const v of k===6?[1,2,3,4,5,6]:k===3?[1,2,3]:[1,2])add(this._dieMat(v,k));
@@ -1788,7 +1810,7 @@ window.Board3D={
     const dt=Math.min(.05,Math.max(0,(now-(this._ft||now))/1000)),t=this._t=(this._t||0)+dt;this._ft=now;
     if(SHOW&&SHOW.on){SHOW.frame(dt,C.aspect);return}
     OCEAN_T.value=t;this._fr=(this._fr||0)+1; /* les onades les mou la targeta gràfica (oceanWaves) */
-    SWAY_T.value=t;FIRE.uT.value=t%600;
+    SWAY_T.value=t;FIRE.uT.value=t%600;if(FW.p&&FW.p.visible){FW.uT.value+=dt;FW.uH.value=R.domElement.height}
     fallTexs.forEach(f=>f.offset.y+=dt*1.8);
     /* llista d'objectes animats: es refà cada segon en lloc de recórrer tota l'escena cada fotograma */
     if(!this._animObjs||this._fr%60===1){const L=[];root.traverse(o=>{const u=o.userData;for(const k in u){L.push(o);break}});this._animObjs=L}
@@ -1998,7 +2020,22 @@ window.Board3D={
   async erupt(ms){const P=new (T().Vector3)(VC.x,H(VC.x,VC.z)+6,VC.z);cam.shake=1.4;const t0=performance.now();while(performance.now()-t0<(ms||1500)){this.burst(P.x,P.y,P.z,{n:6,cols:[0xff4500,0xff7a1a,0xffd166],speed:40,up:1,g:30,size:1.4,life:1.6});await sleep(90)}},
   async fireworks(ms){const S0=PATH[PATH.length-1],t0=performance.now();const cols=[[0xff5a5f,0xffd166],[0x2ec4b6,0xffffff],[0x7b61ff,0xff8fab],[0x3a86ff,0xffd166]];while(performance.now()-t0<ms){this.burst(S0.x+(Math.random()-.5)*70,S0.y+30+Math.random()*30,S0.z+(Math.random()-.5)*70,{n:40,cols:cols[Math.floor(Math.random()*cols.length)],speed:22,g:6,size:.7,life:1.6});await sleep(450+Math.random()*300)}},
   async summit(p){await this.cine(1,false);const P=PATH[PATH.length-1];cam.pos.set(P.x+70,P.y+25,P.z+70);this.orbitAt(P.x,P.y,P.z,48,16,.45);this.burst(P.x,P.y+8,P.z,{n:50,cols:[0xffd166,0xff5a5f,0x2ec4b6],speed:24,g:10,life:1.8});await this.celebrate(p);await sleep(700);await this.cine(0);this.focus(p)},
-  async victory(p){await this.cine(1,false);const P=PATH[PATH.length-1];if(CASTLE){/* es balanceja davant del castell: si fes la volta sencera, el castell taparia qui guanya */const f=CASTLE.f,c=p.g.position,a0=Math.atan2(f.z,f.x),cx=c.x-f.z*4,cz=c.z+f.x*4,y=P.y;cam.mode='follow';anim(120000,k=>{if(cam.mode!=='follow')return;const t=k*120,a=a0+Math.sin(t*.35)*.6;cam.tpos.set(cx+Math.cos(a)*50,y+15,cz+Math.sin(a)*50);cam.tlook.set(cx,y+10,cz)})}else this.orbitAt(P.x,P.y,P.z,62,26,.25);this.fireworks(60000);const R=CASTLE&&CASTLE.royal;if(R)(async()=>{const y0=R.g.position.y;for(let i=0;i<160;i++)await anim(380,k=>{R.g.position.y=y0+Math.sin(k*Math.PI)*5;R.arms.forEach((a,j)=>a.rotation.z=(j?1:-1)*(.15+2.2*Math.sin(k*Math.PI)))})})();(async()=>{for(let i=0;i<40;i++)await this.celebrate(p)})()},
+/* celebració: vista aèria de cara al castell, la parella al terrat, focs artificials al darrere i tothom aplaudint. No s'atura fins que es marxa */
+  async victory(p){this.cine(1,false);const P=PATH[PATH.length-1],C0=CASTLE;if(!C0){this.orbitAt(P.x,P.y,P.z,62,26,.25);this.fireworks(60000);return}
+    const THREE=T(),f=C0.f,sd=new THREE.Vector3(-f.z,0,f.x),o=C0.g.position,sp=p.spr,R=C0.royal,pa=p.g.position.clone(),ra=R&&R.g.position.clone(),rnd=Math.random;this._dusk(1);this._lights();
+    players.forEach(q=>{if(q!==p&&!q.inV){this.pose(q,'');q.spr.clap=1}});sp.face=Math.atan2(f.x,f.z);
+    cam.mode='follow';const t0=performance.now();anim(120000,k=>{if(cam.mode!=='follow')return;const t=k*120,e=Math.min(1,t/1.6),a=Math.sin(t*.32)*.42,D=112-16*ease(e),c=Math.cos(a),n=Math.sin(a);
+      cam.tpos.set(o.x+(f.x*c+sd.x*n)*D,o.y+42+4*Math.sin(t*.4),o.z+(f.z*c+sd.z*n)*D);cam.tlook.set(o.x,o.y+39,o.z);
+      /* salten tots dos alhora i el castell encara es mou una mica al ritme */const b=t*2.1,h=Math.abs(Math.sin(b*Math.PI/2));p.g.position.y=pa.y+h*4.5;if(R){R.g.position.y=ra.y+Math.abs(Math.sin(b*Math.PI/2+.5))*4.5;R.arms.forEach((q,j)=>q.rotation.z=(j?1:-1)*(1.9+.6*Math.sin(t*9+j)))}
+      
+      if(OGRE&&WALL&&WALL.broken){OGRE.arms[0].rotation.x=-2.5+Math.sin(t*8)*.35;OGRE.jaw.rotation.x=.35+.2*Math.sin(t*8)}});
+    const K=['bola','palmera','cor','anell'],L=[[0xff4f6a,0xffe08a],[0xffc23a,0xfff2c0],[0xff3f86,0xffa6d0],[0x4fd8ff,0xb48aff],[0x5ef08a,0xfff08a],[0xb06bff,0x6fe6ff]];FW.p.visible=true;
+    for(let n=0;n<260&&cam.mode==='follow';n++){const s=n%2?1:-1,w=n%5===2?(rnd()-.5)*16:s*(26+rnd()*34),d=-14-rnd()*34,kd=K[n%4];
+      FW.shoot(o.x+sd.x*w+f.x*d,o.y+(n%5===2?78:50)+rnd()*20,o.z+sd.z*w+f.z*d,sd,kd,...L[(n*5+(n>>2))%6],kd==='cor'?20:19+rnd()*8);if(n%2===0&&n<24)window.Sfx&&Sfx.play('whoosh');await sleep(n<4?210:330+rnd()*260)}},
+  /* capvespre per als focs: baixa l'exposició i el sol es torna blavós (0 de dia … 1 de nit) */
+  _dusk(k){const THREE=T(),U=this._nitdu||(this._nitdu=S.children.filter(q=>q.isLight).map(q=>({q,i:q.intensity,c:q.color.clone()})));SKYN.value=k;R.toneMappingExposure=1-.3*k;if(!this._nitdf)this._nitdf=S.fog.color.clone();S.fog.color.copy(this._nitdf).lerp(this._nitdg||(this._nitdg=new THREE.Color(0x4a3a78)),k);if(clouds[0])clouds.forEach(c=>c.children[0].material.color.setScalar(1-.6*k));U.forEach(u=>{u.q.intensity=u.i*(1-(u.q.isDirectionalLight?.45:.15)*k);u.q.color.copy(u.c).lerp(this._nitdc||(this._nitdc=new THREE.Color(0x9aa0ff)),.5*k)})},
+  /* finestres i portal encesos, de color càlid, quan es fa fosc */
+  _lights(){for(const m of[...CASTLE.glow,CASTLE.gate])m.visible=true},
   /* TRAMPOLÍ, ràpid i net: surt de terra, un bot, el salt amb tombarella (cada casella fa una nota) i aterra amb el +N */
   async trampoline(p,to,n){
     const THREE=T(),a=p.g.position.clone(),from=p.pos,{g,mat}=trampMesh(),s=p.spr,W=17*368/1160,V=(x,y,z)=>new THREE.Vector3(x,y,z),Y0=a.y+2.6;
@@ -2378,37 +2415,76 @@ window.Board3D={
     o.g.position.copy(o.home.p);o.g.rotation.y=o.home.r;o.head.rotation.set(0,0,0);o.jaw.rotation.x=0;o.body.rotation.x=0;o.body.position.y=0;o.legs.forEach(l=>l.rotation.x=0);opSet(o,OP.idle);
     this.focusAt(PATH[to].x,PATH[to].y,PATH[to].z,.7);await this.fade(0);
   },
-  /* final: el guanyador tomba la porta del castell d'una puntada i rescata el príncep o la princesa */
-  async rescue(p,kind){const THREE=T(),C=CASTLE;if(!C)return;await this.cine(1);C.g.updateMatrixWorld(true);
-    const f=C.f,sd=new THREE.Vector3(-f.z,0,f.x),D=C.g.localToWorld(new THREE.Vector3(0,.4,11.4)),a=p.g.position.clone(),front=C.g.localToWorld(new THREE.Vector3(0,0,18));front.y=a.y;
-    /* els que no han guanyat s'aparten als costats del castell: així no tapen ni la porta, ni el petó, ni la celebració */
-    this._walk(players.filter(q=>q!==p&&!q.inV&&Math.hypot(q.g.position.x-front.x,q.g.position.z-front.z)<75).map((q,i)=>{const w=(i%2?1:-1)*(20+(i>>1)*7),x=front.x+sd.x*w-f.x*3,z=front.z+sd.z*w-f.z*3;return[q,{x,y:H(x,z)+.3,z}]}),450);
-    cam.mode='follow';cam.tpos.set(D.x+f.x*52+sd.x*30,D.y+20,D.z+f.z*52+sd.z*30);cam.tlook.set(D.x+f.x*8,D.y+10,D.z+f.z*8);cam.pos.copy(cam.tpos);cam.look.copy(cam.tlook);
-    await sleep(500);
-    await anim(1200,k=>{const e=ease(k);p.g.position.set(a.x+(front.x-a.x)*e,a.y+Math.abs(Math.sin(k*Math.PI*4))*1.6,a.z+(front.z-a.z)*e)});
-    /* dos cops de puny que fan tremolar la porta i, amb embranzida, la puntada que la tomba */
-    const fi=f.clone().negate(),near=front.clone().addScaledVector(f,-1.6),chip=(y,n)=>{cam.shake=n>20?1.6:.7;this.burst(D.x+f.x*1.5,D.y+y,D.z+f.z*1.5,{n,cols:[0x8a5a32,0x5e3d27,0xd9b48a],speed:n>20?20:11,g:16,size:n>20?1:.7,life:1})},shk=()=>anim(260,k=>{C.door.rotation.x=-.07*Math.sin(k*Math.PI*3)*(1-k)});
-    cam.tpos.set(D.x+f.x*30+sd.x*30,D.y+12,D.z+f.z*30+sd.z*30);cam.tlook.set(D.x+f.x*4,D.y+8,D.z+f.z*4);await anim(350,k=>p.g.position.lerpVectors(front,near,k));
-    await this.blow(p,near,fi,{kind:'punch',side:1,reach:2.2,on:()=>{chip(8,10);shk()}});await this.blow(p,near,fi,{kind:'punch',side:0,reach:2.2,on:()=>{chip(9,12);shk()}});await sleep(200);
-    let fall;await this.blow(p,near,fi,{kind:'kick',side:1,reach:2.6,up:4,big:1,on:()=>{chip(8,36);fall=anim(650,k=>{C.door.rotation.x=-Math.PI/2*k*k})}});
-    p.spr.act=null;delete p.spr.face;await anim(250,k=>p.g.position.lerpVectors(near,front,ease(k)));await fall;
-    this.burst(D.x-f.x*3,D.y+2,D.z-f.z*3,{n:20,col:0xcfc6b4,speed:10,g:4,life:1.2});this.pose(p,'win',1500);await sleep(600);
-    /* surt el príncep o la princesa */
-    const R=royalMesh(kind),r0=C.g.localToWorld(new THREE.Vector3(0,.4,11.2)),meet=front.clone().addScaledVector(sd,8);
-    R.g.position.copy(r0);R.g.rotation.y=Math.atan2(meet.x-r0.x,meet.z-r0.z);root.add(R.g);C.royal=R;
-    cam.tpos.set(front.x+sd.x*4+f.x*44,a.y+16,front.z+sd.z*4+f.z*44);cam.tlook.set(front.x+sd.x*4,a.y+9,front.z+sd.z*4);
-    await anim(1600,k=>{const e=ease(k);R.g.position.set(r0.x+(meet.x-r0.x)*e,r0.y+(meet.y-r0.y)*e+Math.abs(Math.sin(k*Math.PI*5))*.8,r0.z+(meet.z-r0.z)*e);R.arms[1].rotation.z=2.4+Math.sin(k*30)*.4;R.legs.forEach((l,i)=>l.rotation.x=(i?1:-1)*Math.sin(k*Math.PI*5)*.5)});
-    const rw=R.g.rotation.y,rf=Math.atan2(-sd.x,-sd.z);
-    await anim(400,k=>{R.g.rotation.y=rw+angd(rf-rw)*ease(k);R.arms[1].rotation.z=.15+2.25*(1-k)});
-    await sleep(300);
-    /* un petonet */
-    const pa=p.g.position.clone(),pb=pa.clone().addScaledVector(sd,1.2),ra=R.g.position.clone(),rb=ra.clone().addScaledVector(sd,-1.4);
-    await anim(700,k=>{const e=ease(k);p.g.position.lerpVectors(pa,pb,e);R.g.position.lerpVectors(ra,rb,e);R.g.position.y+=Math.sin(k*Math.PI)*.6});
-    const mid=pb.clone().add(rb).multiplyScalar(.5);mid.y+=15;
-    this.burst(mid.x,mid.y,mid.z,{n:26,cols:[0xff5a8a,0xff8fab,0xffffff],speed:12,g:-2,size:.8,life:1.4});
-    for(let i=0;i<6;i++)setTimeout(()=>this.heart(mid.x+(Math.random()-.5)*5,mid.y,mid.z+(Math.random()-.5)*5),i*180);
-    await sleep(1500);
-    await anim(500,k=>{p.g.position.lerpVectors(pb,pa,ease(k));R.g.position.lerpVectors(rb,ra,ease(k))});
+  /* FINAL, uns 10 s: rebenta la porta a trossos, el príncep o la princesa li salta als braços, fan una volta, un petó, entren al castell,
+     que tremola una mica amb cors que surten per les finestres, i apareixen d'un salt al terrat */
+  async rescue(p,kind){const THREE=T(),C0=CASTLE;if(!C0)return;this.cine(1,false);C0.g.updateMatrixWorld(true);
+    const V=(x,y,z)=>new THREE.Vector3(x,y,z),f=C0.f,sd=V(-f.z,0,f.x),sp=p.spr,a=p.g.position.clone(),W=17*368/1160,play=(n,k)=>window.Sfx&&Sfx.play(n,k),sm=k=>{k=Math.max(0,Math.min(1,k));return k*k*(3-2*k)};
+    /* canvia la cara i els braços sense els bots de la celebració */
+    const look=m=>{p._rx=(p._rx||0)+1;clearTimeout(p._pt);sp.material.map=m;sp.position.y=0;sp.scale.set(W,17,1)};
+    const at=(x,y,z)=>C0.g.localToWorld(V(x,y,z)),yk=sp.k||1,fi=f.clone().negate(),yIn=Math.atan2(fi.x,fi.z),yOut=Math.atan2(f.x,f.z);
+    /* el castell passa a les ombres que es mouen abans de començar: res de refer l'ombra de l'illa a mitja festa */
+    C0.g.traverse(m=>{if(m._om){m._om.k=2;m._om.r=0}});if(this._sh)this._sh.redo();
+    /* costat de la càmera: el més net, lluny de l'ogre */
+    let u=1,bs=-1e9;for(const s of[1,-1]){const q=at(30*s,9,24),o=WALL?Math.hypot(q.x-WALL.tp.x,q.z-WALL.tp.z):60,sc=Math.min(o,45)-Math.max(0,H(q.x,q.z)+3-q.y)*4;if(sc>bs){bs=sc;u=s}}
+    const set=(c,l)=>{cam.pos.copy(c);cam.pos.y=Math.max(c.y,H(c.x,c.z)+3.5);cam.look.copy(l);cam.tpos.copy(cam.pos);cam.tlook.copy(l)},cut=(c0,l0,c1,l1,k)=>set(c0.clone().lerp(c1,k),l0.clone().lerp(l1,k));cam.mode='follow';
+    /* els altres fan de públic a l'altra banda i aplaudeixen */
+    this._walk(players.filter(q=>q!==p&&!q.inV&&(q.spr.clap=1,this.pose(q,''),1)).map((q,i)=>{const s=at(-u*(19+(i%3)*8),0,45+(i>2?9:0)+(i%2)*3);s.y=H(s.x,s.z)+.3;return[q,s]}),500);
+    const front=at(0,0,18),D=at(0,.4,11.4);front.y=a.y;
+    /* 1. corre cap a la porta, dos cops de puny que l'esquerden i la puntada que la rebenta */
+    const c1=at(u*37,12,33),l1=at(0,11,17),c2=at(u*33,11,31),l2=at(0,11,16),sh=C0.shards;sp.face=yIn;
+    await anim(480,k=>{p.g.position.lerpVectors(a,front,k);p.g.position.y+=Math.abs(Math.sin(k*Math.PI*3))*1.4;set(c1,l1)});
+    const near=front.clone().addScaledVector(f,-1.6),chip=(y,n)=>this.burst(D.x+f.x*1.5,D.y+y,D.z+f.z*1.5,{n,cols:[0x8a5a32,0x5e3d27,0xd9b48a],speed:n>20?22:12,g:18,size:n>20?.9:.6,life:.9});
+    const crack=n=>{C0.door.visible=false;C0.bits.visible=true;sh.forEach((q,i)=>{const h=q.userData.home,w=Math.sin(i*7.3+n);q.position.set(h.x+w*.12*n,h.y+Math.cos(i*3.1)*.12*n,h.z-Math.abs(Math.sin(i*5.7))*.7*n);q.rotation.set(Math.sin(i*2.9)*.05*n,0,w*.045*n)});play('crash');cam.shake=.6+.2*n};
+    p.g.position.copy(near);let zoom=0;const zm=anim(900,k=>{zoom=sm(k);cut(c1,l1,c2,l2,zoom)});
+    await this.blow(p,near,fi,{kind:'punch',side:1,reach:2.2,on:()=>{crack(1);chip(8,8)}});await this.blow(p,near,fi,{kind:'punch',side:0,reach:2.2,on:()=>{crack(2);chip(9,10)}});await zm;
+    const fly=sh.map((q,i)=>({q,p0:null,v:V((Math.sin(i*4.7))*9,6+Math.abs(Math.sin(i*2.3))*13,i%3===0?16+(i%5)*3:-16-(i%4)*5),w:V(Math.sin(i*3)*9,Math.cos(i*5)*7,Math.sin(i*7)*9)}));
+    await this.blow(p,near,fi,{kind:'kick',side:1,reach:2.6,up:4,big:1,on:()=>{play('crash');cam.shake=1.5;chip(8,30);this.burst(D.x,D.y+3,D.z,{n:14,col:0xd8cdb8,speed:12,up:1,g:3,size:1.6,life:.9,grow:1});fly.forEach(e=>{e.p0=e.q.position.clone()});
+      anim(1000,k=>{const t=k*1.0;fly.forEach(e=>{e.q.position.set(e.p0.x+e.v.x*t,Math.max(.4,e.p0.y+e.v.y*t-26*t*t),e.p0.z+e.v.z*t);const q=e.q.position.y>.5?1:.2;e.q.rotation.x+=e.w.x*.016*q;e.q.rotation.z+=e.w.z*.016*q;e.q.scale.setScalar(k<.75?1:Math.max(.01,1-(k-.75)*4))})}).then(()=>C0.bits.visible=false)}});
+    sp.act=null;
+    /* 2. surt corrent, s'ajup i li salta als braços: les cames s'aixequen endavant i cau d'esquena sobre els seus braços. Fa la mateixa alçada que qui guanya (els participants tenen el cap més gros: per això l'1.15) */
+    const st=at(0,0,31);st.y=a.y;const yc=Math.atan2(at(u*30,0,46).x-st.x,at(u*30,0,46).z-st.z),up=V(0,1,0);
+    sp.face=yIn;look('win');const eye=sp.eyeY?sp.eyeY():14*yk,Q=royalMesh(kind),qs=eye/4.01*1.15,kk=qs/3.5;actor(Q.g);Q.g.scale.setScalar(qs);C0.royal=Q;
+    const r0=at(0,.4,8),r1=at(0,0,21.5);r1.y=a.y;Q.g.rotation.set(0,yOut,0);Q.g.position.copy(r0);root.add(Q.g);
+    const F0=V(Math.sin(yc),0,Math.cos(yc)),side=V(Math.cos(yc),0,-Math.sin(yc)).dot(fi)<0?-1:1;
+    /* estirat sobre els braços: el cap cap al costat d'on ve, una mica alçat, i la cara amunt i cap a la càmera. x = costat de Q que toca qui l'aguanta */
+    const hold=(yaw,lift)=>{const F=V(Math.sin(yaw),0,Math.cos(yaw)),h=V(Math.cos(yaw),0,-Math.sin(yaw)).multiplyScalar(side),Y=h.multiplyScalar(.88).addScaledVector(up,.47).normalize(),Z=up.clone().multiplyScalar(.9).addScaledVector(F,.32);Z.addScaledVector(Y,-Z.dot(Y)).normalize();const X=Y.clone().cross(Z);
+      return{near:X.dot(F)<0?1:0,q:new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(X,Y,Z)),p:p.g.position.clone().addScaledVector(F,4.3*kk).addScaledVector(up,8.1*kk+(lift||0)).addScaledVector(Y,-6.6*kk)}};
+    const run=(k,n)=>Q.legs.forEach((l,i)=>l.rotation.x=(i?1:-1)*Math.sin(k*Math.PI*n)*.7),armsUp=v=>Q.arms.forEach((q,j)=>q.rotation.set(0,0,(j?1:-1)*v)),nb=hold(yc).near;
+    /* un braç al coll de qui l'aguanta i l'altre enlaire */
+    const hug=(e,w)=>Q.arms.forEach((q,j)=>q.rotation.set(0,0,(j?1:-1)*(j===nb?2+.35*e-.35:2.2+(w||0))));
+    const cz=at(u*25,12,56),lz=at(0,7+3*kk,29),cb=at(u*35,11,43),lb=at(0,9,24.5);
+    /* qui guanya recula fins al mig de la plaça, es gira i obre els braços mentre l'altre arriba corrent */
+    await anim(620,k=>{const e=sm(k*1.3);p.g.position.lerpVectors(front,st,e);p.g.position.y+=Math.abs(Math.sin(e*Math.PI*2))*.9;const x=k*k*(1.6-.6*k);Q.g.position.lerpVectors(r0,r1,x);Q.g.position.y+=Math.abs(Math.sin(k*Math.PI*4))*1.1*kk;run(k,5);armsUp(1.9+Math.sin(k*20)*.3);cut(c2,l2,cb,lb,sm(k*1.2))});
+    p.g.position.copy(st);run(0,0);
+    /* s'ajup per agafar embranzida; l'altre para els braços */
+    await anim(170,k=>{const e=sm(k);Q.g.scale.set(qs*(1+.08*e),qs*(1-.16*e),qs*(1+.08*e));Q.arms.forEach((q,j)=>q.rotation.set(.8*e,0,(j?1:-1)*(1.9-1.5*e)));sp.carry=e*.75;sp.face=yIn+angd(yc-yIn)*e;set(cb,lb)});
+    const q0=Q.g.quaternion.clone(),h0=hold(yc);play('whoosh');
+    await anim(470,k=>{const e=sm((k-.18)/.82);Q.g.scale.setScalar(qs);Q.g.quaternion.copy(q0).slerp(h0.q,e);Q.g.position.lerpVectors(r1,h0.p,k);Q.g.position.y+=4*k*(1-k)*5.5*kk;Q.legs.forEach((l,i)=>l.rotation.x=-.9*Math.sin(k*Math.PI)*(i?1:.7)-.3*k);armsUp(1.6+.7*Math.sin(k*Math.PI));sp.carry=.75+.25*k;cut(cb,lb,cz,lz,sm(k)*.35)});
+    /* l'agafa: el pes li fa doblegar les cames, i aguanta un instant */
+    play('good');this.burst(st.x,st.y+.5,st.z,{n:6,col:0xe8d8b0,speed:7,up:1,g:6,size:.7,life:.4,grow:1});
+    const drop=k=>-1.7*kk*Math.exp(-k*4.5)*Math.cos(k*9);await anim(360,k=>{const d=drop(k)*Math.min(1,k*7),h=hold(yc,d);sp.scale.set(W*(1-d*.05),17*(1+d*.06),1);Q.g.quaternion.copy(h.q);Q.g.position.copy(h.p);Q.legs.forEach((l,i)=>l.rotation.x=-.3-.25*Math.sin(k*9+i));hug(k);cut(cb,lb,cz,lz,.35+.25*sm(k))});
+    sp.scale.set(W,17,1);
+    /* i fan la volta sencera, amb les cames onejant */
+    await anim(1250,k=>{const e=sm(k),y=yc+Math.PI*2*e,w=Math.sin(k*Math.PI),h=hold(y,w*.9);sp.face=y;p.g.position.y=st.y+Math.abs(Math.sin(k*Math.PI*3))*.7;Q.g.quaternion.copy(h.q);Q.g.position.copy(h.p);Q.legs.forEach((l,i)=>l.rotation.x=-.35-.35*w+Math.sin(k*16+i*2)*.3);hug(1,.35*Math.sin(k*14));cut(cb,lb,cz,lz,.6+.4*sm(k))});
+    /* 3. la deixa a terra, es miren de perfil i petó */
+    const rt=F0,ax=V(Math.cos(yc),0,-Math.sin(yc)).multiplyScalar(-side).negate(),pk=st.clone().addScaledVector(ax,-4.1*kk),qk=st.clone().addScaledVector(ax,4.1*kk),yP=Math.atan2(ax.x,ax.z),h1=hold(yc),qe=new THREE.Quaternion().setFromEuler(new THREE.Euler(0,yP+Math.PI,0));
+    const ck=st.clone().addScaledVector(rt,16+11*kk).add(V(0,eye*.92,0)),lk=st.clone().add(V(0,eye*.78,0)),c3=cam.pos.clone(),l3=cam.look.clone();look('');
+    await anim(420,k=>{const e=sm(k);sp.carry=1-e;sp.face=yc+angd(yP-yc)*e;p.g.position.lerpVectors(st,pk,e);Q.g.quaternion.copy(h1.q).slerp(qe,e);Q.g.position.lerpVectors(h1.p,qk,e);Q.legs.forEach(l=>l.rotation.x=-.35*(1-e));armsUp(1.9*(1-e)+.2);cut(c3,l3,ck,lk,e)});sp.carry=0;
+    const mid=st.clone().add(V(0,eye+3.5*kk,0));let kd=0;
+    await anim(900,k=>{const e=k<.35?sm(k/.35):k>.82?1-sm((k-.82)/.18)*.6:1;p.g.position.copy(pk).addScaledVector(ax,1.0*kk*e);Q.g.position.copy(qk).addScaledVector(ax,-.5*kk*e);Q.g.rotation.set(0,yP+Math.PI,0);Q.g.rotateX(.07*e);Q.legs[1].rotation.x=1.1*e;Q.arms.forEach((q,j)=>q.rotation.set(-.8*e,0,(j?1:-1)*.2));
+      if(k>.33&&!kd){kd=1;play('good');this.burst(mid.x,mid.y,mid.z,{n:10,cols:[0xff5a8a,0xff8fab,0xffffff],speed:9,g:-2,size:.5,life:.8});for(let i=0;i<6;i++)setTimeout(()=>this.heart(mid.x+ax.x*(Math.random()-.5)*7,mid.y-1,mid.z+ax.z*(Math.random()-.5)*7),i*90)}cut(ck,lk,ck.clone().addScaledVector(rt,-2),lk,sm(k))});
+    /* 4. entren corrent al castell i la càmera recula fins a veure'l sencer */
+    const cw=at(u*20,32,112),lw=at(0,30,0),ck2=cam.pos.clone(),p5=p.g.position.clone(),q5=Q.g.position.clone(),pi=at(-u*2.6,0,6),qi=at(u*2.6,0,6);sp.face=yIn;Q.g.rotation.set(0,yIn,0);look('win');
+    await anim(720,k=>{for(const[o,A,B,d]of[[p.g,p5,pi,0],[Q.g,q5,qi,.4]]){o.position.lerpVectors(A,B,k);o.position.y=Math.max(A.y+(B.y-A.y)*k,a.y-1.2)+Math.abs(Math.sin(k*Math.PI*4+d))*1.3}run(k,5);armsUp(1.9);cut(ck2,lk,cw,lw,sm(k*.95+.05))});
+    p.g.visible=Q.g.visible=false;await sleep(330);
+    /* 5. el castell batega com un cor, tremola una mica i surten cors per les finestres, mentre es fa fosc */
+    const K=C0.k,nado=p.look==='nado';let bt=-1; /* amb el nadó, ni tremola ni surten cors: només es fa fosc */
+    await anim(nado?900:1900,k=>{this._dusk(sm(k));if(nado){set(cw.clone().addScaledVector(sd,Math.sin(k*2)*4),lw);return}const b=k*4,q=b%1,h=q<.22?Math.sin(q/.22*Math.PI):q<.5?.6*Math.sin((q-.22)/.28*Math.PI):0;K.scale.set(1+.022*h,1+.035*h,1+.022*h);K.rotation.z=Math.sin(k*95)*.007*Math.sin(k*Math.PI);
+      const n=Math.floor(b);if(n!==bt&&n<4){bt=n;cam.shake=Math.max(cam.shake,.2);play('tambor',0);for(let i=0;i<3;i++){const v=at([-15.5,15.5,-9.6,9.6,0][(n*3+i)%5],[23.5,23.5,21.2,21.2,36.5][(n*3+i)%5],17);this.heart(v.x,v.y,v.z,1.7)}}
+      set(cw.clone().addScaledVector(sd,Math.sin(k*2)*4),lw)});
+    /* 6. l'últim bot: surten disparats al terrat i cauen drets rere els merlets */
+    K.rotation.set(0,0,0);K.scale.set(1,1,1);play('whoosh');window.Sfx&&Sfx.track('victoria');const pr=at(-u*3.6,26.9,8.8),qr=at(u*5.4,26.9,5.6);p.g.visible=Q.g.visible=true;sp.face=yOut;Q.g.rotation.set(0,yOut,0);run(0,0);armsUp(2.4);
+    await anim(620,k=>{for(const[o,B]of[[p.g,pr],[Q.g,qr]]){o.position.copy(B).addScaledVector(f,-6*(1-Math.min(1,k*2.5)));o.position.y=B.y-16*(1-k)*(1-k)*(1-k)+Math.sin(k*Math.PI)*17}sp.air=Math.sin(k*Math.PI);K.scale.y=1+.09*Math.exp(-k*5)*Math.cos(k*16)});sp.air=0;K.scale.y=1;p.g.position.copy(pr);Q.g.position.copy(qr);play('fall');
   },
   /* càmera de costat del duel (eix d): l'angle més de perfil, i millor de cara a l'ogre, des d'on ni el terreny, ni el tron ni el castell tapen cap dels punts 'pts' */
   duelCam(tg,d,pts){const THREE=T(),ob=[[WALL.tp,17,WALL.tp.y+35]];if(CASTLE)ob.push([CASTLE.g.position,24,1e9]);let best=null,bs=-1e9;
@@ -2416,9 +2492,9 @@ window.Board3D={
     for(const dist of[50,58,66])for(const h of[6,12,20,32])for(let i=0;i<36;i++){const a=i*Math.PI/18,c=Math.cos(a),n=Math.sin(a),q=new THREE.Vector3(tg.x+c*dist,tg.y+h,tg.z+n*dist);
       let sc=2*Math.abs(c*d.z-n*d.x)-1.3*Math.max(-.6,c*d.x+n*d.z)-h*.02-dist*.012;for(const p of pts)for(let k=0;k<18;k++){const t=k/20;if(hit(q.x+(p.x-q.x)*t,q.y+(p.y-q.y)*t,q.z+(p.z-q.z)*t)){sc-=2;break}}
       if(sc>bs){bs=sc;best=q}}return best},
-  heart(x,y,z){const THREE=T();if(!this._ht)this._ht=canvasTex(128,128,c=>{c.fillStyle='#ff3b6b';c.beginPath();c.moveTo(64,112);c.bezierCurveTo(8,72,8,22,40,20);c.bezierCurveTo(56,19,64,32,64,40);c.bezierCurveTo(64,32,72,19,88,20);c.bezierCurveTo(120,22,120,72,64,112);c.fill();c.lineWidth=6;c.strokeStyle='#fff';c.stroke()});
-    const s=new THREE.Sprite(new THREE.SpriteMaterial({map:this._ht,transparent:true,depthWrite:false}));s.position.set(x,y,z);s.scale.setScalar(3);root.add(s);
-    anim(1600,k=>{s.position.y=y+k*12;s.scale.setScalar(3+k*2);s.material.opacity=1-k}).then(()=>root.remove(s))},
+  heart(x,y,z,k0){k0=k0||1;const THREE=T();if(!this._ht)this._ht=canvasTex(128,128,c=>{c.fillStyle='#ff3b6b';c.beginPath();c.moveTo(64,112);c.bezierCurveTo(8,72,8,22,40,20);c.bezierCurveTo(56,19,64,32,64,40);c.bezierCurveTo(64,32,72,19,88,20);c.bezierCurveTo(120,22,120,72,64,112);c.fill();c.lineWidth=6;c.strokeStyle='#fff';c.stroke()});
+    const s=new THREE.Sprite(new THREE.SpriteMaterial({map:this._ht,transparent:true,depthWrite:false}));s.position.set(x,y,z);s.scale.setScalar(3*k0);root.add(s);
+    anim(1600,k=>{s.position.y=y+k*12;s.scale.setScalar((3+k*2)*k0);s.material.opacity=1-k}).then(()=>root.remove(s))},
   /* expressions: 'win' (braços amunt), 'sad' (trist, núvol), 'sit' (de cul); ms=0 la deixa posada */
   pose(p,kind,ms){if(!p||!p.tex)return;if(p.stake&&STAKE&&p.pos===STAKE.tile){kind='tied';ms=0}const t=p.tex[kind||'']||p.tex[''];p.spr.material.map=t;p.spr.material.needsUpdate=true;clearTimeout(p._pt);
     /* reacció amb el cos: només mou el sprite (no el grup), així no xoca amb els desplaçaments del tauler */
