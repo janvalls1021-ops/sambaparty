@@ -70,6 +70,8 @@ function make(ch,raw){
       const A=spr.act;if(A&&A.kind==='coca'){const u=A.w||0,h=A.h||0,m=(b,q)=>b*u*(1-h)+q*h;W.horse.rotation.set(m(-.05,.12),0,0);W.horse.position.set(0,0,0);legs.forEach((l,i)=>{l.rotation.set(m(.2,-.85),0,0);K[i].rotation.x=m(.1,.9)});W.hind.forEach((l,i)=>{l.rotation.set(m(-.75,1.15+i*.12),0,(i?1:-1)*.06*h);K[2+i].rotation.x=m(1.1,0);l.scale.set(1,1+.35*h,1)})}}
     hp.rotation.set(sad?.3:tied?.15:ski&&free?-.2*mv:up?-.08:0,diva&&free?Math.sin(t*1.6)*.16:Math.sin(t*.9+b0)*.07,sad?.08:tied?Math.sin(t*3)*.15:sit?Math.sin(t*5)*.12:diva&&free?Math.sin(t*2.2+1)*.06:up?Math.sin(t*8)*.06:0);
     if(GE)GE.apply(t,mv,up,sad,tied||sit||spr.talk||spr.hang!==undefined);
+    /* assegut a terra: cames endavant i obertes, mans a terra (spr.bum: 0 dret, 1 de cul) */
+    if(spr.bum&&!W.horse){const b=spr.bum;legs.forEach((l,i)=>l.rotation.set(-1.42*b,(i?1:-1)*.38*b,0));body.position.y-=Math.max(0,legs[0].position.y-.13)*b;body.rotation.x-=.1*b;arms.forEach((a,i)=>{if(!(W.fixArm&&i))a.rotation.set(.35*b,0,(i?1:-1)*.55)})}
     if(spr.look)hp.rotation.y+=spr.look; /* mira enrere */
     {const q=(t+b0)%3.7,o=q<.13?Math.max(.08,Math.abs(q-.065)/.065):1;bl.forEach(e=>e.scale.y=o)}
     if(f.wag)f.wag.rotation.set(Math.sin(t*5)*.12+.25*mv,Math.sin(t*3.1)*.2,0);if(tail)tail.rotation.set(0,Math.sin(t*(up?14:4+6*mv))*.28,0);
