@@ -29,6 +29,8 @@ function make(ch,raw){
   /* cops i relliscades: spr.act={kind:'punch'|'kick'|'slide', side, w: agafar embranzida 0..1, h: cop clavat 0..1, tilt}; spr.face = cap on mira, en angle del món */
   /* gestos propis de la skin (gestos.js) */
   const GE=window.Gestos&&!W.horse?Gestos.rig(ch.look,{W,arms,legs,body,hp,pv,lift,sq,mid,raw,color:ch.color||'#3a86ff',skin:f.skin,spr}):null;if(GE){spr.calm=GE.g.calm;spr.glide=GE.g.glide;spr.snow=GE.g.snow;spr.moves=GE.g.moves;spr.ogre=GE.g.ogre}
+  /* alçada dels ulls sobre el terra, per posar algú altre a la mateixa mida */
+  spr.eyeY=()=>{root.updateWorldMatrix(true,true);const y0=root.getWorldPosition(new THREE.Vector3()).y,b=new THREE.Box3();if(f.eyes)b.setFromObject(f.eyes);return b.isEmpty()?(chin+.42)*S0*spr.k:b.getCenter(new THREE.Vector3()).y-y0};
   spr.horse=!!W.horse;spr.arms=arms;spr.k=(f.size||1)*(W.size||1);let was=false;
   function act(){const A=spr.act;if(!A){if(was){was=false;[...arms,...legs].forEach(l=>l.scale.set(1,1,1))}return}was=true;const w=A.w||0,h=A.h||0,q=A.side?1:0,mix=(a,b,c)=>(a+(b-a)*w)*(1-h)+c*h;
     if(A.kind==='slide'){arms.forEach((a,i)=>{if(!(W.fixArm&&i))a.rotation.set(-.3,0,(i?1:-1)*(2.1+Math.sin(performance.now()/70+i)*.25))});legs.forEach((l,i)=>l.rotation.set(-1.4,0,(i?1:-1)*.16));body.rotation.set(A.tilt||0,0,0);return}
@@ -70,6 +72,9 @@ function make(ch,raw){
       const A=spr.act;if(A&&A.kind==='coca'){const u=A.w||0,h=A.h||0,m=(b,q)=>b*u*(1-h)+q*h;W.horse.rotation.set(m(-.05,.12),0,0);W.horse.position.set(0,0,0);legs.forEach((l,i)=>{l.rotation.set(m(.2,-.85),0,0);K[i].rotation.x=m(.1,.9)});W.hind.forEach((l,i)=>{l.rotation.set(m(-.75,1.15+i*.12),0,(i?1:-1)*.06*h);K[2+i].rotation.x=m(1.1,0);l.scale.set(1,1+.35*h,1)})}}
     hp.rotation.set(sad?.3:tied?.15:ski&&free?-.2*mv:up?-.08:0,diva&&free?Math.sin(t*1.6)*.16:Math.sin(t*.9+b0)*.07,sad?.08:tied?Math.sin(t*3)*.15:sit?Math.sin(t*5)*.12:diva&&free?Math.sin(t*2.2+1)*.06:up?Math.sin(t*8)*.06:0);
     if(GE)GE.apply(t,mv,up,sad,tied||sit||spr.talk||spr.hang!==undefined);
+    /* portar algú a coll (spr.carry) i aplaudir (spr.clap) */
+    if(spr.carry)arms.forEach((a,i)=>{if(!(W.fixArm&&i))a.rotation.set(-1.32*spr.carry,0,(i?1:-1)*(.2+.24*spr.carry))});
+    if(spr.clap){const c=Math.abs(Math.sin(t*9+b0));arms.forEach((a,i)=>{if(!(W.fixArm&&i))a.rotation.set(-1.5,0,(i?-1:1)*(.42-.75*c))});body.position.y+=.05*c}
     /* assegut a terra: cames endavant i obertes, mans a terra (spr.bum: 0 dret, 1 de cul) */
     if(spr.bum&&!W.horse){const b=spr.bum;legs.forEach((l,i)=>l.rotation.set(-1.42*b,(i?1:-1)*.38*b,0));body.position.y-=Math.max(0,legs[0].position.y-.13)*b;body.rotation.x-=.1*b;arms.forEach((a,i)=>{if(!(W.fixArm&&i))a.rotation.set(.35*b,0,(i?1:-1)*.55)})}
     if(spr.look)hp.rotation.y+=spr.look; /* mira enrere */
