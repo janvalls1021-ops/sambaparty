@@ -1382,16 +1382,17 @@ function gorillaMesh(){const THREE=T(),{Part,loft,tube,ball,tone,mix,smooth}=Fig
   const hd=new THREE.Group();hd.position.set(0,8.4,2.6);hd.scale.setScalar(1.22);body.add(hd);const D=Part();
   D.add(ball(24,18),furC,[0,0,0],{s:[2.3,2.4,2.2]});D.add(ball(16,12),FUR,[0,1.9,-.6],{s:[1.2,1.5,1.8]});
   D.add(ball(22,16),SKN,[0,-.1,1.35],{s:[1.95,1.95,1.25]});D.add(ball(18,14),SK2,[0,-.95,2.05],{s:[1.6,1.05,1.1]});
-  D.add(tube([[-1.95,.85,1.85,.3],[-.95,1.15,2.45,.55],[0,1.0,2.55,.5],[.95,1.15,2.45,.55],[1.95,.85,1.85,.3]],{seg:10}),tone(SKN,-.25));
+  D.add(tube([[-1.2,.95,2.2,.36],[0,1.0,2.4,.42],[1.2,.95,2.2,.36]],{seg:10}),tone(SKN,-.25));
   D.add(ball(14,10),tone(SKN,-.18),[0,-.4,2.95],{s:[.95,.6,.55]});
   for(const s of[-1,1]){D.add(ball(8,6),'#121016',[s*.36,-.55,3.32],{s:[.26,.18,.14]});
     const e=[s*.85,.42,2.3];D.add(ball(14,10),'#e9dcc4',e,{s:[.42,.38,.3],flat:1});D.add(ball(12,8),'#6a3a16',[e[0],e[1]-.02,e[2]+.24],{s:[.28,.29,.14],flat:1});
     D.add(ball(8,6),'#0d0a08',[e[0],e[1]-.02,e[2]+.33],{s:[.15,.17,.08],flat:1});D.add(ball(6,4),'#ffffff',[e[0]+.08,e[1]+.1,e[2]+.38],{s:.06,flat:1});
     D.add(ball(10,8),SKN,[s*2.15,.15,.35],{s:[.4,.6,.3]})}
   D.add(ball(14,10),'#4a1620',[0,-1.55,1.75],{s:[1.35,.55,1.05]});
-  for(let k=0;k<4;k++)D.add(ball(8,6),TOOTH,[(k-1.5)*.4,-1.35,2.72],{s:[.2,.22,.14]});
-  for(const s of[-1,1])D.add(tube([[s*.78,-1.2,2.6,.2],[s*.8,-1.6,2.62,.16],[s*.8,-1.95,2.6,.02]],{seg:7}),TOOTH);
   hd.add(D.mesh());
+  /* celles, una per banda: baixen i s'inclinen quan s'enfada; i les dents de dalt, que s'ensenyen */
+  const brows=[-1,1].map(s=>{const W=Part();W.add(tube([[-s*.8,-.02,.24,.34],[-s*.1,.08,.2,.52],[s*.55,.02,-.02,.44],[s*1.05,-.14,-.55,.24]],{seg:14}),tone(SKN,-.25));return bone(W,[s*.9,1.12,2.3],hd)});
+  const Lp=Part();for(let k=0;k<6;k++)Lp.add(ball(10,8),TOOTH,[(k-2.5)*.35,-.03,.86-Math.abs(k-2.5)*.07],{s:[.2,.26,.14]});for(const s of[-1,1])Lp.add(tube([[s*1.05,.12,.7,.22],[s*1.06,-.3,.74,.17],[s*1.05,-.72,.72,.02]],{seg:9}),TOOTH);const teeth=bone(Lp,[0,-1.32,1.9],hd);
   const J=Part();J.add(ball(18,12),SKN,[0,-.45,.95],{s:[1.55,.75,1.35]});J.add(ball(12,8),'#c44a58',[0,-.15,.95],{s:[.9,.2,.8]});
   for(const s of[-1,1])J.add(tube([[s*.65,-.2,1.95,.17],[s*.66,.15,2,.13],[s*.66,.45,1.98,.02]],{seg:7}),TOOTH);
   const jaw=bone(J,[0,-1.25,1.05],hd);
@@ -1409,7 +1410,7 @@ function gorillaMesh(){const THREE=T(),{Part,loft,tube,ball,tone,mix,smooth}=Fig
   const legs=[-1,1].map(s=>{const L=Part();L.add(tube([[0,.8,0,2.1],[0,-1.5,.2,2.35],[0,-3.8,.3,1.75],[0,-5.4,0,1.3]],{seg:16}),furC);
     L.add(ball(14,10),SKN,[0,-6,.9],{s:[1.55,.62,2.2]});for(let k=0;k<4;k++)L.add(ball(8,6),SK2,[(k-1.5)*.6,-6.15,2.85],{s:[.32,.3,.4]});
     return bone(L,[s*2.6,6.4,-.2],g)});
-  return{g,body,head:hd,jaw,arms,el,fists,legs}}
+  g.traverse(m=>m.userData.noRay=1);actor(g);return{g,body,head:hd,jaw,arms,el,fists,legs,brows,teeth}}
 /* RAIG de l'OVNI: con de llum amb feixos que giren i anells que pugen, rotllana a terra, i herba i espurnes que s'enlairen. Una sola peça, tot a la gràfica.
    uO: força · uS: fins on ha baixat (0 dalt, 1 terra). S'escala en y a l'alçada que calgui */
 const BEAM={uT:{value:0},uO:{value:0},uS:{value:0}};
@@ -2091,52 +2092,76 @@ window.Board3D={
     const a=p.g.position.clone();p.stake=null;STAKE.bind(p,0);this.pose(p,'');if(quiet){this.place();return}
     const b=this.slot(p);await anim(800,k=>{const e=ease(k);p.g.position.set(a.x+(b.x-a.x)*e,a.y+(b.y-a.y)*e+Math.sin(k*Math.PI)*8,a.z+(b.z-a.z)*e)});this.place();
   },
-  /* GORIL·LA: arriba corrent amb els artells, s'aixeca rugint i es pica el pit, carrega el braç enrere (anticipació),
-     cop de puny sec amb un instant congelat a l'impacte, i el jugador surt volant enrere fent tombarelles fins al -N */
+  /* per quin costat es veu bé cada pla del goril·la i del vol: prova les dues bandes amb rajos i en guarda el resultat */
+  _gorSide(from,to,a,dir,stop,side){const c=this._gs||(this._gs={}),key=from+'>'+to;const THREE=T(),V=(x,y,z)=>new THREE.Vector3(x,y,z);let R=c[key];
+    if(!R){const rc=new THREE.Raycaster(),skip=new Set(players.map(p=>p.g)),L=[],o=V(a.x,a.y+9,a.z),w=V(0,0,0),P=PATH[to],b=V(P.x,P.y,P.z);
+      root.children.forEach(q=>{if(!q.visible||q.userData.noRay||skip.has(q)||clouds.includes(q)||q===DECOR)return;q.traverse(m=>{if(!m.isMesh||m.userData.noRay||m.material.transparent)return;if(!m.geometry.boundingSphere)m.geometry.computeBoundingSphere();const r=m.geometry.boundingSphere.radius*m.matrixWorld.getMaxScaleOnAxis();w.copy(m.geometry.boundingSphere.center).applyMatrix4(m.matrixWorld);if(m.isInstancedMesh||Math.min(w.distanceTo(o),w.distanceTo(b))<r+55){const l=m.geometry.userData.lod;if(l){const e=l[l.length-1];m.geometry.setDrawRange(e.s,e.n)}L.push(m)}})});
+      const bad=(C,A)=>{C.y=Math.max(C.y,H(C.x,C.z)+3.5);const d=A.clone().sub(C),len=d.length();d.normalize();rc.set(C,d);rc.near=0;rc.far=len-4;let n=OCC.some(([q,r])=>{const t=q.clone().sub(C).dot(d);return t>-r&&t<len-4&&rc.ray.distanceSqToPoint(q)<r*r})?1:0;return n+(rc.intersectObjects(L,false).length?2:0)};
+      const tv=V(b.x-a.x,0,b.z-a.z).normalize(),tq=V(-tv.z,0,tv.x),gor=V(stop.x,stop.y+14,stop.z),me=V(a.x,a.y+8,a.z),S=u=>{const q=(d,k,y)=>V(a.x+dir.x*d+side.x*k*u,a.y+y,a.z+dir.z*d+side.z*k*u);return bad(q(-7,45,13),me)+bad(q(-7,45,13),gor)+bad(q(-19,33,12),gor)+bad(q(-19,33,12),me)+bad(q(6,37,11),me)+bad(q(6,37,11),gor)};
+      const F=u=>[.35,.65,1].reduce((n,k)=>{const q=a.clone().lerp(b,k);q.y+=4*k*(1-k)*(13+(from-to)*2);return n+bad(V(q.x+tv.x*27+tq.x*15*u,q.y+7,q.z+tv.z*27+tq.z*15*u),V(q.x,q.y+7,q.z))},0);
+      const s1=S(1),s2=S(-1),u=tq.dot(side)*(s2<s1?-1:1)<0?-1:1,f1=F(u),f2=F(-u);R=c[key]={v:side.clone().multiplyScalar(s2<s1?-1:1),f:f2<f1?-u:u,n:[s1,s2,f1,f2]}}
+    return{s:R.v.dot(side)<0?-1:1,f:R.f}},
+  /* GORIL·LA, uns 4 s: arriba corrent amb els artells, rugeix i es pica el pit, fa mala cara de prop traient fum pel nas,
+     cop de puny amb un instant congelat, i el jugador surt volant cap a la càmera mentre ell celebra al fons */
   async gorilla(p,to){
-    const THREE=T(),V=(x,y,z)=>new THREE.Vector3(x,y,z),a=p.g.position.clone(),P=PATH[p.pos],nx=PATH[Math.min(PATH.length-1,p.pos+1)],from=p.pos,S=1.25;
-    const G=kept('gorilla'),{g,body,head,jaw,arms,el,legs}=G;g.scale.setScalar(S);root.add(g);
+    const THREE=T(),V=(x,y,z)=>new THREE.Vector3(x,y,z),a=p.g.position.clone(),P=PATH[p.pos],nx=PATH[Math.min(PATH.length-1,p.pos+1)],from=p.pos,S=1.25,sp=p.spr,W0=17*368/1160,play=n=>window.Sfx&&Sfx.play(n),sm=k=>{k=Math.max(0,Math.min(1,k));return k*k*(3-2*k)};
+    const G=kept('gorilla'),{g,body,head,jaw,arms,el,legs,brows,teeth}=G;g.scale.setScalar(S);cam.mode='follow';
     const dir=V(nx.x-P.x,0,nx.z-P.z).normalize(),fw=dir.clone().negate(),xw=V(fw.z,0,-fw.x),off=xw.clone().multiplyScalar(-4.6*S);
-    const stop=V(a.x+dir.x*22+off.x,0,a.z+dir.z*22+off.z),start=V(stop.x+dir.x*34,0,stop.z+dir.z*34),gy=(x,z)=>H(x,z);
-    const face=()=>{g.rotation.set(0,Math.atan2(fw.x,fw.z),0)};
-    /* postura: inclinació, gir, braços [x,z] i colzes, mandíbula, cap */
-    const pose=o=>{body.rotation.x=o.lean||0;body.rotation.y=o.tw||0;body.position.y=6.4+(o.dn||0);[0,1].forEach(i=>{const s=i?1:-1;arms[i].rotation.x=o.sx[i];arms[i].rotation.z=s*.18+s*(o.sz?o.sz[i]:0);el[i].rotation.x=o.ex[i]});jaw.rotation.x=o.jaw||0;head.rotation.x=o.hx||0};
-    const mixp=(A,B2,k)=>{const l=(x,y)=>(x||0)+((y||0)-(x||0))*k,L=(x,y)=>[0,1].map(i=>l(x&&x[i],y&&y[i]));return{lean:l(A.lean,B2.lean),tw:l(A.tw,B2.tw),dn:l(A.dn,B2.dn),sx:L(A.sx,B2.sx),sz:L(A.sz,B2.sz),ex:L(A.ex,B2.ex),jaw:l(A.jaw,B2.jaw),hx:l(A.hx,B2.hx)}};
-    const STAND={lean:.08,sx:[-.15,-.15],ex:[-.3,-.3]},ROAR={lean:-.25,dn:.4,sx:[-.45,-.45],sz:[-.6,-.6],ex:[-1.55,-1.55],jaw:.75,hx:-.5},
-      WIND={lean:-.08,tw:.75,dn:-.9,sx:[-1.1,.85],sz:[-.2,.45],ex:[-1.5,-1.7],jaw:.25,hx:.1},HIT={lean:.32,tw:-.6,dn:-.4,sx:[.45,-1.42],sz:[.1,-.12],ex:[-1.5,0],jaw:.5,hx:.15};
-    /* càmera de costat, del costat on ja és */
+    const stop=V(a.x+dir.x*22+off.x,0,a.z+dir.z*22+off.z),start=V(stop.x+dir.x*44,0,stop.z+dir.z*44),yF=Math.atan2(fw.x,fw.z);stop.y=H(stop.x,stop.z);
+    /* postura: inclinació, gir, braços [x,z] i colzes, mandíbula, cap i mal geni (mad: 0 content, 1 furiós) */
+    const pose=o=>{body.rotation.x=o.lean||0;body.rotation.y=o.tw||0;body.position.y=6.4+(o.dn||0);[0,1].forEach(i=>{const s=i?1:-1;arms[i].rotation.x=o.sx[i];arms[i].rotation.z=s*.18+s*(o.sz?o.sz[i]:0);el[i].rotation.x=o.ex[i]});jaw.rotation.x=o.jaw||0;head.rotation.x=o.hx||0;head.rotation.y=o.hy||0;
+      const m=o.mad||0;brows.forEach((b,i)=>{b.rotation.z=(i?1:-1)*(.42*m-.1);b.position.y=1.12-.34*m});teeth.position.y=-1.32-.2*(o.sn||0);teeth.scale.set(1,.7+.55*(o.sn||0),1)};
+    const mixp=(A,B2,k)=>{const l=(x,y)=>(x||0)+((y||0)-(x||0))*k,L=(x,y)=>[0,1].map(i=>l(x&&x[i],y&&y[i])),r={};for(const q of['lean','tw','dn','jaw','hx','hy','mad','sn'])r[q]=l(A[q],B2[q]);for(const q of['sx','sz','ex'])r[q]=L(A[q],B2[q]);return r};
+    const yt=11*(sp.k||1),RUN={lean:.75,dn:-.8,sx:[-.9,-.9],ex:[.2,.2],hx:-.6,mad:.7},ROAR={lean:-.25,dn:.4,sx:[-.45,-.45],sz:[-.6,-.6],ex:[-1.55,-1.55],jaw:.8,hx:-.35,mad:1,sn:.8},
+      MAD={lean:.3,tw:.12,dn:-.7,sx:[.15,.3],sz:[.35,.4],ex:[-.7,-.8],jaw:.16,hx:.02,mad:1,sn:1},WIND={lean:-.02,tw:1.05,dn:-1.3,sx:[-1.05,1.15],sz:[-.15,.5],ex:[-1.45,-1.95],jaw:.25,hx:.1,hy:-.75,mad:1,sn:1},HIT={lean:.36,tw:-.75,dn:-.6,sx:[.6,-1.42+(11-yt)/15],sz:[.15,-.1],ex:[-1.6,0],jaw:.65,hx:.1,hy:.5,mad:1,sn:1},JOY={lean:-.2,dn:.4,sx:[-.45,-.45],sz:[-.6,-.6],ex:[-1.55,-1.55],jaw:.6,hx:-.3,mad:-.3,sn:.3};
+    /* el braç que pega busca l'angle just perquè el puny acabi a la cara, sigui quina sigui l'alçada del jugador */
+    {const T0=V(a.x+dir.x*2.2,a.y+yt,a.z+dir.z*2.2),w=V(0,0,0),X=[HIT.sx[1],HIT.sz[1],HIT.tw,0],stp=[.3,.3,.3,2.5];g.rotation.set(0,yF,0);
+      const cost=()=>{g.position.set(stop.x+fw.x*(4.25+X[3]),stop.y,stop.z+fw.z*(4.25+X[3]));HIT.sx[1]=X[0];HIT.sz[1]=X[1];HIT.tw=X[2];pose(HIT);g.updateMatrixWorld(true);return G.fists[1].getWorldPosition(w).distanceTo(T0)+Math.abs(X[2]+.75)*1.5+Math.abs(X[3])*.12};
+      let c=cost();for(let n=0;n<7;n++){for(let q=0;q<4;q++)for(const d of[1,-1]){X[q]+=d*stp[q];const e=cost();if(e<c){c=e;break}X[q]-=d*stp[q]}for(let q=0;q<4;q++)stp[q]*=.72}cost();G.lunge=4.25+X[3];G.miss=G.fists[1].getWorldPosition(w).distanceTo(T0)}
+    const beat=(o,k,n)=>{const w=Math.sin(k*Math.PI*n),q={...o};q.sx=[o.sx[0]-Math.max(0,w)*.75,o.sx[1]-Math.max(0,-w)*.75];q.ex=[o.ex[0]-Math.max(0,-w)*.35,o.ex[1]-Math.max(0,w)*.35];return q};
+    /* càmera del costat del mar, una mica darrere del jugador: se li veu la cara al goril·la */
     const side=V(-dir.z,0,dir.x);if(side.dot(V(cam.pos.x-a.x,0,cam.pos.z-a.z))<0)side.negate();
-    const shot=(px,py,pz,lx,ly,lz)=>{cam.pos.set(px,py,pz);cam.look.set(lx,ly,lz);cam.tpos.copy(cam.pos);cam.tlook.copy(cam.look)};cam.mode='follow';
-    const mid=V((a.x+stop.x)/2,a.y,(a.z+stop.z)/2),frame=(D,h,lh)=>[mid.x+side.x*D,mid.y+h,mid.z+side.z*D,mid.x,mid.y+lh,mid.z],c0=[cam.pos.x,cam.pos.y,cam.pos.z,cam.look.x,cam.look.y,cam.look.z];
-    const go=(A,B2,e)=>shot(...A.map((v,i)=>v+(B2[i]-v)*e));
-    /* 1. arriba corrent amb els artells */
-    face();Sfx.play('rumble');const run={lean:.75,dn:-.8,sx:[-.9,-.9],ex:[.2,.2],hx:-.6};
-    await anim(700,k=>{const x=start.x+(stop.x-start.x)*k,z=start.z+(stop.z-start.z)*k,ph=k*Math.PI*6;g.position.set(x,gy(x,z)+Math.abs(Math.sin(ph))*.9,z);
-      const o=mixp(run,run,0);o.sx=[-.9+Math.sin(ph)*.55,-.9-Math.sin(ph)*.55];pose(o);legs[0].rotation.x=-Math.sin(ph)*.6;legs[1].rotation.x=Math.sin(ph)*.6;
-      go(c0,frame(50,15,8),ease(Math.min(1,k*1.4)))});
-    legs.forEach(l=>l.rotation.x=0);
-    /* 2. s'aixeca i rugeix */
-    Sfx.play('rumble');await anim(260,k=>{pose(mixp(run,ROAR,ease(k)));go(frame(50,15,8),frame(44,14,9),k)});cam.shake=.45;
-    /* 3. es pica el pit */
-    await anim(520,k=>{const b=Math.sin(k*Math.PI*6),o=mixp(ROAR,ROAR,0);o.sx=[-.45-Math.max(0,b)*.4,-.45-Math.max(0,-b)*.4];o.jaw=.75-k*.5;pose(o);go(frame(44,14,9),frame(40,13,9),k)});
-    /* 4. anticipació: carrega el braç enrere, s'ajup… i un instant quiet */
-    await anim(300,k=>{pose(mixp(ROAR,WIND,ease(k)));go(frame(40,13,9),frame(38,13,10),ease(k))});
-    await sleep(110);
-    /* 5. el cop: molt ràpid, amb embranzida endavant */
-    Sfx.play('whoosh');const g0=g.position.clone();
-    await anim(110,k=>{const e=k*k;pose(mixp(WIND,HIT,e));g.position.set(g0.x+fw.x*2.6*S*e,g0.y,g0.z+fw.z*2.6*S*e)});
-    /* 6. impacte: tot quiet un instant, el jugador s'aixafa, la càmera tremola */
-    Sfx.play('crash');cam.shake=1.3;const sp=p.spr,s0=sp.scale.clone();sp.scale.set(s0.x*1.35,s0.y*.72,1);
-    this._wave(a.x,a.y+1,a.z,0xffffff,11,320);this.burst(a.x+fw.x*-1,a.y+9,a.z+fw.z*-1,{n:7,col:0xffffff,speed:16,g:0,size:.55,life:.25});
-    await sleep(130);sp.scale.copy(s0);
-    /* 7. surt volant enrere; la càmera passa del cop a seguir-lo de costat */
-    p.pos=to;const b=this.slot(p),D=40+(from-to)*2,ci=frame(38,13,10);
-    await anim(1050,k=>{const e=ease(k),x=a.x+(b.x-a.x)*e,y=a.y+(b.y-a.y)*e+Math.sin(k*Math.PI)*18,z=a.z+(b.z-a.z)*e;p.g.position.set(x,y,z);sp.material.rotation=-k*Math.PI*4;
-      go(ci,[x+side.x*D,y+6,z+side.z*D,x,y+2,z],ease(Math.min(1,k*2.2)));
-      const o=mixp(HIT,STAND,ease(Math.min(1,k*1.5)));o.jaw=.3+Math.abs(Math.sin(k*22))*.5;o.lean=(o.lean||0)-.15;pose(o);body.position.y+=Math.abs(Math.sin(k*22))*.3}); /* el goril·la riu */
-    sp.material.rotation=0;root.remove(g);this.place();Sfx.play('fall');cam.shake=.4;
-    this.burst(b.x,b.y+1,b.z,{n:8,col:0xd9c7a0,speed:7,g:6,size:.9,life:.5});this._pop(String(to-from),b.x,b.y+20,b.z,{col:'#ff5a5f',size:8,ms:900});
-    await sleep(350);this.focus(p);
+    const seen=this._gorSide(from,to,a,dir,stop,side);side.multiplyScalar(seen.s);
+    const set=(c,l)=>{cam.pos.copy(c);cam.pos.y=Math.max(c.y,H(c.x,c.z)+3.5);cam.look.copy(l);cam.tpos.copy(cam.pos);cam.tlook.copy(l)},pt=(d,s,y)=>V(a.x+dir.x*d+side.x*s,a.y+y,a.z+dir.z*d+side.z*s);
+    const c0=cam.pos.clone(),l0=cam.look.clone(),c1=pt(-7,45,13),l1=pt(12,0,11),c2=pt(-19,33,12),l2=pt(12,0,12.5),c4=pt(6,37,11),l4=pt(8,0,11);
+    p.pos=to;const b=this.slot(p);p.pos=from;const B=V(b.x,b.y,b.z),tv=V(b.x-a.x,0,b.z-a.z).normalize();
+    /* la càmera del vol, pel costat lliure; qui sigui a la casella d'arribada s'aparta cap a l'altre */
+    const tq=V(-tv.z,0,tv.x).multiplyScalar(seen.f),mates=players.filter(q=>q!==p&&q.pos===to&&!q.inV&&!q.stake);
+    if(mates.length)this._walk(mates.map((q,i)=>{const Q=PATH[to];let x=Q.x-tq.x*(17+i*7)-tv.x*4,z=Q.z-tq.z*(17+i*7)-tv.z*4;if(Math.abs(H(x,z)-Q.y)>6){x=Q.x-tv.x*(15+i*7);z=Q.z-tv.z*(15+i*7)}return[q,{x,y:H(x,z)+.3,z}]}),500);
+    g.position.set(start.x,H(start.x,start.z),start.z);g.rotation.set(0,yF,0);pose(RUN);root.add(g);
+    try{
+      /* 1. arriba corrent amb els artells; el terra tremola a cada passa */
+      play('rumble');let st=0;
+      await anim(620,k=>{const x=start.x+(stop.x-start.x)*k,z=start.z+(stop.z-start.z)*k,ph=k*Math.PI*6;g.position.set(x,H(x,z)+Math.abs(Math.sin(ph))*1.2,z);const o={...RUN,sx:[-.9+Math.sin(ph)*.6,-.9-Math.sin(ph)*.6],lean:.75+Math.cos(ph*2)*.06};pose(o);legs[0].rotation.x=-Math.sin(ph)*.7;legs[1].rotation.x=Math.sin(ph)*.7;
+        const f=Math.floor(k*6);if(f>st){st=f;cam.shake=Math.max(cam.shake,.22);this.burst(x+fw.x*5,H(x,z)+.6,z+fw.z*5,{n:3,col:0xd9c7a0,speed:8,up:1,g:7,size:.9,life:.4,grow:1})}const e=sm(k*1.6);set(c0.clone().lerp(c1,e),l0.clone().lerp(l1,e))});
+      legs.forEach(l=>l.rotation.x=0);
+      /* 2. s'aixeca rugint i es pica el pit; el jugador fa un bot d'espant */
+      play('rumble');cam.shake=.6;this.pose(p,'sad');
+      await anim(190,k=>{pose(mixp(RUN,ROAR,sm(k)));p.g.position.y=a.y+Math.sin(k*Math.PI)*3;sp.air=Math.sin(k*Math.PI);set(c1.clone().lerp(c2,k*.4),l1.clone().lerp(l2,k*.4))});p.g.position.y=a.y;sp.air=0;let bt=0;
+      await anim(430,k=>{pose(beat(ROAR,k,5));const f=Math.floor(k*5);if(f>bt){bt=f;cam.shake=Math.max(cam.shake,.3)}p.g.position.x=a.x+Math.sin(k*70)*.15;set(c1.clone().lerp(c2,.4+k*.6),l1.clone().lerp(l2,.4+k*.6))});p.g.position.x=a.x;
+      /* 3. primer pla: arrufa les celles, ensenya les dents i treu fum pel nas */
+      pose(MAD);g.updateMatrixWorld(true);const hp=head.localToWorld(V(0,-.1,1)),cf=V(hp.x+fw.x*17+side.x*14,hp.y+1.2,hp.z+fw.z*17+side.z*14),cg=V(hp.x+fw.x*14+side.x*10,hp.y+.4,hp.z+fw.z*14+side.z*10);let pf=0;
+      await anim(560,k=>{const o=mixp({...ROAR,mad:.2,sn:.2,jaw:.3},MAD,sm(k*2.6));o.hx+=Math.sin(k*70)*.012;o.hy=.12*Math.sin(k*5);pose(o);if(k>[.34,.62,9][pf]){pf++;play('tick');for(const s of[-1,1]){const q=head.localToWorld(V(s*.5,-.7,3.75));this.burst(q.x,q.y,q.z,{n:4,col:0xf1f0f5,speed:4.5,g:-3,size:.42,life:.45,grow:1})}}set(cf.clone().lerp(cg,sm(k*1.2)),hp)});
+      /* 4. carrega el puny enrere girant tot el cos, un instant quiet, i cop */
+      p.g.position.copy(a);await anim(230,k=>{const e=1-Math.pow(1-k,3);pose(mixp(MAD,WIND,e));sp.scale.set(W0*(1+.06*e),17*(1-.1*e),1);set(c4,l4)});await anim(110,k=>{pose({...WIND,tw:1.05+.06*k});set(c4,l4)});
+      play('whoosh');const g0=g.position.clone(),h0=stop.y;
+      await anim(95,k=>{const e=k*k;pose(mixp(WIND,HIT,e));g.position.set(g0.x+fw.x*G.lunge*e,h0,g0.z+fw.z*G.lunge*e);legs[1].rotation.x=-.5*e;legs[0].rotation.x=.45*e;set(c4,l4)});
+      /* 5. impacte: el puny l'aixafa i tot queda congelat un moment */
+      play('crash');cam.shake=1.5;sp.face=Math.atan2(cam.pos.x-a.x,cam.pos.z-a.z);const hy=a.y+yt,c5=c4.clone().lerp(l4,.16);this._wave(a.x,a.y+1,a.z,0xffffff,11,320);this.burst(a.x+dir.x,hy,a.z+dir.z,{n:9,cols:[0xffffff,0xffe08a],speed:20,g:0,size:.6,life:.25});
+      await anim(150,k=>{sp.scale.set(W0*(.62+.05*k),17*1.12,1);sp.material.rotation=0;p.g.position.set(a.x+fw.x*(1+k*.6),a.y+.8,a.z+fw.z*(1+k*.6));set(c5,l4)});delete sp.face;
+      /* 6. vol: la càmera recula davant seu i al fons el goril·la es pica el pit, content */
+      const N=from-to,ms=900+N*35,f0=p.g.position.clone(),HGT=13+N*2,cc=V(0,0,0),lc=V(0,0,0);play('whoosh');
+      await anim(ms,k=>{const e=k*.75+.25*sm(k),q=p.g.position;q.set(f0.x+(B.x-f0.x)*e,f0.y+(B.y-f0.y)*e+4*k*(1-k)*HGT,f0.z+(B.z-f0.z)*e);sp.material.rotation=Math.PI*4*(1-Math.pow(1-k,1.35));sp.air=.6+Math.sin(k*34)*.4;const r=sm(k/.12);sp.scale.set(W0*(.67+.33*r),17*(1.12-.12*r),1);
+        pose(beat(mixp(HIT,JOY,sm(k*4)),k,ms/85));legs.forEach(l=>l.rotation.x*=.85);body.position.y+=Math.abs(Math.sin(k*20))*.4;
+        cc.set(q.x+tv.x*27+tq.x*15,q.y+7-4*k*(1-k)*3,q.z+tv.z*27+tq.z*15);lc.set(q.x-tv.x*3,q.y+7.5,q.z-tv.z*3);const w=sm(k/.3);if(w<1){const u=w;cc.lerpVectors(c5,cc,u).addScaledVector(side,Math.sin(u*Math.PI)*17);lc.lerpVectors(l4,lc,sm(k/.13))}set(cc,lc)});
+      /* 7. cau de cul, rebota i surt el -N; el goril·la se'n va d'un salt */
+      p.pos=to;sp.material.rotation=0;sp.air=0;sp.scale.set(W0,17,1);p.g.position.copy(B);this.pose(p,'sit');sp.bum=1;play('fall');cam.shake=.7;this.burst(b.x,b.y+1,b.z,{n:11,col:0xd9c7a0,speed:11,up:1,g:7,size:1,life:.55,grow:1});this._wave(b.x,b.y+.5,b.z,0xffffff,8,300);this._pop(String(to-from),b.x,b.y+17,b.z,{col:'#ff5a5f',size:7,ms:900});
+      const g1=g.position.clone(),g2=g1.clone().addScaledVector(side,-60);g2.y=H(g2.x,g2.z);const y2=Math.atan2(-side.x,-side.z);
+      anim(700,k=>{const e=sm((k-.15)/.85);g.position.lerpVectors(g1,g2,e);g.position.y=H(g.position.x,g.position.z)+Math.abs(Math.sin(e*Math.PI*2))*6;g.rotation.y=yF+angd(y2-yF)*sm(k*3.5);pose({...RUN,sx:[-.9+Math.sin(k*22)*.6,-.9-Math.sin(k*22)*.6]})}).then(()=>root.remove(g));
+      const c7=cam.pos.clone(),l7=cam.look.clone(),c8=c7.clone().addScaledVector(tv,5).add(V(0,3,0)),l8=V(b.x,b.y+10.5,b.z);
+      await anim(620,k=>{const q=Math.exp(-k*4)*Math.cos(k*13);sp.scale.set(W0*(1+q*.2),17*(1-q*.24),1);p.g.position.y=B.y+(k<.45?Math.sin(k/.45*Math.PI)*2.6:0);const e=sm(k*1.8);set(c7.clone().lerp(c8,e),l7.clone().lerp(l8,e))});
+    }finally{p.pos=to;delete sp.face;sp.air=0;sp.bum=0;sp.material.rotation=0;sp.scale.set(W0,17,1)}
+    this.focus(p);{const h=b;p.g.position.set(h.x,h.y,h.z)}await this._walk(mates.map(q=>[q,this.slot(q)]),300);this.place();
   },
   /* OVNI, uns 5 s: arriba i se l'endú A amb el raig, vola fins a B, al mateix raig puja B i baixa A i es creuen,
      torna, deixa B on era A, l'extraterrestre saluda i se'n va. Càmera baixa i a prop */
