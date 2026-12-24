@@ -29,7 +29,7 @@ function make(ch,raw){
   /* cops i relliscades: spr.act={kind:'punch'|'kick'|'slide', side, w: agafar embranzida 0..1, h: cop clavat 0..1, tilt}; spr.face = cap on mira, en angle del món */
   /* gestos propis de la skin (gestos.js) */
   const GE=window.Gestos&&!W.horse?Gestos.rig(ch.look,{W,arms,legs,body,hp,pv,lift,sq,mid,raw,color:ch.color||'#3a86ff',skin:f.skin,spr}):null;if(GE){spr.calm=GE.g.calm;spr.glide=GE.g.glide;spr.snow=GE.g.snow;spr.moves=GE.g.moves;spr.ogre=GE.g.ogre}
-  spr.horse=!!W.horse;let was=false;
+  spr.horse=!!W.horse;spr.arms=arms;spr.k=(f.size||1)*(W.size||1);let was=false;
   function act(){const A=spr.act;if(!A){if(was){was=false;[...arms,...legs].forEach(l=>l.scale.set(1,1,1))}return}was=true;const w=A.w||0,h=A.h||0,q=A.side?1:0,mix=(a,b,c)=>(a+(b-a)*w)*(1-h)+c*h;
     if(A.kind==='slide'){arms.forEach((a,i)=>{if(!(W.fixArm&&i))a.rotation.set(-.3,0,(i?1:-1)*(2.1+Math.sin(performance.now()/70+i)*.25))});legs.forEach((l,i)=>l.rotation.set(-1.4,0,(i?1:-1)*.16));body.rotation.set(A.tilt||0,0,0);return}
     /* capbussada: braços per davant del cap i cames estirades que pataleja */
@@ -50,7 +50,7 @@ function make(ch,raw){
   function anim(t,mv){
     const up=pose==='win',sad=pose==='sad',sit=pose==='sit',tied=pose==='tied',free=!up&&!tied&&!sit,k=W.walk,w=Math.sin(t*(k==='diva'?9:k==='ferro'?10:13)),ski=k==='ski',diva=k==='diva';
     arms.forEach((a,i)=>{const s=i?1:-1;if(W.fixArm&&i){a.rotation.set(0,0,0);return}
-      a.rotation.set(0,0,s*(tied?1.55+Math.sin(t*7+i*2)*.12:up?2.6+Math.sin(t*12)*.25:sad?.05:sit?.9:.2+Math.sin(t*1.7+i)*.04));
+      a.rotation.set(0,0,s*(tied?spr.bound?1.57:1.55+Math.sin(t*7+i*2)*.12:up?2.6+Math.sin(t*12)*.25:sad?.05:sit?.9:.2+Math.sin(t*1.7+i)*.04));
       if(free)a.rotation.x=ski?-.35+mv*(.2+Math.sin(t*6)*.75):-s*w*(k==='ferro'?.5:.8)*mv});
     /* cames: esquiant llisquen juntes; la resta fan passes */
     legs.forEach((l,i)=>{const s=i?1:-1;l.rotation.set(ski?s*Math.sin(t*6)*.1*mv:s*w*(diva?.5:k==='ferro'?.45:.65)*mv*(sit?0:1),0,up&&!ski?s*.1:diva?s*-.03*mv:0)});
