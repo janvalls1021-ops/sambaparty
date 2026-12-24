@@ -224,8 +224,10 @@ function ogre(){const THREE=T(),g=new THREE.Group(),body=new THREE.Group();g.add
   for(const [x,y,z] of[[-2.2,16.8,5.5],[.9,14.2,6.65],[3.6,12.3,5.9]])B.add(ball(8,6),'#e0b04a',[x,y,z],{s:[.36,.36,.24]});
   for(const s of[-1,1])for(let k=0;k<15;k++){const a=k/15*TAU,c=Math.cos(a),q=Math.sin(a);B.add(tube([[s*4.9,19.9,0,.8],[s*5.6+c*1.9,19.8,q*2.1,.95],[s*6+c*3,18+(k%3)*.35,q*3,.04]],{seg:7,sub:3}),k%2?FUR:FU2)}
   for(let k=0;k<13;k++){const a=(k/12-.5)*2.7+Math.PI/2,x=Math.cos(a)*3.5,z=Math.sin(a)*3.1+.2;B.add(tube([[x*.9,19.9,z*.9,.12],[x,19.1,z+.35,.34],[x*1.02,18.1-(k%2)*.4,z+.8,.03]],{seg:7}),NAIL)}
-  bone(B,[0,0,0],body);
-  bone(Part().add(loft([[-.2,1.7,1.7],[0,1.95,1.95],[.4,1.8,1.8],[.6,1.2,1.2]],{seg:24,sub:3}),'#f5bd38').add(ball(14,10),'#e0473c',[0,.55,0],{s:[.75,.35,.75]}),[0,10.9,6.35],body,gmat()).rotation.x=Math.PI/2;
+  const bd=bone(B,[0,0,0],body).children[0];
+  /* panxa de gelatina: jelly.value = [embranzida cap endins, ona, temps]; a zero no fa res */
+  const jelly={value:new THREE.Vector3()},jm=mat().clone();jm.onBeforeCompile=q=>{q.uniforms.uJ=jelly;q.vertexShader='uniform vec3 uJ;\n'+q.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n{float jd=distance(position,vec3(0.,12.8,6.));float jw=1.-smoothstep(1.,8.,jd);transformed+=vec3(position.x*.05*uJ.x,-.12*uJ.x,-1.)*uJ.x*jw+normal*sin(jd*1.25-uJ.z*26.)*uJ.y*jw;}')};jm.customProgramCacheKey=()=>'ogreJelly';bd.material=jm;
+  const buckle=bone(Part().add(loft([[-.2,1.7,1.7],[0,1.95,1.95],[.4,1.8,1.8],[.6,1.2,1.2]],{seg:24,sub:3}),'#f5bd38').add(ball(14,10),'#e0473c',[0,.55,0],{s:[.75,.35,.75]}),[0,10.9,6.35],body,gmat());buckle.rotation.x=Math.PI/2;
   /* cames amb peus grossos i ungles */
   const legs=[-1,1].map(s=>{const P=Part();P.add(tube([[0,1.2,0,1],[0,0,0,2.2],[0,-2,.1,2.35],[s*.1,-4.4,.35,1.75],[s*.1,-6.4,0,1.6],[0,-7.4,0,1.5]],{seg:18}),(x,y)=>mix(SK,DK,smooth(-2,-7,y)*.45));
     P.add(ball(12,10),tone(SK,-.08),[s*.1,-4.3,1.7],{s:[1.1,1,.6]});P.add(loft([[-8.5,1.9,2.6,.9],[-8.2,2.2,3,.95],[-7.4,2,2.6,.6],[-6.6,1.5,1.6,0]],{seg:22}),tone(SK,-.12));
@@ -247,6 +249,13 @@ function ogre(){const THREE=T(),g=new THREE.Group(),body=new THREE.Group();g.add
   for(let k=0;k<11;k++){const a=k/11*TAU,c=Math.cos(a),q=Math.sin(a);D.add(tube([[c*1.5,3.2,q*1.3-.4,.7],[c*.5,4.4,q*.5-.5,.55],[c*1.2,5.9,q*1.1-.6,.6],[c*2.3,6.3-(k%3)*.5,q*2.1-.6,.04]],{seg:8}),k%2?HA:tone(HA,.13))}
   D.add(tube([[-1.7,4.4,-.4,.26],[1.7,4.4,-.4,.26]],{seg:8,sub:2}),NAIL);for(const s of[-1,1])for(const q of[-.22,.22])D.add(ball(10,8),NAIL,[s*1.85,4.4+q,-.4],{s:.36});
   hd.add(D.mesh());
+  /* cares de recanvi, amagades: ulls estrets de dolor i ulls d'espiral d'atordit; i estrelles que li volten el cap */
+  const PN=Part(),DZ=Part(),SR=Part();
+  for(const s of[-1,1]){const x=s*1.65;PN.add(ball(16,12),tone(SK,.04),[x,.85,3.12],{s:[1.02,.98,.92]});for(const y of[1.5,.2])PN.add(tube([[x+s*.8,y,3.72,.1],[x+s*.1,.85+(y-.85)*.45,4.02,.17],[x-s*.62,.85,4.0,.13]],{seg:7}),'#2c3d16');
+    DZ.add(ball(18,14),'#fff8e0',[x,.85,3.15],{s:[1.02,.98,.92],flat:1});DZ.add(tube(Array.from({length:20},(_,i)=>{const a=i*.62*s,R=.05+i*.038;return[x+Math.cos(a)*R,.85+Math.sin(a)*R,4.12-R*R*.55,.075]}),{seg:5,sub:2}),'#1c120c')}
+  const st5=new THREE.Shape();for(let k=0;k<10;k++){const a=k/10*TAU+Math.PI/2,R=k%2?.5:1.15;k?st5.lineTo(Math.cos(a)*R,Math.sin(a)*R):st5.moveTo(Math.cos(a)*R,Math.sin(a)*R)}st5.closePath();
+  for(let k=0;k<5;k++){const a=k/5*TAU;SR.add(new THREE.ExtrudeGeometry(st5,{depth:.3,bevelEnabled:true,bevelThickness:.15,bevelSize:.15,bevelSegments:2}),k%2?'#ffe27a':'#ffc21f',[Math.sin(a)*5.6,Math.sin(k*2.4)*.5,Math.cos(a)*5.6],{r:[0,a,.3]})}
+  const pain=PN.mesh(),dizzy=DZ.mesh(),stars=SR.mesh();stars.material=gmat();for(const o of[pain,dizzy,stars]){o.castShadow=o.receiveShadow=false;o.visible=false;hd.add(o)}stars.position.y=5.6;
   const J=Part();{const q=ball(30,18),p=q.attributes.position;for(let i=0;i<p.count;i++){const y=p.getY(i);p.setXYZ(i,p.getX(i)*3.95,y>0?y*.22:y*2.45,p.getZ(i)*3.6)}q.computeVertexNormals();J.add(q,(x,y,z)=>mix(SK,LT,smooth(1,3.4,z)*.35))}
   J.add(tube([[-3,-.1,1.9,.2],[-1.6,.05,3.15,.4],[0,0,3.6,.44],[1.6,.05,3.15,.4],[3,-.1,1.9,.2]],{seg:10}),tone(SK,-.14));
   for(const s of[-1,1])J.add(tube([[s*2.05,-.1,2.85,.5],[s*2.4,.7,3.1,.4],[s*2.45,1.55,3.1,.04]],{seg:10}),NAIL);for(let k=0;k<3;k++)J.add(block(.6,.8,.4,.12),NAIL,[(k-1)*.85,.35,3.35]);
@@ -266,7 +275,7 @@ function ogre(){const THREE=T(),g=new THREE.Group(),body=new THREE.Group();g.add
   for(const [y,r] of[[5.3,1.2],[8.1,1.78],[11,2.35]])G.add(loft([[y-.4,r,r],[y-.3,r+.22,r+.22],[y+.3,r+.28,r+.28],[y+.4,r,r]],{seg:28,sub:2}),'#c9822a');
   for(let k=0;k<15;k++){const a=k*2.4,y=6.6+(k%3)*2.9,r=[1.45,1.98,2.1][k%3],c=Math.cos(a),q=Math.sin(a);G.add(tube([[c*r*.8,y,q*r*.8,.5],[c*(r+.5),y,q*(r+.5),.32],[c*(r+1.35),y+.15,q*(r+1.35),.03]],{seg:8,sub:3}),'#ffe08a')}
   club.add(bone(G,[0,0,0],null,gmat()));
-  g.scale.setScalar(1.05);return{g,body,head:hd,jaw,arms,el,legs,club,brows}}
+  g.scale.setScalar(1.05);return{g,body,head:hd,jaw,arms,el,legs,club,brows,jelly,buckle,pain,dizzy,stars}}
 
 /* tron de l'ogre (davant = +z): blocs de pedra, pell al seient, ullals gegants i un sol d'or */
 function throne(){const THREE=T(),g=new THREE.Group(),P=Part();let n=3;const r=()=>{n=(n*16807)%2147483647;return n/2147483647},st=()=>mix('#a39a8e',r()<.5?'#857c76':'#bdb2a2',r()*.8);
@@ -284,7 +293,13 @@ function throne(){const THREE=T(),g=new THREE.Group(),P=Part();let n=3;const r=(
   P.add(loft([[7.5,4.4,3.4,.6],[7.8,5.2,4.1,.6],[8.6,5.2,4.1,.6],[9,4,3,.6]],{seg:26}),'#b8323e');
   g.add(P.mesh());
   const G=Part().add(loft([[-.3,2.6,2.6],[-.1,3,3],[.4,2.8,2.8],[.7,1.6,1.6]],{seg:30,sub:3}),'#f5bd38');for(let k=0;k<12;k++){const a=k/12*TAU,c=Math.cos(a),q=Math.sin(a);G.add(tube([[c*2.8,0,q*2.8,.55],[c*3.6,0,q*3.6,.45],[c*(k%2?4.4:5.2),0,q*(k%2?4.4:5.2),.04]],{seg:7,sub:2}),k%2?'#ffdf80':'#f0b432')}
-  bone(G,[0,22.6,-2.8],g,gmat()).rotation.x=Math.PI/2;return g}
+  bone(G,[0,22.6,-2.8],g,gmat()).rotation.x=Math.PI/2;
+  /* esquerdes i runa, amagades fins que l'ogre s'hi deixa caure */
+  const K=Part(),ck=(...L)=>L.forEach(q=>K.add(tube(q.map((p,i)=>[p[0],p[1],p[2],i===q.length-1?.02:.24-.12*i/q.length]),{seg:5,sub:1}),'#2b2521'));
+  for(const s of[-1,1]){ck([[s*4.4,18.5,-2.8],[s*5.6,20.3,-2.8],[s*5.2,22.6,-2.8],[s*7,24.6,-2.8],[s*6.4,27,-2.8]],[[s*5.6,20.3,-2.8],[s*7.4,19.6,-2.8],[s*8.8,20.6,-2.8]],[[s*5.4,17,-2.8],[s*6.8,15.2,-2.8],[s*6.3,13,-2.8],[s*8,11,-2.8]],[[s*1.2,27.4,-2.72],[s*2.3,28.6,-2.72],[s*1.8,30,-2.72]]);
+    ck([[s*9,9.6,5.98],[s*10.2,8.3,5.98],[s*9.6,7.3,5.45],[s*10.9,5.4,5.4],[s*10.2,3.2,5.4]],[[s*9.6,7.3,5.45],[s*8.6,5.8,5.4]],[[s*4,2.6,9.06],[s*5.4,1.9,9.06],[s*6.8,1.2,9.06]])}
+  for(let k=0;k<11;k++){const a=(k-5)*.3,q=11+r()*3.5,z=.8+r()*1.3;K.add(block(z,z*.8,z*.9,.15),st(),[Math.sin(a)*q,.2,Math.cos(a)*q],{r:[r()*2,r()*3,r()*2]})}
+  const cm=K.mesh();cm.visible=false;g.add(cm);g.userData.crack=cm;return g}
 
 /* ---------- castell (davant = +z) ----------
    Torna el grup, la porta (frontissa a baix) i les banderes, que board3d.js fa onejar */

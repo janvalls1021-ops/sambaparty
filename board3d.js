@@ -868,7 +868,7 @@ function numTex(n){return canvasTex(256,256,(c,w,h)=>{c.textAlign='center';c.tex
 let OGRE=null,CAVE=null;
 const angd=a=>Math.atan2(Math.sin(a),Math.cos(a));
 /* postures dels braços: [espatlla dreta, colze dret, espatlla esquerra, colze esquerre, garrot] */
-const OP={idle:[-.35,-1.1,.1,-.35,.92],roar:[-2.9,-.3,-.7,-.9,3.0],run:[-2.5,-.6,-.4,-.8,2.6],sit:[-.55,-.95,-.55,-.95,1.5],reach:[-.35,-1.1,-1.6,-.05,.92],sad:[.1,-.2,.1,-.2,2.84]};
+const OP={idle:[-.35,-1.1,.1,-.35,.92],roar:[-2.9,-.3,-.7,-.9,3.0],run:[-2.5,-.6,-.4,-.8,2.6],sit:[-.55,-.95,-.55,-.95,2.6],reach:[-.35,-1.1,-1.6,-.05,.92],sad:[.1,-.2,.1,-.2,2.84]};
 function opGet(o){return[o.arms[1].rotation.x,o.el[1].rotation.x,o.arms[0].rotation.x,o.el[0].rotation.x,o.club.rotation.x]}
 function opSet(o,p){o.arms[1].rotation.x=p[0];o.el[1].rotation.x=p[1];o.arms[0].rotation.x=p[2];o.el[0].rotation.x=p[3];o.club.rotation.x=p[4]}
 function opTo(o,p,ms){const a=opGet(o);return anim(ms,k=>{const e=ease(k);opSet(o,a.map((v,i)=>v+(p[i]-v)*e))})}
@@ -891,7 +891,8 @@ function wallMesh(i){const THREE=T(),g=new THREE.Group(),A=PATH[i],B=PATH[Math.m
   tp.y=Math.min(H(tp.x,tp.z),c.y+6);
   const th=Fig.throne(),tf=new THREE.Vector3(c.x-tp.x,0,c.z-tp.z).normalize();th.position.copy(tp);th.rotation.y=Math.atan2(tf.x,tf.z);
   const o=ogreMesh();o.g.position.set(c.x+d.x*2,c.y,c.z+d.z*2);o.g.rotation.y=Math.atan2(-d.x,-d.z);o.home={p:o.g.position.clone(),r:o.g.rotation.y};OGRE=o;
-  WALL={g,disc,i,d,ogre:o,tp,sit:tp.clone().addScaledVector(tf,3.2),sitR:th.rotation.y};
+  for(const q of[o.pain,o.dizzy,o.stars])actor(q);
+  WALL={g,disc,i,d,ogre:o,tp,th,sit:tp.clone().addScaledVector(tf,3.2),sitR:th.rotation.y};
   const grp=new THREE.Group();grp.add(g);grp.add(th);grp.add(o.g);return grp}
 let TERR_MAT=null; /* material del terreny: la cova fa servir la mateixa roca que la muntanya */
 /* cova on s'amaguen els qui fugen de l'ogre (ell no hi cap): una sola cara de roca de la muntanya on la boca s'enfonsa cap endins i es fa fosca; des de fora es veu qui hi ha a dins */
@@ -1658,7 +1659,7 @@ window.Board3D={
     const loop=now=>{this._frame(now);requestAnimationFrame(loop)};
     /* el primer fotograma, amb un dau que fa ombra i unes espurnes: així el seu material d'ombra ja queda preparat (si no, la primera tirada s'aturava) */
     {const d=new THREE.Mesh(this._dieGeo(),this._dieMat(6,'w')),P=PATH[0];d.position.set(P.x,P.y+20,P.z);d.castShadow=true;d.frustumCulled=false;root.add(d);
-      /* el follet, l'arc i les monedes també: així ja són a la gràfica quan toca que surtin */const wm=[];for(const k in SLIDES){const q=SLIDES[k];wm.push(q.elf.g,q.arc,q.coins)}wm.forEach(o=>o.visible=true);for(let k=0;k<2;k++)this.burst(P.x,P.y,P.z,{n:20,life:.01});loop(performance.now());root.remove(d);wm.forEach(o=>o.visible=false)}ld.remove();
+      /* el follet, l'arc i les monedes també: així ja són a la gràfica quan toca que surtin */const wm=[];for(const k in SLIDES){const q=SLIDES[k];wm.push(q.elf.g,q.arc,q.coins)}if(OGRE)wm.push(OGRE.pain,OGRE.dizzy,OGRE.stars,WALL.th.userData.crack);wm.forEach(o=>o.visible=true);for(let k=0;k<2;k++)this.burst(P.x,P.y,P.z,{n:20,life:.01});loop(performance.now());root.remove(d);wm.forEach(o=>o.visible=false)}ld.remove();
     this.ready=true;
   },
   /* una mostra de cada material que surt a mitja partida. Es guarda per sempre: si es llencés, la gràfica l'hauria de tornar a preparar */
@@ -2098,42 +2099,62 @@ window.Board3D={
     await anim(big?420:190,k=>{A.w=ease(k);p.g.position.lerpVectors(st,back,ease(k))});
     await anim(big?210:90,k=>{A.h=k*k;p.g.position.lerpVectors(back,hit,k);p.g.position.y+=Math.sin(k*Math.PI/2)*up});A.h=1;on();await sleep(big?170:70);
     await anim(big?420:170,k=>{A.h=1-k;A.w=0;p.g.position.lerpVectors(hit,st,ease(k));p.g.position.y+=up*(1-k*k)})},
-  async wallBreak(p){if(!WALL||WALL.broken)return;WALL.broken=true;WALL.g.visible=false;const THREE=T(),o=OGRE,P0=o.home.p,d=WALL.d,sd=uphill(P0,d,18).negate(),b=WALL.sit;
-    cam.mode='follow';cam.tpos.set(P0.x-d.x*40+sd.x*28,P0.y+20,P0.z-d.z*40+sd.z*28);cam.tlook.set(P0.x-d.x*5,P0.y+11,P0.z-d.z*5);cam.pos.copy(cam.tpos);cam.look.copy(cam.tlook);
-    if(p){const a=p.g.position.clone(),st=new THREE.Vector3(P0.x-d.x*10,0,P0.z-d.z*10);st.y=H(st.x,st.z)+1.2;
-      /* pla de costat per veure bé els cops */
-      {const tg=new THREE.Vector3(P0.x-d.x*6,P0.y+13,P0.z-d.z*6);cam.tpos.copy(this.duelCam(tg,d,[[0,24],[0,11],[-10,9],[-10,4]].map(([a,y])=>new THREE.Vector3(P0.x+d.x*a,P0.y+y,P0.z+d.z*a))));cam.tpos.lerp(tg,-.08);cam.tlook.copy(tg)}cam.pos.copy(cam.tpos);cam.look.copy(cam.tlook);
-      await anim(450,k=>{p.g.position.lerpVectors(a,st,ease(k));p.g.position.y+=Math.sin(k*Math.PI)*4});await sleep(120);
-      /* l'ogre encaixa: el cap surt disparat, el cos recula i torna (amb una mica de rebot) */
-      const og=o.g.position.clone(),hurt=(big,side,up)=>anim(big?700:420,k=>{const v=k<.18?k/.18:Math.pow(1-(k-.18)/.82,2)*Math.cos((k-.18)*7);o.body.rotation.x=-(big?.55:.25)*v;o.head.rotation.x=(up?-.9:-.25)*v;o.head.rotation.y=side*(up?.1:.75)*v;o.head.rotation.z=-side*.25*v;o.jaw.rotation.x=.25+.45*Math.abs(v);o.g.position.copy(og).addScaledVector(d,(big?2.6:1)*Math.max(0,v));o.brows.forEach((br,i)=>br.rotation.z=(i?1:-1)*.35*Math.abs(v))});
-      const boom=(y,big)=>{const q=new THREE.Vector3(P0.x-d.x*3.4,P0.y+y,P0.z-d.z*3.4);cam.shake=big?1.4:.6;this._wave(q.x,q.y,q.z,0xffffff,big?9:4.5,big?320:200);if(window.Sfx)Sfx.play(big?'crash':'hop');if(big){const c0=cam.pos.clone();cam.pos.lerp(cam.look,.18);setTimeout(()=>cam.pos.copy(c0),160)}};
-      /* puny, puny, puntada a la panxa i puntada voladora a la cara */
-      const B=(kind,side,y,up,big,hu,reach)=>this.blow(p,st,d,{kind,side,up,reach:reach||3.6,big,on:()=>{boom(y,big);hurt(big,side?1:-1,hu)}});
-      /* directe, creuat, ganxo de baix a la barbeta, puntada a la panxa i puntada voladora a la cara */
-      /* cada skin té la seva manera de guanyar-lo (gestos.js) */
-      if(p.spr.ogre)for(const a of p.spr.ogre){if(a[4])await sleep(150);await B(...a)}
-      else{await B('punch',1,10,0);await B('punch',0,11,0);await B('punch',1,13,2.5,0,1);await sleep(90);await B('kick',1,9,0);await sleep(110);await B('kick',1,21,12,1,1)}
-      delete p.spr.face;p.spr.act=null;
-      /* trontolla enrere */
-      /* cau de cul, rebota i s'aixeca atordit */
-      const o0=og.clone();await sleep(250);await anim(420,k=>{const e=ease(k);o.g.position.copy(o0).addScaledVector(d,4.5*e);o.g.position.y=o0.y-1.6*Math.sin(Math.min(1,k*1.4)*Math.PI/2);o.body.rotation.x=-.35*e;o.legs.forEach(l=>l.rotation.x=-1.2*e);o.head.rotation.x=-.3*(1-e)});
-      cam.shake=1;if(window.Sfx)Sfx.play('land');this._wave(o.g.position.x,o.g.position.y+.5,o.g.position.z,0xd9c7a0,8,300);
-      await anim(700,k=>{o.head.rotation.y=Math.sin(k*Math.PI*4)*.35;o.head.rotation.z=Math.sin(k*Math.PI*4+1)*.15});
-      const o1=o.g.position.clone();await anim(380,k=>{const e=ease(k);o.g.position.y=o1.y+(o0.y-o1.y)*e;o.body.rotation.x=-.35*(1-e);o.legs.forEach(l=>l.rotation.x=-1.2*(1-e));o.head.rotation.set(0,0,0)});
-      this.pose(p,'win',2500)}
-    /* trist: cap cot, celles caigudes, el garrot arrossegant */
-    o.brows.forEach((br,i)=>br.rotation.z=(i?1:-1)*.4);
-    opTo(o,OP.sad,500);await anim(500,k=>{o.head.rotation.x=.5*ease(k);o.jaw.rotation.x=0});
-    const a=o.g.position.clone(),r0=o.g.rotation.y,dr=angd(Math.atan2(b.x-a.x,b.z-a.z)-r0);
-    await anim(600,k=>{o.g.rotation.y=r0+dr*ease(k)});
-    await anim(1500,k=>{const e=ease(k);o.g.position.set(a.x+(b.x-a.x)*e,a.y+(b.y-a.y)*e+Math.abs(Math.sin(k*8))*.3,a.z+(b.z-a.z)*e);o.legs[0].rotation.x=Math.sin(k*16)*.35;o.legs[1].rotation.x=-Math.sin(k*16)*.35});
-    const r1=o.g.rotation.y,dr2=angd(WALL.sitR-r1);
-    await anim(600,k=>{o.g.rotation.y=r1+dr2*ease(k);o.legs.forEach(l=>l.rotation.x*=.8)});
-    /* s'asseu al tron, derrotat */
-    opTo(o,OP.sit,700);await anim(700,k=>{const e=ease(k);o.body.position.y=-.1*e;o.legs.forEach(l=>l.rotation.x=-1.3*e);o.head.rotation.x=.5+.1*e});cam.shake=.5;
-    await sleep(500);this.place();this.focus(p||players[0])},  async wallOpen(){},
+  /* L'OGRE SOGRE, uns 5 s: rugit a la cara, tres cops ràpids (cadascun des d'un angle), puntada voladora congelada i l'ogre, atordit, cau assegut al tron, que s'esquerda */
+  async wallBreak(p){if(!WALL||WALL.broken)return;WALL.broken=true;WALL.g.visible=false;const THREE=T(),V=(x,y,z)=>new THREE.Vector3(x,y,z),o=OGRE,P0=o.home.p.clone(),d=WALL.d,b=WALL.sit,play=n=>window.Sfx&&Sfx.play(n),crack=WALL.th.userData.crack;
+    const seated=()=>{o.g.position.set(b.x,b.y,b.z);o.g.rotation.set(0,WALL.sitR,0);opSet(o,OP.sit);o.body.position.y=-.1;o.body.rotation.set(0,0,0);o.legs.forEach(l=>l.rotation.set(-1.3,0,0));o.head.rotation.set(.6,0,0);o.jaw.rotation.x=0;o.jelly.value.set(0,0,0);o.buckle.position.z=6.35;o.pain.visible=o.dizzy.visible=o.stars.visible=false;o.brows.forEach((q,i)=>q.rotation.z=(i?1:-1)*.4);crack.visible=WALL.th.visible=true;WALL.th.scale.set(1,1,1)};
+    cam.mode='follow';if(!p){seated();this.focus(players[0]);return}
+    /* l'ogre i el tron passen a les ombres que es mouen tots de cop: si no, l'ombra de tota l'illa es refà a cada peça que es belluga i fa estrebades */
+    for(const g of[o.g,WALL.th])g.traverse(m=>{if(m._om){m._om.k=2;m._om.r=0}});if(this._sh)this._sh.redo();
+    const S=uphill(P0,d,18).negate(),s=p.spr,W=17*368/1160,pt=(a,l,h)=>V(P0.x+d.x*a+S.x*l,P0.y+h,P0.z+d.z*a+S.z*l),shot=(c,l)=>{cam.pos.copy(c);cam.pos.y=Math.max(c.y,H(c.x,c.z)+3);cam.look.copy(l);cam.tpos.copy(cam.pos);cam.tlook.copy(l)},yF=Math.atan2(d.x,d.z),
+      from=p.g.position.clone(),st=pt(-10.5,0,0);st.y=H(st.x,st.z)+1.2;
+    /* l'ogre encaixa: cap i cos reculen i tornen, cara de dolor i la panxa fa onades. Cada cop nou talla l'anterior */
+    let hn=0;const hurt=({belly,up,side,big})=>{const n=++hn;o.pain.visible=true;return anim(big?620:460,k=>{if(n!==hn)return;const v=k<.12?k/.12:Math.pow(1-(k-.12)/.88,2)*Math.cos((k-.12)*7);
+      o.body.rotation.x=(belly?.2:-(big?.5:.2))*v;o.head.rotation.set((belly?.4:up?-.85:-.3)*v,side*(up?.15:.5)*v,-side*.25*v);o.jaw.rotation.x=.25+.5*Math.abs(v);o.brows.forEach((q,i)=>q.rotation.z=(i?1:-1)*.4);
+      const j=belly?1:.35;o.jelly.value.set(j*2.1*Math.max(-.4,k<.12?k/.12:Math.exp(-(k-.12)*5)*Math.cos((k-.12)*17)),j*.5*Math.sin(Math.min(1,k*6)*Math.PI/2)*(1-k),k);o.buckle.position.z=6.35-.75*o.jelly.value.x})};
+    const boom=(y,big)=>{const q=pt(-5.5,0,y);cam.shake=big?1.5:.6;this._wave(q.x,q.y,q.z,0xffffff,big?10:5,big?320:200);play(big?'crash':'cop')};
+    /* un cop: embranzida curta, cop, instant congelat i torna */
+    const G0=s.ogre||[['punch',1,10,0],['punch',0,11,0],['punch',1,13,2.5,0,1],['kick',1,21,12,1,1]],big=G0.find(q=>q[4])||G0[G0.length-1],sm=G0.filter(q=>!q[4]),up3=sm.find((q,i)=>i>1&&q[5])||sm[sm.length-1];
+    const strike=async(m,cam1,o2)=>{const[kind,side,,up=0]=m,reach=m[6]||3.6,A=s.act={kind:s.moves&&s.moves[kind]||kind,side,w:0,h:0},bk=st.clone().addScaledVector(d,-1.8),ht=st.clone().addScaledVector(d,reach);ht.y+=up;
+      const yc=Math.atan2(cam1[0].x-st.x,cam1[0].z-st.z);s.face=yF+angd(yc-yF)*.22;shot(...cam1);
+      await anim(130,k=>{A.w=ease(k);p.g.position.lerpVectors(st,bk,ease(k))});await anim(75,k=>{A.h=k*k;p.g.position.lerpVectors(bk,ht,k)});A.h=1;hurt(o2);boom(o2.belly?12:19);await sleep(65);
+      await anim(130,k=>{A.h=1-k;A.w=0;p.g.position.lerpVectors(ht,st,ease(k))})};
+    p._rx=(p._rx||0)+1;this.pose(p,'');s.face=yF;s.scale.set(W,17,1);
+    try{
+      /* 1. s'hi planta al davant i l'ogre li rugeix a la cara: el vent se l'emporta enrere */
+      WALL.th.visible=false; /* el tron taparia la càmera: torna a sortir a l'últim pla */shot(pt(-37,24,10),pt(-6,0,13));opTo(o,[-2.9,-.3,.45,-.7,3.0],260);
+      await anim(280,k=>{p.g.position.lerpVectors(from,st,ease(k));p.g.position.y+=Math.sin(k*Math.PI)*4;o.head.rotation.x=-.45*ease(k);o.body.rotation.x=-.12*ease(k)});play('rumble');cam.shake=1.1;s.act={kind:'dive',tilt:0};
+      const c1=pt(-37,24,10),c2=pt(-33,21,9),l1=pt(-6,0,13),r1=st.clone().addScaledVector(d,-3.5);let puff=0;
+      await anim(720,k=>{const e=Math.min(1,k*6),w=1-Math.max(0,(k-.8)/.2);o.head.rotation.x=-.45+.38*e;o.head.rotation.z=Math.sin(k*46)*.05*w;o.jaw.rotation.x=1.05*e*w;o.body.rotation.x=-.12+.34*e*w;o.jelly.value.set(0,.16*w,k*1.5);
+        s.act.tilt=(-.42+Math.sin(k*70)*.05)*e*w;p.g.position.lerpVectors(st,r1,ease(Math.min(1,k*1.4)));if(k*4>puff){puff++;this.burst(p.g.position.x,p.g.position.y+.8,p.g.position.z,{n:3,col:0xe6d8b8,speed:8,g:4,size:.8,life:.4})}shot(c1.clone().lerp(c2,k),l1)});
+      s.act=null;opTo(o,OP.idle,200);
+      /* 2. panxa, panxa i barbeta: de costat, per sobre l'espatlla de l'ogre i des de terra */
+      await strike(sm[0],[pt(-9,41,9),pt(-5,0,12)],{belly:1,side:1});
+      await strike(sm[1]||sm[0],[pt(10,37,22),pt(-7,0,10)],{belly:1,side:-1});
+      await strike(up3,[pt(-21,30,4),pt(-4,0,15)],{up:1,side:1});
+      /* 3. embranzida i puntada voladora: quiets un instant a l'impacte */
+      /* el centaure es gira d'esquena i li clava una coça */const hs=s.horse,A=s.act={kind:hs?'coca':s.moves&&s.moves.big||big[0],side:big[1],w:0,h:0},bk=st.clone().addScaledVector(d,hs?-5:-8),ht=st.clone().addScaledVector(d,hs?2.6:big[6]||3.6),K1=pt(-10,48,11),L1=pt(-6,0,14);ht.y+=Math.max(8,big[3]||12);
+      const yS=Math.atan2(S.x,S.z),y0=yF+angd(yS-yF)*.2,y1=yF+Math.PI+angd(yS-yF-Math.PI)*.12,dy=angd(y1-y0);s.face=y0;shot(K1,L1);await anim(hs?330:260,k=>{A.w=ease(k);if(hs)s.face=y0+dy*ease(Math.min(1,k*1.4));p.g.position.lerpVectors(st,bk,ease(k));s.scale.set(W*(1+.1*k),17*(1-.13*k),1)});play('whoosh');s.scale.set(W,17,1);
+      await anim(200,k=>{A.h=k*k;p.g.position.lerpVectors(bk,ht,k);p.g.position.y+=Math.sin(k*Math.PI)*5});A.h=1;
+      hn++;o.pain.visible=true;o.head.rotation.set(-.7,.35,-.3);o.body.rotation.x=-.25;o.jaw.rotation.x=.8;o.jelly.value.set(-.5,.3,.1);boom(21,1);cam.shake=.4;shot(K1.clone().lerp(L1,.24),pt(-5,0,17));await sleep(170);cam.shake=1.3;
+      /* 4. fa tentines d'esquena fins al tron, amb estrelles i ulls d'espiral; el jugador cau dret amb una tombarella */
+      o.pain.visible=false;o.dizzy.visible=o.stars.visible=true;const tf=V(Math.sin(WALL.sitR),0,Math.cos(WALL.sitR)),tr=V(tf.z,0,-tf.x);
+      const og=o.g.position.clone(),r0=o.g.rotation.y,dr=angd(WALL.sitR-r0),bk0=opGet(o),pre=b.clone().addScaledVector(tf,5),sg=tr.x*(st.x-b.x)+tr.z*(st.z-b.z)<0?-1:1,pl=b.clone().addScaledVector(tf,12).addScaledVector(tr,-sg*19);pl.y=H(pl.x,pl.z)+1.2;pre.y=Math.max(b.y,H(pre.x,pre.z));
+      const TC=b.clone().addScaledVector(tf,49).addScaledVector(tr,-sg*25),TL=b.clone().addScaledVector(tf,5).addScaledVector(tr,-sg*6);TC.y=Math.max(b.y+33,H(TC.x,TC.z)+12);TL.y+=15;let cut=0;
+      anim(1900,k=>{o.stars.rotation.y=k*13;o.stars.scale.setScalar(Math.min(1,k*8))});
+      await anim(860,k=>{const e=ease(k),w=1-k*.5;o.g.position.lerpVectors(og,pre,e);o.g.position.y+=Math.abs(Math.sin(k*13))*.7;o.g.rotation.y=r0+dr*ease(Math.min(1,k*1.5));o.g.rotation.z=Math.sin(k*13)*.13*w;o.legs[0].rotation.x=Math.sin(k*13)*.6;o.legs[1].rotation.x=-Math.sin(k*13)*.6;
+        opSet(o,[-1.5+Math.sin(k*15)*.9,-.4,-1.5-Math.sin(k*15)*.9,-.4,bk0[4]]);o.head.rotation.set(-.3*(1-k),Math.sin(k*13)*.3,Math.cos(k*13)*.25);o.jaw.rotation.x=.35;o.body.rotation.x=-.25*(1-k);o.jelly.value.set(0,.3*(1-k),k);
+        const f=Math.min(1,k/.42);p.g.position.lerpVectors(ht,st,f);p.g.position.y+=Math.sin(f*Math.PI)*5;s.material.rotation=f<1&&!hs?f*Math.PI*2:0;if(hs)A.h=1-f;if(k>.42&&!cut){cut=1;s.act=null;s.material.rotation=0;play('land')}
+        if(cut){WALL.th.visible=true;p.g.position.copy(pl);s.face=undefined;shot(TC,TL)}});
+      /* 5. cau assegut: el tron s'esquerda i salten pedres */
+      const o1=o.g.position.clone(),a1=opGet(o);await anim(230,k=>{const e=k*k;o.g.position.lerpVectors(o1,b,e);o.g.position.y+=Math.sin(k*Math.PI)*3;o.g.rotation.z=0;o.legs.forEach(l=>l.rotation.x=-1.3*e);o.body.rotation.x=-.2*k;o.body.position.y=-.1*k;opSet(o,a1.map((v,i)=>v+(OP.sit[i]-v)*e))});
+      crack.visible=true;cam.shake=1.5;play('crash');for(const q of[-1,1]){const x=b.x+tr.x*q*9,z=b.z+tr.z*q*9;this.burst(x,b.y+6,z,{n:7,col:0xa39a8e,speed:20,g:45,size:1.1,life:.7,up:1})}this._wave(b.x+tf.x*4,H(b.x+tf.x*4,b.z+tf.z*4)+1,b.z+tf.z*4,0xe6d8b8,17,420);this.pose(p,'win');
+      const j0=o.jaw.rotation.x;await anim(900,k=>{const q=Math.exp(-k*5)*Math.cos(k*22);WALL.th.scale.set(1+.03*q,1-.05*q,1+.03*q);o.body.rotation.x=.12*q-.2*(1-Math.min(1,k*3));o.jelly.value.set(1.3*Math.exp(-k*4)*Math.cos(k*18),.45*(1-k),k);o.buckle.position.z=6.35-.75*o.jelly.value.x;
+        o.head.rotation.set(.6*ease(k),Math.sin(k*11)*.3*(1-k),Math.cos(k*11)*.2*(1-k));o.jaw.rotation.x=j0*(1-k);p.g.position.y=pl.y+Math.abs(Math.sin(k*Math.PI*2))*4});
+    }finally{seated();hn++;s.act=null;delete s.face;s.material.rotation=0;s.scale.set(W,17,1)}
+    this.place();this.focus(p)},
+  async wallOpen(){},
   /* partida continuada: deixa l'illa tal com era (ogre vençut al seu tron, número de la muralla, foguera i cadascú al seu lloc), sense cap animació */
-  restore({open,need}){if(WALL&&open&&!WALL.broken){const o=OGRE,b=WALL.sit;WALL.broken=true;WALL.g.visible=false;o.brows.forEach((r,i)=>r.rotation.z=(i?1:-1)*.4);o.g.position.set(b.x,b.y,b.z);o.g.rotation.y=WALL.sitR;opSet(o,OP.sit);o.body.position.y=-.1;o.legs.forEach(l=>l.rotation.x=-1.3);o.head.rotation.x=.6}
+  restore({open,need}){if(WALL&&open&&!WALL.broken){const o=OGRE,b=WALL.sit;WALL.broken=true;WALL.g.visible=false;WALL.th.userData.crack.visible=true;o.brows.forEach((r,i)=>r.rotation.z=(i?1:-1)*.4);o.g.position.set(b.x,b.y,b.z);o.g.rotation.y=WALL.sitR;opSet(o,OP.sit);o.body.position.y=-.1;o.legs.forEach(l=>l.rotation.x=-1.3);o.head.rotation.x=.6}
     else if(need)this.wallNum(need);
     const q=STAKE&&players.find(p=>p.burn&&p.pos===STAKE.tile);if(q){q.stake=1;STAKE.ropes.visible=STAKE.fire.visible=true;STAKE.fire.scale.setScalar(1);this.pose(q,'tied')}
     this.place()},
