@@ -58,7 +58,7 @@ function make(ch,raw){
     /* en ple salt: braços enlaire i cames obertes */
     if(spr.air&&!tied){const j=spr.air;legs.forEach((l,i)=>{l.rotation.x=(i?.75:-.55)*j;l.rotation.z=(i?1:-1)*.12*j});arms.forEach((a,i)=>{if(!(W.fixArm&&i)){a.rotation.x*=1-j;a.rotation.z+=((i?1:-1)*2.1-a.rotation.z)*j}})}
     /* penjat d'una liana: braços amunt i les cames van al darrere (spr.hang = quant es queden enrere) */
-    if(spr.hang!==undefined&&!tied){legs.forEach((l,i)=>l.rotation.set((i?.35:-.2)+spr.hang*.5,0,(i?1:-1)*.08));arms.forEach((a,i)=>{if(!(W.fixArm&&i))a.rotation.set(0,0,(i?1:-1)*2.95)})}
+    if(spr.hang!==undefined&&!tied){legs.forEach((l,i)=>l.rotation.set((i?.35:-.2)+spr.hang*.5,0,(i?1:-1)*.08));arms.forEach((a,i)=>{if(!(W.fixArm&&i))a.rotation.set(0,0,(i?1:-1)*(spr.grip||2.95))})}
     /* cos: l'esquiador s'ajup, el d'estil balanceja els malucs */
     body.rotation.set(ski&&free?.24*mv:0,diva&&free?Math.sin(t*9)*.22*mv+Math.sin(t*1.6)*.07:0,diva&&free?Math.sin(t*9)*.075*mv+Math.sin(t*2.2)*.03:k==='ferro'?w*.035*mv:0);
     body.position.set(diva&&free?Math.sin(t*2.2)*.02:0,-mid,0);
@@ -70,6 +70,7 @@ function make(ch,raw){
       const A=spr.act;if(A&&A.kind==='coca'){const u=A.w||0,h=A.h||0,m=(b,q)=>b*u*(1-h)+q*h;W.horse.rotation.set(m(-.05,.12),0,0);W.horse.position.set(0,0,0);legs.forEach((l,i)=>{l.rotation.set(m(.2,-.85),0,0);K[i].rotation.x=m(.1,.9)});W.hind.forEach((l,i)=>{l.rotation.set(m(-.75,1.15+i*.12),0,(i?1:-1)*.06*h);K[2+i].rotation.x=m(1.1,0);l.scale.set(1,1+.35*h,1)})}}
     hp.rotation.set(sad?.3:tied?.15:ski&&free?-.2*mv:up?-.08:0,diva&&free?Math.sin(t*1.6)*.16:Math.sin(t*.9+b0)*.07,sad?.08:tied?Math.sin(t*3)*.15:sit?Math.sin(t*5)*.12:diva&&free?Math.sin(t*2.2+1)*.06:up?Math.sin(t*8)*.06:0);
     if(GE)GE.apply(t,mv,up,sad,tied||sit||spr.talk||spr.hang!==undefined);
+    if(spr.look)hp.rotation.y+=spr.look; /* mira enrere */
     {const q=(t+b0)%3.7,o=q<.13?Math.max(.08,Math.abs(q-.065)/.065):1;bl.forEach(e=>e.scale.y=o)}
     if(f.wag)f.wag.rotation.set(Math.sin(t*5)*.12+.25*mv,Math.sin(t*3.1)*.2,0);if(tail)tail.rotation.set(0,Math.sin(t*(up?14:4+6*mv))*.28,0);
     if(mate){mate.arms[0].rotation.set(.1,0,-.12);mate.arms[1].rotation.set(0,0,up?2.5+Math.sin(t*11)*.25:.16+Math.sin(t*2)*.03);mate.legs.forEach((l,i)=>l.rotation.x=(i?1:-1)*w*.5*mv)}

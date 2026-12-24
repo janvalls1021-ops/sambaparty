@@ -1095,7 +1095,7 @@ function meadowPalm(x,z,rnd){const THREE=T(),g=new THREE.Group(),s=.95+rnd()*.5,
   g.position.set(x,H(x,z),z);g.scale.setScalar(s);g.rotation.y=rnd()*6;g.userData.sway=rnd()*6;g._mt=1;return g}
 /* cap arbre del prat entre la càmera (que mira des de fora) i una casella */
 /* arbres que taparien el jugador: al prat de la sortida s'aparten tots els de davant; a la resta del camí, només els que hi són a tocar */
-function clearView(){const L=[];DECOR.traverse(o=>{if(o._mt&&PATH.some((p,i)=>{const w=i<21&&o._mt<2;const r=Math.hypot(p.x,p.z),ux=p.x/r,uz=p.z/r,dx=o.position.x-p.x,dz=o.position.z-p.z,a=dx*ux+dz*uz;return a>4&&a<(w?58:26)&&Math.abs(dx*uz-dz*ux)<(w?11+a*.12:7)}))L.push(o)});L.forEach(o=>o.parent.remove(o))}
+function clearView(){const L=[];DECOR.traverse(o=>{if(o._mt&&PATH.some((p,i)=>{const w=i<21&&o._mt<2||(window.__LAYOUT||'')[i]==='T'; /* a les feres, la càmera del dau és lluny: res al mig */const r=Math.hypot(p.x,p.z),ux=p.x/r,uz=p.z/r,dx=o.position.x-p.x,dz=o.position.z-p.z,a=dx*ux+dz*uz;return a>4&&a<(w?58:26)&&Math.abs(dx*uz-dz*ux)<(w?11+a*.12:7)}))L.push(o)});L.forEach(o=>o.parent.remove(o))}
 /* detalls al costat del camí del prat: testos, banderetes, fanals amb flors, caixes i cartells. Els alts van sempre al costat de dins,
    perquè la càmera mira des de fora i així no tapen mai cap casella */
 function wayside(){const THREE=T(),g=new THREE.Group(),{Part,loft,tube,ball,ring,block,tone}=Fig.kit,n=PATH.length,FC=['#ff5a7d','#ffc22e','#ffffff','#c06bff','#ff8a3a'];let sd=77;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};
@@ -1214,34 +1214,49 @@ const GATE_STYLE=[
 /* ÀLIGA (davant = +z): cos de plomes, cap blanc amb collar esflocat i cella ferotge, bec groc ganxut, ales de plomes (cobertores, secundàries i primàries obertes com dits), cua en ventall i potes grogues amb urpes */
 /* cofre del tresor: fusta amb taulons, cèrcols i cantoneres daurades, pany i tapa corbada que gira per darrere */
 function eagleMesh(){const THREE=T(),{Part,loft,tube,ball,mix,smooth}=Fig.kit,g=new THREE.Group(),BR='#4f321d',BR2='#7a5233',BR3='#3a2414',WH='#f7f3ea',YE='#f4b81f',DK='#1d1612',PI=Math.PI;
-  const B=Part();B.add(loft([[-6,.9,.6,-.2],[-4.5,2.2,1.9,0],[-2,3,2.8,.3],[1,3,2.9,.3],[3,2.5,2.4,0],[4.4,2.1,2.1,-.4],[5.6,2.25,2.2,-.7],[6.8,2.05,1.95,-.8],[7.8,1.35,1.3,-.7],[8.4,.4,.4,-.6]],{seg:36,sub:4}),
-    (x,y,z)=>y>3.7+.45*Math.sin(x*4+z*3)?mix(WH,'#e6dfd2',smooth(-1,2,z)*.4):mix(mix(BR,BR2,smooth(-.5,2.6,z)*.6),BR3,(Math.sin(x*5+y*2.6)*.5+.5)*smooth(-3,-1,z)*.35));
-  B.add(ball(14,10),YE,[0,8,-.45],{s:[.95,.75,.85]});B.add(tube([[0,8.1,-.25,.78],[0,9.2,-.15,.62],[0,9.95,.3,.4],[0,10.15,1,.14],[0,9.85,1.45,.03]],{seg:12}),(x,y,z)=>mix(YE,'#d99a12',smooth(-.2,.6,z)));
-  for(const s of[-1,1]){B.add(ball(12,10),YE,[s*1.38,7.1,-.55],{s:.44,flat:1});B.add(ball(8,6),DK,[s*1.55,7.12,-.58],{s:.26,flat:1});B.add(ball(6,4),'#ffffff',[s*1.62,7.25,-.72],{s:.08,flat:1});
-    B.add(tube([[s*.7,6.4,-1.6,.22],[s*1.45,7.15,-1.25,.34],[s*1.7,7.9,-.95,.16]],{seg:8}),WH)}
-  for(let k=0;k<14;k++){const a=k/14*PI*2,c=Math.cos(a),q=Math.sin(a);B.add(tube([[c*1.9,4.4,q*1.9-.3,.45],[c*2.45,3.6,q*2.45-.2,.32],[c*2.55,2.9-(k%2)*.4,q*2.55-.1,.03]],{seg:6}),WH)}
-  for(let k=-3;k<=3;k++)B.add(tube([[k*.3,-5.4,0,.5],[k*.95,-8.4,-.05,.78],[k*1.2,-10.8,0,.5],[k*1.25,-11.4,0,.04]],{seg:8,flat:.25}),k%2?WH:'#ece6da');
+  /* cos: plomes en escates, més clares al pit */
+  const B=Part(),bcol=(x,y,z)=>{const u=Math.atan2(x,z)*5,v=y*1.5,o=Math.floor(v)%2?.5:0,f=v-Math.floor(v),w=Math.abs((u+o)%1+(u+o<0?1:0)-.5)*2;return mix(mix(BR,BR2,smooth(-.5,2.6,z)*.55+.3*(1-f)),BR3,smooth(.72,1,f*.55+w*.5)*.75)};
+  B.add(loft([[-6,.9,.6,-.2],[-4.5,2.2,1.9,0],[-2,3,2.8,.3],[1,3,2.9,.3],[3,2.5,2.4,0],[4.4,2.1,2.1,-.4],[5.2,1.5,1.5,-.5]],{seg:60,sub:8}),bcol);
   const bm=B.mesh();bm.rotation.x=PI/2;g.add(bm);
-  const fz=(L,w)=>tube([[0,0,0,w*.8],[0,0,-L*.45,w],[0,0,-L*.85,w*.6],[0,0,-L,.04]],{seg:8,flat:.2});
-  const wings=[-1,1].map(s=>{const W=Part();W.add(ball(18,12),BR,[s*4.2,.15,.5],{s:[5.2,.85,3.1]});W.add(tube([[s*1,0,1.7,1.15],[s*6,.25,2.3,.95],[s*11,.05,1.7,.72],[s*14,0,1,.4]],{seg:10}),BR2);
-    for(let k=0;k<8;k++)W.add(ball(10,8),k%2?BR2:BR,[s*(2.4+k*1.45),.35,1.5],{s:[1,.35,1.4]});
-    for(let k=0;k<8;k++)W.add(fz(5.6-k*.15,.8),k%2?BR:BR3,[s*(2+k*1.5),-.1,.8],{r:[0,0,PI/2]});
-    for(let k=0;k<6;k++)W.add(fz(6.6-Math.abs(k-2)*.4,.62),k%2?BR3:BR,[s*(13+k*.45),0,1.3-k*.35],{r:[0,-s*(.45+k*.25),PI/2]});
-    const w=new THREE.Group();w.position.set(s*2.3,.8,.6);w.add(W.mesh());g.add(w);return w});
-  const legs=[-1,1].map(s=>{const L=Part();L.add(ball(14,10),BR,[0,-.7,0],{s:[1.25,1.6,1.25]});for(let k=0;k<6;k++){const a=k/6*PI*2;L.add(tube([[Math.cos(a)*.9,-1,Math.sin(a)*.9,.4],[Math.cos(a)*1.05,-2.2,Math.sin(a)*1.05+.1,.03]],{seg:5}),BR2)}
-    L.add(tube([[0,-1.6,.2,.44],[0,-3.4,.35,.38]],{seg:10}),YE);for(let k=0;k<5;k++)L.add(ball(6,4),'#e2a218',[0,-1.9-k*.35,.62],{s:[.35,.12,.12]});
-    for(const k of[-1,0,1]){L.add(tube([[0,-3.4,.35,.34],[k*.65,-3.75,1.3,.24],[k*.8,-3.95,1.9,.18]],{seg:7}),YE);L.add(tube([[k*.8,-3.9,1.9,.17],[k*.85,-3.9,2.4,.11],[k*.85,-4.35,2.6,.03]],{seg:6}),DK)}
-    L.add(tube([[0,-3.4,.35,.3],[0,-3.8,-.6,.2],[0,-4.3,-.9,.03]],{seg:6}),DK);
-    const l=new THREE.Group();l.position.set(s*1.2,-2.2,1.2);l.add(L.mesh());g.add(l);return l});
-  g.scale.setScalar(1.3);g.traverse(m=>m.userData.noRay=1);return{g,wings,legs}}
+  /* cap a part: gira i obre el bec per xisclar */
+  const hd=new THREE.Group();hd.position.set(0,.3,3.6);g.add(hd);const Hq=Part(),Hr=(P,q)=>{const m=P.mesh();m.rotation.x=PI/2;m.position.set(0,-.3,-3.6);q.add(m)};
+  Hq.add(loft([[3.4,1.9,1.9,-.1],[4.4,2.15,2.15,-.4],[5.6,2.25,2.2,-.7],[6.8,2.05,1.95,-.8],[7.8,1.35,1.3,-.7],[8.4,.4,.4,-.6]],{seg:36,sub:4}),(x,y,z)=>mix(WH,'#e0d9ca',.35*smooth(.3,1,Math.sin(y*6+Math.sin(Math.atan2(x,z)*6)))));
+  Hq.add(ball(14,10),YE,[0,8,-.45],{s:[.95,.75,.85]});Hq.add(tube([[0,8.1,-.4,.74],[0,9.2,-.35,.6],[0,9.95,.2,.4],[0,10.15,1,.14],[0,9.85,1.45,.03]],{seg:14}),(x,y,z)=>mix(YE,'#d99a12',smooth(-.2,.6,z)));for(const q of[-1,1])Hq.add(ball(6,5),DK,[q*.5,8.75,-.72],{s:[.12,.22,.1],flat:1});
+  for(const s of[-1,1]){Hq.add(ball(12,10),YE,[s*1.38,7.1,-.55],{s:.46,flat:1});Hq.add(ball(8,6),DK,[s*1.6,7.14,-.58],{s:.27,flat:1});Hq.add(ball(6,4),'#ffffff',[s*1.72,7.27,-.72],{s:.09,flat:1});
+    Hq.add(tube([[s*.7,6.3,-1.7,.22],[s*1.5,7.05,-1.25,.38],[s*1.72,8,-.85,.16]],{seg:8}),'#e9e2d3')}
+  for(let j=0;j<2;j++)for(let k=0;k<14;k++){const a=(k+j*.5)/14*PI*2,c=Math.cos(a),q=Math.sin(a),y=4.9-j*.7;Hq.add(tube([[c*1.85,y,q*1.85-.3,.42],[c*(2.4+j*.15),y-.9,q*(2.4+j*.15)-.2,.34],[c*(2.6+j*.2),y-1.7-(k%2)*.4,q*(2.6+j*.2)-.1,.03]],{seg:6}),j?'#e8e1d2':WH)}
+  Hr(Hq,hd);const jaw=new THREE.Group();jaw.position.set(0,-.05,4);hd.add(jaw);{const J=Part();J.add(tube([[0,0,-.2,.5],[0,-.05,1,.42],[0,.05,1.75,.12]],{seg:10,flat:.55}),'#dd9d17');J.add(ball(8,6),'#d2575f',[0,.2,.7],{s:[.26,.1,.8]});jaw.add(J.mesh())}
+  /* cua: ventall en dues capes */
+  const tail=new THREE.Group();tail.position.set(0,0,-5);g.add(tail);{const C=Part();for(let k=-4;k<=4;k++)C.add(tube([[k*.22,Math.abs(k)*-.05,.4,.5],[k*.85,Math.abs(k)*-.07,-2.8,.76],[k*1.3,Math.abs(k)*-.1,-5.6,.55],[k*1.38,Math.abs(k)*-.1,-6.3,.04]],{seg:8,flat:.22}),k%2?WH:'#ddd5c5');for(let k=-2;k<=2;k++)C.add(tube([[k*.4,.3,.6,.6],[k*.8,.3,-1.6,.6],[k*.95,.25,-2.8,.05]],{seg:8,flat:.35}),k%2?BR:BR2);tail.add(C.mesh())}
+  /* plomes: canó clar al mig i punta fosca */
+  const fz=(L,w)=>tube([[0,0,0,w*.8],[0,0,-L*.45,w],[0,0,-L*.85,w*.6],[0,0,-L,.04]],{seg:10,flat:.16}),fc=(c,L)=>(x,y,z)=>Math.abs(y)<.07&&z>-L*.8?'#a98760':mix(c,BR3,smooth(-L*.5,-L,z)*.8);
+  /* ala en dos trams (braç i mà) perquè es doblegui en batre */
+  const tips=[],wings=[-1,1].map(s=>{const W=Part(),X=Part(),el=7.6;
+    W.add(ball(20,12),BR,[s*3.4,.15,.5],{s:[4.6,.85,2.9]});W.add(tube([[s*1,0,1.7,1.15],[s*4.4,.22,2.2,1],[s*8,.18,2.1,.84]],{seg:12}),BR2);
+    X.add(ball(12,10),BR2,[0,.1,1.9],{s:.9});X.add(tube([[0,.1,1.95,.86],[s*3.6,.05,1.6,.7],[s*6.6,0,.9,.36]],{seg:12}),BR2);X.add(ball(16,10),BR,[s*2.4,.1,.6],{s:[3.2,.6,2]});
+    for(let j=0;j<3;j++)for(let k=0;k<11;k++){const x=1.6+k*1.12+(j%2)*.5,Q=x<el?W:X;Q.add(ball(8,6),[BR2,'#69472b',BR][j],[s*(x<el?x:x-el),.42-j*.12,1.5-j*.85],{s:[.72,.26,.95]})}
+    for(let k=0;k<9;k++){const x=1.8+k*1.28,Q=x<el?W:X,L=5.6-k*.1;Q.add(fz(L,.8),fc(k%2?BR:'#442a18',L),[s*(x<el?x:x-el),-.1-(k%2)*.05,.8],{r:[0,-s*k*.02,PI/2*0]})}
+    for(let k=0;k<7;k++){const L=7-Math.abs(k-2)*.4;X.add(fz(L,.6),fc(k%2?BR3:'#402715',L),[s*(5.2+k*.34),-.02*k,1.2-k*.3],{r:[0,-s*(.3+k*.21),0]})}
+    const w=new THREE.Group();w.position.set(s*2,.8,.6);w.add(W.mesh());g.add(w);const t=new THREE.Group();t.position.set(s*el,0,0);t.add(X.mesh());w.add(t);tips.push(t);return w});
+  const legs=[-1,1].map(s=>{const L=Part();L.add(ball(14,10),BR,[0,-.7,0],{s:[1.25,1.6,1.25]});for(let k=0;k<8;k++){const a=k/8*PI*2;L.add(tube([[Math.cos(a)*.95,-.9,Math.sin(a)*.95,.42],[Math.cos(a)*1.05,-2.3,Math.sin(a)*1.05+.1,.03]],{seg:5}),k%2?BR2:BR)}
+    L.add(tube([[0,-1.6,.1,.44],[0,-4.4,.15,.38]],{seg:10}),YE);for(let k=0;k<7;k++)L.add(ball(6,4),'#e2a218',[0,-1.9-k*.36,.5],{s:[.35,.12,.12]});
+    /* urpes tancades: aferren les mans del jugador */
+    for(const k of[-1,0,1]){L.add(tube([[0,-4.4,.2,.36],[k*.6,-4.65,1,.27],[k*.72,-5.35,1.35,.22],[k*.6,-5.9,1,.18]],{seg:8}),YE);L.add(tube([[k*.6,-5.8,1.1,.18],[k*.55,-6.2,.6,.12],[k*.5,-6.2,.1,.02]],{seg:6}),DK)}
+    L.add(tube([[0,-4.4,.1,.32],[0,-4.9,-.6,.24],[0,-5.6,-.65,.16],[0,-6,-.2,.02]],{seg:7}),DK);
+    const l=new THREE.Group();l.position.set(s*1.2,-1.9,1);l.add(L.mesh());g.add(l);return l});
+  g.scale.setScalar(1.3);g.traverse(m=>m.userData.noRay=1);actor(g);return{g,hd,jaw,tail,wings,tips,legs}}
 /* TIGRE DE BENGALA (davant = +z): espatlles i malucs marcats, ratlles que s'aprimen cap a la panxa blanca, galtes de pèl blanc, coixinets dels bigotis, ulls verds, orelles amb la taca blanca al darrere, potes amb dits i cua amb anelles i punta negra */
 function tigerMesh(){const THREE=T(),{Part,loft,tube,ball,mix,smooth}=Fig.kit,g=new THREE.Group(),rig=new THREE.Group(),O1='#d9741f',O2='#f59c3d',WH='#fbf4e6',BK='#1b1513',PK='#d97d86';g.add(rig);
   const orange=z=>mix(O1,O2,smooth(-3,1.5,z));
-  const B=Part();B.add(loft([[-8.5,1.2,1.2,-.3],[-7.6,3,3.3,-.2],[-5.8,3.5,4.1,0],[-2,3,3.6,.25],[2.5,3.45,4.5,.45],[5.2,3.7,4.4,0],[7.2,3,3.4,-.9],[8.6,2.5,2.6,-1.9],[9.5,1.2,1.2,-2.3]],{seg:40,sub:4}),
-    (x,y,z)=>{const w=smooth(1.7,3.1,z);if(w>.5)return mix(orange(z),WH,w);const v=Math.sin(y*1.75+Math.sin(z*.9)*.9+Math.abs(x)*.22),th=.5+.42*smooth(-2.5,2.4,z);return v>th?BK:mix(orange(z),WH,w)});
-  const bm=B.mesh();bm.rotation.x=Math.PI/2;bm.position.y=10.2;rig.add(bm);
-  const hd=new THREE.Group();hd.position.set(0,14.2,10.6);rig.add(hd);const Hp=Part();
-  Hp.add(ball(32,24),(x,y,z)=>{if(z>1.9&&y<.1)return WH;if(y>1.1&&z>-1&&Math.sin(x*3.4)>.5&&Math.abs(x)<2.2)return BK;if(Math.abs(x)>2.3&&Math.sin(y*3.6+z*.8)>.62)return BK;return orange(-y)},[0,.4,0],{s:[3.4,3,3.15]});
+  /* l'esquena es doblega: mig cos penja de F (espatlles) i mig de K (malucs), que giren per la cintura */
+  const F=new THREE.Group(),K=new THREE.Group();F.position.set(0,10.4,0);K.position.set(0,10.4,0);rig.add(F,K);const inF=o=>{o.position.y-=10.4;F.add(o);return o},inK=o=>{o.position.y-=10.4;K.add(o);return o};
+  const B=Part();B.add(loft([[-8.5,1.2,1.2,-.3],[-7.6,3,3.3,-.2],[-5.8,3.6,4.2,0],[-2,2.9,3.4,.35],[2.5,3.5,4.6,.45],[5.2,3.85,4.5,0],[7.2,3,3.4,-.9],[8.6,2.5,2.6,-1.9],[9.5,1.2,1.2,-2.3]],{seg:84,sub:13}),
+    (x,y,z)=>{const w=smooth(1.5,3,z),a=Math.abs(x);if(w>.92)return WH;const v=Math.sin(y*1.75+Math.sin(z*.9)*.9+a*.22+Math.sin(a*2.3+y)*.25),th=.52+.44*smooth(-2.5,2.6,z);return mix(mix(orange(z),WH,w),BK,smooth(th-.05,th+.05,v))});
+  const bm=(()=>{const q=B.mesh(),G=q.geometry;G.rotateX(Math.PI/2);G.translate(0,10.2,0);const n=G.attributes.position.count,I=new Uint16Array(n*4),W=new Float32Array(n*4);for(let i=0;i<n;i++){const w=smooth(-3.6,3.6,G.attributes.position.getZ(i));I[i*4+1]=1;W[i*4]=w;W[i*4+1]=1-w}
+    G.setAttribute('skinIndex',new THREE.BufferAttribute(I,4));G.setAttribute('skinWeight',new THREE.BufferAttribute(W,4));const m=new THREE.SkinnedMesh(G,q.material);m.castShadow=m.receiveShadow=true;rig.add(m);g.updateMatrixWorld(true);m.bind(new THREE.Skeleton([F,K]));return m})();
+  const hd=new THREE.Group();hd.position.set(0,14.2,10.6);inF(hd);const Hp=Part();
+  for(const s of[-1,1])Hp.add(tube([[s*.5,1.05,3.05,.2],[s*1.3,1.5,2.95,.3],[s*2.3,2.05,2.1,.1]],{seg:8}),BK); /* celles enfadades */
+  Hp.add(ball(64,48),(x,y,z)=>{if(z>1.9&&y<.1)return WH;if(y>1.1&&z>-1&&Math.sin(x*3.4)>.5&&Math.abs(x)<2.2)return BK;if(Math.abs(x)>2.3&&Math.sin(y*3.6+z*.8)>.62)return BK;return orange(-y)},[0,.4,0],{s:[3.4,3,3.15]});
   for(const s of[-1,1]){for(let k=0;k<4;k++)Hp.add(tube([[s*2.4,-.1-k*.45,.9-k*.1,.85],[s*3.6,-.5-k*.6,.3,.55],[s*4.6,-.7-k*.75,-.5,.04]],{seg:8,flat:.55}),k%2?WH:'#f2e8d6');
     Hp.add(ball(16,12),WH,[s*.9,-1.15,3.05],{s:[1.2,.95,1]});for(let k=0;k<3;k++)Hp.add(ball(6,4),'#6b5a4a',[s*(.6+k*.35),-1+k*.12,3.95],{s:.08});
     for(const q of[-.25,0,.25])Hp.add(tube([[s*1.6,-1.15+q,3.6,.06],[s*3.6,-1.3+q*2,3.7,.04],[s*5.2,-1.6+q*3,3.3,.015]],{seg:4}),'#ffffff');
@@ -1252,15 +1267,22 @@ function tigerMesh(){const THREE=T(),{Part,loft,tube,ball,mix,smooth}=Fig.kit,g=
   Hp.add(tube([[0,1.6,2.4,.95],[0,.5,3.4,.8],[0,-.1,3.8,.58]],{seg:12}),O2);Hp.add(ball(12,10),PK,[0,-.25,3.98],{s:[.78,.5,.42]});Hp.add(tube([[0,-.62,4.05,.07],[0,-1.1,3.98,.07]],{seg:5}),BK);
   hd.add(Hp.mesh());const J=Part();J.add(ball(16,10),WH,[0,0,1.5],{s:[1.55,.6,1.85]});J.add(ball(12,8),'#5a1d22',[0,.35,1.75],{s:[1.3,.25,1.5]});J.add(ball(10,8),'#e06a78',[0,.42,1.8],{s:[.85,.15,1.05]});
   for(const s of[-1,1])J.add(tube([[s*.68,.2,2.95,.2],[s*.68,.95,2.95,.03]],{seg:6}),'#fffbe9');const jaw=new THREE.Group();jaw.position.set(0,-1.75,1.2);jaw.add(J.mesh());hd.add(jaw);
-  const legC=(x,y,z)=>Math.sin(y*2.1+x*.6)>.74&&y>-7?BK:(z>.6&&y<-6.5?mix(O2,WH,.5):O1);
-  const paw=(L,y,z)=>{L.add(ball(14,10),O2,[0,y,z],{s:[1.35,.78,1.65]});for(let k=0;k<4;k++)L.add(ball(10,8),WH,[(k-1.5)*.62,y-.25,z+1.25-Math.abs(k-1.5)*.22],{s:[.36,.32,.4]})};
-  const legs=[[-1,1],[1,1],[-1,-1],[1,-1]].map(([s,f])=>{const L=Part();
-    if(f>0){L.add(tube([[0,1.6,-.2,2.1],[0,-1.8,.4,1.7],[0,-4.6,.2,1.25],[0,-7.6,.1,1.05],[0,-9.6,.5,1.05]],{seg:14}),legC);paw(L,-10.3,.9)}
-    else{L.add(tube([[0,1.6,-.4,2.5],[0,-1.6,.9,2.1],[0,-4.4,.3,1.4],[0,-6.8,-.7,1.05],[0,-9.6,-.1,1]],{seg:14}),legC);paw(L,-10.3,.5)}
-    const l=new THREE.Group();l.position.set(s*2.65,10.8,f>0?5.6:-5.9);l.add(L.mesh());rig.add(l);return l});
-  const tail=new THREE.Group();tail.position.set(0,11.4,-8);rig.add(tail);
-  tail.add(Part().add(tube([[0,0,0,1],[0,-1.8,-3,.86],[0,-2.4,-6.5,.74],[0,-1,-9.5,.64],[0,1.4,-11.4,.56],[0,3.2,-12,.5],[0,4,-12.1,.3]],{seg:14,sub:5}),(x,y,z)=>z<-11.4||Math.sin(z*1.6)>.35?BK:O1).mesh());
-  g.traverse(m=>m.userData.noRay=1);return{g,rig,hd,jaw,legs,tail}}
+  const legC=(x,y,z)=>mix(z>.6&&y<-6.5?mix(O2,WH,.5):orange(z*.6-.8),BK,y>-7.6?smooth(.66,.8,Math.sin(y*2.1+x*.6+Math.sin(z*1.4)*.5)):0);
+  /* potes en tres trams: cuixa, canya i peu amb dits i urpes */
+  const knees=[],paws=[],legs=[[-1,1],[1,1],[-1,-1],[1,-1]].map(([s,f])=>{const L=Part(),N=Part(),Q=Part(),ky=-4.6,py=-9.4,at=(P,pts,y0)=>P.add(tube(pts.map(p=>[p[0],p[1]-y0,p[2],p[3]]),{seg:22,sub:7}),(x,y,z)=>legC(x,y+y0,z));
+    if(f>0){at(L,[[0,1.6,-.2,2.1],[0,-1.8,.4,1.75],[0,-4.6,.2,1.3],[0,-5.1,.2,.9]],0);at(N,[[0,-3.9,.2,.9],[0,-4.6,.2,1.3],[0,-7.4,.1,1.06],[0,-9.6,.2,1.08],[0,-10,.3,.7]],ky)}
+    else{at(L,[[0,1.6,-.4,2.6],[0,-1.6,.9,2.2],[0,-4.4,.2,1.45],[0,-5,0,1]],0);at(N,[[0,-3.9,.3,.9],[0,-4.6,.1,1.42],[0,-6.8,-.7,1.06],[0,-9.6,-.1,1.03],[0,-10,0,.7]],ky)}
+    Q.add(ball(18,12),O2,[0,-.9,.6],{s:[1.4,.8,1.7]});for(let k=0;k<4;k++){const x=(k-1.5)*.64,z=1.95-Math.abs(k-1.5)*.24;Q.add(ball(12,8),WH,[x,-1.1,z],{s:[.38,.38,.48]});Q.add(tube([[x,-1.05,z+.35,.11],[x,-1.25,z+.72,.08],[x,-1.6,z+.85,.01]],{seg:6}),'#2b2320')}
+    const l=new THREE.Group(),n=new THREE.Group(),q=new THREE.Group();l.position.set(s*2.65,10.8,f>0?5.6:-5.9);n.position.y=ky;q.position.y=py-ky;l.add(L.mesh(),n);n.add(N.mesh(),q);q.add(Q.mesh());knees.push(n);paws.push(q);(f>0?inF:inK)(l);return l});
+  /* cua en tres trams, que fueteja */
+  const tail=new THREE.Group(),tc=(x,y,z0)=>0,tp=[[0,0,0,1],[0,-1.8,-3,.86],[0,-2.2,-6.2,.74],[0,-1,-9.5,.64],[0,1.4,-11.4,.56],[0,3.6,-12.2,.5],[0,4.6,-12.2,.26]],tails=[tail];tail.position.set(0,11.4,-8);inK(tail);
+  {let q=tail,o=[0,0,0];[[0,2],[2,4],[4,6]].forEach(([i,j],n)=>{const p0=tp[i],P=Part();if(n){const h=new THREE.Group();h.position.set(0,p0[1]-o[1],p0[2]-o[2]);q.add(h);q=h;tails.push(h);P.add(ball(14,10),(x,y,z)=>Math.sin((z*p0[3]+p0[2])*1.6)>.35?BK:O1,[0,0,0],{s:p0[3]})}o=p0;
+    P.add(tube(tp.slice(i,j+1).map(a=>[0,a[1]-p0[1],a[2]-p0[2],a[3]]),{seg:16,sub:10}),(x,y,z)=>n===2&&y>1.2?BK:mix(O1,BK,smooth(.25,.45,Math.sin((z+p0[2])*1.6))));q.add(P.mesh())})}
+  /* galop: ph marca el pas i a la força (0 dret, 1 a tota). Es plega amb l'esquena arquejada i s'estira amb les quatre potes enlaire */
+  const run=(ph,a)=>{const e=Math.sin(ph),d=Math.cos(ph);F.rotation.x=.24*e*a;K.rotation.x=-.3*e*a;rig.position.y=(-.3-1.5*e)*a;rig.rotation.x=.1*d*a;hd.rotation.x=(-.2*e-.08*d+.05)*a;
+    legs.forEach((l,i)=>{const f=i<2,p=ph+(i%2?.55:0),q=Math.sin(p),w=Math.cos(p);l.rotation.x=(f?-.18+.95*q:.12-1.05*q)*a;knees[i].rotation.x=(f?.95*Math.max(0,-w)+.15:.95*Math.max(0,w)+.12)*a;paws[i].rotation.x=(f?.75*Math.max(0,-w):.6*Math.max(0,w)-.2)*a});
+    tails.forEach((t,i)=>t.rotation.set((i?.12:.45)*a+Math.sin(ph-1-i*.8)*.22*a,0,0))};
+  g.traverse(m=>m.userData.noRay=1);actor(g);return{g,rig,F,K,hd,jaw,legs,knees,paws,tail,tails,run}}
 function rexMesh(){
   const THREE=T(),rex=new THREE.Group(),mat=M(0x4f8f2f),dark=M(0x2f6b1f);
   const body=new THREE.Mesh(new THREE.BoxGeometry(10,7,6),mat);body.position.y=11;body.rotation.z=.25;rex.add(body);
@@ -1844,72 +1866,97 @@ window.Board3D={
   /* ha perdut: el canó fa pffff i ell s'enfurruna */
   async cannonSulk(p){if(!TRAP)return;const m=TRAP.mo,o=TRAP.out,c=TRAP.cn.position;this.burst(c.x+o.x*9,c.y+5,c.z+o.z*9,{n:12,col:0x8a8a92,speed:5,g:-3,size:1,life:.9,grow:1});const y=m.g.position.y;
     await anim(900,k=>{m.g.position.y=y+Math.abs(Math.sin(k*Math.PI*4))*.5*(1-k);m.head.rotation.x=.35*Math.sin(k*Math.PI);m.head.rotation.y=Math.sin(k*Math.PI*5)*.4})},
-  /* ÀLIGA: baixa en picat, el jugador salta i s'agafa a les potes, vol de costat fins a la casella, el deixa anar i se'n va */
+  /* ÀLIGA, uns 4 s: ve de cara en picat, frena amb les ales obertes, agafa el jugador per les mans i se l'enduu volant fins a la casella.
+     Sempre es mira de davant i de sota: així les ales queden als costats i mai el tapen */
   async eagle(p,to){
-    const THREE=T(),V=(x,y,z)=>new THREE.Vector3(x,y,z),from=p.pos,a=p.g.position.clone();p.pos=to;const b=this.slot(p);p.pos=from;
-    const E=kept('eagle'),G=E.g;root.add(G);cam.mode='follow';
-    const shot=(px,py,pz,lx,ly,lz)=>{cam.pos.set(px,py,pz);cam.look.set(lx,ly,lz);cam.tpos.copy(cam.pos);cam.tlook.copy(cam.look)},go=(A,B2,e)=>shot(...A.map((v,i)=>v+(B2[i]-v)*e));
-    const fl=V(b.x-a.x,0,b.z-a.z).normalize(),sd=V(-fl.z,0,fl.x);if(sd.dot(V(cam.pos.x-a.x,0,cam.pos.z-a.z))<0)sd.negate();
-    const flap=(t,amp,off)=>E.wings.forEach((w,i)=>w.rotation.z=(i?1:-1)*(Math.sin(t)*amp+(off||0)));
-    const HG=27,HO=24,hv=V(a.x,a.y+HG,a.z),st=V(a.x-fl.x*80,a.y+42,a.z-fl.z*80),ct=V(a.x-fl.x*22,a.y+HG-2,a.z-fl.z*22),bz=k=>V(0,0,0).addScaledVector(st,(1-k)*(1-k)).addScaledVector(ct,2*k*(1-k)).addScaledVector(hv,k*k);
-    const c0=[cam.pos.x,cam.pos.y,cam.pos.z,cam.look.x,cam.look.y,cam.look.z],W1=[a.x+sd.x*16-fl.x*8,a.y+82,a.z+sd.z*16-fl.z*8,a.x,a.y+10,a.z] /* des de dalt: es veu l'àliga baixar i agafar-lo */;
-    /* 1. baixa en picat i frena amb les ales obertes */
-    if(window.Sfx)Sfx.play('whoosh');let up=0;
-    await anim(850,k=>{const q=bz(k),n=k<.97?bz(k+.03):hv.clone().add(fl);G.position.copy(q);G.lookAt(n.x,k<.8?n.y:q.y,n.z);flap(k*20,k<.75?.25:.9*(1-k)+.3,k<.75?-.15:.5*(k-.75)*4);E.legs.forEach(l=>l.rotation.x=-1.1*Math.max(0,k-.55)/.45);go(c0,W1,ease(Math.min(1,k*1.4)));
-      if(k>.55&&!up){up=1;this.pose(p,'win')}if(k>.75){const q2=Math.sin((k-.75)/.25*Math.PI);p.spr.scale.set(p.spr.scale.x,p.spr.scale.y,1);p.g.position.y=a.y-q2*1}});
-    /* 2. salta i s'hi agafa: l'àliga s'enfonsa una mica amb el pes */
-    const hang=()=>V(G.position.x,G.position.y-HO,G.position.z);if(window.Sfx)Sfx.play('hop');
-    await anim(220,k=>{p.g.position.lerpVectors(a,hang(),ease(k));flap(k*8,.3,.4)});
-    await anim(150,k=>{G.position.y=hv.y-Math.sin(k*Math.PI)*2;p.g.position.copy(hang());E.legs.forEach(l=>l.rotation.x=-1.1+.6*k)});
-    /* 3. vol seguint el camí casella a casella, de costat */
-    const pts=[];for(let i=from;i<=to;i++){const q=PATH[i];pts.push(V(q.x,q.y+HG,q.z))}pts[0]=G.position.clone();pts[pts.length-1]=V(b.x,b.y+HG,b.z);
-    const cv=new THREE.CatmullRomCurve3(pts),nT=to-from,t0v=cv.getTangentAt(0),sg=Math.sign(sd.dot(V(-t0v.z,0,t0v.x)))||1;let lastT=0;const cl=[cam.pos.x,cam.pos.y,cam.pos.z,cam.look.x,cam.look.y,cam.look.z];
-    await anim(1900,k=>{const u=ease(k),q=cv.getPointAt(u).add(V(0,Math.sin(k*Math.PI)*10,0)),tg=cv.getTangentAt(Math.min(.999,u)),n=q.clone().add(tg);G.position.copy(q);G.lookAt(n.x,q.y+tg.y,n.z);flap(k*32,1,.15);
-      p.g.position.copy(hang());p.spr.material.rotation=Math.sin(k*13)*.14;const ti=Math.floor(u*nT+.01);if(ti>lastT){lastT=ti;if(window.Sfx)Sfx.play('coin',ti)}
-      const s2=V(-tg.z,0,tg.x).normalize();if(s2.x*(q.x-VC.x)+s2.z*(q.z-VC.z)<0)s2.negate(); /* càmera pel costat del mar: la muntanya no tapa */
-      const W2=[q.x+s2.x*74,q.y-3,q.z+s2.z*74,q.x,q.y-12,q.z];go(k<.25?cl:W2,W2,k<.25?ease(k/.25):1)});
-    /* 4. el deixa anar a la casella i marxa amunt */
-    p.spr.material.rotation=0;const h0=p.g.position.clone(),g0=G.position.clone(),fe=cv.getTangentAt(.999).setY(0).normalize();
-    anim(800,k=>{G.position.set(g0.x+fe.x*60*k,g0.y+40*k*k+10*k,g0.z+fe.z*60*k);G.lookAt(G.position.x+fe.x,G.position.y+.6,G.position.z+fe.z);flap(k*26,1,.1)}).then(()=>{root.remove(G)});
-    await anim(320,k=>p.g.position.lerpVectors(h0,b,k*k));
-    if(window.Sfx)Sfx.play('fall');this._wave(b.x,b.y+.5,b.z,0xffffff,7,300);p.pos=to;this.place();
-    this._pop('+'+(to-from),b.x,b.y+20,b.z,{col:'#ffd166',size:8,ms:900});await sleep(250);this.focus(p);
+    const THREE=T(),V=(x,y,z)=>new THREE.Vector3(x,y,z),from=p.pos,a=p.g.position.clone(),s=p.spr,play=(n,o)=>window.Sfx&&Sfx.play(n,o);p.pos=to;const b=this.slot(p);p.pos=from;
+    const E=kept('eagle'),G=E.g,k0=(s.k||1)*5.4,SC=1.3;root.add(G);cam.mode='follow';
+    const N=PATH[from+1],fl=V(N.x-a.x,0,N.z-a.z).normalize(),sd=V(-fl.z,0,fl.x);if(sd.x*(a.x-VC.x)+sd.z*(a.z-VC.z)<0)sd.negate(); /* sd: cap al mar */
+    const set=(c,l)=>{cam.pos.copy(c);cam.pos.y=Math.max(c.y,H(c.x,c.z)+3.5);cam.look.copy(l);cam.tpos.copy(cam.pos);cam.tlook.copy(l)};
+    /* ales: el braç mana i la mà el segueix amb retard */
+    const flap=(t,amp,off)=>E.wings.forEach((w,i)=>{const q=i?1:-1;w.rotation.z=q*(Math.sin(t)*amp+(off||0));w.rotation.x=-Math.cos(t)*amp*.22;E.tips[i].rotation.z=q*(Math.sin(t-1)*amp*.95-.08+(off||0)*.25)});
+    /* on són les mans del jugador, per posar-hi les urpes. Cada personatge té les seves mides */
+    const GR=2.45,A=s.arms,sh=A?A[0].position:{x:.25,y:.93},hx=(Math.abs(sh.x)+.47*Math.sin(Math.PI-GR))*k0,hy=(sh.y+.47*Math.cos(Math.PI-GR))*k0,LL=Math.max(1.15,(k0*1.72-hy+8)/(6*SC)),sp=Math.asin(Math.max(0,Math.min(.6,(hx/SC-1.2)/(5.8*LL)))),HO=(1.9+5.6*LL*Math.cos(sp))*SC+hy;
+    const claw=(k,q)=>E.legs.forEach((l,i)=>{l.rotation.set(-.95*(1-k)*(q||0),0,(i?1:-1)*sp*k);l.scale.set(1,.55+(LL-.55)*k,1)});
+    const hang=()=>{p.g.position.set(G.position.x+fl.x*1.3,G.position.y-HO,G.position.z+fl.z*1.3)};
+    const HG=HO+1,hv=V(a.x,a.y+HG,a.z),st=V(a.x-fl.x*125,a.y+74,a.z-fl.z*125),ct=V(a.x-fl.x*34,a.y+HG-7,a.z-fl.z*34),bz=k=>V(0,0,0).addScaledVector(st,(1-k)*(1-k)).addScaledVector(ct,2*k*(1-k)).addScaledVector(hv,k*k);
+    const c0=cam.pos.clone(),l0=cam.look.clone(),c1=V(a.x+fl.x*44+sd.x*17,a.y+13,a.z+fl.z*44+sd.z*17),l1=V(a.x,a.y+15,a.z),yF=Math.atan2(fl.x,fl.z);
+    try{
+      /* 1. ve en picat des de darrere, de cara a nosaltres, xisclant; el jugador se la mira i s'ajup */
+      play('whoosh');set(c1,l1);let up=0;this.pose(p,'sad');claw(0,0);
+      await anim(950,k=>{const u=k<.8?k*1.08:.864+(k-.8)*.68,q=bz(u),n=bz(Math.min(1,u+.03));G.position.copy(q);const br=Math.max(0,(k-.72)/.28);if(br<=0)G.lookAt(n);else{G.rotation.set(0,yF,0);G.rotateX(-.5*Math.sin(br*Math.PI*.6))}
+        if(k<.72){flap(0,.0,.12+Math.sin(k*40)*.04);E.wings.forEach((w,i)=>w.rotation.y=(i?1:-1)*.42*(1-Math.max(0,(k-.5)/.22)))}else{E.wings.forEach(w=>w.rotation.y=0);flap(br*7,.42,.3)}
+        E.jaw.rotation.x=k>.18&&k<.62?.62*Math.sin((k-.18)/.44*Math.PI):0;E.hd.rotation.x=.25*(1-br);claw(0,Math.max(0,(k-.5)*2));
+        s.scale.y=17*(1-.14*Math.sin(Math.min(1,k*1.3)*Math.PI));cam.shake=Math.max(cam.shake,.35*Math.max(0,k-.6));set(c1.clone().addScaledVector(fl,k*3),l1.clone().add(V(0,(1-k)*3+k*3,0)));
+        if(k>.75&&!up){up=1;this.pose(p,'win');this.burst(a.x,a.y+1,a.z,{n:8,col:0xe9dcb8,speed:14,g:4,size:.8,life:.5,grow:1})}});
+      /* 2. salta, l'àliga l'agafa per les mans i s'enfonsa amb el pes */
+      s.scale.set(17*368/1160,17,1);s.grip=GR;s.face=yF;play('hop');const f0=G.position.clone();
+      await anim(210,k=>{const e=ease(k);s.air=1-k;s.hang=.3*k;G.position.lerpVectors(f0,hv,e);G.rotation.set(0,yF,0);G.rotateX(-.45*(1-k));claw(e,1-e);const y=G.position.y-HO;p.g.position.set(a.x+fl.x*1.3*e,a.y+(y-a.y)*e,a.z+fl.z*1.3*e);flap(7+k*2,.4,.3)});
+      s.air=0;play('tick');const c2=cam.pos.clone(),l2=cam.look.clone();
+      await anim(170,k=>{G.position.y=hv.y-Math.sin(k*Math.PI)*2.4;claw(1);hang();s.hang=.3+.4*Math.sin(k*Math.PI);flap(9+k*2.4,.55,.25)});
+      /* 3. vola seguint el camí, amb la càmera al davant */
+      const pts=[];for(let i=from;i<=to;i++){const q=PATH[i];pts.push(V(q.x,q.y+HG,q.z))}pts[0]=G.position.clone();pts[pts.length-1]=V(b.x,b.y+HG,b.z);
+      const cv=new THREE.CatmullRomCurve3(pts),nT=to-from;let lastT=0,yaw=yF,py=yF,bank=0;const cs=V(0,0,0),ls=V(0,0,0);
+      await anim(1850,k=>{const u=ease(k),q=cv.getPointAt(u);q.y+=Math.sin(k*Math.PI)*13+Math.sin(k*28-1)*.9;const tg=cv.getTangentAt(Math.min(.999,u)),ty=Math.atan2(tg.x,tg.z),dy=angd(ty-py);py=ty;bank+=(Math.max(-.45,Math.min(.45,-dy*9))-bank)*.15;yaw=ty;
+        G.position.copy(q);G.rotation.set(0,ty,0);G.rotateX(-.18*Math.cos(k*Math.PI));G.rotateZ(bank);flap(k*28+11,.62-.2*Math.sin(k*Math.PI),.2);E.tail.rotation.set(Math.sin(k*28)*.1,0,-bank*.8);E.hd.rotation.y=Math.sin(k*7)*.18;E.jaw.rotation.x=k>.42&&k<.62?.6*Math.sin((k-.42)/.2*Math.PI):0;
+        s.face=ty;s.hang=.55*Math.cos(k*9)*.6+.35;fl.set(tg.x,0,tg.z).normalize();hang();s.material.rotation=Math.sin(k*9+1)*.05;
+        const ti=Math.floor(u*nT+.01);if(ti>lastT){lastT=ti;play('coin',ti)}
+        const s2=V(-fl.z,0,fl.x);if(s2.x*(q.x-VC.x)+s2.z*(q.z-VC.z)<0)s2.negate();cs.set(q.x+fl.x*42+s2.x*33,q.y-HO+13,q.z+fl.z*42+s2.z*33);ls.set(q.x,q.y-HO*.48,q.z);
+        const e=Math.min(1,k/.22),m=e*e*(3-2*e);if(m<1){cs.lerpVectors(c2,cs,m);ls.lerpVectors(l2,ls,m)}set(cs,ls)});
+      /* 4. el deixa anar: cau donant una volta mentre l'àliga remunta per sobre nostre */
+      const h0=p.g.position.clone(),g0=G.position.clone(),fe=fl.clone(),c3=cam.pos.clone(),l3=cam.look.clone(),s3=V(-fe.z,0,fe.x);if(s3.x*(b.x-VC.x)+s3.z*(b.z-VC.z)<0)s3.negate();const c4=V(b.x+fe.x*32+s3.x*26,b.y+15,b.z+fe.z*32+s3.z*26),l4=V(b.x,b.y+11.5,b.z);
+      delete s.hang;delete s.grip;s.air=1;E.jaw.rotation.x=.5;
+      anim(900,k=>{G.position.set(g0.x+fe.x*62*k-s3.x*30*k*k,g0.y+10*k+46*k*k,g0.z+fe.z*62*k-s3.z*30*k*k);G.rotation.set(0,Math.atan2(fe.x,fe.z),0);G.rotateX(-.55*Math.min(1,k*2));G.rotateZ(.35*k);claw(1-Math.min(1,k*3));flap(k*24,.8,.2)}).then(()=>root.remove(G));
+      await anim(360,k=>{p.g.position.lerpVectors(h0,b,k*k);p.g.position.y=h0.y+(b.y-h0.y)*k*k+Math.sin(k*Math.PI)*2;s.material.rotation=-Math.PI*2*ease(k);const e=ease(k);set(c3.clone().lerp(c4,e),l3.clone().lerp(l4,e))});
+    }finally{delete s.hang;delete s.grip;delete s.face;s.air=0;s.material.rotation=0;s.scale.set(17*368/1160,17,1)}
+    play('fall');cam.shake=.4;this._wave(b.x,b.y+.5,b.z,0xffffff,7,300);this.burst(b.x,b.y+1,b.z,{n:7,col:0xe9dcb8,speed:9,g:6,size:.8,life:.5,grow:1});p.pos=to;this.place();
+    this._pop('+'+(to-from),b.x,b.y+17,b.z,{col:'#ffd166',size:7,ms:900});await anim(420,k=>{const q=Math.exp(-k*4)*Math.cos(k*16)*.2;s.scale.y=17*(1-q);s.scale.x=17*368/1160*(1+q*.7)});s.scale.set(17*368/1160,17,1);this.focus(p);
   },
-  /* TIGRE DE BENGALA: salta des de davant, s'ajup remenant la cua, rugeix i el persegueix camí enrere */
+  /* TIGRE DE BENGALA, uns 4 s: salta d'entre l'herba, s'ajup, rugeix a la cara i persegueix el jugador camí enrere, amb la càmera baixa davant de tots dos */
   async tiger(p,to){
-    const THREE=T(),V=(x,y,z)=>new THREE.Vector3(x,y,z),from=p.pos,P=p.g.position.clone(),TG=kept('tiger'),G=TG.g,N=PATH[Math.min(PATH.length-1,from+1)];cam.mode='follow';
-    const shot=(px,py,pz,lx,ly,lz)=>{cam.pos.set(px,py,pz);cam.look.set(lx,ly,lz);cam.tpos.copy(cam.pos);cam.tlook.copy(cam.look)},go=(A,B2,e)=>shot(...A.map((v,i)=>v+(B2[i]-v)*e));
-    let fw=V(N.x-P.x,0,N.z-P.z);if(fw.lengthSq()<1){const Q=PATH[Math.max(0,from-1)];fw=V(P.x-Q.x,0,P.z-Q.z)}fw.normalize();const sd=V(-fw.z,0,fw.x);if(sd.dot(V(cam.pos.x-P.x,0,cam.pos.z-P.z))<0)sd.negate();
-    const gy=(x,z)=>H(x,z),T0=V(P.x+fw.x*19,0,P.z+fw.z*19),S0=V(P.x+fw.x*44-sd.x*16,0,P.z+fw.z*44-sd.z*16);T0.y=gy(T0.x,T0.z);S0.y=gy(S0.x,S0.z);
-    G.position.copy(S0);G.lookAt(P.x,S0.y,P.z);root.add(G);const mid=V((P.x+T0.x)/2,(P.y+T0.y)/2,(P.z+T0.z)/2);
-    const c0=[cam.pos.x,cam.pos.y,cam.pos.z,cam.look.x,cam.look.y,cam.look.z],W=[mid.x+sd.x*50,mid.y+22,mid.z+sd.z*50,mid.x,mid.y+8,mid.z],Wc=[mid.x+sd.x*38+fw.x*6,mid.y+19,mid.z+sd.z*38+fw.z*6,mid.x+fw.x*5,mid.y+11,mid.z+fw.z*5];
-    const L=TG.legs,legs=(f,b)=>{L[0].rotation.x=L[1].rotation.x=f;L[2].rotation.x=L[3].rotation.x=b};
-    /* 1. salta d'entre l'herba fins davant del jugador */
-    if(window.Sfx)Sfx.play('whoosh');
-    await anim(520,k=>{G.position.lerpVectors(S0,T0,k);G.position.y+=Math.sin(k*Math.PI)*9;G.lookAt(P.x,G.position.y,P.z);legs(-1*Math.sin(k*Math.PI),.9*Math.sin(k*Math.PI));go(c0,W,ease(Math.min(1,k*1.5)))});
-    legs(0,0);if(window.Sfx)Sfx.play('land');cam.shake=.3;
-    /* 2. s'ajup i remena la cua (anticipació) */
-    await anim(380,k=>{const e=ease(k);TG.rig.position.y=-1.3*e;TG.rig.rotation.x=.1*e;legs(-.25*e,.35*e);TG.tail.rotation.y=Math.sin(k*30)*.5;TG.rig.rotation.z=Math.sin(k*24)*.05});
-    /* 3. rugit amb la boca ben oberta; el jugador fa un bot de l'ensurt */
-    if(window.Sfx)Sfx.play('rumble');cam.shake=.8;this.pose(p,'sad');const sc=p.spr.scale.clone();
-    await anim(520,k=>{const e=ease(Math.min(1,k*3));TG.rig.position.y=-1.3*(1-e);TG.rig.rotation.x=.1-.22*e;TG.hd.rotation.x=-.35*e;TG.jaw.rotation.x=.9*e*(1-Math.max(0,k-.85)/.15*.6);TG.tail.rotation.y=0;legs(-.25*(1-e),.35*(1-e));
-      go(W,Wc,ease(k));p.g.position.y=P.y+Math.sin(Math.min(1,k*2)*Math.PI)*4;p.spr.scale.set(sc.x*(k<.1?1.2:1),sc.y*(k<.1?.8:1.08),1)});
-    p.spr.scale.copy(sc);TG.rig.rotation.x=0;TG.hd.rotation.x=0;TG.jaw.rotation.x=.2;
-    /* 4. fuig camí enrere i el tigre el persegueix una estona */
-    /* pla alt sobre el tram on el persegueix: es veuen tots dos tot el camí, sense que la muntanya tapi */
-    const cen=V(0,0,0);for(let i=to;i<=from;i++)cen.add(V(PATH[i].x,PATH[i].y,PATH[i].z));cen.multiplyScalar(1/(from-to+1));const ou=V(cen.x-VC.x,0,cen.z-VC.z).normalize(),CH=V(cen.x+ou.x*60,cen.y+72,cen.z+ou.z*60);
-    let t0=performance.now(),last=t0,run=true,cs=sd.dot(V(cam.pos.x-P.x,0,cam.pos.z-P.z))<0?-1:1;
-    const chase=(async()=>{while(run){await sleep(16);const now=performance.now(),dt=Math.min(.05,(now-last)/1000),t=(now-t0)/1000;last=now;const tg=p.g.position,Q=PATH[Math.min(from,p.pos+1)],d=V(Q.x-G.position.x,0,Q.z-G.position.z),dist=d.length(),go2=dist>2; /* va una casella darrere seu, pel camí */
-      const dn=d.clone().normalize(),m=V((tg.x+G.position.x)/2,(tg.y+G.position.y)/2,(tg.z+G.position.z)/2); /* càmera davant i amunt: el jugador corre cap a nosaltres amb el tigre al darrere */
-      if(go2)G.position.addScaledVector(dn,Math.min(dist-2,150*dt));
-      cam.mode='follow';cam.tpos.copy(CH);cam.tlook.set(m.x,m.y+4,m.z);cam.pos.lerp(cam.tpos,.12);cam.look.lerp(cam.tlook,.15);G.position.y=gy(G.position.x,G.position.z)+(go2?Math.abs(Math.sin(t*15))*1.3:0);G.lookAt(tg.x,G.position.y,tg.z);
-      const ph=go2?Math.sin(t*15):0;legs(ph*.9,-ph*.9);TG.jaw.rotation.x=go2?.2:.2+Math.abs(Math.sin(t*8))*.5}})();
-    while(p.pos>to)await this.hop(p,p.pos-1,4,210);
-    run=false;await chase;
-    /* 5. el tigre se'n torna d'un salt i surt el -N */
-    const s1=G.position.clone(),s2=s1.clone().addScaledVector(sd,-45);s2.y=gy(s2.x,s2.z);
-    anim(500,k=>{G.position.lerpVectors(s1,s2,k);G.position.y+=Math.sin(k*Math.PI)*8;G.lookAt(s2.x,G.position.y,s2.z);legs(-Math.sin(k*Math.PI),Math.sin(k*Math.PI))}).then(()=>{root.remove(G)});
-    const b=this.slot(p);this._pop(String(to-from),b.x,b.y+20,b.z,{col:'#ff5a5f',size:8,ms:900});this.place();this.focus(p);await sleep(450);
+    const THREE=T(),V=(x,y,z)=>new THREE.Vector3(x,y,z),from=p.pos,P=p.g.position.clone(),TG=kept('tiger'),G=TG.g,s=p.spr,W0=17*368/1160,play=n=>window.Sfx&&Sfx.play(n),b=(()=>{p.pos=to;const q=this.slot(p);p.pos=from;return V(q.x,q.y,q.z)})();cam.mode='follow';
+    const set=(c,l)=>{cam.pos.copy(c);cam.pos.y=Math.max(c.y,H(c.x,c.z)+3.5);cam.look.copy(l);cam.tpos.copy(cam.pos);cam.tlook.copy(l)};
+    const N=PATH[Math.min(PATH.length-1,from+1)],fw=V(N.x-P.x,0,N.z-P.z).normalize(),sd=V(-fw.z,0,fw.x);if(sd.x*(P.x-VC.x)+sd.z*(P.z-VC.z)<0)sd.negate(); /* fw: cap al tigre · sd: cap al mar */
+    const T0=V(P.x+fw.x*25,0,P.z+fw.z*25),S0=V(P.x+fw.x*62-sd.x*26,0,P.z+fw.z*62-sd.z*26);T0.y=H(T0.x,T0.z);S0.y=H(S0.x,S0.z);
+    const c1=V(P.x+fw.x*5+sd.x*40,P.y+11,P.z+fw.z*5+sd.z*40),l1=V(P.x+fw.x*13,P.y+10,P.z+fw.z*13),c2=V(P.x+fw.x*1+sd.x*32,P.y+8,P.z+fw.z*1+sd.z*32),l2=V(P.x+fw.x*9,P.y+11,P.z+fw.z*9),yP=Math.atan2(fw.x,fw.z);
+    const dust=(x,z,n)=>this.burst(x,H(x,z)+.8,z,{n,col:0xd9c7a0,speed:9,up:1,g:7,size:1,life:.45,grow:1}),stand=(q,e)=>TG.legs.forEach((l,i)=>{const f=i<2;l.rotation.x=(f?-.55:-.5)*q;TG.knees[i].rotation.x=(f?.95:1.0)*q;TG.paws[i].rotation.x=(f?-.4:-.5)*q});
+    root.add(G);TG.run(0,0);
+    try{
+      /* 1. salt des de l'herba: estirat a l'aire i plegat en caure */
+      play('whoosh');set(c1,l1);
+      await anim(480,k=>{G.position.lerpVectors(S0,T0,k);G.position.y+=Math.sin(k*Math.PI)*11;G.lookAt(P.x,G.position.y,P.z);TG.run(k<.6?-Math.PI/2+.3*k:-Math.PI/2+(k-.6)/.4*2.2,1);TG.jaw.rotation.x=.35;s.face=undefined;delete s.face});
+      play('land');cam.shake=.5;dust(T0.x,T0.z,10);G.position.copy(T0);this.pose(p,'sad');
+      /* 2. s'ajup i remena els malucs: a punt de saltar */
+      const f0=Math.atan2(cam.pos.x-P.x,cam.pos.z-P.z),f1=f0+angd(yP-f0)*.45;
+      await anim(400,k=>{const e=ease(Math.min(1,k*2));TG.run(0,0);stand(e);TG.rig.position.y=-2.5*e;TG.F.rotation.x=.12*e;TG.K.rotation.x=.06*e;TG.K.rotation.z=Math.sin(k*26)*.09*e;TG.hd.rotation.x=.05*e;TG.jaw.rotation.x=.12;TG.tails.forEach((t,i)=>t.rotation.set(.3*e,Math.sin(k*20-i*.9)*.35,0));s.face=f0+(f1-f0)*e;set(c1.clone().lerp(c2,ease(k)),l1.clone().lerp(l2,ease(k)))});
+      /* 3. rugit: s'alça, avança el cap i obre tota la boca; el jugador recula tremolant */
+      play('rumble');cam.shake=1;
+      await anim(640,k=>{const e=k<.16?ease(k/.16):1,o=k>.84?1-(k-.84)/.16:1,tr=Math.sin(k*90)*.03;stand(1-e*.85);TG.rig.position.y=-2.5*(1-e);TG.F.rotation.x=.12-.32*e;TG.K.rotation.set(.06*(1-e),0,0);TG.hd.rotation.set(.12*e+tr,tr*2,0);TG.hd.position.z=10.6+1.6*e*o;TG.jaw.rotation.x=.12+1.0*e*o+tr*2;TG.tails.forEach((t,i)=>t.rotation.set(.75*e,tr*3,0));
+        cam.shake=Math.max(cam.shake,.45*o);const h=Math.sin(Math.min(1,k*3)*Math.PI);p.g.position.set(P.x-fw.x*2.6*e+Math.sin(k*80)*.18,P.y+h*3.5,P.z-fw.z*2.6*e);s.air=h>.02?h:.25;s.material.rotation=0;s.scale.set(W0*(1-.1*e*o),17*(1+.07*e*o),1);set(c2,l2)});
+      TG.hd.position.z=10.6;s.scale.set(W0,17,1);s.air=0;delete s.face;
+      /* qui sigui a la casella d'arribada s'aparta cap a la muntanya, que no tapi */
+      const mates=players.filter(q=>q!==p&&q.pos===to&&!q.inV&&!q.stake),mv=V(VC.x-b.x,0,VC.z-b.z).normalize();this._walk(mates.map((q,i)=>{const x=PATH[to].x+mv.x*(14+i*7),z=PATH[to].z+mv.z*(14+i*7);return[q,{x,y:H(x,z)+.3,z}]}),500);
+      /* 4. persecució: tots dos corren cap a la càmera, que recula davant seu; el tigre va retallant distància i clava queixalades */
+      const pts=[V(T0.x,T0.y,T0.z),p.g.position.clone()];for(let i=from-1;i>to;i--)pts.push(V(PATH[i].x,PATH[i].y+.5,PATH[i].z));pts.push(b.clone());const e0=pts.length-1;for(let i=to-1;i>=Math.max(0,to-3);i--)pts.push(V(PATH[i].x,PATH[i].y+.5,PATH[i].z));
+      const cv=new THREE.CatmullRomCurve3(pts,false,'centripetal');cv.arcLengthDivisions=400;const Ls=cv.getLengths(),TL=cv.getLength(),dAt=i=>Ls[Math.round(i/(pts.length-1)*400)],d0=dAt(1),d1=dAt(e0),at=(d,o)=>{if(d>=TL){const q=cv.getPointAt(1,o),t=cv.getTangentAt(1);return q.addScaledVector(t.setY(0),d-TL)}return cv.getPointAt(Math.max(0,d/TL),o)};
+      const c3=cam.pos.clone(),l3=cam.look.clone(),qp=V(0,0,0),qt=V(0,0,0),qn=V(0,0,0),cc=V(0,0,0),lc=V(0,0,0),gap0=d0;let ph=-1.2,lk=0,st=0;this.pose(p,'sad');
+      const sideAt=d=>{const q=at(d-3,V(0,0,0)),r=at(d+3,V(0,0,0)),t=r.sub(q).setY(0).normalize(),x=V(-t.z,0,t.x);if(x.x*(q.x-VC.x)+x.z*(q.z-VC.z)<0)x.negate();return{t,x}};
+      await anim(1750,k=>{const e=k<.15?k*k/.3:(k-.075)/.925,d=d0+(d1-d0)*e;at(d,qp);const gap=gap0-(gap0-19)*Math.min(1,k*1.4)+Math.sin(k*11)*1.4;at(d-gap,qt);at(d-gap+5,qn);
+        s.air=.42+Math.sin(k*52)*.3;p.g.position.set(qp.x,qp.y+Math.abs(Math.sin(k*26))*1.7,qp.z);s.material.rotation=Math.sin(k*26)*.045;s.look=Math.max(0,Math.sin(k*Math.PI*2.6-.4))*1.05*lookS(k);
+        ph=-1.2+k*34;TG.run(ph,1);const f=Math.floor((ph+1.2-1.57)/6.283);if(f>lk){lk=f;dust(qt.x,qt.z,3);cam.shake=Math.max(cam.shake,.16)}
+        G.position.set(qt.x,H(qt.x,qt.z)+.4,qt.z);G.rotation.set(0,Math.atan2(qn.x-qt.x,qn.z-qt.z),0);const sn=Math.max(0,Math.sin(k*21-1.5));TG.jaw.rotation.x=.25+.75*sn;TG.hd.position.z=10.6+.9*sn;
+        const i=Math.min(from,Math.max(to,from-Math.floor(e*(from-to)+.35)));if(i!==p.pos){p.pos=i;st=i;TILE_SQ.id.value=i;anim(300,q=>{if(TILE_SQ.id.value===i)TILE_SQ.s.value=Math.sin(q*Math.PI)})}
+        const {t,x}=sideAt(d+16);cc.set(qp.x+t.x*32+x.x*19,qp.y+9,qp.z+t.z*32+x.z*19);lc.set(qp.x-t.x*6,qp.y+8.5,qp.z-t.z*6);const m=Math.min(1,k/.2),w=m*m*(3-2*m);if(w<1){cc.lerpVectors(c3,cc,w);cc.addScaledVector(x,Math.sin(w*Math.PI)*8);lc.lerpVectors(l3,lc,w)}set(cc,lc)});
+      function lookS(k){const dx=G.position.x-p.g.position.x,dz=G.position.z-p.g.position.z,y=Math.atan2(cam.pos.x-p.g.position.x,cam.pos.z-p.g.position.z);return angd(Math.atan2(dx,dz)-y)>0?1:-1}
+      /* 5. el tigre frena clavant les potes, fa l'última queixalada a l'aire i se'n va d'un salt cap a l'herba */
+      TILE_SQ.s.value=0;p.pos=to;s.look=0;s.material.rotation=0;s.air=0;p.g.position.copy(b);const s1=G.position.clone(),yG=G.rotation.y,df=V(Math.sin(yG),0,Math.cos(yG)),ex=V(-df.z,0,df.x);if(ex.x*(s1.x-VC.x)+ex.z*(s1.z-VC.z)>0)ex.negate();const s2=s1.clone().addScaledVector(df,3.5),s4=s2.clone().addScaledVector(ex,58);s4.y=H(s4.x,s4.z);
+      dust(s1.x,s1.z,8);play('land');this._pop(String(to-from),b.x,b.y+17,b.z,{col:'#ff5a5f',size:7,ms:900});const c5=cam.pos.clone(),l5=cam.look.clone(),c6=c5.clone().addScaledVector(V(c5.x-b.x,0,c5.z-b.z).normalize(),9).add(V(0,3,0)),l6=V(b.x,b.y+12,b.z),out=e=>set(c5.clone().lerp(c6,e),l5.clone().lerp(l6,e));
+      await anim(300,k=>{const e=1-(1-k)*(1-k);G.position.lerpVectors(s1,s2,e);G.position.y=H(G.position.x,G.position.z);TG.run(0,0);TG.F.rotation.x=.16*(1-k);TG.K.rotation.x=.1*(1-k);TG.legs.forEach((l,i)=>l.rotation.x=-.5*(1-k*.6));TG.hd.position.z=10.6+1.2*Math.sin(k*Math.PI);TG.jaw.rotation.x=k<.55?.95*Math.sin(k/.55*Math.PI):0;s.air=.3+Math.sin(k*40)*.2;p.g.position.y=b.y+Math.sin(k*Math.PI)*4;out(ease(k))});
+      p.g.position.copy(b);s.air=0;p.pos=to;this._walk(mates.map(q=>[q,this.slot(q)]),500);play('whoosh');const y2=Math.atan2(ex.x,ex.z);
+      anim(620,k=>{const e=k<.2?0:(k-.2)/.8;G.position.lerpVectors(s2,s4,e);G.position.y=H(G.position.x,G.position.z)+Math.sin(e*Math.PI)*10;G.rotation.y=yG+angd(y2-yG)*ease(Math.min(1,k*3));TG.run(k<.2?1.57:1.57-3.14*Math.min(1,e*2)+(e>.6?(e-.6)*6:0),1);TG.jaw.rotation.x=.1}).then(()=>root.remove(G));
+      await anim(520,()=>out(1));
+    }finally{s.look=0;s.air=0;delete s.face;s.material.rotation=0;s.scale.set(W0,17,1);TG.hd.position.z=10.6;TILE_SQ.s.value=0;p.pos=to}
+    this.place();this.focus(p);
   },
   _world(w){if((this._w||'main')===w)return false;this._w=w;if(this._volW)this._volW.visible=w==='vol';const THREE=T();
     /* a dins del volcà, tota l'illa fora: no es veu, i amb les llums de dins la gràfica n'havia de preparar els materials de nou (s'aturava la imatge) */
@@ -2112,7 +2159,7 @@ window.Board3D={
       for(const [x,y] of P){const r=v===1?34:24,q=g.createRadialGradient(x,y+r*.45,r*.2,x,y,r);q.addColorStop(0,'#3c5270');q.addColorStop(1,'#152030');g.fillStyle=q;g.beginPath();g.arc(x,y,r,0,7);g.fill();g.lineWidth=3;g.strokeStyle='rgba(255,255,255,.55)';g.beginPath();g.arc(x,y+1.5,r,.25,2.9);g.stroke()}});
     return this._dt[key]=new THREE.MeshStandardMaterial({map:t,roughness:.22,metalness:kind==='w'?0:.35,emissive:0xffffff,emissiveMap:t,emissiveIntensity:.5})},
   /* cares especials (OVNI i dinosaures): fons de color i la imatge al damunt */
-  async faceMats(list){const THREE=T(),c={};return Promise.all(list.map(f=>c[f.img]||(c[f.img]=new Promise(r=>{const im=new Image(),mk=()=>{const map=canvasTex(256,256,(g,w,h)=>{const gr=g.createRadialGradient(128,110,20,128,128,180);gr.addColorStop(0,f.color);gr.addColorStop(1,'#'+new THREE.Color(f.color).lerp(new THREE.Color(0x1a1020),.22).getHexString());g.fillStyle=gr;g.fillRect(0,0,w,h);const S=f.txt?168:212,cy=f.txt?104:128;if(im.naturalWidth){const k=Math.min(S/im.naturalWidth,S/im.naturalHeight),a=im.naturalWidth*k,b=im.naturalHeight*k;g.drawImage(im,128-a/2,cy-b/2,a,b)}
+  async faceMats(list){const THREE=T(),c={};return Promise.all(list.map(f=>c[f.img]||(c[f.img]=new Promise(r=>{const im=new Image(),mk=()=>{const map=canvasTex(512,512,(g,w,h)=>{g.scale(2,2);w=h=256;const gr=g.createRadialGradient(128,110,20,128,128,180);gr.addColorStop(0,f.color);gr.addColorStop(1,'#'+new THREE.Color(f.color).lerp(new THREE.Color(0x1a1020),.22).getHexString());g.fillStyle=gr;g.fillRect(0,0,w,h);const S=f.txt?168:212,cy=f.txt?104:128;if(im.naturalWidth){const k=Math.min(S/im.naturalWidth,S/im.naturalHeight),a=im.naturalWidth*k,b=im.naturalHeight*k;g.drawImage(im,128-a/2,cy-b/2,a,b)}
       /* vora blanca i, si n'hi ha, el número gros a baix */g.lineWidth=12;g.strokeStyle='rgba(255,255,255,.9)';g.beginPath();g.roundRect(14,14,228,228,34);g.stroke();if(f.txt){g.font="400 76px 'Lilita One',sans-serif";g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=14;g.strokeStyle='#1f2d3d';g.strokeText(f.txt,128,206);g.fillStyle='#fff';g.fillText(f.txt,128,206)}});r(new THREE.MeshStandardMaterial({map,emissiveMap:map,emissive:0xffffff,emissiveIntensity:.5,roughness:.3}))};im.onload=mk;im.onerror=mk;im.src=f.img})))) },
   /* dice: llista de cares (6, 3, 2) o un sol dau amb {mats:[6 materials]} */
   async diceShow(p,dice){
