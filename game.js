@@ -283,42 +283,47 @@ body.ingame button:active{transform:translateY(4px);box-shadow:inset 0 -5px 0 rg
 .bdg .med{border:0;box-shadow:inset 0 -6px 0 rgba(0,0,0,.15),0 4px 10px rgba(0,0,0,.2)}/* mentre es juga, el mòbil és un comandament: la capçalera és una tira fina i els botons omplen la pantalla */
 html:has(body.playing){overflow:hidden;overscroll-behavior:none}
 body.playing{overflow:hidden;padding:0!important;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-body.playing #phone{touch-action:none}body.playing #pGame{touch-action:pan-y;overscroll-behavior:contain}body.playing input,body.playing textarea{-webkit-user-select:text;user-select:text}
+body.playing #phone{touch-action:none}body.playing #pGame{touch-action:pan-y;overscroll-behavior:contain}@media(orientation:portrait){body.playing #pGame,body.playing #pGame button{touch-action:none}}/* girada, la llista la mou phoneInit */
 body.playing #phone{display:block;min-height:0;padding:0}
-body.playing #phone>div{width:min(620px,100%);height:100vh;height:var(--H,100dvh);margin:0 auto;display:flex;flex-direction:column;gap:8px;padding:8px}
-body.playing.hb #phone>div{padding-bottom:86px}
+/* tota la partida es juga amb el mòbil de costat. Si la pantalla és dreta (gir bloquejat), es gira sencera 90° d'un sol cop; MG3D.fingers i MG3D.rect ja donen el dit i els requadres girats */
+body.playing #phone>div{position:fixed;left:0;top:0;box-sizing:border-box;width:100vw;max-width:none;height:100vh;height:var(--H,100dvh);margin:0;display:flex;flex-direction:column;gap:8px;padding:8px;transform:translate(0)}
+body.playing.hb #phone>div{padding-bottom:66px}body.playing #phone h1{display:none}body.playing:has(#phone:not([hidden])){background:#19b5c9}
+body.playing #hostBar{box-sizing:border-box;height:58px;padding:6px 10px!important}body.playing #hostBar button{min-height:0!important}
+@media(orientation:portrait){body.playing #phone>div{left:100%;width:100vh;width:var(--H,100dvh);height:100vw;transform:rotate(90deg);transform-origin:0 0}body.playing #hostBar{left:58px!important;top:0;right:auto!important;bottom:auto!important;width:100vh;width:var(--H,100dvh);transform:rotate(90deg);transform-origin:0 0}}
+body.playing #phone>div:has(>.mgp) #pHdr{display:none}body.playing #pGame.mgp{padding:4px 8px}
 body.playing #pHdr{flex:none;margin:0;padding:4px 10px;border-radius:16px;box-shadow:0 4px 0 rgba(31,45,61,.35)}
 body.playing #pHdr .hc{width:34px;height:34px;border-width:3px}body.playing #pHdr b{font-size:20px}
 #pGame{text-align:center;flex:1;min-height:0;overflow:hidden auto;display:flex;flex-direction:column;justify-content:safe center;gap:10px;padding:12px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #pGame>*{flex:none}
-/* amb camp per escriure, tot a dalt: així el teclat no el tapa i l'iPhone no ha de desplaçar la pantalla */
-#pGame:has(#txv){justify-content:flex-start}
-#pGame h2{font-size:clamp(24px,7vw,34px);margin:0;overflow-wrap:anywhere}
+/* .sd: dues columnes, el comandament i el text al costat */
+#pGame .sd{flex:1 1 0;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:14px;align-items:center}#pGame .sd>.col{display:flex;flex-direction:column;justify-content:center;gap:6px;min-height:0;max-height:100%}#pGame .sd>.fill{height:100%;min-height:0}
+/* teclat propi per als jocs d'escriure: el del mòbil sortiria dret */
+#pGame .kb{flex:1 1 0;min-height:0;display:grid;grid-auto-rows:minmax(0,1fr);gap:6px}#pGame .kb>div{display:flex;gap:6px;justify-content:center}#pGame .kb button{flex:1 1 0;min-width:0;min-height:0;padding:0;border-radius:10px;font:400 clamp(20px,6.5vmin,30px) "Lilita One",sans-serif;background:#fff;color:#1f2d3d;box-shadow:0 3px 0 #c7d3d9;touch-action:none}#pGame .kb button:active{background:#ffd166}
+#pGame #txv{flex:1;min-width:0;height:52px;line-height:44px;border:4px solid #1f2d3d;border-radius:16px;background:#fff;font:400 28px/44px "Lilita One",sans-serif;overflow:hidden;white-space:pre}#pGame #txv:empty::before{content:attr(data-p);opacity:.35}
+#pGame h2{font-size:clamp(24px,7vmin,34px);margin:0;overflow-wrap:anywhere}
 #pGame p{margin:0;font-size:17px;line-height:1.3}
 #pGame input:not([type=range]){min-height:72px;font-size:28px;text-align:center}
 #pGame .row{display:flex;gap:10px;margin:0}#pGame .row button{flex:1;min-width:0;min-height:72px;font-size:22px;padding:0 4px}
 /* si tot hi cap, res es pot lliscar: així un toc mal fet no es converteix en un intent de moure la pantalla */
 body.playing #pGame.fix,body.playing #pGame.fix button{touch-action:none}
 /* .fill: aquest tros es queda tota l'alçada que sobra */
-#pGame .fill{flex:1 1 0;min-height:130px}
-#pGame .big{width:100%;min-height:120px;font-size:clamp(34px,11vw,60px);border-radius:28px;touch-action:manipulation}
+#pGame .fill{flex:1 1 0;min-height:90px}
+#pGame .big{width:100%;min-height:90px;font-size:clamp(34px,11vmin,60px);border-radius:28px;touch-action:manipulation}
 #pGame .big.wait{background:#ff5a5f}#pGame .big.go{background:#2ec4b6}
-#pGame .opts{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;grid-auto-rows:minmax(64px,1fr);flex:1 1 0;min-height:min-content}
-#pGame .opts button{align-content:center;align-items:center;color:#fff;width:100%;min-height:0;padding:8px 12px;border-radius:24px;font-size:clamp(26px,9vw,46px);line-height:1.08;overflow-wrap:anywhere;touch-action:manipulation}
-#pGame .opts.two{grid-template-columns:repeat(2,minmax(0,1fr))}#pGame .opts.two button{font-size:clamp(22px,7.4vw,38px)}
+#pGame .opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;grid-auto-rows:minmax(56px,1fr);flex:1 1 0;min-height:min-content}#pGame .opts:not(.three,.many) button:last-child:nth-child(odd){grid-column:1/-1}
+#pGame .opts button{align-content:center;align-items:center;color:#fff;width:100%;min-height:0;padding:6px 12px;border-radius:24px;font-size:clamp(24px,9vmin,44px);line-height:1.08;overflow-wrap:anywhere;touch-action:manipulation}
+#pGame .opts.three,#pGame .opts.many{grid-template-columns:repeat(3,minmax(0,1fr))}#pGame .opts.three{grid-auto-rows:minmax(44px,1fr)}#pGame .opts.three button{font-size:clamp(20px,5.6vmin,30px);line-height:1;padding:4px 8px}
 #pGame .opts.many{flex:none;grid-auto-rows:minmax(62px,auto)}#pGame .opts.many button{font-size:21px}
 #pGame .opts.sent button{opacity:.3}#pGame .opts.sent button.me{opacity:1;outline:6px solid #fff;outline-offset:-12px}
-#pGame .pad9{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;flex:1 1 0;min-height:260px;touch-action:none}
-#pGame .pad9 button{min-height:0;padding:0;font-size:clamp(34px,12vw,62px);border-radius:24px;touch-action:none}
-#pGame .rollb{width:min(78vw,52vh);height:min(78vw,52vh);border-radius:50%;margin:10px auto;display:grid;place-items:center;font:400 72px "Lilita One",sans-serif;color:#fff;paint-order:stroke fill;-webkit-text-stroke:7px #1f2d3d;background:radial-gradient(circle at 40% 30%,#ffe38a,#ffc93c 60%,#f0a500);border:6px solid #1f2d3d;box-shadow:inset 0 -14px 0 rgba(0,0,0,.15),0 12px 0 #1f2d3d}
+#pGame .pad9{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;flex:1 1 0;min-height:0;height:100%;touch-action:none}
+#pGame .pad9 button{min-height:0;padding:0;font-size:clamp(28px,10vmin,56px);border-radius:20px;touch-action:none}
+#pGame .rollb{width:60vmin;height:60vmin;max-width:300px;max-height:300px;padding:0;border-radius:50%;margin:0 auto;display:grid;place-items:center;font:400 clamp(44px,16vmin,72px) "Lilita One",sans-serif;color:#fff;paint-order:stroke fill;-webkit-text-stroke:7px #1f2d3d;background:radial-gradient(circle at 40% 30%,#ffe38a,#ffc93c 60%,#f0a500);border:6px solid #1f2d3d;box-shadow:inset 0 -14px 0 rgba(0,0,0,.15),0 12px 0 #1f2d3d}
 #pGame .rollb:active{transform:translateY(8px);box-shadow:inset 0 -10px 0 rgba(0,0,0,.15),0 4px 0 #1f2d3d}
 #pGame .dice{display:flex;justify-content:center;gap:14px;margin:10px 0 16px}
 #pGame .die{width:84px;height:84px;border-radius:20px;background:#fff;border:4px solid #1f2d3d;display:grid;place-items:center;font:400 46px "Lilita One",sans-serif}
-.lnd{position:fixed;z-index:15;box-sizing:border-box;display:grid;grid-template-columns:1.15fr 1fr;gap:12px;padding:22px;background:#fff8e8;left:0;top:0;width:100vw;height:100vh;height:var(--H,100dvh);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
-#pGame .lnd button{width:100%;height:100%;min-height:0;margin:0;border-radius:26px;background:#ff5a5f;color:#fff;font-size:clamp(34px,11vmin,60px);touch-action:none}.lnd span{display:none;position:absolute;left:0;right:0;top:20px;text-align:center;font:800 16px Nunito,sans-serif;color:#1f2d3d;pointer-events:none}
-.hb .lnd{padding-bottom:84px}
-@media(orientation:portrait){.lnd{left:100%;width:100vh;width:var(--H,100dvh);height:100vw;transform:rotate(90deg);transform-origin:0 0}.lnd span{display:block;right:53%}.hb .lnd{padding-bottom:12px;padding-right:84px}}
-@media(orientation:landscape) and (max-height:500px){body.playing #pHdr{display:none}body.playing #phone>div{width:100%}#pGame .opts{grid-template-columns:1fr 1fr}#pGame .opts button{font-size:26px}}
+.lnd{position:fixed;z-index:15;box-sizing:border-box;display:grid;grid-template-columns:1.15fr 1fr;gap:12px;padding:22px;background:#fff8e8;left:0;top:0;width:100%;height:100%;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
+#pGame .lnd button{width:100%;height:100%;min-height:0;margin:0;border-radius:26px;background:#ff5a5f;color:#fff;font-size:clamp(34px,11vmin,60px);touch-action:none}
+.hb .lnd{padding-bottom:72px}
 @media (prefers-reduced-motion:reduce){#game *{animation:none!important}}
 `;
   document.head.appendChild(st);
@@ -905,6 +910,12 @@ function confetti(){
 
 /* ajustos del comandament, un sol cop */
 function phoneInit(box){if(box._fit)return;
+  /* amb la pantalla girada pel CSS, el navegador no sap lliscar la llista: es mou aquí amb el dit, i segueix una mica en deixar-la anar. Si s'ha lliscat, no es prem cap botó */
+  {let x=null,v=0,far=0,run=0,slid=0;const can=e=>e.touches.length===1&&innerHeight>innerWidth&&box.scrollHeight>box.clientHeight+1&&!e.target.closest('.lnd');
+  box.addEventListener('touchstart',e=>{run++;x=can(e)?e.touches[0].clientX:null;v=far=0},{passive:true});
+  box.addEventListener('touchmove',e=>{if(x===null)return;const n=e.touches[0].clientX,d=n-x;far+=Math.abs(d);if(far<8)return;x=n;v=v*.4+d*.6;box.scrollTop+=d},{passive:true});
+  box.addEventListener('touchend',e=>{if(x===null||far<8)return;x=null;slid=e.timeStamp;e.preventDefault();const k=++run,f=()=>{if(k!==run||Math.abs(v)<.5)return;box.scrollTop+=v;v*=.94;requestAnimationFrame(f)};f()},{passive:false});
+  box.addEventListener('click',e=>{if(slid&&e.timeStamp-slid<350){e.stopPropagation();e.preventDefault()}},true)}
   box._fit=()=>box.classList.toggle('fix',box.scrollHeight<=box.clientHeight+1);if(window.ResizeObserver)new ResizeObserver(box._fit).observe(box);
   /* si el dit patina una mica o el toc dura massa, el navegador no fa el clic: el fem nosaltres (i si el seu arriba tard, no compta dos cops) */
   let b=null,id=0,x=0,y=0,ck=null,dn=null,dt=0;
@@ -979,12 +990,12 @@ window.Game={preIntro,
     css();
     const box=$('#pGame');if(!box)return;
     for(const q of['#pIn','#pJoin','#pPick'])$(q).hidden=true; /* si el mòbil s'ha recarregat a mitja partida, la pantalla d'entrar no s'ha de quedar a sobre del comandament */box.hidden=false;box.classList.remove('mgp');document.body.classList.add('playing');scrollTo(0,0);
-    {const a=document.activeElement;if(a&&a.tagName==='INPUT'&&d.g!=='text'&&d.g!=='word')a.blur()} /* tanca bé el teclat abans de treure el camp: si no, a l'iPhone la pantalla pot quedar desplaçada */
+    {const a=document.activeElement;if(a&&a.tagName==='INPUT')a.blur()} /* tanca bé el teclat abans de treure el camp: si no, a l'iPhone la pantalla pot quedar desplaçada */
     /* capçalera amb la teva cara i el teu nom */
     const me=window.ME_INFO;if(me&&!$('#pHdr')){const c=charOf(me);box.insertAdjacentHTML('beforebegin',`<div id="pHdr" class="card"><span class="hc" style="background:${me.color}">${c?`<img src="${c.round}" alt="">`:''}</span><b>${esc(me.name)}</b><button type="button" id="rfPh" aria-label="Refrescar">↻</button></div>`);$('#rfPh').onclick=()=>location.reload()}
     phoneInit(box);requestAnimationFrame(()=>box._fit());
     Minigames.pracBar(d,sendAct,box);if(d.mode==='mg'){Minigames.phone(d,sendAct,box);return}
-    if(d.mode==='ready'){box.innerHTML=`<h2>Hola, ${esc(d.name||'')}!</h2><p>Quan estiguis a punt, prem el botó</p><button class="big fill" id="rdyB" style="background:#2ec4b6">Estic llest!</button>`;$('#rdyB').onclick=()=>{sendAct('ready',1);box.innerHTML='<h2>Llest!</h2><p>Esperant els altres...</p>'};return}
+    if(d.mode==='ready'){box.innerHTML=`<h2>Hola, ${esc(d.name||'')}!</h2><p>📱 Posa el mòbil de costat: tota la partida es juga així. Quan estiguis a punt, prem el botó</p><button class="big fill" id="rdyB" style="background:#2ec4b6">Estic llest!</button>`;$('#rdyB').onclick=()=>{sendAct('ready',1);box.innerHTML='<h2>Llest!</h2><p>Esperant els altres...</p>'};return}
     if(d.mode==='watch'){box.innerHTML=`<h2>SambaParty</h2><p>${esc(d.msg||'Mira la tele!')}</p>${d.skip?'<button class="big fill" id="skB" style="background:#2ec4b6">Continua ▶</button>':''}`;if(d.skip)$('#skB').onclick=()=>{sendAct('skip',1);$('#skB').remove()}}
     else if(d.mode==='reflex'){
       if(d.phase==='wait'){
@@ -999,7 +1010,7 @@ window.Game={preIntro,
       }
     }
     else if(d.mode==='roll'){
-      box.innerHTML=`<h2 class="ttl" style="font-size:36px">És el teu torn!</h2><p>${d.dice&&d.dice.length?'Toca per saltar i colpejar els daus':esc(d.label||'')}</p><button class="rollb" id="rb">TIRA!</button>`;
+      box.innerHTML=`<div class="sd"><div class="col"><h2 class="ttl" style="font-size:36px">És el teu torn!</h2><p>${d.dice&&d.dice.length?'Toca per saltar i colpejar els daus':esc(d.label||'')}</p></div><button class="rollb" id="rb">TIRA!</button></div>`;
       $('#rb').onclick=()=>sendAct('roll',true);
       try{navigator.vibrate&&navigator.vibrate([60,40,60])}catch(e){}
     }

@@ -100,13 +100,12 @@ function css(){
 .tbl{display:grid;gap:8px;width:min(720px,100%)}
 .tbl div{display:grid;grid-template-columns:50px minmax(0,1fr) auto;gap:12px;align-items:center;background:rgba(255,255,255,.12);border-radius:14px;padding:6px 14px;font:400 24px "Lilita One"}
 /* mòbil */
-/* mentre es prova un joc, la tira de dalt té el botó «Estic llest!»; als jocs apaïsats gira amb el comandament */
-body.prac #pHdr,body.prac .lnd span{display:none!important}
-#pbar{flex:none;display:flex;align-items:center;gap:10px;box-sizing:border-box;height:58px;padding:5px 6px 5px 14px;border-radius:18px;background:#1f2d3d;color:#fff;font:400 18px/1.05 "Lilita One",sans-serif;-webkit-user-select:none;user-select:none}
+/* mentre es prova un joc, la tira de dalt té el botó «Estic llest!» */
+body.prac #pHdr{display:none!important}
+#pbar{flex:none;display:flex;align-items:center;gap:10px;box-sizing:border-box;height:50px;padding:4px 5px 4px 14px;border-radius:18px;background:#1f2d3d;color:#fff;font:400 18px/1.05 "Lilita One",sans-serif;-webkit-user-select:none;user-select:none}
 #pbar b{flex:1;font-weight:400;text-align:left}#pbar small{display:block;font:800 12px Nunito,sans-serif;opacity:.8}
-#pbar button{flex:1.25;height:48px;min-height:0;padding:0 8px;border-radius:14px;background:#2ec4b6;box-shadow:none;font:400 20px "Lilita One",sans-serif;touch-action:manipulation}#pbar button.ok{background:#6fd34e;color:#1f2d3d}
-#pbar.l{position:fixed;z-index:16;left:8px;top:8px;width:calc(100vw - 16px)}body.prac .lnd{padding-top:76px}
-@media(orientation:portrait){#pbar.l{left:calc(100% - 8px);top:8px;width:calc(100vh - 16px);width:calc(var(--H,100dvh) - 16px);transform:rotate(90deg);transform-origin:0 0}}
+#pbar button{flex:1.25;height:42px;min-height:0;padding:0 8px;border-radius:14px;background:#2ec4b6;box-shadow:none;font:400 20px "Lilita One",sans-serif;touch-action:manipulation}#pbar button.ok{background:#6fd34e;color:#1f2d3d}
+#pbar.l{position:fixed;z-index:16;left:8px;top:8px;width:calc(100% - 16px)}body.prac .lnd{padding-top:68px}
 .mgp .grid4{display:grid;grid-template-columns:1fr 1fr;gap:12px}.mgp .grid4 button{min-height:0;border-radius:26px}
 `;document.head.appendChild(st)}
 function screen(title,sub,color){
@@ -651,7 +650,7 @@ function setStage(g,list){
 async function readyScreen(g,list){
   const h=HOW[g.id]||{d:'tap',t:[g.desc]};if(window.Sfx&&Sfx.jingle)Sfx.jingle('entrada');
   if(!$('#demoCss')){const st=document.createElement('style');st.id='demoCss';st.textContent=DEMO_CSS;document.head.appendChild(st)}
-  const ready=new Set(),M=$('#mg'),B=$('#board'),land=['cegues','punys','memory','gel','golf','cadires','pica'].includes(g.id); /* es juguen amb el mòbil horitzontal */
+  const ready=new Set(),M=$('#mg'),B=$('#board');
   const pl=()=>list.map(p=>`<div class="ipl"><span class="ihd" style="background:${p.color}">${charOf(p)?`<img src="${charOf(p).round}" alt="" style="width:100%;height:100%;display:block">`:esc(p.name[0])}</span><span class="itag ${ready.has(p)?'ok':''}">${ready.has(p)?'LLEST ✓':esc(p.name)}</span></div>`).join('');
   const I=document.createElement('div');I.id='mgi';
   /* sota la prova hi ha el vídeo del joc (o l'exemple animat): es veu mentre carrega, o si la prova fallés */
@@ -674,8 +673,8 @@ async function readyScreen(g,list){
   list.filter(p=>p.bot).forEach(p=>rawT(()=>onReady&&onReady(p,true),1200+Math.random()*2500));
   const iv=rawI(upd,1000); /* si algú es desconnecta, no s'ha d'esperar per sempre */
   (async()=>{while(!over){
-    try{mgAll(list,{g:'msg',msg:'Ara el pots provar! Mira la tele',land});setStage(g,list);await g.run(list)}
-    catch(e){if(over||e===SKIP)return;console.warn('prova',g.id,e);halt();MG3D.end();M.style.visibility='hidden';bd.remove();mgAll(list,{g:'msg',msg:'Mira la tele: aviat comencem',land});return}
+    try{mgAll(list,{g:'msg',msg:'Ara el pots provar! Mira la tele'});setStage(g,list);await g.run(list)}
+    catch(e){if(over||e===SKIP)return;console.warn('prova',g.id,e);halt();MG3D.end();M.style.visibility='hidden';bd.remove();mgAll(list,{g:'msg',msg:'Mira la tele: aviat comencem'});return}
     if(over)return;halt();MG3D.end();screen(g.name,g.desc,g.color)}})();
   upd();
   return{done,
@@ -923,7 +922,7 @@ window.Minigames={
       try{r0=await Promise.race([rs.done,skipP]);
         /* cercle negre per damunt de tot: es veu clar que la prova s'ha acabat i ara va de debò */
         if(r0!=='skip'){const w=iris(true,'Ara va de debò!'),q=$('#iris');q.style.zIndex=50;await w}}finally{rs.close()}}
-      if(r0!=='skip'){mgAll(list,{g:'msg',msg:'Comença la partida! Mira la tele',land:['cegues','punys','memory','gel','golf','cadires','pica'].includes(g.id)})}
+      if(r0!=='skip'){mgAll(list,{g:'msg',msg:'Comença la partida! Mira la tele'})}
       if(r0!=='skip'&&window.Sfx&&Sfx.mg)Sfx.mg(g.id); /* la música del minijoc comença quan es comença a jugar */
       if(r0!=='skip')setStage(g,list);
       if(r0!=='skip'){const run=g.run(list).catch(e=>{if(e!==SKIP){console.error('minijoc',g.id,e);halt()}return'skip'}) ; /* un minijoc que falla es salta: no pot aturar la festa */
@@ -942,7 +941,7 @@ window.Minigames={
   /* ---- mòbil ---- */
   /* opcions per triar: poques, gegants; moltes, llista que es pot lliscar. Es pot canviar d'idea mentre hi sigui */
   choices(box,title,opts,pick){
-    const LC=['#ff5a5f','#f29d00','#1fa99b','#3a86ff','#7b61ff','#f77f00'],n=opts.length,long=Math.max(...opts.map(o=>String(o.name).length)),c=n>10?'many':n>6||(n===4&&long<=9)?'two':'';
+    const LC=['#ff5a5f','#f29d00','#1fa99b','#3a86ff','#7b61ff','#f77f00'],n=opts.length,c=n>10?'many':n>4?'three':'';
     box.innerHTML=`${title?`<h2>${esc(title)}</h2>`:''}<div class="opts ${c}">${opts.map((o,i)=>`<button data-id="${esc(o.id)}" style="background:${LC[i%6]}">${esc(o.name)}</button>`).join('')}</div>`;box.scrollTop=0;
     const L=box.querySelector('.opts');L.querySelectorAll('button').forEach(b=>b.onclick=()=>{L.classList.add('sent');L.querySelectorAll('.me').forEach(x=>x.classList.remove('me'));b.classList.add('me');try{navigator.vibrate(25)}catch(e){}pick(b.dataset.id)})},
   /* tira de la prova: «Estic llest!» sempre a mà, sense tapar els comandaments. Fora de la prova, es treu */
@@ -955,16 +954,16 @@ window.Minigames={
   phone(d,send,box){
     css();box.classList.add('mgp');if(MG3D.phone(d,send,box))return;
     /* el memory es juga amb el mòbil horitzontal: les cartes queden igual que a la tele */
-    if(d.g==='mem'){box.innerHTML=`<div class="lnd" style="grid-template-columns:1fr;grid-template-rows:auto 1fr;gap:6px;padding-top:8px"><b style="text-align:center;font:400 22px 'Lilita One';color:#1f2d3d">Tria 2 cartes 🃏 · igual que a la tele</b><div style="display:grid;grid-template-columns:repeat(${d.cols||5},1fr);grid-template-rows:repeat(4,1fr);gap:8px;min-height:0">${d.done.map((_,i)=>`<button data-i="${i}" ${d.done[i]?'disabled style="opacity:.35;min-height:0;padding:0;font-size:30px;background:#fff;border-radius:14px"':'style="background:#e63946;min-height:0;padding:0;border-radius:14px;font-size:30px"'}>${d.done[i]||''}</button>`).join('')}</div></div>`;
+    if(d.g==='mem'){box.innerHTML=`<div class="lnd" style="grid-template-columns:1fr;grid-template-rows:auto 1fr;gap:6px"><b style="text-align:center;font:400 22px 'Lilita One';color:#1f2d3d">Tria 2 cartes 🃏 · igual que a la tele</b><div style="display:grid;grid-template-columns:repeat(${d.cols||5},1fr);grid-template-rows:repeat(4,1fr);gap:8px;min-height:0">${d.done.map((_,i)=>`<button data-i="${i}" ${d.done[i]?'disabled style="opacity:.35;min-height:0;padding:0;font-size:30px;background:#fff;border-radius:14px"':'style="background:#e63946;min-height:0;padding:0;border-radius:14px;font-size:30px"'}>${d.done[i]||''}</button>`).join('')}</div></div>`;
       box.querySelectorAll('button[data-i]').forEach(b=>b.onclick=()=>{send('pick',+b.dataset.i);b.disabled=true;b.style.opacity=.4});return}
-    if(d.g==='msg'){const h=`<h2 style="font-size:34px;line-height:1.15">${esc(d.msg)}</h2>`;box.innerHTML=d.land?`<div class="lnd" style="display:grid;place-items:center;grid-template-columns:1fr">${h}<span>📱↻ Gira el mòbil</span></div>`:h;return}
+    if(d.g==='msg'){const h=`<h2 style="font-size:34px;line-height:1.15">${esc(d.msg)}</h2>`;box.innerHTML=h;return}
     if(d.g==='die'){box.innerHTML=`<h2>Empat! 🎲</h2><p>Tira el dau per desempatar</p><button class="big fill" id="dieB" style="background:#7b61ff">🎲 TIRA!</button>`;$('#dieB').addEventListener('pointerdown',e=>{e.preventDefault();send('roll',1);try{navigator.vibrate(40)}catch(z){}box.innerHTML='<h2>🎲</h2><p>Mira la tele!</p>'});return}
     if(d.g==='choice'||d.g==='quiz'){
       this.choices(box,d.title||'Tria la resposta',d.opts,id=>send('choice',id));
       return;
     }
     if(d.g==='number'){
-      let v='';box.innerHTML=`<h2>${esc(d.q)}</h2><b id="nv" style="font:400 56px 'Lilita One';min-height:64px;border:4px solid #1f2d3d;border-radius:20px;background:#fff">&nbsp;</b><div class="pad9">${['1','2','3','4','5','6','7','8','9','−','0','⌫'].map(k=>`<button data-n="${k}" style="background:${/\d/.test(k)?'#3a86ff':'#8a99a8'}">${k}</button>`).join('')}</div><button id="nb" class="big" style="background:#2ec4b6;min-height:84px">Enviar</button>`;
+      let v='';box.innerHTML=`<div class="sd"><div class="col"><h2>${esc(d.q)}</h2><b id="nv" style="font:400 56px 'Lilita One';min-height:64px;border:4px solid #1f2d3d;border-radius:20px;background:#fff">&nbsp;</b><button id="nb" class="big" style="background:#2ec4b6;min-height:72px">Enviar</button></div><div class="pad9">${['1','2','3','4','5','6','7','8','9','−','0','⌫'].map(k=>`<button data-n="${k}" style="background:${/\d/.test(k)?'#3a86ff':'#8a99a8'}">${k}</button>`).join('')}</div></div>`;
       box.querySelectorAll('[data-n]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();const k=b.dataset.n;v=k==='⌫'?v.slice(0,-1):k==='−'?(v[0]==='-'?v.slice(1):'-'+v):(v+k).slice(0,9);$('#nv').textContent=v||'\u00a0';try{navigator.vibrate(10)}catch(x){}}));
       $('#nb').onclick=()=>{if(/\d/.test(v))send('number',v)};
       return;
@@ -972,12 +971,12 @@ window.Minigames={
     if(d.g==='drawer'){
       let col='#1f2d3d',buf=[],nw=true,lw=8;const LW=[4,8,16];
       const cols=['#1f2d3d','#ff5a5f','#3a86ff','#2ec4b6','#ffb400','#8a5a2b'];
-      box.innerHTML=`<h2>Dibuixa: ${esc(d.word.toUpperCase())}</h2><p style="font-size:14px">No escriguis lletres! Els altres ho han d'endevinar</p><div style="position:relative"><canvas id="pc" width="600" height="400" style="display:block;box-sizing:border-box;width:100%;aspect-ratio:3/2;background:#fffdf6;border-radius:18px;border:3px solid #1f2d3d;touch-action:none"></canvas><canvas id="pt" width="600" height="400" style="position:absolute;inset:0;box-sizing:border-box;width:100%;height:100%;border:3px solid transparent;pointer-events:none"></canvas></div><div class="row">${cols.map(c=>`<button data-c="${c}" style="background:${c};min-height:48px;padding:0"></button>`).join('')}<button id="pclr" class="alt" aria-label="Esborra-ho tot" style="flex:1.5;font-size:28px">🗑️</button></div><div class="row">${LW.map(w=>`<button data-w="${w}" class="alt" style="min-height:44px;padding:0;display:grid;place-items:center"><i style="display:block;width:${w+4}px;height:${w+4}px;border-radius:50%;background:#1f2d3d"></i></button>`).join('')}</div>`;
+      box.innerHTML=`<div class="sd" style="grid-template-columns:minmax(0,1fr) 168px"><div style="height:100%;container-type:size;display:grid;place-items:center"><div style="position:relative;width:100%;width:min(100cqw,150cqh)"><canvas id="pc" width="600" height="400" style="display:block;box-sizing:border-box;width:100%;aspect-ratio:3/2;background:#fffdf6;border-radius:18px;border:3px solid #1f2d3d;touch-action:none"></canvas><canvas id="pt" width="600" height="400" style="position:absolute;inset:0;box-sizing:border-box;width:100%;height:100%;border:3px solid transparent;pointer-events:none"></canvas></div></div><div class="col"><h2 style="font-size:24px">${esc(d.word.toUpperCase())}</h2><p style="font-size:13px">Dibuixa-ho sense lletres!</p><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">${cols.map(c=>`<button data-c="${c}" style="background:${c};min-height:38px;padding:0"></button>`).join('')}${LW.map(w=>`<button data-w="${w}" class="alt" style="min-height:38px;padding:0;display:grid;place-items:center"><i style="display:block;width:${w+4}px;height:${w+4}px;border-radius:50%;background:#1f2d3d"></i></button>`).join('')}</div><button id="pclr" class="alt" aria-label="Esborra-ho tot" style="min-height:40px;padding:0;font-size:22px">🗑️</button></div></div>`;
       const c=$('#pc'),g=c.getContext('2d');g.lineCap='round';g.lineJoin='round';let last=null;
       /* tros final de la línia, fins on hi ha el dit ara mateix: la corba sempre va mig pas enrere i semblava que el toc sortís desplaçat */
       const tg=$('#pt').getContext('2d');tg.lineCap='round';const tip=()=>{tg.clearRect(0,0,600,400);if(!last||!raw)return;tg.strokeStyle=col;tg.lineWidth=lw;tg.beginPath();tg.moveTo(last[0]*600,last[1]*400);tg.lineTo(raw[0]*600,raw[1]*400);tg.stroke()};
       const selW=()=>box.querySelectorAll('[data-w]').forEach(b=>b.style.outline=+b.dataset.w===lw?'4px solid #ffb400':'none');
-      const pos=e=>{const r=c.getBoundingClientRect(),k=v=>Math.round(clamp(v,0,1)*1000)/1000;return[k((e.x-r.left-c.clientLeft)/c.clientWidth),k((e.y-r.top-c.clientTop)/c.clientHeight)]};
+      const pos=e=>{const r=MG3D.rect(c),k=v=>Math.round(clamp(v,0,1)*1000)/1000;return[k((e.x-r.left-c.clientLeft)/c.clientWidth),k((e.y-r.top-c.clientTop)/c.clientHeight)]};
       /* un toc fa un punt; arrossegant es dibuixa la línia. Entre punt i punt es fa una corba, perquè surti rodona encara que vagis de pressa. Mana l'últim dit que toca */
       let did=null,raw=null;const flush=()=>{if(buf.length>1||(buf.length&&nw)){send('stroke',{c:col,w:lw,n:nw,p:buf});nw=false;buf=last?[last]:[]}};
       const curve=(q,to)=>{const a=last,n=Math.max(1,Math.min(12,Math.ceil(Math.hypot(to[0]-a[0],to[1]-a[1])/.02)));g.strokeStyle=col;g.lineWidth=lw;g.beginPath();g.moveTo(a[0]*600,a[1]*400);
@@ -991,19 +990,19 @@ window.Minigames={
       return;
     }
     if(d.g==='color'){
-      /* la mostra del teu color ocupa tot el que queda lliure, de vora a vora, per comparar-la bé amb la tele */
+      /* la mostra del teu color ocupa mitja pantalla, per comparar-la bé amb la tele */
       let c=(d.from||[180,60,50]).slice();const ct0=Date.now(),secs=d.secs||22;
-      box.innerHTML=`<div id="csw" class="fill"><b id="ccd"></b></div>
-        <div id="cbars">${['To','Intensitat','Llum'].map(t=>`<div><b>${t}</b><div class="cbar" role="slider" aria-label="${t}"><i></i></div></div>`).join('')}</div>
-        <div class="row"><button id="csend" style="min-height:56px">Enviar</button></div>`;
-      if(!$('#cbarCss')){const st=document.createElement('style');st.id='cbarCss';st.textContent='#pGame #csw{position:relative;min-height:90px;margin:-12px -12px 0;border-bottom:4px solid #1f2d3d}#ccd{position:absolute;right:10px;top:10px;background:#fffdf6;border:3px solid #1f2d3d;border-radius:14px;padding:0 10px;font:400 26px/36px "Lilita One"}#cbars b{display:block;font:800 15px/20px Nunito,sans-serif}.cbar{position:relative;box-sizing:border-box;height:52px;border-radius:16px;border:3px solid #1f2d3d;margin:2px 0 6px}.cbar i{position:absolute;top:-6px;width:40px;height:58px;box-sizing:border-box;margin-left:-20px;border-radius:14px;background:#fff;border:4px solid #1f2d3d;pointer-events:none}@media(max-height:680px){.cbar{height:40px}.cbar i{height:46px}}';document.head.appendChild(st)}
+      box.innerHTML=`<div class="sd"><div id="csw" class="fill"><b id="ccd"></b></div>
+        <div class="col"><div id="cbars">${['To','Intensitat','Llum'].map(t=>`<div><b>${t}</b><div class="cbar" role="slider" aria-label="${t}"><i></i></div></div>`).join('')}</div>
+        <div class="row"><button id="csend" style="min-height:44px">Enviar</button></div></div></div>`;
+      if(!$('#cbarCss')){const st=document.createElement('style');st.id='cbarCss';st.textContent='#pGame #csw{position:relative;border-radius:22px;border:4px solid #1f2d3d}#ccd{position:absolute;right:10px;top:10px;background:#fffdf6;border:3px solid #1f2d3d;border-radius:14px;padding:0 10px;font:400 26px/36px "Lilita One"}#cbars b{display:block;font:800 14px/16px Nunito,sans-serif}.cbar{position:relative;box-sizing:border-box;height:38px;border-radius:16px;border:3px solid #1f2d3d;margin:2px 0 6px}.cbar i{position:absolute;top:-6px;width:40px;height:44px;box-sizing:border-box;margin-left:-20px;border-radius:14px;background:#fff;border:4px solid #1f2d3d;pointer-events:none}';document.head.appendChild(st)}
       /* barres pròpies: les del navegador, a l'iPhone només es mouen si agafes just el botonet. Aquí val tocar o arrossegar a qualsevol lloc;
          si el dit cau entre dues barres, mou la més propera, i no la deixa fins que l'aixeques */
       const MX=[359,100,100],bars=[...box.querySelectorAll('.cbar')],on=new Map();
       const up=()=>{bars.forEach((b,i)=>b.firstChild.style.left=`calc(20px + (100% - 40px)*${c[i]/MX[i]})`);$('#csw').style.background=hslS(c);
         bars[0].style.background='linear-gradient(90deg,'+[0,60,120,180,240,300,359].map(h=>`hsl(${h} 80% 50%)`).join()+')';bars[1].style.background=`linear-gradient(90deg,hsl(${c[0]} 0% ${c[2]}%),hsl(${c[0]} 100% ${c[2]}%))`;bars[2].style.background=`linear-gradient(90deg,#000,hsl(${c[0]} ${c[1]}% 50%),#fff)`};
-      const mv=e=>{const i=on.get(e.id),r=bars[i].getBoundingClientRect();c[i]=Math.round(clamp((e.x-r.left-23)/(r.width-46),0,1)*MX[i]);up()};
-      MG3D.fingers($('#cbars'),{down(e){const far=b=>{const r=b.getBoundingClientRect();return Math.abs(e.y-r.top-r.height/2)};on.set(e.id,bars.reduce((m,b,i)=>far(b)<far(bars[m])?i:m,0));mv(e)},move:mv,up(e){on.delete(e.id)}});up();
+      const mv=e=>{const i=on.get(e.id),r=MG3D.rect(bars[i]);c[i]=Math.round(clamp((e.x-r.left-23)/(r.width-46),0,1)*MX[i]);up()};
+      MG3D.fingers($('#cbars'),{down(e){const far=b=>{const r=MG3D.rect(b);return Math.abs(e.y-r.top-r.height/2)};on.set(e.id,bars.reduce((m,b,i)=>far(b)<far(bars[m])?i:m,0));mv(e)},move:mv,up(e){on.delete(e.id)}});up();
       /* fins que no s'acaba el temps, val l'últim que hagis posat */
       const e=$('#ccd');let lc='',ls=-1,sentC=false;const put=a=>send(a,[...c,d.k]),fin=()=>{if(sentC)return;sentC=true;clearInterval(iv);put('color')};
       const tick=()=>{if(!document.body.contains(e)){clearInterval(iv);return}
@@ -1041,9 +1040,8 @@ window.Minigames={
     }
     if(d.g==='map'){
       let pin=null,sent=false,sc=1,tx=0,ty=0;const ptrs=new Map();let pinch=null,pan=null,down=null,grab=null;
-      box.innerHTML=`<h2>On és ${esc(d.city)}?</h2><p style="font-size:15px">Toca per marcar i arrossega el punt per afinar</p>
-        <div id="mpb" class="fill" style="position:relative;width:100%;border-radius:14px;overflow:hidden;border:3px solid #1f2d3d;touch-action:none;background:#7fcbe8"><div id="mpi" style="position:absolute;left:0;top:0;transform-origin:0 0"><img src="${MAPV.img}" alt="" style="width:100%;height:100%;display:block;pointer-events:none"><i id="mpp" style="display:none;position:absolute;width:20px;height:20px;border-radius:50%;background:#ff5a5f;border:3px solid #fff;box-shadow:0 0 0 2px #1f2d3d;transform:translate(-50%,-50%)"></i></div></div>
-        <div class="row"><button id="mzo" style="font-size:40px;flex:0 0 76px;padding:0">−</button><button id="mzi" style="font-size:40px;flex:0 0 76px;padding:0">+</button><button id="mpok" disabled style="opacity:.5">Confirmar</button></div>`;
+      box.innerHTML=`<div class="sd" style="grid-template-columns:minmax(0,1fr) 168px"><div id="mpb" class="fill" style="position:relative;width:100%;border-radius:14px;overflow:hidden;border:3px solid #1f2d3d;touch-action:none;background:#7fcbe8"><div id="mpi" style="position:absolute;left:0;top:0;transform-origin:0 0"><img src="${MAPV.img}" alt="" style="width:100%;height:100%;display:block;pointer-events:none"><i id="mpp" style="display:none;position:absolute;width:20px;height:20px;border-radius:50%;background:#ff5a5f;border:3px solid #fff;box-shadow:0 0 0 2px #1f2d3d;transform:translate(-50%,-50%)"></i></div></div>
+        <div class="col"><h2 style="font-size:24px">On és ${esc(d.city)}?</h2><p style="font-size:13px">Toca per marcar i arrossega el punt per afinar</p><div class="row"><button id="mzo" style="font-size:36px;min-height:50px">−</button><button id="mzi" style="font-size:36px;min-height:50px">+</button></div><button id="mpok" disabled style="opacity:.5;min-height:52px;padding:0">Confirmar</button></div></div>`;
       const mb=$('#mpb'),mi=$('#mpi'),pp=$('#mpp'),ok=$('#mpok');
       /* el mapa sempre omple el requadre, sigui alt o ample */
       let BH=0,MW=0;const size=()=>{const o=MW;MW=Math.max(mb.clientHeight*MAPV.W/MAPV.H,mb.clientWidth);BH=MW*MAPV.H/MAPV.W;mi.style.width=MW+'px';mi.style.height=BH+'px';if(o){tx*=MW/o;ty*=MW/o}};size();tx=(mb.clientWidth-MW)/2;
@@ -1051,7 +1049,7 @@ window.Minigames={
         mi.style.willChange='transform';clearTimeout(wt);wt=setTimeout(()=>mi.style.willChange='',180);mi.style.transform=`translate(${tx}px,${ty}px) scale(${sc})`;pp.style.transform=`translate(-50%,-50%) scale(${1/sc})`};
       const zoomAt=(f,cx,cy)=>{const ns=clamp(sc*f,1,12);tx=cx-(cx-tx)*ns/sc;ty=cy-(cy-ty)*ns/sc;sc=ns;apply()};
       $('#mzi').onclick=()=>zoomAt(1.8,mb.clientWidth/2,mb.clientHeight/2);$('#mzo').onclick=()=>zoomAt(1/1.8,mb.clientWidth/2,mb.clientHeight/2);
-      const loc=e=>{const r=mb.getBoundingClientRect();return{x:e.x-r.left-mb.clientLeft,y:e.y-r.top-mb.clientTop}};
+      const loc=e=>{const r=MG3D.rect(mb);return{x:e.x-r.left-mb.clientLeft,y:e.y-r.top-mb.clientTop}};
       /* el punt va on és el dit ara, no on ha començat el toc; i si l'agafes, es mou el mateix que el dit, sense saltar-hi a sota */
       const mark=(x,y)=>{pin=[clamp((x-tx)/sc/MW,0,1),clamp((y-ty)/sc/BH,0,1)];pp.style.display='block';pp.style.left=pin[0]*100+'%';pp.style.top=pin[1]*100+'%';ok.disabled=false;ok.style.opacity=1};
       MG3D.fingers(mb,{
@@ -1075,17 +1073,13 @@ window.Minigames={
       if(window.ResizeObserver)new ResizeObserver(()=>{if(mb.clientHeight){size();apply()}}).observe(mb);
       return;
     }
-    if(d.g==='word'){
-      box.innerHTML=`<h2>${esc(d.title)}</h2><p>${esc(d.sub||'')}</p><input id="txv" autocomplete="off" autocapitalize="off" maxlength="30" placeholder="Una paraula"><div class="row"><button id="tb">Enviar</button></div><div class="msg" id="tm"></div>`;
-      const go=()=>{const v=$('#txv').value.trim();if(!v)return;if(/\s/.test(v)){$('#tm').textContent='Només una paraula!';return}send('text',v)};
-      $('#txv').addEventListener('input',()=>{$('#txv').value=$('#txv').value.replace(/\s+/g,'');$('#tm').textContent=''});
-      $('#tb').onclick=go;$('#txv').addEventListener('keydown',e=>{if(e.key==='Enter')go()});$('#txv').focus({preventScroll:true});
-      return;
-    }
-    if(d.g==='text'){
-      box.innerHTML=`<h2>${esc(d.title)}</h2><input id="txv" autocomplete="off" autocapitalize="off" placeholder="Escriu la resposta"><div class="row"><button id="tb">Enviar</button></div>`;
-      const go=()=>{const v=$('#txv').value.trim();if(v){send('text',v);$('#txv').value=''}};
-      $('#tb').onclick=go;$('#txv').addEventListener('keydown',e=>{if(e.key==='Enter')go()});$('#txv').focus({preventScroll:true});
+    if(d.g==='word'||d.g==='text'){
+      const one=d.g==='word';let v='';
+      box.innerHTML=`<h2 style="font-size:24px">${esc(d.title)}${d.sub?` <small style="font:800 15px Nunito,sans-serif">${esc(d.sub)}</small>`:''}</h2><div class="row"><b id="txv" data-p="${one?'Una paraula':'Escriu la resposta'}"></b><button id="tb" style="flex:0 0 150px;min-height:52px">Enviar</button></div>
+        <div class="kb">${['qwertyuiopàèé','asdfghjklçíïò',(one?'zxcvbnm⌫':'zxcvbnm ⌫')+'óúü'].map(r=>`<div>${[...r].map(k=>`<button data-k="${k}"${k===' '||k==='⌫'?` style="flex-grow:${k===' '?2.2:1.4};background:#c4d3dd"`:/[a-zç]/.test(k)?'':' style="background:#ffefc2"'}>${k===' '?'espai':k}</button>`).join('')}</div>`).join('')}</div>`;
+      const show=()=>{$('#txv').textContent=v};
+      box.querySelectorAll('[data-k]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();const k=b.dataset.k;v=k==='⌫'?v.slice(0,-1):(v+k).slice(0,30);show();try{navigator.vibrate(10)}catch(x){}}));
+      $('#tb').onclick=()=>{const t=v.trim();if(!t)return;send('text',t);if(!one){v='';show()}};
       return;
     }
   }
