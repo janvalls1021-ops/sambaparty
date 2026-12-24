@@ -577,7 +577,7 @@ async function flySwap(a,b){
 let FORCE=new URLSearchParams(location.search).get('force');
 async function resolve(p,rank){const b=p.pos;await resolveTile(p,rank);if(p.st&&!p.inV){const d=p.pos-b;if(d>0)p.st.fwd+=d;else p.st.back-=d}}
 async function resolveTile(p,rank){
-  let t=LAYOUT[p.pos];if(FORCE){t=FORCE;FORCE=null;if(LAYOUT[p.pos]!==t&&LAYOUT.includes(t)){p.pos=LAYOUT.indexOf(t);Board3D.place()}} /* ?force=W, per provar: el porta a una casella d'aquella mena */
+  let t=LAYOUT[p.pos];if(FORCE){t=FORCE;FORCE=null;if(LAYOUT[p.pos]!==t&&LAYOUT.includes(t)){p.pos=LAYOUT.indexOf(t);Board3D.place()}if(t==='Q'&&!GATES[1].open){GATES[1].need=1;await wallEvent(p,GATES[1],0);return}} /* ?force=W, per provar: el porta a una casella d'aquella mena (Q: guanya l'ogre) */
   if(t!=='N'&&!p.inV){camOn(p,1.3);await sleep(500)} /* acostament curt a la casella especial */
   const PLUS={A:3,E:4,H:5},MINUS={R:3,J:4,M:5,K:6};
   if(PLUS[t]){const n=PLUS[t];say('Trampolí!',p.name+' rebota '+n+' caselles endavant');Sfx.play('good');await sleep(600);

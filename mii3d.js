@@ -29,11 +29,13 @@ function make(ch,raw){
   /* cops i relliscades: spr.act={kind:'punch'|'kick'|'slide', side, w: agafar embranzida 0..1, h: cop clavat 0..1, tilt}; spr.face = cap on mira, en angle del món */
   /* gestos propis de la skin (gestos.js) */
   const GE=window.Gestos&&!W.horse?Gestos.rig(ch.look,{W,arms,legs,body,hp,pv,lift,sq,mid,raw,color:ch.color||'#3a86ff',skin:f.skin,spr}):null;if(GE){spr.calm=GE.g.calm;spr.glide=GE.g.glide;spr.snow=GE.g.snow;spr.moves=GE.g.moves;spr.ogre=GE.g.ogre}
-  let was=false;
+  spr.horse=!!W.horse;let was=false;
   function act(){const A=spr.act;if(!A){if(was){was=false;[...arms,...legs].forEach(l=>l.scale.set(1,1,1))}return}was=true;const w=A.w||0,h=A.h||0,q=A.side?1:0,mix=(a,b,c)=>(a+(b-a)*w)*(1-h)+c*h;
     if(A.kind==='slide'){arms.forEach((a,i)=>{if(!(W.fixArm&&i))a.rotation.set(-.3,0,(i?1:-1)*(2.1+Math.sin(performance.now()/70+i)*.25))});legs.forEach((l,i)=>l.rotation.set(-1.4,0,(i?1:-1)*.16));body.rotation.set(A.tilt||0,0,0);return}
     /* capbussada: braços per davant del cap i cames estirades que pataleja */
     if(A.kind==='dive'){arms.forEach((a,i)=>{if(!(W.fixArm&&i))a.rotation.set(0,0,(i?1:-1)*2.9)});legs.forEach((l,i)=>l.rotation.set((i?1:-1)*Math.sin(performance.now()/45)*.35,0,0));body.rotation.set(A.tilt||0,0,0);return}
+    /* coça del centaure: agafa pes al davant, aixeca la gropa i estira les potes del darrere (les potes, més avall, amb el cavall) */
+    if(A.kind==='coca'){arms.forEach((a,i)=>a.rotation.set(mix(-.3,-.9,.4),0,(i?1:-1)*mix(.2,.35,1.5)));body.rotation.set(mix(0,-.16,.62),0,0);return}
     /* botó: braç amunt i cop avall */
     if(A.kind==='press'){const i=W.fixArm?0:q;arms[i].rotation.set(mix(-.3,-2.7,-1.1),0,0);arms[i].scale.set(1,1+.15*h,1);body.rotation.x=.3*h-.1*w*(1-h);return}
     /* estirar la corda: braços endavant i cames clavades; h = estrebada */
@@ -64,7 +66,8 @@ function make(ch,raw){
     /* centaure: trota amb les potes creuades i els genolls doblegats; quan guanya s'alça de potes; quiet, ensenya el cos de cavall de costat */
     if(W.horse){const K=W.knees,tr=free&&!spr.act&&!spr.air?mv:0,re=up&&!spr.air?1:0,c=Math.cos(t*13);W.hind.forEach((l,i)=>{l.rotation.copy(legs[1-i].rotation);if(re)l.rotation.set(.34,0,0)});
       legs.forEach((l,i)=>{const s=i?1:-1;if(re)l.rotation.set(-.75+Math.sin(t*9+i*2.4)*.35,0,0);K[i].rotation.x=re?1.15+Math.sin(t*9+i*2.4+1)*.4:tr*1.15*Math.max(0,-s*c)+(spr.air?.9*spr.air*i:sit?.2:0);K[2+i].rotation.x=-tr*.7*Math.max(0,s*c)});
-      const ya=-.55+.35*mv;W.horse.rotation.set(-.34*re,ya,0);W.horse.position.set(Math.sin(ya)*.3*re,.05*re,Math.cos(ya)*.3*re); /* gira per la cintura */body.position.y=-mid+.24*re+tr*.035*Math.abs(c)}
+      const ya=-.55+.35*mv;W.hind.forEach(l=>l.scale.y=1);W.horse.rotation.set(-.34*re,ya,0);W.horse.position.set(Math.sin(ya)*.3*re,.05*re,Math.cos(ya)*.3*re); /* gira per la cintura */body.position.y=-mid+.24*re+tr*.035*Math.abs(c);
+      const A=spr.act;if(A&&A.kind==='coca'){const u=A.w||0,h=A.h||0,m=(b,q)=>b*u*(1-h)+q*h;W.horse.rotation.set(m(-.05,.12),0,0);W.horse.position.set(0,0,0);legs.forEach((l,i)=>{l.rotation.set(m(.2,-.85),0,0);K[i].rotation.x=m(.1,.9)});W.hind.forEach((l,i)=>{l.rotation.set(m(-.75,1.15+i*.12),0,(i?1:-1)*.06*h);K[2+i].rotation.x=m(1.1,0);l.scale.set(1,1+.35*h,1)})}}
     hp.rotation.set(sad?.3:tied?.15:ski&&free?-.2*mv:up?-.08:0,diva&&free?Math.sin(t*1.6)*.16:Math.sin(t*.9+b0)*.07,sad?.08:tied?Math.sin(t*3)*.15:sit?Math.sin(t*5)*.12:diva&&free?Math.sin(t*2.2+1)*.06:up?Math.sin(t*8)*.06:0);
     if(GE)GE.apply(t,mv,up,sad,tied||sit||spr.talk||spr.hang!==undefined);
     {const q=(t+b0)%3.7,o=q<.13?Math.max(.08,Math.abs(q-.065)/.065):1;bl.forEach(e=>e.scale.y=o)}
