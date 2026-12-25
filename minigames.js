@@ -94,7 +94,7 @@ function css(){
 #mg.show .chip.ok .desk{background:linear-gradient(180deg,#3ee0c8,#1b8a80)}#mg.show .chip.bad .desk{background:linear-gradient(180deg,#ff7b7b,#b8343a)}
 .qopts div{background:rgba(255,255,255,.14);border-radius:18px;padding:14px 18px;font:400 26px "Lilita One";display:flex;gap:12px;align-items:center}
 .qopts div b{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;font-size:22px;flex:none}
-.qopts div.ok{background:#2ec4b6;outline:8px solid #6fd34e;outline-offset:4px;box-shadow:0 0 0 16px rgba(111,211,78,.35),0 0 40px #6fd34e;transform:scale(1.07);position:relative;z-index:1}.qopts div.ok::after{content:'✔';position:absolute;right:-18px;top:-18px;width:44px;height:44px;border-radius:50%;background:#6fd34e;color:#fff;font:900 28px/44px Nunito;text-align:center;border:4px solid #1f2d3d}.qopts.rev div:not(.ok){opacity:.35}
+.qopts div.ok{background:#2ec4b6;outline:8px solid #6fd34e;outline-offset:4px;box-shadow:0 0 0 16px rgba(111,211,78,.35),0 0 40px #6fd34e;transform:scale(1.07);position:relative;z-index:1}.qopts div.ok::after{content:'✔';position:absolute;right:-18px;top:-18px;width:44px;height:44px;border-radius:50%;background:#6fd34e;color:#fff;font:900 28px/44px Nunito;text-align:center;border:4px solid #1f2d3d}.qopts.rev div:not(.ok){opacity:.55}.qopts .who{margin-left:auto;display:flex;padding-left:12px}.qopts .who>*{margin-left:-10px}
 .draw{width:min(440px,56vh);aspect-ratio:1;background:#fffdf6;border-radius:26px;box-shadow:0 10px 0 rgba(0,0,0,.3)}
 .draw path,.draw circle,.draw ellipse{stroke:#1f2d3d;stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round}
 .tbl{display:grid;gap:8px;width:min(720px,100%)}
@@ -153,46 +153,71 @@ const rankBy=(list,score)=>[...list].sort((a,b)=>score(b)-score(a));
 
 const COLS=[['#ff5a5f','vermell'],['#ffd166','groc'],['#2ec4b6','verd'],['#3a86ff','blau']];
 /* =============== BANDERES =============== */
-/* [codi, nom, nivell, rivals que s'hi assemblen (opcional)] · imatges de flagcdn.com */
+/* [codi, nom, nivell, tres rivals que s'hi assemblen] · les imatges són a flags/, amb el mateix codi */
 const FLAGS=[
   /* fàcils: banderes conegudes, però amb opcions que s'hi assemblen */
   ['es','Espanya',1,['Andorra','Colòmbia','Portugal']],['fr','França',1,['Països Baixos','Itàlia','Rússia']],['it','Itàlia',1,['Irlanda','Mèxic','Hongria']],['de','Alemanya',1,['Bèlgica','Espanya','Àustria']],
   ['pt','Portugal',1,['Espanya','Brasil','Itàlia']],['gb','Regne Unit',1,['Austràlia','Estats Units','Nova Zelanda']],['us','Estats Units',1,['Regne Unit','Libèria','Xile']],['br','Brasil',1,['Portugal','Colòmbia','Argentina']],
   ['jp','Japó',1,['Corea del Sud','Bangladesh','Xina']],['ca','Canadà',1,['Suïssa','Perú','Àustria']],['ar','Argentina',1,['Uruguai','Grècia','Hondures']],['mx','Mèxic',1,['Itàlia','Irlanda','Hongria']],
   ['cn','Xina',1,['Vietnam','Turquia','Japó']],['ch','Suïssa',1,['Dinamarca','Àustria','Canadà']],['gr','Grècia',1,['Uruguai','Argentina','Israel']],['se','Suècia',1,['Finlàndia','Noruega','Dinamarca']],
-  /* mitjanes: països menys vistos i opcions molt semblants */
-  ['nl','Països Baixos',2,['Luxemburg','França','Rússia']],['be','Bèlgica',2,['Alemanya','Romania','Txad']],['ie','Irlanda',2,['Costa d\'Ivori','Itàlia','Mèxic']],['at','Àustria',2,['Letònia','Líban','Polònia']],
-  ['dk','Dinamarca',2,['Suïssa','Noruega','Suècia']],['no','Noruega',2,['Islàndia','Dinamarca','Finlàndia']],['fi','Finlàndia',2,['Suècia','Islàndia','Grècia']],['pl','Polònia',2,['Indonèsia','Singapur','Àustria']],
-  ['ma','Marroc',2,['Vietnam','Turquia','Tunísia']],['tr','Turquia',2,['Tunísia','Algèria','Vietnam']],['in','Índia',2,['Níger','Irlanda','Costa d\'Ivori']],['au','Austràlia',2,['Nova Zelanda','Regne Unit','Fiji']],
-  ['co','Colòmbia',2,['Equador','Veneçuela','Bolívia']],['cl','Xile',2,['Panamà','Cuba','Puerto Rico']],['ua','Ucraïna',2,['Suècia','Kazakhstan','Romania']],['hr','Croàcia',2,['Sèrbia','Eslovàquia','Eslovènia']],
+  ['nl','Països Baixos',1,['França','Rússia','Paraguai']],['be','Bèlgica',1,['Alemanya','Romania','Txad']],['ie','Irlanda',1,['Costa d\'Ivori','Itàlia','Mèxic']],['dk','Dinamarca',1,['Suïssa','Noruega','Suècia']],
+  ['no','Noruega',1,['Islàndia','Dinamarca','Finlàndia']],['pl','Polònia',1,['Indonèsia','Singapur','Àustria']],['ma','Marroc',1,['Vietnam','Turquia','Tunísia']],['tr','Turquia',1,['Tunísia','Algèria','Vietnam']],
+  ['in','Índia',1,['Níger','Irlanda','Costa d\'Ivori']],['au','Austràlia',1,['Nova Zelanda','Regne Unit','Fiji']],['co','Colòmbia',1,['Equador','Veneçuela','Bolívia']],['ua','Ucraïna',1,['Suècia','Kazakhstan','Romania']],
+  ['kr','Corea del Sud',1,['Japó','Xina','Corea del Nord']],
+  /* mitjanes: es poden endevinar si t'hi fixes */
+  ['at','Àustria',2,['Letònia','Líban','Polònia']],['fi','Finlàndia',2,['Suècia','Islàndia','Grècia']],['cl','Xile',2,['Panamà','Cuba','Puerto Rico']],['hr','Croàcia',2,['Sèrbia','Eslovàquia','Eslovènia']],
   ['hu','Hongria',2,['Itàlia','Bulgària','Iran']],['ru','Rússia',2,['Eslovènia','Eslovàquia','Sèrbia']],['cz','Txèquia',2,['Filipines','Eslovàquia','Polònia']],['cu','Cuba',2,['Puerto Rico','Xile','Grècia']],
-  /* també mitjanes: banderes gairebé idèntiques, però de països que es poden endevinar */
-  ['td','Txad',2,['Mali','Andorra','Moldàvia']],['ro','Romania',2,['Colòmbia','Andorra','Moldàvia']],['id','Indonèsia',2,['Àustria','Polònia','Singapur']],['mc','Mònaco',2,['Malta','Polònia','Singapur']],
-  ['ci','Costa d\'Ivori',2,['Irlanda','Níger','Itàlia']],['ne','Níger',2,['Índia','Costa d\'Ivori','Irlanda']],['lu','Luxemburg',2,['Països Baixos','Paraguai','Croàcia']],['nz','Nova Zelanda',2,['Austràlia','Fiji','Tuvalu']],
-  ['si','Eslovènia',2,['Eslovàquia','Rússia','Sèrbia']],['sk','Eslovàquia',2,['Eslovènia','Rússia','Sèrbia']],['ve','Veneçuela',2,['Colòmbia','Equador','Bolívia']],['ec','Equador',2,['Colòmbia','Veneçuela','Bolívia']],
-  ['sn','Senegal',2,['Mali','Guinea','Camerun']],['ml','Mali',2,['Senegal','Guinea','Camerun']],['gn','Guinea',2,['Mali','Senegal','Bolívia']],['qa','Qatar',2,['Bahrain','Letònia','Iemen']],['bh','Bahrain',2,['Qatar','Letònia','Iemen']],
-  ['ee','Estònia',2,['Letònia','Lituània','Botswana']],['lt','Lituània',2,['Bolívia','Ghana','Etiòpia']],['bo','Bolívia',2,['Ghana','Lituània','Guinea']],['md','Moldàvia',2,['Andorra','Romania','Txad']],
-  ['pe','Perú',2,['Canadà','Letònia','Àustria']],['sy','Síria',2,['Palestina','Emirats Àrabs Units','Kuwait']],['ye','Iemen',2,['Egipte','Iraq','Sudan']],['kw','Kuwait',2,['Emirats Àrabs Units','Jordània','Palestina']],['ae','Emirats Àrabs Units',2,['Kuwait','Jordània','Sudan']],
-  ['tt','Trinitat i Tobago',2,['Namíbia','Tanzània','Saint Kitts i Nevis']],['tz','Tanzània',2,['Trinitat i Tobago','Namíbia','Saint Kitts i Nevis']],
+  ['ro','Romania',2,['Colòmbia','Andorra','Moldàvia']],['id','Indonèsia',2,['Àustria','Polònia','Singapur']],['mc','Mònaco',2,['Malta','Polònia','Singapur']],['ci','Costa d\'Ivori',2,['Irlanda','Níger','Itàlia']],
+  ['nz','Nova Zelanda',2,['Austràlia','Fiji','Tuvalu']],['ve','Veneçuela',2,['Colòmbia','Equador','Bolívia']],['ec','Equador',2,['Colòmbia','Veneçuela','Bolívia']],['qa','Qatar',2,['Bahrain','Letònia','Iemen']],
+  ['pe','Perú',2,['Canadà','Letònia','Àustria']],['il','Israel',2,['Grècia','Finlàndia','Argentina']],['eg','Egipte',2,['Iraq','Síria','Iemen']],['is','Islàndia',2,['Noruega','Finlàndia','Dinamarca']],
+  ['uy','Uruguai',2,['Grècia','Argentina','Cuba']],['vn','Vietnam',2,['Xina','Marroc','Turquia']],['dz','Algèria',2,['Tunísia','Pakistan','Turquia']],['tn','Tunísia',2,['Turquia','Algèria','Marroc']],
+  ['rs','Sèrbia',2,['Croàcia','Eslovènia','Eslovàquia']],['bg','Bulgària',2,['Hongria','Itàlia','Iran']],['jm','Jamaica',2,['Sud-àfrica','Brasil','Tanzània']],['za','Sud-àfrica',2,['Jamaica','Kenya','Zimbàbue']],
+  ['sg','Singapur',2,['Indonèsia','Polònia','Mònaco']],['ph','Filipines',2,['Txèquia','Cuba','Puerto Rico']],['cy','Xipre',2,['Kosovo','Geòrgia','Malta']],['al','Albània',2,['Montenegro','Sèrbia','Turquia']],
+  ['th','Tailàndia',2,['Costa Rica','Cambodja','Països Baixos']],['ir','Iran',2,['Hongria','Bulgària','Tadjikistan']],['pk','Pakistan',2,['Algèria','Turkmenistan','Aràbia Saudita']],['sa','Aràbia Saudita',2,['Pakistan','Algèria','Líbia']],
+  ['np','Nepal',2,['Bhutan','Índia','Cambodja']],['ke','Kenya',2,['Malawi','Uganda','Sud-àfrica']],
+  /* difícils: països menys vistos o banderes gairebé idèntiques */
+  ['td','Txad',3,['Mali','Andorra','Moldàvia']],['ne','Níger',3,['Índia','Costa d\'Ivori','Irlanda']],['lu','Luxemburg',3,['França','Paraguai','Croàcia']],['si','Eslovènia',3,['Eslovàquia','Rússia','Sèrbia']],
+  ['sk','Eslovàquia',3,['Eslovènia','Rússia','Sèrbia']],['sn','Senegal',3,['Mali','Guinea','Camerun']],['ml','Mali',3,['Senegal','Guinea','Camerun']],['gn','Guinea',3,['Mali','Senegal','Bolívia']],
+  ['bh','Bahrain',3,['Qatar','Letònia','Iemen']],['ee','Estònia',3,['Letònia','Lituània','Botswana']],['lt','Lituània',3,['Bolívia','Ghana','Etiòpia']],['bo','Bolívia',3,['Ghana','Lituània','Guinea']],
+  ['md','Moldàvia',3,['Andorra','Romania','Txad']],['sy','Síria',3,['Palestina','Emirats Àrabs Units','Kuwait']],['ye','Iemen',3,['Egipte','Iraq','Sudan']],['kw','Kuwait',3,['Emirats Àrabs Units','Jordània','Palestina']],
+  ['ae','Emirats Àrabs Units',3,['Kuwait','Jordània','Sudan']],['tt','Trinitat i Tobago',3,['Namíbia','Tanzània','Saint Kitts i Nevis']],['tz','Tanzània',3,['Trinitat i Tobago','Namíbia','Saint Kitts i Nevis']],['lv','Letònia',3,['Àustria','Qatar','Polònia']],
+  ['pa','Panamà',3,['Xile','República Dominicana','Cuba']],['ge','Geòrgia',3,['Suïssa','Malta','Dinamarca']],['am','Armènia',3,['Colòmbia','Lituània','Azerbaidjan']],['az','Azerbaidjan',3,['Uzbekistan','Armènia','Turquia']],
+  ['kz','Kazakhstan',3,['Uzbekistan','Ucraïna','Palau']],['iq','Iraq',3,['Egipte','Síria','Iemen']],['jo','Jordània',3,['Palestina','Sudan','Kuwait']],['lb','Líban',3,['Àustria','Perú','Canadà']],
+  ['py','Paraguai',3,['Luxemburg','Països Baixos','Croàcia']],['gh','Ghana',3,['Bolívia','Etiòpia','Camerun']],['cm','Camerun',3,['Senegal','Ghana','Mali']],['et','Etiòpia',3,['Ghana','Bolívia','Lituània']],
+  ['mt','Malta',3,['Polònia','Mònaco','Geòrgia']],['cr','Costa Rica',3,['Tailàndia','Cuba','Panamà']],['mk','Macedònia del Nord',3,['Kirguizistan','Montenegro','Albània']],['ba','Bòsnia i Hercegovina',3,['Kosovo','Ucraïna','Nauru']],
+  ['hn','Hondures',3,['Nicaragua','El Salvador','Argentina']],['gt','Guatemala',3,['Hondures','Nicaragua','Argentina']],['bd','Bangladesh',3,['Japó','Palau','Algèria']],['kh','Cambodja',3,['Tailàndia','Laos','Nepal']],
+  ['ug','Uganda',3,['Kenya','Alemanya','Bèlgica']],['na','Namíbia',3,['Tanzània','Sud-àfrica','Trinitat i Tobago']],['lk','Sri Lanka',3,['Bhutan','Montenegro','Índia']],
   /* impossibles: microestats i illes que gairebé ningú coneix, amb opcions igual de desconegudes */
-  ['nr','Nauru',3,['Djibouti','Brunei','Sierra Leone']],['tv','Tuvalu',3,['Brunei','Maldives','Kirguizistan']],['pw','Palau',3,['Djibouti','Guinea Bissau','Brunei']],['vu','Vanuatu',3,['Libèria','Illes Marshall','Micronèsia']],['ki','Kiribati',3,['Turkmenistan','Guinea Bissau','Guinea Equatorial']],['sb','Illes Salomó',3,['Lesotho','Burundi','Turkmenistan']],['fm','Micronèsia',3,['Illes Salomó','Vanuatu','Djibouti']],['mh','Illes Marshall',3,['Niue','Kiribati','Palau']],['to','Tonga',3,['Sierra Leone','Turkmenistan','Timor Oriental']],['ws','Samoa',3,['Eritrea','Lesotho','Tuvalu']],['nu','Niue',3,['Burundi','São Tomé i Príncipe','Mongòlia']],['tk','Tokelau',3,['Djibouti','Lesotho','Bhutan']],['wf','Wallis i Futuna',3,['Burundi','Lesotho','Illes Salomó']],['st','São Tomé i Príncipe',3,['Burundi','Nauru','Tadjikistan']],['km','Comores',3,['Guinea Bissau','Palau','Tuvalu']],['dj','Djibouti',3,['Tuvalu','Micronèsia','Timor Oriental']],['gq','Guinea Equatorial',3,['Illes Marshall','Burundi','Nauru']],['gw','Guinea Bissau',3,['Kirguizistan','Comores','Niue']],['sl','Sierra Leone',3,['Comores','Libèria','Tadjikistan']],['lr','Libèria',3,['Micronèsia','Guinea Equatorial','Illes Marshall']],['bi','Burundi',3,['Lesotho','Samoa','Djibouti']],['ls','Lesotho',3,['Nauru','Eswatini','Palau']],['sz','Eswatini',3,['Comores','Burundi','Tonga']],['er','Eritrea',3,['São Tomé i Príncipe','Guinea Bissau','Maldives']],['bt','Bhutan',3,['Tadjikistan','Palau','Eswatini']],['kg','Kirguizistan',3,['Tonga','Niue','Bhutan']],['tm','Turkmenistan',3,['Illes Marshall','Guinea Equatorial','Samoa']],['tj','Tadjikistan',3,['Nauru','Palau','Sierra Leone']],['bn','Brunei',3,['Bhutan','Vanuatu','Wallis i Futuna']],['tl','Timor Oriental',3,['Vanuatu','Tadjikistan','Samoa']],['mv','Maldives',3,['Wallis i Futuna','Palau','Mongòlia']],['mn','Mongòlia',3,['Nauru','Tadjikistan','Lesotho']]
+  ['nr','Nauru',4,['Djibouti','Brunei','Sierra Leone']],['tv','Tuvalu',4,['Brunei','Maldives','Kirguizistan']],['pw','Palau',4,['Djibouti','Guinea Bissau','Brunei']],['vu','Vanuatu',4,['Libèria','Illes Marshall','Micronèsia']],
+  ['ki','Kiribati',4,['Turkmenistan','Guinea Bissau','Guinea Equatorial']],['sb','Illes Salomó',4,['Lesotho','Burundi','Turkmenistan']],['fm','Micronèsia',4,['Illes Salomó','Vanuatu','Djibouti']],['mh','Illes Marshall',4,['Niue','Kiribati','Palau']],
+  ['to','Tonga',4,['Sierra Leone','Turkmenistan','Timor Oriental']],['ws','Samoa',4,['Eritrea','Lesotho','Tuvalu']],['nu','Niue',4,['Burundi','São Tomé i Príncipe','Mongòlia']],['tk','Tokelau',4,['Djibouti','Lesotho','Bhutan']],
+  ['wf','Wallis i Futuna',4,['Burundi','Lesotho','Illes Salomó']],['st','São Tomé i Príncipe',4,['Burundi','Nauru','Tadjikistan']],['km','Comores',4,['Guinea Bissau','Palau','Tuvalu']],['dj','Djibouti',4,['Tuvalu','Micronèsia','Timor Oriental']],
+  ['gq','Guinea Equatorial',4,['Illes Marshall','Burundi','Nauru']],['gw','Guinea Bissau',4,['Kirguizistan','Comores','Niue']],['sl','Sierra Leone',4,['Comores','Libèria','Tadjikistan']],['lr','Libèria',4,['Micronèsia','Guinea Equatorial','Illes Marshall']],
+  ['bi','Burundi',4,['Lesotho','Samoa','Djibouti']],['ls','Lesotho',4,['Nauru','Eswatini','Palau']],['sz','Eswatini',4,['Comores','Burundi','Tonga']],['er','Eritrea',4,['São Tomé i Príncipe','Guinea Bissau','Maldives']],
+  ['bt','Bhutan',4,['Tadjikistan','Palau','Eswatini']],['kg','Kirguizistan',4,['Tonga','Niue','Bhutan']],['tm','Turkmenistan',4,['Illes Marshall','Guinea Equatorial','Samoa']],['tj','Tadjikistan',4,['Nauru','Palau','Sierra Leone']],
+  ['bn','Brunei',4,['Bhutan','Vanuatu','Wallis i Futuna']],['tl','Timor Oriental',4,['Vanuatu','Tadjikistan','Samoa']],['mv','Maldives',4,['Wallis i Futuna','Palau','Mongòlia']],['mn','Mongòlia',4,['Nauru','Tadjikistan','Lesotho']]
 ];
 async function banderes(list){
-  const pts=new Map(list.map(p=>[p,0])),tm=new Map(pts),qs=byLvl('flag',FLAGS,2),LV=['Fàcil','Mitjana','Impossible'],L=['A','B','C','D'],LC=['#ff5a5f','#ffb400','#2ec4b6','#3a86ff'];let n=0;
+  /* una de fàcil, dues de mitjanes, una de difícil i una d'impossible; a la prova, només la fàcil */
+  const pts=new Map(list.map(p=>[p,0])),tm=new Map(pts),qs=(PRAC?[[1,1]]:[[1,1],[2,2],[3,1],[4,1]]).flatMap(([l,k])=>fresh('flags'+l,FLAGS.filter(f=>f[2]===l),k)),LV=['Fàcil','Mitjana','Difícil','Impossible'],L=['A','B','C','D'],LC=['#ff5a5f','#ffb400','#2ec4b6','#3a86ff'];let n=0;
+  /* les imatges, a punt abans de començar: el temps no pot córrer sense que es vegi la bandera */
+  const src=c=>'flags/'+c+'.webp',ims=qs.map(q=>{const i=new Image();i.src=src(q[0]);return i.decode().catch(e=>console.warn('bandera',q[0],e.message))});await Promise.race([Promise.all(ims),sleep(5000)]);
   for(const [cc,right,lv,like] of qs){
     n++;const opts=shuffle([right,...like]);
     info('Bandera '+n+' de '+qs.length+' · '+LV[lv-1]);foot(list,null,p=>nPts(pts.get(p)));
-    body(`<div style="display:grid;gap:22px;justify-items:center;width:100%"><div class="big" style="font-size:clamp(28px,3.4vw,46px)">De quin país és aquesta bandera?</div><img src="https://flagcdn.com/w640/${cc}.png" alt="" style="height:min(24vh,240px);border-radius:12px;border:5px solid #fff;box-shadow:0 10px 0 rgba(0,0,0,.25)"><div class="qopts">${opts.map((x,i)=>`<div id="qo${i}"><b style="background:${LC[i]}">${L[i]}</b>${esc(x)}</div>`).join('')}</div></div>`);
+    body(`<div style="display:grid;gap:14px;justify-items:center;width:100%"><div class="big" style="font-size:clamp(26px,3vw,40px)"><small style="font-size:.6em;opacity:.85">${LV[lv-1]} · </small>De quin país és aquesta bandera?</div><img src="${src(cc)}" alt="" style="height:min(32vh,360px);border-radius:12px;border:5px solid #fff;box-shadow:0 10px 0 rgba(0,0,0,.25)"><div class="qopts" style="margin-top:8px">${opts.map((x,i)=>`<div id="qo${i}"><b style="background:${LC[i]}">${L[i]}</b>${esc(x)}<span class="who"></span></div>`).join('')}</div></div>`);
     const ans=new Map(),t0=Date.now();
     mgAll(list,{g:'quiz',title:'De quin país és la bandera?',opts:opts.map((x,i)=>({id:String(i),name:x}))});
     listen((p,d)=>{if(d.a==='choice'&&!ans.has(p)){ans.set(p,{v:+d.v,t:Date.now()});mg(p,{g:'msg',msg:'Resposta enviada!'})}});
-    list.filter(p=>p.bot).forEach(p=>setTimeout(()=>{if(!ans.has(p))hit(p),ans.set(p,{v:Math.random()<[.85,.65,.45][lv-1]?opts.indexOf(right):Math.floor(Math.random()*4),t:Date.now()})},1500+Math.random()*6000));
-    await timerBar(lv===3?7000:12000,()=>ans.size>=list.length);stop();
+    list.filter(p=>p.bot).forEach(p=>setTimeout(()=>{if(!ans.has(p))hit(p),ans.set(p,{v:Math.random()<[.85,.65,.5,.35][lv-1]?opts.indexOf(right):Math.floor(Math.random()*4),t:Date.now()})},1500+Math.random()*6000));
+    await timerBar(lv===4?10000:12000,()=>ans.size>=list.length);stop();
     const ri=opts.indexOf(right);$('#qo'+ri).classList.add('ok');$('#qo'+ri).parentNode.classList.add('rev');
-    const got=[];list.forEach(p=>{const a=ans.get(p);if(a&&a.v===ri){pts.set(p,pts.get(p)+1);tm.set(p,tm.get(p)+a.t-t0);got.push(p)}});
+    const got=[];list.forEach(p=>{const a=ans.get(p),ok=!!a&&a.v===ri;if(ok){pts.set(p,pts.get(p)+1);tm.set(p,tm.get(p)+a.t-t0);got.push(p)}
+      /* la cara de cadascú, al costat del que ha triat; i al mòbil, com li ha anat */
+      const w=a&&$('#qo'+a.v+' .who');if(w)w.insertAdjacentHTML('beforeend',headHTML(p,38));
+      mg(p,{g:'msg',msg:ok?'Correcte! +1 punt':(a?'':'No has respost. ')+'Era '+right})});
     foot(list,p=>got.includes(p)?'ok':(ans.has(p)?'bad':''),p=>nPts(pts.get(p)));if(MG3D.P3)MG3D.P3.cheer(got);X.sfx(got.length?'good':'bad');
-    mgAll(list,{g:'msg',msg:'Era '+right});
-    await sleep(2600);
+    await sleep(3200);
   }
   /* a igualtat d'encerts, davant qui ha trigat menys a encertar */
   const ranked=[...list].sort((a,b)=>pts.get(b)-pts.get(a)||tm.get(a)-tm.get(b));ranked.forEach(p=>{p.mgLabel=nPts(pts.get(p));p.mgTie=pts.get(p)+'|'+tm.get(p)});return ranked;
@@ -617,7 +642,7 @@ function findTies(ranked){
 /* =============== instruccions i exemples animats =============== */
 const HOW={
   memory:{d:'choice',t:['Per torns. Al mòbil tens les cartes a la mateixa posició que a la tele: toca\'n 2.','Si fan parella te les quedes i tornes a tirar; si no, passa el torn. Tens 7 s per triar.','Guanya qui tingui més parelles (8 si sou 2, 10 si sou més). Si hi ha empat, es tira el dau.']},
-  banderes:{d:'choice',t:['3 banderes: una de fàcil, una de mitjana i una d\'impossible. Tens 12 segons (l\'última, només 7).','Tria el país al mòbil.','1 punt per encert. Si hi ha empat, guanya qui ha respost més ràpid.']},
+  banderes:{d:'choice',t:['5 banderes: una de fàcil, dues de mitjanes, una de difícil i una d\'impossible. Tens 12 segons (l\'última, 10).','Tria el país al mòbil.','1 punt per encert. Si hi ha empat, guanya qui ha respost més ràpid.']},
   calcula:{d:'type',t:['3 preguntes amb resposta numèrica: una fàcil, una mitjana i una difícil. Tens 18 segons.','Escriu el número al mòbil.','A cada pregunta: 3 punts per a qui s\'hi acosta més, 2 per al segon i 1 per al tercer.']},
   dibuixa:{d:'draw',t:['Cadascú dibuixa una vegada una paraula secreta al mòbil, i es veu a la tele.','Tries entre 3 paraules. Els altres escriuen què creuen que és: 40 segons (30 si sou 6 o més).','2 punts per al primer que ho endevina i 1 per als altres. Qui dibuixa guanya 1 punt si algú ho encerta.']},
   mentider:{d:'type',t:['Tothom rep la mateixa paraula menys l\'impostor, que només té una pista difícil.','Per torns, cadascú escriu una paraula-pista (20 s) i surt a la tele. Després voteu qui és l\'impostor (25 s).','2 punts si votes bé l\'impostor. L\'impostor guanya 3 punts si s\'escapa, o 1 si l\'enxampeu però endevina la paraula, i 1 més per cada jugador que voti malament.']},
@@ -673,7 +698,7 @@ function halt(){EPOCH++;stop();timers.forEach(t=>{clearTimeout(t);clearInterval(
 /* deixa la pantalla del joc a punt (els concursos, amb el plató) */
 function setStage(g,list){
   const prop={banderes:'btn',mesmenys:'btn',calcula:'keys',mapa:'globe',color:'easel',dibuixa:'sign',mentider:'sign'}[g.id];
-  if(prop){$('#mg').classList.add('show');MG3D.open(list,{prop,ph:['dibuixa','mapa'].includes(g.id)?.27:.35})}else $('#mg').classList.remove('show')}
+  if(prop){$('#mg').classList.add('show');MG3D.open(list,{prop,ph:['dibuixa','mapa','banderes'].includes(g.id)?.27:.35})}else $('#mg').classList.remove('show')}
 /* pantalla d'explicació. A l'esquerra corre el joc de debò, en petit, i tothom el pot provar amb el mòbil tantes vegades com vulgui;
    quan tots han premut «Estic llest!» la prova s'atura i comença la partida. No compta cap punt */
 async function readyScreen(g,list){
