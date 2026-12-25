@@ -1231,14 +1231,19 @@ async function castellers(list){
    s: sortida [f,c] (3x3), h: forat [f,c] (2x2). o: obstacles, amb files i columnes:
    m molí amb túnel [f,c,velocitat]: cantonada de baix al mig del túnel, de 2x2 quadres; les aspes el tapen quan passen · v barrera que puja i baixa [c,f1,f2] · k porta que va i ve [f,c,'h'|'v',mitja llargada,recorregut,segons]
    j rampa [f1,c1,f2,c2]: si hi arribes amb embranzida, voles fins a l'altra banda · f pont que es passeja pel riu [f,c1,c2,mitja amplada,recorregut,segons]
-   c segadores que creuen el camp de dalt a baix [c,f1,f2,sentit,velocitat] =============== */
+   c segadores que creuen el camp de dalt a baix [c,f1,f2,sentit,velocitat]
+   b barra que gira al voltant d'un pal [f,c,mitja llargada,velocitat]: cantonada del mig; els 2x2 quadres del pal es pinten amb 'O'
+   w bola de demolició que es balanceja de dalt a baix [c,f,recorregut,segons] =============== */
 const GOLF=[
   {n:'El molí',s:[16,3],h:[3,33],r:[['.',13,2,20,27],['.',11,16,12,21],['.',9,18,10,19],['.',8,16,8,21],['.',1,11,7,37]],o:{m:[[11,19,.65]]}},
   {n:'El pont que es mou',t:"Creua'l d'una tirada: si t'hi quedes, caus",s:[15,4],h:[4,33],r:[['.',2,2,19,13],['.',8,14,13,16],['~',2,17,19,22],['.',2,23,19,37]],o:{f:[[11,17,22,2.4,3.2,5.6]]}},
   {n:'La rampa',s:[12,3],h:[12,33],r:[['.',2,2,17,10],['.',4,11,8,17],['~',2,18,17,24],['.',2,25,17,37]],o:{j:[[6,16,6,27]],k:[[6,13,'v',.95,1.95,3.4]]}},
   {n:'Les portes',s:[4,4],h:[15,33],r:[['.',2,2,16,12],['.',10,13,14,27],['.',5,28,20,37]],o:{k:[[12,17,'v',.9,2,4.2],[12,23,'v',.9,2,3.6]]}},
   {n:'Les segadores',s:[5,4],h:[14,33],r:[['.',3,2,18,11],['.',10,12,12,16],['.',4,17,17,23],['.',3,24,18,37]],o:{c:[[18.5,4,17,1,7],[21.5,4,17,-1,9]]}},
-  {n:'Les barreres',s:[15,4],h:[11,33],r:[['.',9,2,19,16],['.',2,9,8,16],['.',2,9,6,26],['.',2,27,16,37]],o:{v:[[17,2,6],[23,2,6]]}}];
+  {n:'Les barreres',s:[15,4],h:[11,33],r:[['.',9,2,19,16],['.',2,9,8,16],['.',2,9,6,26],['.',2,27,16,37]],o:{v:[[17,2,6],[23,2,6]]}},
+  {n:'El rellotge',t:'La barra no para mai: si t\'enxampa, t\'empeny',s:[10,3],h:[5,34],r:[['.',7,2,14,8],['.',9,9,12,11],['.',3,12,18,27],['O',10,19,11,20],['.',9,28,12,30],['.',3,31,14,37]],o:{b:[[11,20,7.8,.8]]}},
+  {n:'Els dos ponts',t:"Creua'ls d'una tirada i no et passis de l'illa",s:[15,3],h:[13,33],r:[['.',2,2,19,9],['~',2,10,19,14],['.',2,15,19,21],['~',2,22,19,26],['.',2,27,19,37]],o:{f:[[14,10,14,2.3,2.8,5.4],[7,22,26,2.3,2.8,4.6]]}},
+  {n:'Les boles de demolició',t:"Si et toquen, a l'aigua!",s:[6,4],h:[14,33],r:[['.',5,2,16,10],['~',5,11,16,26],['.',9,11,12,26],['.',3,27,18,37]],o:{w:[[15,10.5,4.3,3.4],[22,10.5,4.3,2.9]]}}];
 /* colors: cel, prat del voltant, dues franges de la gespa, fusta (dos tons), tapa i aigua */
 const TH={sky:'#a9dcf5',gr:['#7fb95a','#a3cf6c'],a:'#3aa655',b:'#4cb962',w:['#c98a4b','#9d6233'],top:'#eec78f',st:['#b9b2a4','#8f8a80','#a59c8b'],wat:'#2f93cc',deep:'#1d6fa8'};
 /* camps que encara no han sortit (es recorda encara que es recarregui la tele). Quan se n'acaben, es tornen a barrejar sense que els últims surtin de seguida */
@@ -1260,7 +1265,7 @@ async function golf(list){
 async function hole(list,map,num,of3){
   const THREE=T(),kit=K(),n=list.length,CS=1.25,BR=.68,O=map.o,RW=22,CW=40,GR=Array.from({length:RW},()=>Array(CW).fill('#')),fill=(k,a,b,c,d)=>{for(let r=a;r<=c;r++)for(let q=b;q<=d;q++)GR[r][q]=k};
   map.r.forEach(q=>fill(...q));fill('S',map.s[0],map.s[1],map.s[0]+2,map.s[1]+2);fill('G',map.h[0],map.h[1],map.h[0]+1,map.h[1]+1);
-  const ch=(r,c)=>r<0||c<0||r>=RW||c>=CW?' ':GR[r][c],bp=(r,c)=>'.SG~'.includes(ch(r,c)),dry=(r,c)=>'.SG'.includes(ch(r,c)),pp=(r,c)=>'.S'.includes(ch(r,c));
+  const ch=(r,c)=>r<0||c<0||r>=RW||c>=CW?' ':GR[r][c],bp=(r,c)=>'.SG~O'.includes(ch(r,c)),dry=(r,c)=>'.SG'.includes(ch(r,c)),pp=(r,c)=>'.S'.includes(ch(r,c));
   const WX=c=>(c-CW/2)*CS,WZ=r=>(r-RW/2)*CS,CX=c=>WX(c+.5),CZ=r=>WZ(r+.5),cellOf=(x,z)=>[Math.floor(z/CS+RW/2),Math.floor(x/CS+CW/2)];
   const W=CW*CS,H=RW*CS,GY=1.7/* alçada del camp sobre el prat */,st=stage({shadow:Math.max(W,H)/2+3,sky:TH.sky,fog:[70,190],fov:36,sun:[-20,30,13]}),{S,C}=st;
   /* rampes: d'on surten i on deixen la pilota */
@@ -1291,6 +1296,9 @@ async function hole(list,map,num,of3){
     doors=(O.k||[]).map(([r,c,o,L,A2,per])=>({x0:CX(c),z0:CZ(r),h:o==='h',L,A:A2*CS*.8,w:TAU/per,ph:rnd(0,TAU),x:0,z:0,v:0})),
     /* dues segadores per carril: surten d'un cobert, creuen i entren al del davant */
     mows=(O.c||[]).flatMap(([c,r1,r2,s,v])=>{const a=WZ(r1)-2.4,l=WZ(r2+1)+2.4-a,o=rnd(0,l);return[0,1].map(k=>({x:CX(c),a,l,s,v:v*s,z:0,o:o+k*l/2}))});
+  const bars=(O.b||[]).map(([r,c,L,w])=>({x:WX(c),z:WZ(r),L,w:w*pick([-1,1]),a:rnd(0,TAU)})),
+    /* bola penjada d'una corda de WL metres; als extrems puja i les pilotes hi passen per sota */
+    WL=5.4,WR=1,wrecks=(O.w||[]).map(([c,r,A2,per])=>({x:CX(c),z0:CZ(r),A:A2,w:TAU/per,ph:rnd(0,TAU),z:0,v:0,up:0}));
   /* requadre que ocupa el camp: la càmera s'hi ajusta */
   let c0=99,c1=0,r0=99,r1=0;for(let r=0;r<RW;r++)for(let c=0;c<CW;c++)if(bp(r,c)){c0=Math.min(c0,c);c1=Math.max(c1,c+1);r0=Math.min(r0,r);r1=Math.max(r1,r+1)}
   const MX=(WX(c0)+WX(c1))/2,MZ=(WZ(r0)+WZ(r1))/2,MW=(c1-c0)*CS,MH=(r1-r0)*CS;
@@ -1375,6 +1383,9 @@ async function hole(list,map,num,of3){
   const mowG=mows.map((m,i)=>{const P=kit.Part(),c=m.s>0?'#ff9f1c':'#3a86ff';P.add(kit.block(1.35,.55,1.7,.12),c,[0,.62,-.1]);P.add(kit.block(1.7,.3,.6,.08),'#e4e9ef',[0,.3,1]);P.add(kit.block(.8,.6,.25,.08),'#1f2d3d',[0,1.15,-.6]);P.add(kit.block(.8,.16,.6,.06),'#1f2d3d',[0,.97,-.3]);P.add(cyl(.05,.05,.6,8),'#1f2d3d',[0,1.1,.4],{r:[.4,0,0]});P.add(new THREE.TorusGeometry(.26,.05,6,18),'#1f2d3d',[0,1.4,.3],{r:[-1.1,0,0]});
     for(const x of[-.72,.72]){P.add(cyl(.42,.42,.26,14),'#1f2d3d',[x,.42,-.6],{r:[0,0,Math.PI/2]});P.add(cyl(.28,.28,.24,14),'#1f2d3d',[x,.28,.45],{r:[0,0,Math.PI/2]})}const g=P.mesh();g.castShadow=true;g.rotation.y=m.s>0?0:Math.PI;g.position.x=m.x;S.add(g);return g});
   const raftG=rafts.map(f=>{const P=kit.Part(),l=f.x2-f.x1,n=Math.round(l/.62);for(let i=0;i<n;i++)P.add(box(l/n-.05,.2,f.w*2),i%2?'#e0a868':'#d39a58',[f.x1+l*(i+.5)/n,-.06,0]);for(const k of[-1,1])P.add(box(l,.07,.16),'#fff6dc',[(f.x1+f.x2)/2,.06,k*(f.w-.08)]);const m=P.mesh();m.receiveShadow=true;S.add(m);return m});
+  const barG=bars.map(q=>{const P=kit.Part();stripes(P,q.L*2,.62,.44,.36,'#ff9f1c');for(const s of[-1,1])P.add(cyl(.3,.3,.74,12),'#1f2d3d',[s*q.L,.37,0]);P.add(cyl(1.12,1.25,.9,24),TH.w[1],[0,.45,0]);P.add(cyl(1.24,1.24,.14,24),TH.top,[0,.95,0]);P.add(kit.ball(14,10),'#ffd166',[0,1.15,0],{s:.42});const m=P.mesh();m.castShadow=true;m.position.set(q.x,0,q.z);S.add(m);return m});
+  const wreckG=wrecks.map(q=>{const H2=WL+WR+.15,Q=kit.Part();for(const s of[-1,1]){Q.add(kit.block(.42,H2+1.6,.42,.05),TH.w[1],[q.x,(H2-1.6)/2,q.z0+s*5.3]);Q.add(kit.block(.6,.14,.6,.05),TH.top,[q.x,H2+.35,q.z0+s*5.3])}Q.add(box(.36,.36,10.9),TH.w[0],[q.x,H2,q.z0]);const f=Q.mesh();f.castShadow=true;S.add(f);
+    const P=kit.Part();P.add(cyl(.07,.07,WL-.6,8),'#1f2d3d',[0,-(WL-.6)/2,0]);P.add(kit.ball(24,16),'#39465a',[0,-WL,0],{s:WR});P.add(new THREE.TorusGeometry(WR*.99,.1,8,30),'#ff9f1c',[0,-WL,0],{r:[Math.PI/2,0,0]});P.add(cyl(.24,.34,.4,12),'#ffd166',[0,-WL+WR+.1,0]);const g=P.mesh();g.castShadow=true;g.position.set(q.x,H2,q.z0);S.add(g);return g});
   const SX=CX(map.s[1]+1),SZ=CZ(map.s[0]+1),PATH=D[map.s[0]+1][map.s[1]+1]*CS,SEC=clamp(Math.round(PATH*1.2/5)*5,60,80);
   const COLS=['#ff5a5f','#3a86ff','#ffb400','#2ec4b6','#9a63f5','#ff8fd0'];
   /* ---- pilotes: una pilota per a cadascú, totes a la sortida ---- */
@@ -1406,6 +1417,8 @@ async function hole(list,map,num,of3){
     mills.forEach(m=>{if(!m.shut)return;const[cx,cz]=near(o.x,o.z,m.x-1.25,m.z+.55,m.x+1.25,m.z+.55);hit(cx,cz,.15,0,0,.6)});
     doors.forEach(q=>{const[cx,cz]=near(o.x,o.z,q.x-(q.h?q.L:0),q.z-(q.h?0:q.L),q.x+(q.h?q.L:0),q.z+(q.h?0:q.L));hit(cx,cz,.24,q.h?q.v:0,q.h?0:q.v,.5)});
     mows.forEach(m=>{const[cx,cz]=near(o.x,o.z,m.x,m.z-.75,m.x,m.z+.75);hit(cx,cz,.75,0,m.v,.4)});
+    bars.forEach(q=>{const u=Math.cos(q.a)*q.L,v=Math.sin(q.a)*q.L,[cx,cz]=near(o.x,o.z,q.x-u,q.z-v,q.x+u,q.z+v);hit(cx,cz,.26,-q.w*(cz-q.z),q.w*(cx-q.x),.35);hit(q.x,q.z,1.2,0,0,.5)});
+    wrecks.forEach(q=>{if(q.up<.7)hit(q.x,q.z,WR,0,q.v,.6)});
     gates.forEach(q=>{if(q.k>.55)return;const[cx,cz]=near(o.x,o.z,q.x1,q.z1,q.x2,q.z2);hit(cx,cz,.18,0,0,.5)})};
   /* camí lliure en línia recta (amb l'amplada w) per quadres que compleixen f */
   const clear=(ax,az,bx,bz,w,f)=>{const dx=bx-ax,dz=bz-az,l=Math.hypot(dx,dz)||1e-6,k=Math.ceil(l/.3);for(let i=0;i<=k;i++)for(const o of[-w,0,w]){const[r,c]=cellOf(ax+dx*i/k-dz/l*o,az+dz*i/k+dx/l*o);if(!f(r,c))return false}return true};
@@ -1438,6 +1451,8 @@ async function hole(list,map,num,of3){
     mills.forEach((m,i)=>{m.a+=m.w*dt;const q=TAU/4,k=((m.a%q)+q)%q;m.shut=Math.min(k,q-k)<.27;millG[i].rotation.z=m.a});
     gates.forEach((q,i)=>{const t=(tt+q.ph)%6,k=t<2.4?0:t<3?(t-2.4)/.6:t<5.4?1:1-(t-5.4)/.6; /* tancada 2,4 s de cada 6 */q.k=k;gateG[i].position.y=.3+ease(k)*2.6});
     doors.forEach((q,i)=>{const a=tt*q.w+q.ph,d=Math.sin(a)*q.A;q.v=Math.cos(a)*q.A*q.w;q.x=q.x0+(q.h?d:0);q.z=q.z0+(q.h?0:d);doorG[i].position.set(q.x,0,q.z)});
+    bars.forEach((q,i)=>{q.a+=q.w*dt;barG[i].rotation.y=-q.a});
+    wrecks.forEach((q,i)=>{const a=tt*q.w+q.ph,d=Math.sin(a)*q.A;q.v=Math.cos(a)*q.A*q.w;q.z=q.z0+d;q.up=WL-Math.sqrt(WL*WL-d*d);wreckG[i].rotation.x=-Math.asin(d/WL)});
     rafts.forEach((f,i)=>{f.z=f.at(tt);f.v=f.va(tt);raftG[i].position.z=f.z});
     mows.forEach((m,i)=>{m.o=(m.o+Math.abs(m.v)*dt)%m.l;m.z=m.s>0?m.a+m.o:m.a+m.l-m.o;mowG[i].position.z=m.z});
     cs.forEach(c=>{c.sw+=dt;c.sink=Math.max(0,c.sink-dt);if(!run)return;if(c.p.bot&&!fi)think(c,dt);
