@@ -537,41 +537,68 @@ function figImg(p,pose){const c=charOf(p);if(!c||typeof charSVG!=='function')ret
   if(!FIGIMG[k]){FIGIMG[k]={im:null};(async()=>{const svg=charSVG(c,{pose}).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="600" height="1160" ');const im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);await im.decode();FIGIMG[k].im=im;if(lastFoot&&$('#mgFoot'))foot(...lastFoot)})().catch(()=>{})}
   return FIGIMG[k].im}
 /* gosset mono: cos, cap, orelles, llengua i cua que es mou */
-/* =============== MAPA D'EUROPA =============== */
+/* =============== GEOGUESSER: ciutats al mapa del món =============== */
 const MAPV={L0:-180,A1:80,K:4,W:1440,H:552,img:'world.svg'};
-/* ciutats de tot el món per dificultat: a cada partida, una fàcil, una mitjana i una difícil */
-const CITY_E=[['Barcelona',41.39,2.17],['Madrid',40.42,-3.70],['París',48.86,2.35],['Londres',51.51,-0.13],['Roma',41.90,12.50],['Nova York',40.71,-74.01],['Tòquio',35.68,139.69],['Sydney',-33.87,151.21],['Rio de Janeiro',-22.91,-43.17],['El Caire',30.04,31.24],['Moscou',55.76,37.62],['Los Angeles',34.05,-118.24]];
-const CITY_M=[['Berlín',52.52,13.40],['Lisboa',38.72,-9.14],['Atenes',37.98,23.73],['Istanbul',41.01,28.98],['Dubai',25.20,55.27],['Pequín',39.90,116.41],['Bangkok',13.76,100.50],['Ciutat de Mèxic',19.43,-99.13],['Buenos Aires',-34.60,-58.38],['Toronto',43.65,-79.38],['Ciutat del Cap',-33.92,18.42],['Nova Delhi',28.61,77.21],['Seül',37.57,126.98],['Marràqueix',31.63,-7.99],['San Francisco',37.77,-122.42],['Reykjavík',64.15,-21.94],['Miami',25.76,-80.19]];
-const CITY_H=[['Nairobi',-1.29,36.82],['Lima',-12.05,-77.04],['Santiago de Xile',-33.45,-70.67],['Jakarta',-6.21,106.85],['Singapur',1.35,103.82],['Manila',14.60,120.98],['Hanoi',21.03,105.85],['Teheran',35.69,51.39],['Lagos',6.52,3.38],['Anchorage',61.22,-149.90],['Auckland',-36.85,174.76],['Bogotà',4.71,-74.07],['Ulan Bator',47.89,106.91],['Addis Abeba',9.03,38.74],['L\'Havana',23.11,-82.37],['Perth',-31.95,115.86],['Karachi',24.86,67.01]];
+/* ciutats de tot el món per dificultat: a cada partida, una fàcil, una mitjana i una difícil. La primera fàcil és la de la prova.
+   Les de costa van uns km terra endins (com a molt 24, mig punt): el mapa és simplificat i, si no, queien a l'aigua */
+const CITY_E=[['Barcelona',41.39,2.11],['Madrid',40.42,-3.70],['París',48.86,2.35],['Londres',51.51,-0.13],['Roma',41.90,12.50],['Nova York',40.85,-74.09],['Tòquio',35.68,139.69],['Sydney',-33.88,151.16],['Rio de Janeiro',-22.83,-43.21],['El Caire',30.04,31.24],['Los Angeles',34.05,-118.24],['Berlín',52.52,13.40],['Lisboa',38.72,-9.04],['Atenes',37.98,23.73],['Istanbul',41.08,28.91],['Dubai',25.19,55.31],['Pequín',39.90,116.41],['Ciutat de Mèxic',19.43,-99.13],['Buenos Aires',-34.65,-58.38],['Miami',25.78,-80.26],['San Francisco',37.62,-122.42],['Amsterdam',52.37,4.90],['Venècia',45.58,12.33],['Brussel·les',50.85,4.35],['Dublín',53.35,-6.26],['València',39.45,-0.44],['Sevilla',37.39,-5.98],['Palma',39.57,2.65],['Bilbao',43.26,-2.93],['Milà',45.46,9.19],['Andorra la Vella',42.55,1.66]];
+const CITY_M=[['Moscou',55.76,37.62],['Bangkok',13.76,100.50],['Toronto',43.65,-79.38],['Ciutat del Cap',-33.96,18.55],['Nova Delhi',28.61,77.21],['Seül',37.57,126.98],['Marràqueix',31.63,-7.99],['Reykjavík',64.10,-21.89],['Viena',48.21,16.37],['Praga',50.08,14.44],['Budapest',47.50,19.04],['Varsòvia',52.23,21.01],['Kíiv',50.45,30.52],['Estocolm',59.33,18.07],['Copenhaguen',55.77,12.48],['Oslo',59.91,10.75],['Hèlsinki',60.20,24.92],['Zuric',47.37,8.54],['Edimburg',55.95,-3.19],['Nàpols',40.85,14.27],['Porto',41.15,-8.55],['Chicago',41.88,-87.63],['Las Vegas',36.17,-115.14],['Washington',38.91,-77.04],['Vancouver',49.17,-123.09],['L\'Havana',23.11,-82.37],['São Paulo',-23.55,-46.63],['Xangai',31.23,121.47],['Hong Kong',22.45,114.13],['Singapur',1.43,103.86],['Bombai',19.17,73.04],['Jerusalem',31.77,35.21],['Melbourne',-37.81,144.96],['Mont-real',45.57,-73.45],['Casablanca',33.52,-7.58],['Munic',48.14,11.58],['Marsella',43.34,5.37],['Manchester',53.48,-2.24],['Boston',42.36,-71.06],['Nova Orleans',29.95,-90.06],['Cancún',21.15,-86.85],['Hiroshima',34.39,132.46],['Tunis',36.80,10.17],['Alger',36.67,3.06],['Brasília',-15.79,-47.88]];
+const CITY_H=[['Nairobi',-1.29,36.82],['Lima',-12.05,-77.02],['Santiago de Xile',-33.45,-70.67],['Jakarta',-6.21,106.85],['Manila',14.60,120.98],['Hanoi',21.03,105.85],['Teheran',35.69,51.39],['Lagos',6.55,3.36],['Anchorage',61.18,-149.84],['Auckland',-36.85,174.76],['Bogotà',4.71,-74.07],['Ulan Bator',47.89,106.91],['Addis Abeba',9.03,38.74],['Perth',-31.95,115.86],['Karachi',24.87,67.00],['Quito',-0.18,-78.47],['La Paz',-16.50,-68.15],['Montevideo',-34.79,-56.19],['Caracas',10.48,-66.90],['Dakar',14.74,-17.24],['Accra',5.65,-0.24],['Kinshasa',-4.32,15.31],['Antananarivo',-18.88,47.51],['Johannesburg',-26.20,28.05],['Bagdad',33.31,44.37],['Riad',24.71,46.68],['Katmandú',27.72,85.32],['Colombo',6.93,79.95],['Kuala Lumpur',3.14,101.69],['Taixkent',41.30,69.24],['Bakú',40.44,49.85],['Tbilissi',41.72,44.79],['Honolulu',21.33,-157.88],['Dhaka',23.81,90.41],['Vladivostok',43.25,131.93],['Wellington',-41.29,174.78],['Nuuk',64.33,-51.78],['Asunción',-25.26,-57.58],['Ciutat de Panamà',9.06,-79.56],['San Juan de Puerto Rico',18.42,-66.10],['Khartum',15.50,32.56],['Luanda',-8.90,13.29],['Windhoek',-22.56,17.08],['Dar es Salaam',-6.84,39.16],['Kabul',34.53,69.17],['Rangun',16.87,96.20],['Phnom Penh',11.56,104.93],['Taipei',25.03,121.57],['Novossibirsk',55.03,82.92],['Darwin',-12.56,130.84]];
 const geo2n=(lat,lon)=>[((lon-MAPV.L0)*MAPV.K)/MAPV.W,((MAPV.A1-lat)*MAPV.K)/MAPV.H];
 const n2geo=(x,y)=>[MAPV.A1-y*MAPV.H/MAPV.K,x*MAPV.W/MAPV.K+MAPV.L0];
 const hav=(a,b,c,d)=>{const R=6371,t=Math.PI/180,dl=(c-a)*t,dn=(d-b)*t,h=Math.sin(dl/2)**2+Math.cos(a*t)*Math.cos(c*t)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
+/* 1 punt menys per cada 50 km: a 5.000 km o més, zero */
+const kmPts=km=>Math.max(0,Math.round(100-km/50));
+/* els bots no marquen al mar: es mira el color del mapa en aquell punt */
+let LAND=null;
+async function landMap(){if(LAND)return LAND;const im=new Image();im.src=MAPV.img;await im.decode();const c=document.createElement('canvas');c.width=MAPV.W;c.height=MAPV.H;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0,MAPV.W,MAPV.H);const d=g.getImageData(0,0,MAPV.W,MAPV.H).data;
+  return LAND=(x,y)=>{const i=4*(Math.min(MAPV.H-1,Math.floor(y*MAPV.H))*MAPV.W+Math.min(MAPV.W-1,Math.floor(x*MAPV.W)));return d[i]>d[i+2]}}
 async function mapa(list){
-  const err=new Map(list.map(p=>[p,0])),cs=PRAC?fresh('wcityE',CITY_E,1):[...fresh('wcityE',CITY_E,1),...fresh('wcityM',CITY_M,1),...fresh('wcityH',CITY_H,1)],LV=['Fàcil','Mitjana','Difícil'],miss=new Set();let n=0;
+  const pts=new Map(list.map(p=>[p,0])),err=new Map(list.map(p=>[p,0])),cs=PRAC?fresh('wcity2E',CITY_E,1):[...fresh('wcity2E',CITY_E,1),...fresh('wcity2M',CITY_M,1),...fresh('wcity2H',CITY_H,1)],LV=['Fàcil','Mitjana','Difícil'],miss=new Set();let n=0;
+  const tot=p=>nPts(pts.get(p)),land=list.some(p=>p.bot)?await landMap().catch(()=>()=>true):null;
+  /* la vora va en una capa a part: si és a la mateixa que el mapa, li canvia la proporció i les marques es desplacen (Sydney queia a l'aigua) */
+  const mapBox=inner=>`<div style="width:min(100%,calc((100vh - 230px)*${MAPV.W/MAPV.H}));box-sizing:border-box;border-radius:22px;overflow:hidden;border:5px solid #fff;box-shadow:0 10px 0 rgba(0,0,0,.25)"><div style="will-change:transform;position:relative;overflow:hidden;aspect-ratio:${MAPV.W}/${MAPV.H}"><div id="mapIn" style="position:absolute;inset:0;transform-origin:0 0;transition:transform 1.4s cubic-bezier(.3,.7,.3,1)"><img src="${MAPV.img}" alt="" style="width:100%;height:100%;display:block">${inner||''}</div></div></div>`;
   for(const [name,lat,lon] of cs){
-    n++;info('Ciutat '+n+' de '+cs.length+' · marqueu-la al mapa del mòbil (feu zoom amb dos dits)');foot(list,null);
-    const mapBox=(inner,id)=>`<div style="will-change:transform;position:relative;width:min(100%,calc((100vh - 230px)*${MAPV.W/MAPV.H}));aspect-ratio:${MAPV.W}/${MAPV.H};border-radius:22px;overflow:hidden;border:5px solid #fff;box-shadow:0 10px 0 rgba(0,0,0,.25)"><div id="${id||'mapIn'}" style="position:absolute;inset:0;transform-origin:0 0;transition:transform 1.4s cubic-bezier(.3,.7,.3,1)"><img src="${MAPV.img}" alt="" style="width:100%;height:100%;display:block">${inner||''}</div></div>`;
-    body(`<div style="display:grid;gap:12px;justify-items:center;width:100%"><div class="big" style="font-size:44px"><small style="font-size:24px;opacity:.85">${LV[n-1]} · </small>On és <span style="color:#ffd166">${esc(name)}</span>?</div>${mapBox()}</div>`);
-    const ans=new Map(),prev=new Map();
-    mgAll(list,{g:'map',city:name,secs:25});
-    listen((p,d)=>{if(d.a==='mprev'&&Array.isArray(d.v))prev.set(p,[clamp(+d.v[0]||0,0,1),clamp(+d.v[1]||0,0,1)]);if(d.a==='map'&&Array.isArray(d.v)&&!ans.has(p)){const x=clamp(+d.v[0],0,1),y=clamp(+d.v[1],0,1);ans.set(p,[x,y]);mg(p,{g:'msg',msg:'Marcat! Mira la tele'});foot(list,q=>ans.has(q)?'ok':'')}});
+    n++;info('Ciutat '+n+' de '+cs.length+' · marqueu-la al mapa del mòbil (feu zoom amb dos dits)');foot(list,null,n>1?tot:null);
+    /* el rellotge va fora del mapa, que no tapi cap país */
+    body(`<div style="display:grid;gap:10px;justify-items:center;width:100%"><div style="position:relative;width:100%;text-align:center"><div class="big" style="font-size:44px"><small style="font-size:24px;opacity:.85">${LV[n-1]} · </small>On és <span style="color:#ffd166">${esc(name)}</span>?</div><div id="mgSecs" style="position:absolute;right:6px;top:0;font:400 44px 'Lilita One';color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.3)"></div></div>${mapBox()}<div class="timer" id="mgTimer"><i style="width:100%"></i></div></div>`);
+    const ans=new Map(),prev=new Map(),ok=q=>ans.has(q)?'ok':'',ex=n>1?tot:null;
+    /* k: número de la ronda; un missatge endarrerit de la prova o de la ciutat d'abans no compta */
+    const k=Math.floor(Math.random()*1e9),val=v=>Array.isArray(v)&&v[2]===k&&Number.isFinite(v[0])&&Number.isFinite(v[1])?[clamp(v[0],0,1),clamp(v[1],0,1)]:null;
+    mgAll(list,{g:'map',city:name,secs:25,k});
+    listen((p,d)=>{const v=val(d.v);if(!v)return;if(d.a==='mprev')prev.set(p,v);if(d.a==='map'&&!ans.has(p)){ans.set(p,v);mg(p,{g:'msg',msg:'Marcat! Mira la tele'});foot(list,ok,ex)}});
     const [tx,ty]=geo2n(lat,lon);
-    list.filter(p=>p.bot).forEach(p=>setTimeout(()=>{if(!ans.has(p)){hit(p);const e=()=>(Math.random()+Math.random()-1)*.06;ans.set(p,[clamp(tx+e(),0,1),clamp(ty+e()*2,0,1)]);foot(list,q=>ans.has(q)?'ok':'')}},4000+Math.random()*12000));
-    await timerBar(25000,()=>ans.size>=list.length);stop();
+    /* els bots en saben més de les fàcils que de les difícils */
+    const lv=[.025,.055,.1][n-1];
+    list.filter(p=>p.bot).forEach(p=>setTimeout(()=>{if(!ans.has(p)){hit(p);const e=()=>(Math.random()+Math.random()-1)*lv;let a=[tx,ty];for(let i=0;i<40;i++){const q=[clamp(tx+e(),0,.999),clamp(ty+e()*2,0,.999)];if(land(...q)){a=q;break}}ans.set(p,a);foot(list,ok,ex)}},4000+Math.random()*12000));
+    await timerBar(25000,()=>ans.size>=list.length);
+    /* el mòbil envia el punt quan el seu compte arriba a zero: s'espera un moment que arribi */
+    for(let i=0;i<15&&list.some(p=>!ans.has(p)&&p.online);i++)await sleep(100);stop();
     list.forEach(p=>{if(!ans.has(p)&&prev.has(p))ans.set(p,prev.get(p))}); /* ha posat el punt però no ha premut Confirmar: també val */
-    const rows=list.map(p=>{const a=ans.get(p);if(!a){miss.add(p);err.set(p,err.get(p)+20000);return{p,km:null}}const [la,lo]=n2geo(a[0],a[1]);const km=Math.round(hav(lat,lon,la,lo));err.set(p,err.get(p)+km);return{p,a,km}}).sort((x,y)=>(x.km==null?1e9:x.km)-(y.km==null?1e9:y.km));
-    X.sfx('good');mgAll(list,{g:'msg',msg:name+': mira la tele!'});
-    const pins=rows.filter(r=>r.a).map(r=>`<svg style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none" viewBox="0 0 1000 1000" preserveAspectRatio="none"><line x1="${tx*1000}" y1="${ty*1000}" x2="${r.a[0]*1000}" y2="${r.a[1]*1000}" stroke="${r.p.color||'#fff'}" stroke-width="3" stroke-dasharray="8 6" vector-effect="non-scaling-stroke"/></svg><div class="mpin" style="position:absolute;left:${r.a[0]*100}%;top:${r.a[1]*100}%;transform:translate(-50%,-50%);display:grid;justify-items:center">${headHTML(r.p,30)}<b style="position:absolute;top:100%;font:800 11px Nunito;background:rgba(0,0,0,.65);padding:1px 6px;border-radius:8px;white-space:nowrap">${r.km} km</b></div>`).join('');
-    body(`<div style="display:grid;gap:10px;justify-items:center;width:100%"><div class="big" style="font-size:38px">${esc(name)} · guanya ${rows[0].km!=null?esc(rows[0].p.name):'ningú'}</div>${mapBox(pins+`<div class="mpin" style="position:absolute;left:${tx*100}%;top:${ty*100}%;transform:translate(-50%,-50%);width:14px;height:14px;border-radius:50%;background:#ff1f2d;border:2px solid #fff;box-shadow:0 0 0 2px #1f2d3d,0 0 12px #ff1f2d"></div>`)}</div>`);
-    foot(list,null,p=>{const r=rows.find(x=>x.p===p);return r.km==null?'—':r.km+' km'});if(MG3D.P3&&rows[0].km!=null)MG3D.P3.cheer([rows[0].p]);
-    /* zoom a la zona de la ciutat i les marques */
-    {const xs=[tx,...rows.filter(r=>r.a).map(r=>r.a[0])],ys=[ty,...rows.filter(r=>r.a).map(r=>r.a[1])];
+    const rows=list.map(p=>{const a=ans.get(p);if(!a){miss.add(p);return{p,km:Infinity,s:0}}const km=Math.round(hav(lat,lon,...n2geo(a[0],a[1]))),s=kmPts(km);err.set(p,err.get(p)+km);return{p,a,km,s}}).sort((x,y)=>x.km-y.km),on=rows.filter(r=>r.a);
+    /* primer, on ha marcat tothom; després, la ciutat; i els km, del que ha quedat més lluny al que més s'hi ha acostat */
+    mgAll(list,{g:'msg',msg:name+': mira la tele!'});foot(list,null,ex);
+    const pins=on.map(r=>`<svg class="mln" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;transition:opacity .3s" viewBox="0 0 1000 1000" preserveAspectRatio="none"><line x1="${tx*1000}" y1="${ty*1000}" x2="${r.a[0]*1000}" y2="${r.a[1]*1000}" stroke="${r.p.color||'#fff'}" stroke-width="3" stroke-dasharray="8 6" vector-effect="non-scaling-stroke"/></svg>`).join('')+on.map(r=>`<div class="mpin" style="position:absolute;left:${r.a[0]*100}%;top:${r.a[1]*100}%;transform:translate(-50%,-50%);display:grid;justify-items:center">${headHTML(r.p,30)}<b class="mkm" style="position:absolute;top:100%;font:800 11px Nunito;background:rgba(0,0,0,.75);padding:1px 6px;border-radius:8px;white-space:nowrap;opacity:0;transition:opacity .3s">${fmt(r.km)} km · <span style="color:#ffd166">${r.s}</span></b></div>`).join('');
+    /* la xinxeta toca el lloc exacte amb la punta */
+    body(`<div style="display:grid;gap:10px;justify-items:center;width:100%"><div class="big" id="mapT" style="font-size:38px">On és <span style="color:#ffd166">${esc(name)}</span>?</div>${mapBox(pins+`<svg id="mapC" viewBox="0 0 24 32" style="position:absolute;left:${tx*100}%;top:${ty*100}%;width:24px;height:32px;z-index:20;pointer-events:none;transform-origin:50% 100%;transform:translate(-50%,-100%);opacity:0;transition:opacity .3s;overflow:visible"><path d="M12 32C10 24 2 19 2 11a10 10 0 0 1 20 0c0 8-8 13-10 21z" fill="#ff1f2d" stroke="#fff" stroke-width="2"/><circle cx="12" cy="11" r="4" fill="#fff"/></svg>`)}</div>`);
+    await sleep(1100);
+    {const xs=[tx,...on.map(r=>r.a[0])],ys=[ty,...on.map(r=>r.a[1])];
      let x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);const pad=.006;x0-=pad;x1+=pad;y0-=pad*2.6;y1+=pad*2.6; /* si tothom ha quedat a prop, molt més zoom */
      const z=Math.max(1,Math.min(16,.78/Math.max(x1-x0,y1-y0))); /* hi caben la ciutat i tot el que ha marcat la gent */const cx=(x0+x1)/2,cy=(y0+y1)/2;
-     await sleep(900);const el=$('#mapIn');if(el){const ox=clamp(.5-cx*z,1-z,0),oy=clamp(.5-cy*z,1-z,0);el.style.transform=`translate(${ox*100}%,${oy*100}%) scale(${z})`;el.querySelectorAll('.mpin').forEach(m=>{m.style.transform=`translate(-50%,-50%) scale(${1/z*1.6})`});el.querySelectorAll('line').forEach(l=>{l.setAttribute('stroke-width',3/z*1.4);l.setAttribute('stroke-dasharray',`${8/z} ${6/z}`)})}}
-    await sleep(6200);
+     const el=$('#mapIn');if(el){const ox=clamp(.5-cx*z,1-z,0),oy=clamp(.5-cy*z,1-z,0);el.style.transform=`translate(${ox*100}%,${oy*100}%) scale(${z})`;el.querySelectorAll('.mpin').forEach(m=>{m.style.transform=`translate(-50%,-50%) scale(${1/z*1.6})`});const c=$('#mapC');c.style.transform=`translate(-50%,-100%) scale(${1/z*1.3})`;c.style.opacity=1;el.querySelectorAll('line').forEach(l=>{l.setAttribute('stroke-width',3/z*1.4);l.setAttribute('stroke-dasharray',`${8/z} ${6/z}`)})}}
+    X.sfx('zone');await sleep(1500);
+    const LN=document.querySelectorAll('#mapIn .mln'),KM=document.querySelectorAll('#mapIn .mkm');
+    for(let i=on.length-1;i>=0;i--){if(LN[i])LN[i].style.opacity=KM[i].style.opacity=1;KM[i]&&(KM[i].parentNode.style.zIndex=9-i);X.sfx('tick');await sleep(550)}
+    const best=on.filter(r=>r.s&&r.s===rows[0].s);
+    rows.forEach(r=>pts.set(r.p,pts.get(r.p)+r.s)); /* se sumen ara: abans, el faristol ja deia qui havia guanyat */
+    X.sfx('good');const mt=$('#mapT');if(mt)mt.innerHTML=`${esc(name)} · ${best.length?`${esc(best.map(r=>r.p.name).join(' i '))} <span style="color:#ffd166">${best[0].s}/100</span>`:'ningú no s\'hi ha acostat'}`;
+    foot(list,null,p=>{const r=rows.find(x=>x.p===p);return cs.length>1&&n>1?`+${r.s} = ${pts.get(p)}`:nPts(r.s)});
+    rows.forEach(r=>mg(r.p,{g:'msg',msg:r.a?`${name}: ${r.s} de 100 (a ${fmt(r.km)} km)`:'No has marcat cap lloc'}));
+    if(MG3D.P3&&best.length)MG3D.P3.cheer(best.map(r=>r.p));
+    await sleep(3600);
   }
-  const ranked=rankBy(list,p=>-err.get(p));ranked.forEach(p=>{p.mgLabel=err.get(p)+' km';p.mgRes=miss.has(p)?'—':fmt(err.get(p))+' km';if(!miss.has(p))p.mgRec={v:err.get(p)}});return ranked;
+  /* guanya qui suma més punts. El rècord continua sent en km, com els que ja hi ha desats */
+  const ranked=rankBy(list,p=>pts.get(p));ranked.forEach(p=>{p.mgLabel=tot(p);if(!miss.has(p))p.mgRec={v:err.get(p)}});return ranked;
 }
 
 /* ======================================================================
@@ -597,7 +624,7 @@ const HOW={
   mesmenys:{d:'choice',t:['Surt una dada i una altra cosa del mateix tema sense el número.','Tria si en té MÉS o MENYS (10 segons). Si falles, quedes eliminat (si falleu tots, seguiu tots).','Guanya qui encerta més seguides. Si hi ha empat, es tira el dau.']},
   color:{d:'slider',t:['2 colors. Cada color surt a la tele 22 segons.','Mou les 3 barres del mòbil (to, intensitat, llum) fins que sigui igual i prem Enviar.','Cada color val fins a 100 punts: com més s\'hi assembli, més punts. Si no envies, val el que tinguis al final.']},
   atura:{d:'stop',t:['1 ronda. La tele diu 3, 2, 1 i comenceu tots alhora.','Als 3 segons baixa la persiana i tapa el cronòmetre: compta mentalment i prem PARA al temps que demanen (un número sencer del 5 al 10).','Guanya qui s\'hi acosta més.']},
-  mapa:{d:'map',t:['3 ciutats del món (fàcil, mitjana i difícil), 25 segons cadascuna.','Fes zoom al mapa del mòbil (dos dits o + i −), toca on creguis que és i confirma.','Guanya qui s\'hi acosta més, sumant els km de les 3 ciutats.']}
+  mapa:{d:'map',t:['3 ciutats del món (fàcil, mitjana i difícil), 25 segons cadascuna. Fes zoom al mapa del mòbil, toca on creguis que és i confirma. Si no confirmes, val l\'últim punt que hagis posat.','Cada ciutat val fins a 100 punts: en perds 1 per cada 50 km que fallis. A 5.000 km o més, zero.','Guanya qui suma més punts amb les 3 ciutats. Si hi ha empat, es tira el dau.']}
 };
 
 const J3=MG3D.init({body,loop,sleep,mg,mgAll,listen,stop,shuffle,esc,headHTML,charOf,rng,sfx:(n,k)=>X&&X.sfx(n,k)});Object.assign(HOW,MG3D.HOW);
@@ -757,10 +784,6 @@ const GAMES=[
   {id:'cec',icon:'🔦',name:'El cec i el guia',desc:'Un corre a les fosques i l\'altre el guia cridant amb el mapa al mòbil',color:'#4b3f9e',run:J3.cec,proves:1}
 ];
 /* =============== MÉS REPERTORI (desembre 2026) =============== */
-/* On és?: més ciutats de cada nivell, repartides per tot el món */
-CITY_E.push(['Venècia',45.44,12.32],['Amsterdam',52.37,4.90],['València',39.47,-0.38],['Sevilla',37.39,-5.98],['Palma',39.57,2.65],['Chicago',41.88,-87.63],['Washington',38.91,-77.04],['Hong Kong',22.32,114.17],['Jerusalem',31.77,35.21]);
-CITY_M.push(['Estocolm',59.33,18.07],['Viena',48.21,16.37],['Praga',50.08,14.44],['Dublín',53.35,-6.26],['Varsòvia',52.23,21.01],['Oslo',59.91,10.75],['Hèlsinki',60.17,24.94],['Copenhaguen',55.68,12.57],['Kíev',50.45,30.52],['Bombai',19.08,72.88],['Xangai',31.23,121.47],['Mont-real',45.50,-73.57],['Vancouver',49.28,-123.12],['Casablanca',33.57,-7.59],['Melbourne',-37.81,144.96]);
-CITY_H.push(['Kinshasa',-4.44,15.27],['Dakar',14.72,-17.47],['Caracas',10.48,-66.90],['Quito',-0.18,-78.47],['La Paz',-16.50,-68.15],['Montevideo',-34.90,-56.16],['Katmandú',27.72,85.32],['Taixkent',41.30,69.24],['Riad',24.71,46.68],['Kuala Lumpur',3.14,101.69],['Vladivostok',43.12,131.89],['Honolulu',21.31,-157.86],['Antananarivo',-18.88,47.51],['Wellington',-41.29,174.78],['Nuuk',64.18,-51.69]);
 /* Més o menys: temes nous, sense empats dins de cada tema */
 MM.push(
   {q:'Superfície',u:'km²',it:[['Rússia',17098246],['Canadà',9984670],['Xina',9596960],['Brasil',8515767],['Austràlia',7692024],['Índia',3287263],['Argentina',2780400],['França',551695],['Espanya',505990],['Japó',377975],['Itàlia',302073],['Catalunya',32108],['Andorra',468],['Mònaco',2]]},
@@ -1042,7 +1065,7 @@ window.Minigames={
     }
     if(d.g==='map'){
       let pin=null,sent=false,sc=1,tx=0,ty=0;const ptrs=new Map();let pinch=null,pan=null,down=null,grab=null;
-      box.innerHTML=`<div class="sd" style="grid-template-columns:minmax(0,1fr) 168px"><div id="mpb" class="fill" style="position:relative;width:100%;border-radius:14px;overflow:hidden;border:3px solid #1f2d3d;touch-action:none;background:#7fcbe8"><div id="mpi" style="position:absolute;left:0;top:0;transform-origin:0 0"><img src="${MAPV.img}" alt="" style="width:100%;height:100%;display:block;pointer-events:none"><i id="mpp" style="display:none;position:absolute;width:20px;height:20px;border-radius:50%;background:#ff5a5f;border:3px solid #fff;box-shadow:0 0 0 2px #1f2d3d;transform:translate(-50%,-50%)"></i></div></div>
+      box.innerHTML=`<div class="sd" style="grid-template-columns:minmax(0,1fr) 168px"><div id="mpb" class="fill" style="position:relative;width:100%;border-radius:14px;overflow:hidden;border:3px solid #1f2d3d;touch-action:none;background:#7fcbe8"><div id="mpi" style="position:absolute;left:0;top:0;transform-origin:0 0"><img src="${MAPV.img}" alt="" style="width:100%;height:100%;display:block;pointer-events:none"><i id="mpp" style="display:none;position:absolute;width:20px;height:20px;border-radius:50%;background:#ff5a5f;border:3px solid #fff;box-shadow:0 0 0 2px #1f2d3d;transform:translate(-50%,-50%)"></i></div><b id="mcd" style="position:absolute;right:8px;top:8px;background:#fffdf6;border:3px solid #1f2d3d;border-radius:14px;padding:0 10px;font:400 24px/32px 'Lilita One';pointer-events:none"></b></div>
         <div class="col"><h2 style="font-size:24px">On és ${esc(d.city)}?</h2><p style="font-size:13px">Toca per marcar i arrossega el punt per afinar</p><div class="row"><button id="mzo" style="font-size:36px;min-height:50px">−</button><button id="mzi" style="font-size:36px;min-height:50px">+</button></div><button id="mpok" disabled style="opacity:.5;min-height:52px;padding:0">Confirmar</button></div></div>`;
       const mb=$('#mpb'),mi=$('#mpi'),pp=$('#mpp'),ok=$('#mpok');
       /* el mapa sempre omple el requadre, sigui alt o ample */
@@ -1067,9 +1090,13 @@ window.Minigames={
           else if(pan&&ptrs.size===1){const q=loc(e),m=down?Math.hypot(q.x-down.x,q.y-down.y):0;if(down&&m>(Date.now()-down.t<300?28:14)){down=null;pan={x:q.x,y:q.y,tx,ty}}if(!down){tx=pan.tx+(q.x-pan.x);ty=pan.ty+(q.y-pan.y);apply()}}},
         up(e,fi){const z=loc(e);ptrs.delete(e.id);
           /* un toc (encara que sigui lent) posa el punt allà on has tocat; si el dit s'ha arrossegat, era per moure el mapa */
-          if(ptrs.size===0&&!sent&&(down&&fi||grab&&!down)){if(down)mark(z.x,z.y);send('mprev',pin)}grab=null;
+          if(ptrs.size===0&&!sent&&(down&&fi||grab&&!down)){if(down)mark(z.x,z.y);send('mprev',msg())}grab=null;
           if(ptrs.size<2)pinch=null;if(ptrs.size===1){const q=[...ptrs.values()][0];pan={x:q.x,y:q.y,tx,ty}}else pan=null;down=null}});
-      ok.onclick=()=>{if(!pin||sent)return;sent=true;send('map',pin.map(v=>Math.round(v*100000)/100000))};
+      const msg=()=>[...pin.map(v=>Math.round(v*100000)/100000),d.k],fin=()=>{if(!pin||sent)return;sent=true;send('map',msg())};ok.onclick=fin;
+      /* compte enrere al mòbil; en arribar a zero s'envia el punt tal com estigui */
+      const mt0=Date.now(),cd=$('#mcd');let ls=-1;const tick=()=>{if(!document.body.contains(cd)){clearInterval(iv);return}
+        const l=Math.max(0,Math.ceil((d.secs||25)-(Date.now()-mt0)/1000));if(l!==ls){ls=l;cd.textContent=l+' s';cd.style.color=l<=5?'#ff5a5f':'#1f2d3d';if(l<=5&&l>0)try{navigator.vibrate(60)}catch(x){}}
+        if(l<=0){clearInterval(iv);fin()}},iv=setInterval(tick,250);tick();
       apply();
       /* si la pantalla canvia de mida (barra del navegador, girar), el mapa s'hi adapta i no queda desquadrat */
       if(window.ResizeObserver)new ResizeObserver(()=>{if(mb.clientHeight){size();apply()}}).observe(mb);
