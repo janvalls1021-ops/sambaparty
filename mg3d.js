@@ -1654,6 +1654,93 @@ function open(list,o){
       const W=s.a.m.head.wear,b=s.brush=P.mesh();W.arms[W.fixArm?0:1].add(b);b.position.set(0,-.35,0);all(s).forEach(m=>m.visible=false);Object.assign(s,{br:0,bx:0,by:0,tx:0,ty:0});art=s;fit()},
     stroke(x,y){if(art){art.br=.35;art.tx=x-.5;art.ty=y-.5}}}}
 
+/* =============== LA BOLA DEL MÓN del GeoGuesser: gira mentre la gent busca i, a l'hora de corregir, la càmera s'hi acosta d'un sol cop ===============
+   Fa de plató (P3): foot(), hit() i cheer() de minigames.js hi funcionen igual. */
+const GR=10,geoV=(lat,lon,r)=>{const a=lat*Math.PI/180,b=lon*Math.PI/180;return new (T().Vector3)(Math.cos(a)*Math.cos(b),Math.sin(a),-Math.cos(a)*Math.sin(b)).multiplyScalar(r||1)};
+let WORLD=null;
+/* pinta un tros de món (world.svg, 4 punts per grau, de 80 N a 58 S): lo i la són la cantonada de dalt a l'esquerra, k els punts per grau */
+function paintWorld(g,w,h,lo,la,k){const im=WORLD.im,s=k/4,y0=(la-80)*k,H=552*s;g.fillStyle='#6cc2e3';g.fillRect(0,0,w,h);g.fillStyle='#5ab4dc';g.fillRect(0,y0+H-1,w,h);
+  for(const o of[-360,0,360]){const x=(-180+o-lo)*k;if(x<w&&x+360*k>0)g.drawImage(im,x,y0,360*k,H)}
+  /* els pols: gel, que tapa el tall del mapa */
+  const wv=l=>1.5*Math.sin(l*Math.PI/18)+1.1*Math.sin(l*Math.PI/7.5+1);
+  for(const[c,d]of[['#d3ecf8',1.6],['#ffffff',0]]){g.fillStyle=c;for(const n of[1,-1]){g.beginPath();const e=n>0?-20:h+20;g.moveTo(-9,e);for(let x=-9;x<=w+9;x+=4){const l=lo+x/k;g.lineTo(x,(la-(n>0?80.5-d+wv(l)*.5:-69+d+wv(l)))*k)}g.lineTo(w+9,e);g.fill()}}}
+async function loadWorld(){if(WORLD)return WORLD;const im=new Image();im.src='world.svg';await im.decode();WORLD={im};
+  const tex=(w,h)=>{const t=canvasTex(w,h,()=>{});t.anisotropy=8;return t},put=(t,lo,la,k)=>{const c=t.image;paintWorld(c.getContext('2d'),c.width,c.height,lo,la,k);t.needsUpdate=true};
+  WORLD.put=put;WORLD.all=tex(4096,2048);put(WORLD.all,-180,90,4096/360);
+  /* dos retalls al voltant de la ciutat, cada cop més nítids: així el zoom no es veu borrós */
+  WORLD.cut=[[66,2400,1600],[27,2400,1600]].map(([d,w,h])=>({d,t:tex(w,h)}));return WORLD}
+async function globe(list){
+  await loadWorld();const THREE=T(),kit=K(),V3=THREE.Vector3,st=stage({fov:40,flat:1,sky:'#0c1a40'}),{S,C}=st,n=list.length,TN=Math.tan(20*Math.PI/180),UP=new V3(0,1,0);
+  st.sun.intensity=3.2;S.add(C);let vo=0;const off=()=>C.setViewOffset(st.W,st.H,0,st.H*vo,st.W,st.H),sz=st.size;st.size=()=>{sz();off()};st.size();
+  /* el món, els dos retalls nítids i l'atmosfera */
+  const ball=(g,t,r)=>{const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({map:t}));m.scale.setScalar(r);S.add(m);return m};
+  ball(new THREE.SphereGeometry(1,128,96),WORLD.all,GR);R.initTexture(WORLD.all);
+  const cuts=WORLD.cut.map((c,i)=>{const m=ball(new THREE.PlaneGeometry(.01,.01),c.t,GR+.012*(i+1));m.visible=false;return m});
+  {const m=new THREE.Mesh(new THREE.SphereGeometry(GR*1.1,64,48),new THREE.ShaderMaterial({side:THREE.BackSide,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+    vertexShader:'varying vec3 n,p;void main(){n=normalize(normalMatrix*normal);vec4 q=modelViewMatrix*vec4(position,1.);p=q.xyz;gl_Position=projectionMatrix*q;}',
+    fragmentShader:'varying vec3 n,p;void main(){float d=clamp(dot(normalize(n),normalize(p))/.45,0.,1.);gl_FragColor=vec4(vec3(.35,.72,1.)*d*d*.95,1.);}'}));S.add(m)}
+  /* estrelles i lluna */
+  for(const[N,z,c]of[[700,1.6,'#9fb8ea'],[170,3.2,'#ffffff']]){const p=[];for(let i=0;i<N;i++){const v=new V3().randomDirection().multiplyScalar(260);p.push(v.x,v.y,v.z)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));S.add(new THREE.Points(g,new THREE.PointsMaterial({color:c,size:z,sizeAttenuation:false})))}
+  {const P=kit.Part(),cr=[[.5,.3,.8,.3],[-.4,.5,.75,.22],[.1,-.5,.86,.26],[-.7,-.2,.65,.2],[.8,-.3,-.4,.3],[-.5,.1,-.85,.3]];P.add(kit.ball(36,26),(x,y,z)=>cr.some(q=>Math.hypot(x-q[0],y-q[1],z-q[2])<q[3])?'#c9c6d8':'#f2eee0',[0,0,0],{s:4});const m=P.mesh();m.position.set(-34,17,-46);S.add(m)}
+  /* tot el que ha de tenir sempre la mateixa mida (ninots, logos, xinxeta) penja de la càmera, davant del món */
+  const near=new THREE.Group();C.add(near);
+  /* l'agulla, plana: la punta (a baix, al mig) toca el lloc exacte */
+  const pin=new THREE.Sprite(new THREE.SpriteMaterial({map:canvasTex(208,272,g=>{g.scale(8,8);g.translate(1,1);const q=new Path2D('M12 32C10 24 2 19 2 11a10 10 0 0 1 20 0c0 8-8 13-10 21z');g.fillStyle='#ff1f2d';g.strokeStyle='#fff';g.lineWidth=2;g.lineJoin='round';g.fill(q);g.stroke(q);g.fillStyle='#fff';g.beginPath();g.arc(12,11,4,0,7);g.fill()}),depthTest:false,transparent:true,toneMapped:false}));pin.center.set(.5,1/34);pin.renderOrder=8;pin.visible=false;near.add(pin);
+  /* línies planes, dibuixades davant de la càmera */
+  const flat=new THREE.PlaneGeometry(1,1),line=c=>{const m=new THREE.Mesh(flat,new THREE.MeshBasicMaterial({color:c||'#ffffff',toneMapped:false}));m.visible=false;near.add(m);return m},
+    draw=(m,ax,ay,bx,by,w,z)=>{toCam((ax+bx)/2,(ay+by)/2,z,m.position);const k=2*z*TN/st.H;m.scale.set(Math.max(.0001,Math.hypot(bx-ax,by-ay)*k),w*k,1);m.rotation.z=Math.atan2(ay-by,bx-ax)};
+  const TR='position:absolute;left:0;right:0;',pills=st.add(`<div style="${TR}bottom:14px;display:flex;gap:10px;justify-content:center;padding:0 12px">${list.map(p=>`<div class="pill" style="position:relative;flex:0 1 240px;min-width:0;box-sizing:border-box;padding:4px 12px 4px 5px;border-width:4px">${A.headHTML(p,38)}<span style="min-width:0;display:grid;line-height:1.1"><span style="overflow:hidden;text-overflow:ellipsis">${A.esc(p.name)}</span><small style="font-size:17px;color:#c2571a;overflow:hidden;text-overflow:ellipsis"></small></span></div>`).join('')}</div>`),
+    top=st.add(`<div style="${TR}top:12px;display:grid;justify-items:center;gap:6px;font:400 26px 'Lilita One';color:#fff;paint-order:stroke fill;-webkit-text-stroke:7px #1f2d3d"></div>`);
+  const seats=list.map((p,i)=>{const g=new THREE.Group(),a=actor(g,A.charOf(p),{bare:1}),way=line(p.color);near.add(g);
+    const f=face(p,1);near.add(f);f.visible=false;return{p,g,a,way,f,el:pills.children[i],at:null,on:0,v:0,hv:1,ox:0,oy:0,jump:9,hit:9,tag:null}}),of=new Map(seats.map(s=>[s.p,s]));
+  const cam={n:geoV(18,-20),h:30};let spin=1,sLon=-20,tt=0,city=null,shown=0,fly=null;
+  const nd=new V3(),b0=new V3(),b1=new V3();
+  const slerp=(a,b,k)=>{const w=a.angleTo(b);if(w<1e-4)return b.clone();if(w>3.12)return a.clone().lerp(b,k).add(new V3(0,.02,0)).normalize();const s=Math.sin(w);return a.clone().multiplyScalar(Math.sin((1-k)*w)/s).addScaledVector(b,Math.sin(k*w)/s).normalize()};
+  /* de píxels a l'espai de la càmera, a una unitat de distància */
+  const toCam=(x,y,z,o)=>{o.set(x/st.W*2-1,1-y/st.H*2,.5).applyMatrix4(C.projectionMatrixInverse);return o.multiplyScalar(-z/o.z)};
+  const proj=(v,o)=>{o.copy(v).multiplyScalar(GR).project(C);const x=(o.x+1)/2*st.W,y=(1-o.y)/2*st.H;return{x,y,ok:v.dot(C.position)>GR*1.01&&x>-20&&x<st.W+20&&y>0&&y<st.H*.98}};
+  const step=dt=>{tt+=dt;
+    if(spin){sLon-=dt*9;const e=1-Math.exp(-dt*2.6);cam.n.copy(slerp(cam.n,geoV(16,sLon),e));cam.h=Math.exp(lerp(Math.log(cam.h),Math.log(31),e))}
+    else if(fly){fly.u=Math.min(1,fly.u+dt*1000/fly.ms);const k=ease(fly.u);cam.n.copy(slerp(fly.a,fly.n,k));cam.h=Math.exp(lerp(Math.log(fly.h0),Math.log(fly.h),k));if(fly.u>=1)fly=null}
+    /* en corregir, tot baixa una mica: a dalt hi ha el títol */
+    {const v=spin?-.012:-.075;if(Math.abs(v-vo)>1e-4){vo+=(v-vo)*Math.min(1,dt*4);off()}}
+    b0.copy(UP).addScaledVector(cam.n,-cam.n.y).normalize();C.position.copy(cam.n).multiplyScalar(GR+cam.h);C.up.copy(b0);C.lookAt(b1.copy(cam.n).multiplyScalar(GR));C.updateMatrixWorld();C.matrixWorldInverse.copy(C.matrixWorld).invert();
+    st.sun.position.set(-9,13,16).applyQuaternion(C.quaternion);
+    cuts[0].visible=!!city&&cam.h<13;cuts[1].visible=!!city&&cam.h<6;
+    const H=st.H,z=1,u=2*z*TN/H,FW=H*.1,items=[];
+    let cp=null;pin.visible=false;if(shown){cp=proj(city.v,nd);if(cp.ok){pin.visible=true;toCam(cp.x,cp.y,z,pin.position);pin.scale.set(H*.13*26/34*u,H*.13*u,1);items.push({x:cp.x,y:cp.y-H*.06,fix:1,w:H*.09})}}
+    seats.forEach(s=>{s.jump+=dt;s.hit+=dt;s.on=s.at?Math.min(1,s.on+dt/.35):0;s.pt=null;if(s.at&&cp){s.b=proj(s.v0,nd);
+      /* qui ha marcat molt lluny surt de la pantalla amb el zoom: el logo no es veu i la línia se'n va cap allà on és, fins a l'horitzó si és a l'altra cara */
+      if(s.b.ok)items.push(s.pt={x:s.b.x,y:s.b.y,w:FW,s});else if(s.v0.dot(C.position)<=GR*1.01){let a=0,b=1;for(let i=0;i<14;i++){const k=(a+b)/2;slerp(city.v,s.v0,k).dot(C.position)>GR*1.01?a=k:b=k}s.b=proj(slerp(city.v,s.v0,a),nd)}}});
+    /* si dos logos cauen al mateix lloc, o a sobre de l'agulla, s'aparten el just */
+    for(let r=0;r<20;r++)for(let i=0;i<items.length;i++)for(let j=i+1;j<items.length;j++){const a=items[i],b=items[j];let dx=b.x-a.x,dy=(b.y-a.y)*.78,l=Math.hypot(dx,dy);const w=(a.w+b.w)/2;if(l>=w)continue;if(l<.5){dx=j%2?1:-1;dy=.3;l=1.04}const q=(w-l)/l*(a.fix?1:.5);b.x+=dx*q;b.y+=dy*q;if(!a.fix){a.x-=dx*q;a.y-=dy*q}}
+    seats.forEach(s=>{const el=s.el,hx=pills.offsetLeft+el.offsetLeft+el.offsetWidth/2;let hy=pills.offsetTop+el.offsetTop+3;
+      /* mentre es busca, els ninots s'esperen a baix; quan la càmera s'acosta, només queden els logos al mapa */
+      s.hv+=((spin?1:0)-s.hv)*Math.min(1,dt*10);if(s.jump<1.8)hy-=Math.abs(Math.sin(s.jump*Math.PI*2.4))*H*.05*(1-s.jump/2);toCam(hx,hy,z,s.g.position);s.g.visible=s.hv>.03;s.g.scale.setScalar(Math.max(.0001,H*u*.056*s.hv));
+      if(s.g.visible){s.a.m.spr.act=s.hit<HIT?press(s.hit):null;s.a.ph+=dt;s.a.m.anim(s.a.ph,0)}
+      if(s.pt){const e=Math.min(1,dt*(s.on<.9?30:9));s.ox+=(s.pt.x-s.b.x-s.ox)*e;s.oy+=(s.pt.y-s.b.y-s.oy)*e}else s.ox=s.oy=0;const w=!!(s.at&&cp&&s.b),x=w?s.b.x+s.ox:hx,y=w?s.b.y+s.oy:hy;
+      s.v+=((s.pt?1:0)-s.v)*Math.min(1,dt*9);s.f.visible=!!s.at&&s.v>.03;if(s.f.visible){toCam(x,y,z,s.f.position);s.f.scale.setScalar(H*.088*u*s.v*(1+.25*Math.sin(Math.PI*s.on)))}
+      /* una sola línia recta, del logo a la punta de l'agulla */
+      s.way.visible=w;if(w)draw(s.way,x,y,cp.x,cp.y,H*.007,z*1.004);
+      if(s.tag){s.tag.visible=s.f.visible;toCam(x,y-H*.066,z*.95,s.tag.position)}});
+    st.render()};
+  const untag=s=>{if(s.tag){near.remove(s.tag);s.tag.material.map.dispose();s.tag.material.dispose();s.tag=null}};
+  const to=(v,h,ms)=>{spin=0;fly={a:cam.n.clone(),n:v.clone(),h0:cam.h,h,ms,u:0}};
+  const altOf=a=>Math.max(1.5,GR*Math.cos(a)+GR*Math.sin(a)/(TN*.5)-GR);
+  let last=performance.now();const tick=now=>{if(CUR!==st)return;step(Math.min(.05,Math.max(0,(now-last)/1000)));last=now;requestAnimationFrame(tick)};requestAnimationFrame(tick);
+  return P3={
+    foot(l,cls,extra){l.forEach(p=>{const s=of.get(p);if(!s)return;const c=cls?cls(p):'';s.el.style.borderColor=c==='ok'?'#2fbf4a':'#1f2d3d';s.el.style.background=c==='ok'?'#dcffd9':'#fff8e8';s.el.querySelector('small').textContent=extra?String(extra(p)):'';if(c!==s.cls){s.a.pose(c==='ok'?'win':'');s.cls=c}})},
+    hit(p){const s=of.get(p);if(s&&s.hit>=HIT)s.hit=0},
+    cheer(ps){ps.forEach(p=>{const s=of.get(p);if(s){s.jump=0;s.a.pose('win')}})},
+    title(h){top.innerHTML=h},
+    /* comença una ciutat: els ninots tornen a baix i el món gira. Els retalls nítids es pinten ara, que no es nota */
+    ask(lat,lon){shown=0;fly=null;spin=1;sLon=lon+rnd(90,270);city={v:geoV(lat,lon),lat,lon};seats.forEach(s=>{s.at=null;s.a.pose('');untag(s)});
+      cuts.forEach((m,i)=>{const c=WORLD.cut[i],w=c.t.image.width,h=c.t.image.height,k=w/c.d,la=clamp(lat+h/k/2,-90,90),lo=lon-c.d/2;WORLD.put(c.t,lo,la,k);m.geometry.dispose();m.geometry=new THREE.SphereGeometry(1,64,48,(lo+180)*Math.PI/180,c.d*Math.PI/180,(90-la)*Math.PI/180,h/k*Math.PI/180);R.initTexture(c.t)})},
+    /* d'un sol cop: surten l'agulla, els logos on ha marcat cadascú (Map jugador → {ll:[lat,lon],txt}) i les línies, i la càmera s'acosta a la ciutat
+       fins que hi caben els que han marcat a menys de 3.000 km; els altres surten de la pantalla */
+    reveal(m,ms){shown=1;let w=0;m.forEach((q,p)=>{const s=of.get(p);s.v0=geoV(...q.ll);s.at=1;s.on=s.v=s.ox=s.oy=0;untag(s);s.tag=tag(q.txt,{h:.034*2*TN});near.add(s.tag);
+        const a=city.v.angleTo(s.v0);if(a<.48)w=Math.max(w,a,.05)});to(city.v,altOf(w||.25),ms)}}}
+
 /* =============== ATURA EL TEMPS =============== */
 /* cadascú dalt d'una torre amb el seu cronòmetre: al segon 3 baixa la persiana i s'ha de comptar de cap */
 const DIG=new Map();
@@ -1965,7 +2052,7 @@ function lineup(el,L,drop,opts){
     roll(i,v){const d=it[i].td;d.v=v;d.t=performance.now()},
     order(l){const t=performance.now();l.forEach((i,s)=>{const q=it[i];q.win=s===0;if(q.td)q.td.out=t;if(X(s)!==q.x)q.mv={a:q.x,b:X(s),t}})},
     dice(){shown=performance.now()}}}
-window.MG3D={busy:()=>!!CUR&&!(CUR.dr>1), /* l'escena encara no s'ha dibuixat */init(a){A=a;return{cegues,salta,trilero,drac,tren,punys,atura,memory,gel,golf,cadires,pica,talla,corda,castellers,cec}},gps(m){if(m.b)buzz([80,40,120]);if(GPS)GPS(m)},equips,podium,lineup,lineupWarm,phone,joy,fingers,rect,end,open,get P3(){return P3},
+window.MG3D={busy:()=>!!CUR&&!(CUR.dr>1), /* l'escena encara no s'ha dibuixat */init(a){A=a;return{cegues,salta,trilero,drac,tren,punys,atura,memory,gel,golf,cadires,pica,talla,corda,castellers,cec}},gps(m){if(m.b)buzz([80,40,120]);if(GPS)GPS(m)},equips,globe,podium,lineup,lineupWarm,phone,joy,fingers,rect,end,open,get P3(){return P3},
   HOW:{
     cegues:{d:'run',t:['Mantén premut un botó per anar endavant o enrere, lent o ràpid. Si el deixes anar, t\'atures.','Hi ha cartells fins als 30 metres. A partir d\'allà, a ull!','Quan creguis que has arribat als metres que et demanen, prem JA HI SÓC. Guanya qui s\'hi acosti més.']},
     salta:{d:'tap',t:['Saltes sol! Mantén premuda la fletxa ◀ o ▶ del mòbil per caure a les plataformes.','Els bolets et fan volar i els coets encara més. La fusta esquerdada es trenca!','Tens 40 segons. Guanya qui arribi més amunt.']},
