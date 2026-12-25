@@ -455,7 +455,7 @@ async function podiumRow(ranked,noDice){
   /* cauen tots de dalt amb la seva posició; els empatats tiren un dau 3D, es recol·loquen i llavors surten els daus guanyats.
      L'illa queda difuminada darrere. Torna l'ordre definitiu */
   const L=[...ranked],team=!!ranked.team,dv=p=>(p.mgDau||[]).reduce((a,b)=>a+b,0),lv=[...new Set(L.map(dv))].sort((a,b)=>b-a),won=p=>dv(p)===lv[0],ties=ranked.ties||[],w=L.length*150,num=l=>l.map((p,i)=>{if(team)return lv.indexOf(dv(p));const t=ties.find(g=>g.includes(p));return t&&l===L?L.indexOf(t[0]):i});
-  const nums=l=>num(l).map((i,k)=>`<div><span style="background:${['#ffc93c','#b9c4d0','#e0935a'][i]||'#a3afbb'}">${i+1}</span>${l[k].mgRes?`<b>${esc(l[k].mgRes)}</b>`:''}</div>`).join('');
+  const nums=l=>num(l).map((i,k)=>`<div><span style="background:${['#ffc93c','#b9c4d0','#e0935a'][i]||'#a3afbb'}">${i+1}</span>${l[k].mgRes?`<b${l[k].mgRes.length>12?' style="font-size:18px"':''}>${esc(l[k].mgRes)}</b>`:''}</div>`).join('');
   center(`<div class="prow" style="flex-direction:column;gap:0"><div class="l3" style="width:${w}px;height:calc(300px + 50vh);margin-top:-50vh"></div><div class="pnum" style="width:${w}px;grid-template-columns:repeat(${L.length},1fr)">${nums(L)}</div></div>`);$('#board').classList.add('blr');Board3D.paused=true; /* l'illa de darrere es queda quieta: dibuixar-la i difuminar-la alhora feia anar el podi a batzegades */
   const row=MG3D.lineup($('#hCenter .l3'),L.map((p,i)=>({ch:charOf(p),dice:noDice?[]:diceFor(i,p),win:team?won(p):i===0&&!(ties[0]&&ties[0][0]===p)})),1,{late:1});
   L.forEach(p=>ui(p,'watch',{msg:'Mira la tele!'}));

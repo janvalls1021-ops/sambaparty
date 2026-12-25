@@ -754,7 +754,8 @@ function slice(pts,l){let[ax,ay,bx,by]=l;const L=Math.hypot(bx-ax,by-ay);if(!(L>
   const out=[[],[]];X.forEach(x0=>{if(x0.used)return;const lp=[];let x=x0;do{x.used=1;const y=X[(X.indexOf(x)+1)%X.length];lp.push(x.p);for(let i=(x.i+1)%n;;i=(i+1)%n){lp.push(pts[i]);if(i===y.i)break}lp.push(y.p);x=y.mate}while(x!==x0&&!x.used);out[x0.up?0:1].push(lp)});
   return out[0].length&&out[1].length?out:null}
 const share=s=>{const[a,b]=s.map(q=>q.reduce((t,p)=>t+areaOf(p),0));return a/(a+b)*100};
-const figSeen=new Set();
+/* les figures que ja han sortit es recorden al navegador de la tele, com els camps del Minigolf */
+const figSeen=new Set((()=>{try{const a=JSON.parse(localStorage.getItem('sp-talla'));return Array.isArray(a)?a.filter(k=>FIGS[k]):[]}catch(e){return[]}})());
 async function talla(list){
   const THREE=T(),kit=K(),n=list.length,PR0=MG3D.q<1,SECS=10,st=stage({flat:1,shadow:13,sky:'#c98d55',fov:30,sun:[-7,11,20]}),{S,C}=st;
   /* taula de fusta vista des de dalt */
@@ -777,19 +778,19 @@ async function talla(list){
     C.position.set(0,-3.2,D*.985);C.lookAt(0,0,0);st.render()},wait=ms=>play(ms,tick);
   const clear=()=>{cells.forEach(c=>S.remove(c.g));cells=[]};
   /* a la prova, sempre el formatge, que no surt mai a la partida. De debò, a l'atzar i sense repetir-ne cap fins que han sortit totes les d'aquell nivell */
-  const pickFig=r=>{if(PR0)return'cheese-wedge';let l=Object.keys(FIGS).filter(k=>FIGS[k].lv===r),q=l.filter(k=>!figSeen.has(k));if(!q.length){l.forEach(k=>figSeen.delete(k));q=l}const k=pick(q);figSeen.add(k);return k};
+  const pickFig=r=>{if(PR0)return'cheese-wedge';let l=Object.keys(FIGS).filter(k=>FIGS[k].lv===r),q=l.filter(k=>!figSeen.has(k));if(!q.length){l.forEach(k=>figSeen.delete(k));q=l}const k=pick(q);figSeen.add(k);try{localStorage.setItem('sp-talla',JSON.stringify([...figSeen]))}catch(e){}return k};
   /* els bots busquen la meitat exacta en una direcció qualsevol i es desvien una mica, més com més difícil és la figura */
   const botLine=(f,r)=>{const a=rnd(0,Math.PI),ux=Math.cos(a),uy=Math.sin(a),at=o=>[-uy*o-ux,ux*o-uy,-uy*o+ux,ux*o+uy];let lo=-1.5,hi=1.5;for(let k=0;k<24;k++){const m=(lo+hi)/2,s=slice(f.pts,at(m));if(s?share(s)>50:m<0)lo=m;else hi=m}return at((lo+hi)/2+(Math.random()+Math.random()-1)*(.13+r*.06))};
   const RN=PR0?1:3;
-  for(let r=0;r<RN;r++){
-    clear();const id=pickFig(r),f=figure(id);A.mgAll(list,{g:'msg',msg:PR0?'Prepara el dit!':'Ronda '+(r+1)+' de 3. Prepara el dit!',fig:id});await Promise.race([f.ok,A.sleep(4000)]);big.visible=true;pop=0;if(fig)big.remove(fig);fig=solid(id,[f.pts]);big.add(fig);cs.forEach(c=>{c.l=null;c.ok=false});hud();
+  for(let r=0;r<RN;r++){const ONE=!PR0&&r===RN-1; /* a l'última ronda, una sola ratlla */
+    clear();const id=pickFig(r),f=figure(id);A.mgAll(list,{g:'msg',msg:PR0?'Prepara el dit!':'Ronda '+(r+1)+' de 3. '+(ONE?'Una sola ratlla, sense repetir!':'Prepara el dit!'),fig:id});await Promise.race([f.ok,A.sleep(4000)]);big.visible=true;pop=0;if(fig)big.remove(fig);fig=solid(id,[f.pts]);big.add(fig);cs.forEach(c=>{c.l=null;c.ok=false});hud();
     A.sfx('ready');
-    const off=title(st,`${PR0?'Prepareu el dit!':'Ronda '+(r+1)+' de 3'}<small>Talleu ${A.esc(f.nm)} per la meitat!</small>`);$('#s3 .ttl3').style.top='50%';await wait(2300);off();
-    A.sfx('go');hud(1);const clk=clock(st);A.mgAll(list,{g:'talla',fig:id,secs:SECS});
+    const off=title(st,`${PR0?'Prepareu el dit!':'Ronda '+(r+1)+' de 3'}<small>Talleu ${A.esc(f.nm)} per la meitat!${ONE?'<br>Compte: una sola ratlla!':''}</small>`);$('#s3 .ttl3').style.top='50%';await wait(ONE?3000:2300);off();
+    A.sfx('go');hud(1);const clk=clock(st);A.mgAll(list,{g:'talla',fig:id,secs:SECS,one:ONE?1:0});
     A.listen((p,d)=>{const c=of.get(p);if(!c||c.ok)return;if(d.a==='tall'&&Array.isArray(d.v)&&d.v.length===4){const l=d.v.map(Number);if(l.every(v=>Math.abs(v)<4)&&slice(f.pts,l)){if(!c.l)A.sfx('hop');c.l=l;hud(1)}}if(d.a==='fet'&&c.l)c.ok=true});
     cs.forEach(c=>{if(c.p.bot)c.at=rnd(1.5,PR0?4:7)});
-    /* mig segon de marge perquè arribi l'última ratlla dels mòbils */
-    await play(SECS*1000+600,(dt,el)=>{const s=el/1000;clk(SECS-s);cs.forEach(c=>{if(c.p.bot&&!c.l&&s>c.at){c.l=botLine(f,r);c.ok=true;A.sfx('hop');hud(1)}});tick(dt);return!cs.every(c=>c.ok)});
+    /* un segon de marge perquè arribi l'última ratlla dels mòbils */
+    await play(SECS*1000+1000,(dt,el)=>{const s=el/1000;clk(SECS-s);cs.forEach(c=>{if(c.p.bot&&!c.l&&s>c.at){c.l=botLine(f,r);c.ok=true;A.sfx('hop');hud(1)}});tick(dt);return!cs.every(c=>c.ok)});
     A.stop();$('#s3 .clk')?.remove();A.mgAll(list,{g:'msg',msg:'Mira els talls a la tele!'});await wait(350);
     /* tots els talls alhora, un plat per jugador */
     big.visible=false;const cols=n<=3?n:n===4?2:3,rows=Math.ceil(n/cols),W=10*st.W/st.H-3.2,sz=Math.min(W/cols/3,(rows>1?8.7:8)/rows/3.45);
@@ -805,9 +806,9 @@ async function talla(list){
       o.res=tag(s?(c.dev?'Error: '+dec(c.dev)+' %':'Exacte!'):'No ha tallat',{bg:s&&c.dev<=2?'#a5ec8f':s&&c.dev<=8?'#ffd166':'#ff8a80',h:.4});o.res.position.set(0,-1.8,.3);o.res.visible=false;g.add(o.res);cells.push(o)});
     hud();const best=Math.min(...cs.map(c=>c.dev)),bs=cs.filter(c=>c.dev===best);await wait(1300+n*320);
     if(best<50&&n>1){A.sfx('good');const o=title(st,bs.length===1?'Millor tall: '+A.esc(bs[0].p.name)+'!':'Empat al millor tall!');const e=$('#s3 .ttl3');e.style.top='5%';e.style.fontSize=st.H*.065+'px';await wait(3200);o()}else await wait(2200)}
-  const ord=[...cs].sort((a,b)=>a.tot-b.tot);ord.forEach(c=>{c.p.mgLabel=c.p.mgRes=dec(c.tot)+' %';if(c.tot<50)c.p.mgRec={v:c.tot}});
+  const ord=[...cs].sort((a,b)=>a.tot-b.tot);ord.forEach(c=>{c.p.mgLabel=c.p.mgRes=dec(c.tot)+' % d\'error';if(c.tot<50)c.p.mgRec={v:c.tot}});
   if(!PR0)cs.forEach(c=>A.mg(c.p,{g:'msg',msg:c.tot===ord[0].tot?'Quin pols! Mira la tele':'Mira la tele'}));
-  await results(st,onlyOrder(ord.map(c=>c.p),p=>p.mgRes+' d\'error'),PR0?2000:4200,tick);return ord.map(c=>c.p)}
+  await results(st,onlyOrder(ord.map(c=>c.p)),PR0?2000:4200,tick);return ord.map(c=>c.p)}
 
 /* cinemàtica dels equips (uns 5 s): tots corren en rotllana damunt d'un núvol mentre els colors ballen, i d'un en un salten al núvol del seu equip */
 async function equips(list,obre){
@@ -1817,15 +1818,18 @@ function phone(d,send,box){GPS=null;if(d.g==='msg'&&FIGS[d.fig])figure(d.fig); /
     b.addEventListener('pointerdown',e=>{e.preventDefault();const t=performance.now();if(t-l<150)return;l=t;send('anar',hr());buzz(22);b.style.filter='brightness(1.35)';b.style.transform='scale(.96)';setTimeout(()=>{b.style.filter=b.style.transform=''},120)});b.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
     send('aim',hr());const iv=setInterval(()=>live(b)?send('aim',hr()):clearInterval(iv),300);return true}
   if(d.g==='talla'){
-    /* la mateixa figura que a la tele: la ratlla es fa amb el dit i s'allarga fins a les vores. Es pot repetir fins que s'acaba el temps o es prem el botó */
-    box.innerHTML=`<div id="tw" style="display:flex;gap:10px;align-items:center;justify-content:center;touch-action:none;-webkit-user-select:none;user-select:none"><div style="text-align:center"><h2 style="margin:0">Talla per la meitat! <b id="ts" style="color:#e8484f"></b></h2><p id="tm" style="margin:4px 0 0">Fes una ratlla amb el dit</p></div><canvas id="tc" style="touch-action:none;background:#fff8e8;border:4px solid #1f2d3d;border-radius:24px;box-sizing:border-box"></canvas><button id="tb" class="big" style="background:#2ec4b6;margin:0;min-height:72px;width:auto;font-size:26px;padding:0 20px" disabled>TALLA!</button></div>`;
+    /* la mateixa figura que a la tele: la ratlla es fa amb el dit i s'allarga fins a les vores. S'envia mentre es fa: compta sempre l'última, sense confirmar res, encara que s'acabi el temps amb el dit a la pantalla.
+       Es pot repetir fins que s'acaba el temps; el botó només és per acabar abans. d.one (última ronda): una sola ratlla, i en aixecar el dit ja està tallat */
+    box.innerHTML=`<div id="tw" style="display:flex;gap:10px;align-items:center;justify-content:center;touch-action:none;-webkit-user-select:none;user-select:none"><div style="text-align:center"><h2 style="margin:0">Talla per la meitat! <b id="ts" style="color:#e8484f"></b></h2><p id="tm" style="margin:4px 0 0">${d.one?'Una sola ratlla: quan aixequis el dit, ja està tallat!':'Fes una ratlla amb el dit. Compta sola!'}</p></div><canvas id="tc" style="touch-action:none;background:#fff8e8;border:4px solid #1f2d3d;border-radius:24px;box-sizing:border-box"></canvas><button id="tb" class="big" style="background:#2ec4b6;margin:0;min-height:72px;width:auto;font-size:26px;padding:0 20px${d.one?';display:none':''}" disabled>JA ESTÀ!</button></div>`;
     const cv=q('#tc'),g=cv.getContext('2d'),f=figure(d.fig),bt=q('#tb'),art=document.createElement('canvas');art.width=art.height=720;figDraw(art.getContext('2d'),720,d.fig,1);cv.width=cv.height=720;
     /* més marge al voltant de la figura que a la tele: així la ratlla pot començar a fora */
     const V=1.3,lay=()=>{const o=getComputedStyle(box),W=box.clientWidth-parseFloat(o.paddingLeft)-parseFloat(o.paddingRight),H=box.clientHeight-parseFloat(o.paddingTop)-parseFloat(o.paddingBottom);cv.style.width=cv.style.height='0px';const s=Math.min(H,W*.5);cv.style.width=cv.style.height=Math.floor(Math.max(150,s))+'px'};lay();
-    let l=null,cur=null,id=null,end=false;const X=v=>360+v*360/V,Y=v=>360-v*360/V;
+    let l=null,cur=null,id=null,end=false,ls=0;const good=k=>Math.hypot(k[2]-k[0],k[3]-k[1])>.25&&slice(f.pts,k),rnd3=k=>k.map(v=>Math.round(v*1000)/1000),X=v=>360+v*360/V,Y=v=>360-v*360/V;
     const show=()=>{g.clearRect(0,0,720,720);const w=720*FM/V;g.drawImage(art,360-w/2,360-w/2,w,w);const k=cur||l;if(!k)return;const L=Math.hypot(k[2]-k[0],k[3]-k[1]);if(L<.02)return;const ux=(k[2]-k[0])/L*4,uy=(k[3]-k[1])/L*4;g.lineCap='round';g.setLineDash([]);g.strokeStyle='#fff';g.lineWidth=13;line(g,X(k[0]-ux),Y(k[1]-uy),X(k[2]+ux),Y(k[3]+uy));g.strokeStyle='#e8303a';g.lineWidth=6;g.setLineDash([18,14]);line(g,X(k[0]-ux),Y(k[1]-uy),X(k[2]+ux),Y(k[3]+uy))};show();f.ok.then(()=>{if(!live(cv))return;const a=art.getContext('2d');a.clearRect(0,0,720,720);figDraw(a,720,d.fig,1);show()});
-    const pt=p=>{const r=rect(cv),w=cv.clientLeft;return[((p.x-r.left-w)/cv.clientWidth*2-1)*V,(1-(p.y-r.top-w)/cv.clientHeight*2)*V]},keep=()=>{const k=cur;cur=null;id=null;if(k&&Math.hypot(k[2]-k[0],k[3]-k[1])>.25&&slice(f.pts,k)){l=k.map(v=>Math.round(v*1000)/1000);send('tall',l);bt.disabled=false;q('#tm').textContent='Et sembla bé? Si no, torna-la a fer';buzz(20)}else if(k)q('#tm').textContent='La ratlla ha de travessar la figura';show()};
-    fingers(cv,{down(p){if(end||id!==null)return;id=p.id;const a=pt(p);cur=[...a,...a];show()},move(p){if(p.id!==id||end)return;const a=pt(p);cur[2]=a[0];cur[3]=a[1];show()},up(p,ok){if(p.id!==id||end)return;if(!ok){cur=null;id=null;show();return}keep()}});
+    const pt=p=>{const r=rect(cv),w=cv.clientLeft;return[((p.x-r.left-w)/cv.clientWidth*2-1)*V,(1-(p.y-r.top-w)/cv.clientHeight*2)*V]},keep=()=>{const k=cur;cur=null;id=null;if(k&&good(k)){l=rnd3(k);send('tall',l);bt.disabled=false;q('#tm').textContent='Ja compta! Si vols, la pots repetir';buzz(20)}else if(k){if(l)send('tall',l);q('#tm').textContent=Math.hypot(k[2]-k[0],k[3]-k[1])<=.25?'Fes la ratlla més llarga':'La ratlla ha de travessar la figura'}show()};
+    fingers(cv,{down(p){if(end||id!==null)return;id=p.id;const a=pt(p);cur=[...a,...a];show()},move(p){if(p.id!==id||end)return;const a=pt(p);cur[2]=a[0];cur[3]=a[1];show();const t=performance.now();if(t-ls>120&&good(cur)){ls=t;send('tall',rnd3(cur))}},
+      /* si el sistema talla el toc, la ratlla també val; però a l'última ronda encara es pot repetir */
+      up(p,ok){if(p.id!==id||end)return;const k=good(cur);keep();if(d.one&&ok&&k)fin()}});
     const fin=()=>{if(end)return;if(cur)keep();end=true;removeEventListener('resize',lay);if(l)send('fet',1);box.innerHTML=l?'<h2>Tallat!</h2><p>Mira la tele</p>':'<h2>S\'ha acabat el temps!</h2><p>Mira la tele</p>'};bt.onclick=()=>{if(l){buzz(40);fin()}};addEventListener('resize',lay);
     const t0=performance.now(),iv=setInterval(()=>{if(end||!live(cv)){clearInterval(iv);removeEventListener('resize',lay);return}const s=d.secs-(performance.now()-t0)/1000;q('#ts').textContent=Math.max(0,Math.ceil(s));if(s<=0)fin()},100);return true}
   if(d.g==='tronc'){
@@ -1937,7 +1941,7 @@ window.MG3D={busy:()=>!!CUR&&!(CUR.dr>1), /* l'escena encara no s'ha dibuixat */
     corda:{d:'tap',t:['Dos equips sobre els núvols i un drac afamat al mig. Escolta el tambor i toca el mòbil just a cada cop.','Com més a temps aneu tots, més estireu. Si toques a destemps, rellisques i el teu equip perd terreny.','Toca quan l\'anella arribi al tambor. Cada ronda comença fàcil i es va complicant! Guanya qui tira l\'altre al drac dues vegades: tot l\'equip s\'endú els millors daus.']},
     cec:{d:'joy',t:['Aneu per parelles i el laberint és a les fosques. Un corre amb el joystick, però a la tele només veu el tros que té al voltant.','L\'altre fa de guia: té el mapa sencer al mòbil i li ha de cridar per on anar. Compte amb els forats, que només els veu el guia: si hi caus, tornes 8 caselles enrere!','Teniu 40 segons! Guanya l\'equip que troba abans el tresor del mig, i llavors als altres els queden 10 segons. Si no hi arriba ningú, el que s\'hi ha acostat més.']},
     castellers:{d:'tap',t:['Toca el mòbil quan el casteller que penja sigui just a sobre de la torre. Els dos primers els pots fallar; després, si no toca les espatlles, s\'ensorra tot.','Si cau cap a un costat, la torre s\'hi inclina, i cada cop més! Compensa-ho tirant el següent una mica cap a l\'altra banda. Un gros la mou molt; un prim, gairebé gens.','Teniu 60 segons i dues torres: si la primera cau, en comences una altra. Compta la més alta, encara que s\'hagi ensorrat!']},
-    talla:{d:'talla',t:['Al mòbil hi surt la mateixa figura que a la tele. Fes-hi una ratlla amb el dit perquè quedi partida en dues meitats iguals.','Tens 10 segons i pots repetir la ratlla tantes vegades com vulguis. Quan t\'agradi, prem TALLA!','Tres rondes, cada cop més difícils. Guanya qui s\'ha desviat menys sumant-les totes.']},
+    talla:{d:'talla',t:['Al mòbil hi surt la mateixa figura que a la tele. Fes-hi una ratlla amb el dit perquè quedi partida en dues meitats iguals.','Tens 10 segons. La ratlla compta sola, sense confirmar res, i la pots repetir tantes vegades com vulguis.','Tres rondes, cada cop més difícils, i a l\'última només tens una ratlla! Guanya qui suma menys error. Si no talles, és un 50 %.']},
     golf:{d:'sling',t:['Posa el dit al mòbil, estira\'l enrere i deixa\'l anar: la pilota surt cap a l\'altra banda. Com més estires, més fort.','Tots jugueu alhora i en 2 camps diferents. Cada camp té un pas estret amb un obstacle. Si caus a l\'aigua, tornes on eres.','Punts a cada camp: 5 per al primer que arriba al forat, 4 per al segon... Quan arriba el primer, als altres els queden 20 segons.']},
     tren:{d:'tap',t:['Passa un tren llarg ple de personatges. Compta\'ls!','Després, posa el número al mòbil. Compte: alguns canvien de finestra!','Guanya qui s\'equivoca de menys persones.']}}};
 })();
