@@ -1735,19 +1735,21 @@ window.Board3D={
   ready:false,_tsq:TILE_SQ, /* per a proves: el bot de les caselles */
   /* resolució: la de la pantalla (fins a 2×); si l'ordinador no pot, baixa a poc a poc però mai fins a veure's borrós */
   pr(w){const b=Math.min(2,devicePixelRatio||1);return Math.max(Math.min(b,.85),b*QL[this._quality(w||'b').lvl])},
-  /* qualitat automàtica (w: 'b' tauler, 'm' minijocs, cadascú amb el seu graó): si no va fi, baixa un graó la resolució. Si baixar-la no ajuda (pantalla de 30 Hz, o va lent per una altra cosa),
+  /* qualitat automàtica (w: 'b' tauler, 'm-…' cada minijoc, cadascú amb el seu graó: un de pesat no fa veure borrosos els altres): si no va fi, baixa un graó la resolució. Si baixar-la no ajuda (pantalla de 30 Hz, o va lent per una altra cosa),
      la torna a pujar i no ho prova més. El graó es recorda en aquest ordinador; el primer cop, el tria segons els píxels de la pantalla.
      lvl: graó · min: d'aquí no baixa · top: d'aquí no puja · from: fps abans de l'última baixada */
-  _quality(w){const A=this._q||(this._q={});if(A[w])return A[w];let l=NaN;try{l=parseInt(localStorage.getItem('sp-qual-'+w),10)}catch(e){}
+  _quality(w){const A=this._q||(this._q={});if(A[w])return A[w];let l=NaN;try{l=parseInt(localStorage.getItem('sp-qual2-'+w),10)}catch(e){}
     if(!(l>=0&&l<=3)){const b=Math.min(2,devicePixelRatio||1),px=innerWidth*innerHeight*b*b;l=0;while(l<2&&px*QL[l]*QL[l]>3e6)l++}
     return A[w]={n:0,t0:performance.now(),prev:0,lvl:l,last:performance.now(),min:3,top:0,from:0,up:0}},
-  tune(w,apply){const q=this._quality(w),now=performance.now();q.n++;
+  tune(w,apply){const q=this._quality(w),now=performance.now(),gap=now-q.prev;q.n++;
+    /* una batzegada sola (carregar un model, un altre programa) no és anar lent: no compta. Abans feia baixar la nitidesa i ja no tornava a pujar */
+    if(gap>90&&gap<=500){q.slow=(q.slow||0)+1;if(q.slow<4){q.n--;q.t0+=gap}}else q.slow=Math.max(0,(q.slow||0)-.05);
     if(document.hidden||now-q.prev>500){q.n=0;q.t0=now;q.from=0}q.prev=now;if(now-q.t0<1500)return;
     const fps=q.n*1000/(now-q.t0);q.n=0;q.t0=now;let l=q.lvl;
     if(q.from){if(fps<q.from*1.07){l--;q.min=l}q.from=0}
     else if(fps<50&&l<3&&(l<q.min||now-q.last>300000)){q.from=fps;l++;if(q.up)q.top=l;q.up=0}
     else if(fps>57&&l>q.top&&now-q.last>20000){l--;q.up=1}
-    if(l!==q.lvl){q.lvl=l;q.last=now;apply();try{localStorage.setItem('sp-qual-'+w,l)}catch(e){}}},
+    if(l!==q.lvl){q.lvl=l;q.last=now;apply();try{localStorage.setItem('sp-qual2-'+w,l)}catch(e){}}},
   /* L'illa es construeix a trossets mentre la gent entra a la sala (abans, tot de cop en prémer «Començar»: la pantalla es quedava congelada uns 10 s).
      Entre tros i tros es deixa respirar la pàgina; si ja s'ha premut (_hurry), només el just perquè el navegador no la doni per penjada */
   prepare(layout,typeInfo,zoneStarts,gateIdx){return this._prep||(this._prep=this._build(layout,typeInfo,zoneStarts,gateIdx))},

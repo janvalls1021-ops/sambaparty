@@ -685,7 +685,7 @@ function demoHTML(type){
 /* atura el joc que hi hagi en marxa: tot el que esperava queda tallat i els seus temporitzadors, esborrats */
 function halt(){EPOCH++;stop();timers.forEach(t=>{clearTimeout(t);clearInterval(t)});timers.clear()}
 /* deixa la pantalla del joc a punt (els concursos, amb el plató) */
-function setStage(g,list){
+function setStage(g,list){MG3D.id=g.id;
   const prop={banderes:'btn',mesmenys:'btn',calcula:'keys',color:'easel',dibuixa:'sign',mentider:'sign'}[g.id];
   if(prop){$('#mg').classList.add('show');MG3D.open(list,{prop,ph:['dibuixa','banderes'].includes(g.id)?.27:.35})}else $('#mg').classList.remove('show')}
 /* pantalla d'explicació. A l'esquerra corre el joc de debò, en petit, i tothom el pot provar amb el mòbil tantes vegades com vulgui;
