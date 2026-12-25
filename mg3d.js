@@ -31,13 +31,13 @@ function stage(o){
   const S=new THREE.Scene(),C=new THREE.PerspectiveCamera(o.fov||40,1,.1,600),sky=new THREE.Color(o.sky||'#9edcf7');S.background=sky;if(o.fog)S.fog=new THREE.Fog(sky.clone().lerp(new THREE.Color('#fff'),.38),o.fog[0],o.fog[1]);if(!o.flat)S.add(skyDome(sky));
   S.add(new THREE.HemisphereLight(0xdcecff,0xc2b48c,1.65));const sun=new THREE.DirectionalLight(0xffeccb,2.95);sun.position.set(...(o.sun||[14,26,18]));S.add(sun);
   if(o.shadow){const q=o.shadow;sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-q,right:q,top:q,bottom:-q,near:1,far:120});sun.shadow.bias=-.0006;sun.shadow.normalBias=.04}
-  const st={S,C,el,sun,sky,hud:el.querySelector('.hud'),W:1,H:1,fr:0,
+  const st={S,C,el,sun,sky,hud:el.querySelector('.hud'),W:1,H:1,fr:0,dr:0,
     size(){const w=el.clientWidth||1280,h=el.clientHeight||720;st.W=w;st.H=h;R.setSize(w,h,false);C.aspect=w/h;C.updateProjectionMatrix()},
     /* el primer cop, els materials es preparen tots alhora i de fons; mentrestant es veu el cel del fons i res no s'encalla */
     warm(){if(st.ok===undefined){st.ok=false;const z=()=>{st.ok=true};R.compileAsync(S,C).then(z,z);setTimeout(z,4000)}return st.ok},
-    render(){if(!st.warm())return;/* l'ombra, un fotograma sí i un no: no es nota i estalvia la meitat */if(st.fr++%2===0||st.fr<6)R.shadowMap.needsUpdate=true;R.render(S,C)},
+    render(){if(!st.warm())return;/* l'ombra, un fotograma sí i un no: no es nota i estalvia la meitat */if(st.fr++%2===0||st.fr<6)R.shadowMap.needsUpdate=true;st.dr++;R.render(S,C)},
     /* pantalla partida: un requadre per jugador (x,y,w,h en tant per 1, des de dalt a l'esquerra) */
-    view(x,y,w,h){if(!st.warm())return;const X=x*st.W,Y=(1-y-h)*st.H;R.setScissorTest(true);R.setViewport(X,Y,w*st.W,h*st.H);R.setScissor(X,Y,w*st.W,h*st.H);C.aspect=w*st.W/(h*st.H);C.updateProjectionMatrix();R.render(S,C)},
+    view(x,y,w,h){if(!st.warm())return;const X=x*st.W,Y=(1-y-h)*st.H;R.setScissorTest(true);R.setViewport(X,Y,w*st.W,h*st.H);R.setScissor(X,Y,w*st.W,h*st.H);C.aspect=w*st.W/(h*st.H);C.updateProjectionMatrix();st.dr+=.25;R.render(S,C)},
     full(){R.setScissorTest(false);R.setViewport(0,0,st.W,st.H);C.aspect=st.W/st.H;C.updateProjectionMatrix()},
     add(h){st.hud.insertAdjacentHTML('beforeend',h);return st.hud.lastElementChild}};
   CUR=st;st.size();st.ro=new ResizeObserver(()=>{if(CUR===st)st.size()});st.ro.observe(el);
@@ -1906,7 +1906,7 @@ function lineup(el,L,drop,opts){
     roll(i,v){const d=it[i].td;d.v=v;d.t=performance.now()},
     order(l){const t=performance.now();l.forEach((i,s)=>{const q=it[i];q.win=s===0;if(q.td)q.td.out=t;if(X(s)!==q.x)q.mv={a:q.x,b:X(s),t}})},
     dice(){shown=performance.now()}}}
-window.MG3D={init(a){A=a;return{cegues,salta,trilero,drac,tren,punys,atura,memory,gel,golf,cadires,pica,talla,corda,castellers,cec}},gps(m){if(m.b)buzz([80,40,120]);if(GPS)GPS(m)},equips,podium,lineup,lineupWarm,phone,joy,fingers,rect,end,open,get P3(){return P3},
+window.MG3D={busy:()=>!!CUR&&!(CUR.dr>1), /* l'escena encara no s'ha dibuixat */init(a){A=a;return{cegues,salta,trilero,drac,tren,punys,atura,memory,gel,golf,cadires,pica,talla,corda,castellers,cec}},gps(m){if(m.b)buzz([80,40,120]);if(GPS)GPS(m)},equips,podium,lineup,lineupWarm,phone,joy,fingers,rect,end,open,get P3(){return P3},
   HOW:{
     cegues:{d:'run',t:['Mantén premut un botó per anar endavant o enrere, lent o ràpid. Si el deixes anar, t\'atures.','Hi ha cartells fins als 30 metres. A partir d\'allà, a ull!','Quan creguis que has arribat als metres que et demanen, prem JA HI SÓC. Guanya qui s\'hi acosti més.']},
     salta:{d:'tap',t:['Saltes sol! Mantén premuda la fletxa ◀ o ▶ del mòbil per caure a les plataformes.','Els bolets et fan volar i els coets encara més. La fusta esquerdada es trenca!','Tens 40 segons. Guanya qui arribi més amunt.']},
