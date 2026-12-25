@@ -340,24 +340,29 @@ async function punys(list){
     const rg=new THREE.Mesh(new THREE.RingGeometry(.85,1.08,36),new THREE.MeshBasicMaterial({color:col}));rg.rotation.x=-Math.PI/2;rg.position.y=.14;g.add(rg);
     const ar=new THREE.Mesh(new THREE.CircleGeometry(.42,3,Math.PI/2),rg.material);ar.rotation.x=-Math.PI/2;ar.rotation.z=Math.PI;ar.position.set(0,.14,1.32);g.add(ar);
     const nm=tag(p.name,{bg:col,col:'#fff',h:.8});nm.position.y=3.8;g.add(nm);
-    const o={p,a,g,gl,sp,nm,rg,ar,x:Math.cos(h)*RD*.7,z:Math.sin(h)*RD*.7,kx:0,kz:0,jx:0,jz:0,y:0,vy:0,pu:0,hits:0,pts:0,out:false,hit:new Set()};o.yaw=Math.atan2(-o.x,-o.z);return o}),of=new Map(cs.map(c=>[c.p,c]));
+    const o={p,a,g,gl,sp,nm,rg,ar,x:Math.cos(h)*RD*.7,z:Math.sin(h)*RD*.7,kx:0,kz:0,jx:0,jz:0,y:0,vy:0,pu:0,hits:0,lives:2,dn:false,away:0,safe:0,heat:0,hT:-9,out:false,hit:new Set()};o.yaw=Math.atan2(-o.x,-o.z);return o}),of=new Map(cs.map(c=>[c.p,c]));
   const fm={},fx=[],bg=kit.ball(10,8),puff=(x,y,z,c,k)=>{for(let i=0;i<k;i++){const m=new THREE.Mesh(bg,fm[c]||(fm[c]=new THREE.MeshBasicMaterial({color:c})));m.userData.keep=1;m.position.set(x,y,z);m.scale.setScalar(rnd(.1,.26));S.add(m);fx.push({m,v:new THREE.Vector3(rnd(-4,4),rnd(2,7),rnd(-4,4)),l:rnd(.3,.7)})}};
-  st.add(`<div class="scb">${cs.map((c,i)=>`<div class="pill" id="py${i}">${A.headHTML(c.p,36)}<span></span></div>`).join('')}</div>`);
-  const hud=()=>cs.forEach((c,i)=>{const e=$('#py'+i);if(e){e.lastElementChild.textContent=c.out?'fora':'';e.style.opacity=c.out?.35:1}});
+  st.add(`<div class="scb">${cs.map((c,i)=>`<div class="pill" id="py${i}">${A.headHTML(c.p,54)}<span></span></div>`).join('')}</div>`);
+  const hud=()=>cs.forEach((c,i)=>{const e=$('#py'+i);if(e){e.lastElementChild.innerHTML=`<span style="color:#e8303a">${'♥'.repeat(c.lives)}<span style="opacity:.25">${'♥'.repeat(2-c.lives)}</span></span> 🥊${c.hits}`;e.style.fontSize='26px';e.style.opacity=c.out?.4:1}});
   const DUR=.62,REACH=3.7,RMIN=2.4;let run=false,tt=0,shake=0,rt=0,R=RD,warned=false; /* rt: segons de joc; als 20 s el camp comença a fer-se petit */
   const ext=c=>{const k=1-c.pu/DUR;return c.pu<=0?0:k<.3?ease(k/.3):1-ease((k-.3)/.7)};
-  const punch=c=>{if(!run||c.out||c.pu>0||c.wait>0)return;c.pu=DUR;c.wait=.85;c.hit.clear();A.sfx('whoosh')};
-  const gone=(c,b)=>{c.out=true;c.tOut=tt;c.nm.visible=c.rg.visible=c.ar.visible=c.gl.visible=c.sp.visible=false;c.a.pose('tied');if(b){b.hits++;b.pts++;b.cheer=1.2}A.mg(c.p,{g:'buzz'});A.mg(c.p,{g:'msg',msg:'T\'han fet fora! Mira la tele'});hud()};
+  const punch=c=>{if(!run||c.dn||c.pu>0||c.wait>0)return;c.pu=DUR;c.wait=.85;c.hit.clear();A.sfx('whoosh')};
+  /* dues vides: el primer cop que et fan fora es torna al camp, protegit 2 s; el segon, eliminat. dn: ara mateix no és al camp */
+  const parts=(c,v)=>{for(const m of[c.nm,c.rg,c.ar,c.gl,c.sp])m.visible=v};
+  const gone=(c,b)=>{c.dn=true;c.lives--;c.heat=0;c.pu=0;parts(c,false);c.a.pose('tied');if(b){b.hits++;b.cheer=1.2}A.mg(c.p,{g:'buzz'});
+    if(c.lives>0){c.away=1.9;A.mg(c.p,{g:'punys',v:1,by:b?b.p.name:''})}else{c.out=true;c.tOut=tt;A.mg(c.p,{g:'msg',msg:(b?'T\'ha fet fora '+b.p.name:'Has caigut')+'! Mira la tele'})}hud()};
+  const back=c=>{const al=cs.filter(o=>o!==c&&!o.dn);let bs=-1;for(let i=0;i<16;i++){const a=i/16*TAU,x=Math.cos(a)*R*.55,z=Math.sin(a)*R*.55,d=Math.min(99,...al.map(o=>Math.hypot(o.x-x,o.z-z)))+Math.random()*.5;if(d>bs){bs=d;c.x=x;c.z=z}}
+    Object.assign(c,{dn:false,away:0,fly:null,kx:0,kz:0,vy:0,y:7,by:null,wait:0,safe:2.5,yaw:Math.atan2(-c.x,-c.z)});parts(c,true);c.g.visible=true;A.sfx('ready')};
   const eject=(c,b)=>{gone(c,b);shake=.5;A.sfx('crash');puff(c.x,1.6,c.z,'#ffd166',18);puff(c.x,1.4,c.z,'#ff5a5f',12);    const p0=c.g.position.clone(),s=c.x<0?-1:1;c.fly={k:0,s,c:new THREE.CatmullRomCurve3([p0,p0.clone().lerp(C.position,.34).add(new THREE.Vector3(0,4,-3)),p0.clone().lerp(C.position,.72).add(new THREE.Vector3(s*2,1.5,-2)),p0.clone().lerp(C.position,.86).add(new THREE.Vector3(s*5,-14,3))])}};
   const shrink=dt=>{if(!run)return;rt+=dt;R=RD-(RD-RMIN)*clamp((rt-20)/28,0,1);
     if(rt>=20&&!warned){warned=true;A.sfx('ready');const o=title(st,'<small>El camp es fa petit!</small>');setTimeout(o,1800)}
     if(arena)arena.scale.setScalar(R/RD)}; /* tota la plataforma (i l'illa de sota) es fa petita */
-  const step=dt=>{tt+=dt;shrink(dt);const al=cs.filter(c=>!c.out);
+  const step=dt=>{tt+=dt;shrink(dt);const al=cs.filter(c=>!c.dn);
     cs.forEach(c=>{c.cheer=Math.max(0,(c.cheer||0)-dt);
-      if(c.out){if(c.fly){c.fly.k+=dt/1.7;if(c.fly.k<1)c.fly.c.getPoint(c.fly.k,c.g.position);else c.g.visible=false;c.g.rotation.x-=dt*5.5;c.g.rotation.z+=dt*2.2*c.fly.s}
+      if(c.dn){if(c.away>0&&(c.away-=dt)<=0){back(c);return}if(c.fly){c.fly.k+=dt/1.7;if(c.fly.k<1)c.fly.c.getPoint(c.fly.k,c.g.position);else c.g.visible=false;c.g.rotation.x-=dt*5.5;c.g.rotation.z+=dt*2.2*c.fly.s}
         else{c.vy-=22*dt;c.y+=c.vy*dt;c.x+=c.kx*dt;c.z+=c.kz*dt;c.g.position.set(c.x,c.y,c.z);c.g.rotation.x-=dt*4;if(c.y<-32)c.g.visible=false}return}
-      c.pu=Math.max(0,c.pu-dt);c.wait=Math.max(0,(c.wait||0)-dt);
-      if(run&&c.p.bot){c.th=(c.th||rnd(.3,.8))-dt;const o=al.filter(b=>b!==c).sort((a,b)=>Math.hypot(a.x-c.x,a.z-c.z)-Math.hypot(b.x-c.x,b.z-c.z))[0];
+      c.pu=Math.max(0,c.pu-dt);c.wait=Math.max(0,(c.wait||0)-dt);c.safe=Math.max(0,c.safe-dt);c.y=Math.max(0,c.y-14*dt);
+      if(run&&c.p.bot){c.th=(c.th||rnd(.3,.8))-dt;const o=al.filter(b=>b!==c&&!b.dn&&!(b.safe>0)).sort((a,b)=>Math.hypot(a.x-c.x,a.z-c.z)-Math.hypot(b.x-c.x,b.z-c.z))[0];
         if(o&&c.th<=0){c.th=rnd(.18,.4);const bx=o.x-Math.sin(o.yaw)*2.4-c.x,bz=o.z-Math.cos(o.yaw)*2.4-c.z,dx=o.x-c.x,dz=o.z-c.z,d=Math.hypot(dx,dz)||1,bd=Math.hypot(bx,bz)||1,behind=bd<1.5||Math.random()<.25;let gx=behind?dx/d:bx/bd,gz=behind?dz/d:bz/bd;if(Math.random()<.2){const w=rnd(0,TAU);gx=Math.cos(w);gz=Math.sin(w);c.th=.5}const r=Math.hypot(c.x,c.z);if(r>R*.7){gx-=c.x/r*.8;gz-=c.z/r*.8}c.jx=gx*.9;c.jz=gz*.9;
           if(d<REACH+.4&&(Math.sin(c.yaw)*dx+Math.cos(c.yaw)*dz)/d>.82&&Math.random()<.6)punch(c)}}
       const j=run?Math.min(1,Math.hypot(c.jx,c.jz)):0,mv=j>.1?(c.pu>0?j*.5:j):0,kn=Math.hypot(c.kx,c.kz);
@@ -366,23 +371,26 @@ async function punys(list){
       /* caminant no es cau mai: només t'hi poden empènyer */
       const r1=Math.hypot(c.x,c.z),lim=Math.max(R-.35,r0);if(r1>lim){c.x*=lim/r1;c.z*=lim/r1}
       c.x+=c.kx*dt;c.z+=c.kz*dt;const f=Math.exp(-4.2*dt);c.kx*=f;c.kz*=f;c.v=sp;
-      if(Math.hypot(c.x,c.z)>R+.25){const b=c.by&&!c.by.out&&tt-c.byT<2?c.by:null;const rr=Math.hypot(c.x,c.z)||1,l=Math.hypot(c.kx,c.kz);if(l>.5){c.kx=c.kx/l*5;c.kz=c.kz/l*5}else{c.kx=c.x/rr*4;c.kz=c.z/rr*4}c.vy=4;gone(c,b);A.sfx('bad')}});
+      if(Math.hypot(c.x,c.z)>R+.25){const b=c.by&&tt-c.byT<2?c.by:null;const rr=Math.hypot(c.x,c.z)||1,l=Math.hypot(c.kx,c.kz);if(l>.5){c.kx=c.kx/l*5;c.kz=c.kz/l*5}else{c.kx=c.x/rr*4;c.kz=c.z/rr*4}c.vy=4;gone(c,b);A.sfx('bad')}});
     /* els cossos no es travessen */
-    for(let i=0;i<al.length;i++)for(let k=0;k<i;k++){const a=al[i],b=al[k];if(a.out||b.out)continue;const dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz)||.01;if(d<1.5){const m=(1.5-d)/2/d;for(const[c,s]of[[a,-1],[b,1]]){const r0=Math.hypot(c.x,c.z);c.x+=dx*m*s;c.z+=dz*m*s;const r=Math.hypot(c.x,c.z),L=Math.max(R-.35,r0);if(r>L){c.x*=L/r;c.z*=L/r}}}}
+    for(let i=0;i<al.length;i++)for(let k=0;k<i;k++){const a=al[i],b=al[k];if(a.dn||b.dn)continue;const dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz)||.01;if(d<1.5){const m=(1.5-d)/2/d;for(const[c,s]of[[a,-1],[b,1]]){const r0=Math.hypot(c.x,c.z);c.x+=dx*m*s;c.z+=dz*m*s;const r=Math.hypot(c.x,c.z),L=Math.max(R-.35,r0);if(r>L){c.x*=L/r;c.z*=L/r}}}}
     /* el puny només pica mentre surt */
-    al.forEach(c=>{if(c.out||c.pu<=DUR*.6)return;const dx=Math.sin(c.yaw),dz=Math.cos(c.yaw),q=1+ext(c)*REACH;al.forEach(b=>{if(b===c||b.out||c.hit.has(b))return;const u=(b.x-c.x)*dx+(b.z-c.z)*dz,w=Math.abs((b.x-c.x)*dz-(b.z-c.z)*dx);if(u<0||u>q+.6||w>.95)return;c.hit.add(b);
-        if(Math.sin(b.yaw)*dx+Math.cos(b.yaw)*dz>.35)eject(b,c);else{b.kx=dx*9.5;b.kz=dz*9.5;b.by=c;b.byT=tt;b.pu=0;shake=.18;A.sfx('cop');puff(b.x-dx*.6,1.4,b.z-dz*.6,'#ffffff',9);A.mg(b.p,{g:'buzz'})}})});
+    al.forEach(c=>{if(c.dn||c.pu<=DUR*.6)return;const dx=Math.sin(c.yaw),dz=Math.cos(c.yaw),q=1+ext(c)*REACH;al.forEach(b=>{if(b===c||b.dn||b.safe>0||c.hit.has(b))return;const u=(b.x-c.x)*dx+(b.z-c.z)*dz,w=Math.abs((b.x-c.x)*dz-(b.z-c.z)*dx);if(u<0||u>q+.6||w>.95)return;c.hit.add(b);
+        /* només val per darrere de debò (50° a cada costat). De cara o de costat es recula, i més lluny a cada cop seguit (4 s sense rebre'n i torna a ser normal) */
+        if(Math.sin(b.yaw)*dx+Math.cos(b.yaw)*dz>.64)eject(b,c);else{if(tt-b.hT>4)b.heat=0;b.hT=tt;const w2=9.5*(1+.3*Math.min(4,b.heat)),hot=b.heat++;b.kx=dx*w2;b.kz=dz*w2;b.by=c;b.byT=tt;b.pu=0;shake=.18;A.sfx('cop');puff(b.x-dx*.6,1.4,b.z-dz*.6,['#ffffff','#ffd166','#ff9a3c','#ff5a5f'][Math.min(3,hot)],9+hot*4);A.mg(b.p,{g:'buzz'})}})});
     for(let i=fx.length-1;i>=0;i--){const f=fx[i];f.l-=dt;f.m.position.addScaledVector(f.v,dt);if(f.g!==0)f.v.y-=16*dt;if(f.l<=0){S.remove(f.m);fx.splice(i,1)}}};
-  const draw=dt=>{shake=Math.max(0,shake-dt);cl.forEach((c,i)=>c.position.x+=Math.sin(tt*.3+i)*dt*.25);cs.forEach(c=>{if(!c.out){c.g.position.set(c.x,0,c.z);c.g.rotation.set(-Math.min(.35,Math.hypot(c.kx,c.kz)*.04),c.yaw,0);c.a.step(dt,c.v||0);c.a.pose(c.cheer>0?'win':'');const e=ext(c),z=.85+e*REACH;c.gl.position.set(0,1.25,z);c.gl.scale.setScalar(1+e*.35);c.sp.position.set(0,1.25,.35);c.sp.scale.z=Math.max(.05,z-.75);c.sp.visible=e>.03}else c.a.m.anim(tt,0)});
+  const draw=dt=>{shake=Math.max(0,shake-dt);cl.forEach((c,i)=>c.position.x+=Math.sin(tt*.3+i)*dt*.25);cs.forEach(c=>{if(!c.dn){c.g.position.set(c.x,c.y,c.z);c.g.visible=!(c.safe>0&&run&&Math.sin(tt*26)<-.35);c.g.rotation.set(-Math.min(.35,Math.hypot(c.kx,c.kz)*.04),c.yaw,0);c.a.step(dt,c.v||0);c.a.pose(c.cheer>0?'win':'');const e=ext(c),z=.85+e*REACH;c.gl.position.set(0,1.25,z);c.gl.scale.setScalar(1+e*.35);c.sp.position.set(0,1.25,.35);c.sp.scale.z=Math.max(.05,z-.75);c.sp.visible=e>.03}else c.a.m.anim(tt,0)});
     const k=Math.tan(C.fov*Math.PI/360),D=Math.max((RD+1.5)/k/C.aspect,(RD+1)*.94/k);C.position.set(Math.sin(tt*61)*shake*.5,D*.74+Math.sin(tt*47)*shake*.5,D*.78);C.lookAt(0,0,.2);st.render()};
-  const tick=dt=>{step(dt);draw(dt)},SEC=60,clk=clock(st);list.forEach(p=>A.mg(p,{g:'punys'}));hud();
+  const tick=dt=>{step(dt);draw(dt)},SEC=60,clk=clock(st);list.forEach(p=>A.mg(p,{g:'punys',v:2}));hud();
   A.listen((p,d)=>{const c=of.get(p);if(!c)return;if(d.a==='mv'&&Array.isArray(d.v)){c.jx=clamp(+d.v[0]||0,-1,1);c.jz=clamp(+d.v[1]||0,-1,1)}if(d.a==='fire')punch(c)});
   await count(st,tick);run=true;await play(SEC*1000,(dt,el)=>{tick(dt);clk(SEC-el/1000);return cs.filter(c=>!c.out).length>1});run=false;
-  const al=cs.filter(c=>!c.out);al.forEach(c=>{c.cheer=9});hud();A.stop();A.mgAll(al.map(c=>c.p),{g:'msg',msg:al.length===1?'Has guanyat!':'Has aguantat!'});await play(900,tick);A.sfx('good');
+  /* si els últims cauen alhora, compten tots dos com a drets */
+  const mx=Math.max(...cs.map(c=>c.out?c.tOut:1e9)),win=c=>!c.out||c.tOut===mx,al=cs.filter(win);al.forEach(c=>{c.cheer=9;c.jx=c.jz=0});hud();A.stop();A.mgAll(al.map(c=>c.p),{g:'msg',msg:al.length===1?'Has guanyat!':'Has aguantat!'});await play(900,tick);A.sfx('good');
   const off=title(st,`<small>${al.length===1?A.esc(al[0].p.name)+' és l\'últim que queda!':'Temps! Han aguantat '+al.length}</small>`);await play(2000,tick);off();
-  /* classificació per ordre d'eliminació: primer els que queden drets, després qui ha caigut més tard */
-  const ord=[...cs].sort((a,b)=>(a.out?a.tOut:1e9)>(b.out?b.tOut:1e9)?-1:(a.out?a.tOut:1e9)<(b.out?b.tOut:1e9)?1:0);
-  const nth=n=>n+(['','r','n','r','t'][n]||'è');ord.forEach((c,i)=>c.p.mgLabel=c.out?nth(i+1)+' lloc':(al.length===1?'Guanyador':'Dret'));await results(st,ord.map((c,i)=>({p:c.p,txt:c.out?nth(i+1)+' lloc':(al.length===1?'Guanyador!':'Dret')})),3600,tick);return ord.map(c=>c.p)}
+  /* primer els que queden drets (més vides, després més gent feta fora i, si encara empaten, el dau); la resta, per ordre d'eliminació */
+  const ord=[...cs].sort((a,b)=>win(b)-win(a)||(win(a)?b.lives-a.lives||b.hits-a.hits:b.tOut-a.tOut)),nth=n=>n+(['','r','n','r','t'][n]||'è'),
+    txt=(c,i)=>!win(c)?nth(i+1)+' lloc':al.length===1?'Guanyador!':`${c.lives} ${c.lives===1?'vida':'vides'} · ${c.hits} fora`;
+  ord.forEach((c,i)=>{c.p.mgLabel=txt(c,i);c.p.mgTie=win(c)?'d'+c.lives+'-'+c.hits:'o'+c.tOut});await results(st,ord.map((c,i)=>({p:c.p,txt:txt(c,i)})),3600,tick);return ord.map(c=>c.p)}
 
 /* =============== PINGÜINS AL GEL: cada bloc s'esquerda el primer cop que el trepitges i cau el segon =============== */
 function penguin(a){const f=a.m.head;if(!f||!f.g)return;const THREE=T(),kit=K(),P=kit.Part(),h=f.hat||{y:0,s:1};
@@ -2020,10 +2028,10 @@ function phone(d,send,box){GPS=null;if(d.g==='msg'&&FIGS[d.fig])figure(d.fig); /
     const bye=()=>{if(live(b))set(null);else{removeEventListener('blur',bye);document.removeEventListener('visibilitychange',bye)}};addEventListener('blur',bye);document.addEventListener('visibilitychange',bye);
     let z=0;const iv=setInterval(()=>{if(!live(b))return clearInterval(iv);if(id!==null){z=2;push()}else if(z){z--;push()}},250);return true}
   /* ha perdut una vida: només canvia el text, el joystick no es torna a dibuixar (el dit hi continua a sobre) */
-  if(d.g==='gel'&&d.v===1&&q('#gv')){q('#gv').textContent='Et queda 1 vida!';q('#gv').style.background='#e8303a';q('#gv').style.color='#fff';return true}
+  if((d.g==='gel'||d.g==='punys')&&d.v===1&&q('#gv')){q('#gv').textContent=(d.by?'T\'ha fet fora '+d.by+'! ':'')+'Et queda 1 vida!';q('#gv').style.background='#e8303a';q('#gv').style.color='#fff';return true}
   if(d.g==='punys'||d.g==='gel'){
     /* apaïsat: joystick per al polze esquerre, botó per al dret */
-    box.innerHTML=`<div class="lnd"${d.g==='gel'?' style="grid-template-rows:auto minmax(0,1fr)"':''}>${d.g==='gel'?`<b id="gv" style="grid-column:1/-1;justify-self:center;padding:3px 20px;border-radius:99px;border:3px solid #1f2d3d;font:400 22px 'Lilita One';${d.v===1?'background:#e8303a;color:#fff':'background:#fff;color:#1f2d3d'}">${d.v===1?'Et queda 1 vida!':'Tens 2 vides'}</b>`:''}<div id="rj"></div><button id="rf">${d.g==='gel'?'SALTA!':'PUNY!'}</button></div>`;
+    box.innerHTML=`<div class="lnd" style="grid-template-rows:auto minmax(0,1fr)">${`<b id="gv" style="grid-column:1/-1;justify-self:center;padding:3px 20px;border-radius:99px;border:3px solid #1f2d3d;font:400 22px 'Lilita One';${d.v===1?'background:#e8303a;color:#fff':'background:#fff;color:#1f2d3d'}">${d.v===1?'Et queda 1 vida!':'Tens 2 vides'}</b>`}<div id="rj"></div><button id="rf">${d.g==='gel'?'SALTA!':'PUNY!'}</button></div>`;
     joy(q('#rj'),(x,y)=>send('mv',[x,y]));q('#rf').addEventListener('pointerdown',e=>{e.preventDefault();send('fire',1);buzz(25)});return true}
   if(d.g==='count'){
     /* cada tecla ja envia el número (nprev): si s'acaba el temps sense prémer «Enviar», val el que hi hagi */
@@ -2116,7 +2124,7 @@ window.MG3D={busy:()=>!!CUR&&!(CUR.dr>1), /* l'escena encara no s'ha dibuixat */
     salta:{d:'tap',t:['Saltes sol! Mantén premuda la fletxa ◀ o ▶ del mòbil per caure a les plataformes.','Els bolets et fan volar i els coets encara més. La fusta esquerdada es trenca!','Tens 40 segons. Guanya qui arribi més amunt.']},
     trilero:{d:'choice',t:['Cadascú té una bola amb la seva cara. Els gots les tapen.','Les mans barregen els gots: no perdis de vista la teva!','3 rondes, cada cop més ràpides. 1 punt cada vegada que la trobes.']},
     drac:{d:'tap',t:['Tot està molt tranquil... fins que passa un drac volant a tota velocitat.','Prem el botó just quan passi. Només tens una foto!','Guanya qui tingui el drac més centrat.']},
-    punys:{d:'joy',t:['Joystick a l\'esquerra i puny a la dreta. El puny surt cap on mires.','PUNY! surt disparat i torna. Si toques algú per darrere, el fas fora de cop.','De cara només recula, però a la vora cau. Als 20 s el camp es fa petit: guanya l\'últim que quedi dret.']},
+    punys:{d:'joy',t:['Joystick a l\'esquerra i puny a la dreta. El puny surt cap on mires.','PUNY! surt disparat i torna. Si piques algú just per darrere, el fas fora de cop.','De cara o de costat recula, i cada cop seguit l\'envia més lluny: tira\'l per la vora! Als 20 s el camp es fa petit. Tens 2 vides: guanya l\'últim que quedi dret (60 segons).']},
     gel:{d:'joy',t:['Joystick a l\'esquerra per caminar i SALTA! a la dreta.','Cada bloc s\'esquerda el primer cop que el trepitges. El segon cop tremola en vermell: marxa\'n, que cau! Si et quedes quiet, també s\'esquerda, i als 30 s el gel es desfà sol.','Caminant, els forats t\'aturen: salta\'ls! Tens 2 vides: si caus, tornes un cop; el segon, quedes eliminat. Guanya l\'últim pingüí dret (60 segons).']},
     cadires:{d:'joy',t:['Mentre sona la música, volteu sols. No toquis el joystick o cauràs de cul!','Quan es talli en sec, gira\'t cap a una cadira lliure amb el joystick i corre a seure. Pots empènyer els altres!','Compte amb els enganys: la música s\'alenteix, s\'accelera, s\'encalla o se\'n va lluny, però si sona encara no val! Si hi caus, passes a voltar un pas més enfora. Qui es queda dret, eliminat!']},
     pica:{d:'run',t:['Mantén premut el botó per córrer cap a la paret i deixa\'l anar per parar. Compte: trigues una mica a frenar!','Mentre l\'ogre pica, corre. Quan es gira, quiet! Si et veu moure\'t, et llança un tronc: toca SALTA just abans que t\'arribi o tornes a la sortida.','L\'ogre enganya! Es queda amb la porra enlaire, fa veure que es gira o es torna a girar de cop. Com més a prop sou, més trampes fa. Guanya qui toca la paret primer; als 60 segons, qui hi és més a prop.']},
