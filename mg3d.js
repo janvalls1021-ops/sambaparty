@@ -1224,7 +1224,7 @@ async function castellers(list){
   await results(st,ord.map(c=>({p:c.p,txt:pis(c.N),n:ord.findIndex(q=>q.N===c.N)+1})),4200,dt=>{puja(1e9,dt);tick(dt)});return ord.map(c=>c.p)}
 
 /* =============== MINIGOLF: cadascú amb la seva pilota i tots alhora. Al mòbil s'estira el dit enrere per apuntar i triar la força, i en deixar-lo anar surt el xut.
-   Les pilotes xoquen entre elles. Dues rondes en dos camps a l'atzar, que no es repeteixen fins que han sortit tots: punts segons l'ordre d'arribada al forat (o qui hi és més a prop).
+   Les pilotes xoquen entre elles. Tres rondes en tres camps a l'atzar, que no es repeteixen fins que han sortit tots: punts segons l'ordre d'arribada al forat (o qui hi és més a prop).
    Camps nets: passadissos de gespa sobre un prat llis i un sol tipus d'obstacle protagonista, que s'entengui només de veure'l.
    Tots tenen la mateixa dificultat: una zona ampla i fàcil, un pas estret amb una cosa que es mou i una altra zona ampla amb el forat.
    Cada camp és un tauler de 40x22 quadres d'1,25 m, buit, on es pinten rectangles [lletra,f1,c1,f2,c2]: '.' gespa, '~' aigua (la pilota hi cau i torna).
@@ -1243,12 +1243,12 @@ const GOLF=[
 const TH={sky:'#a9dcf5',gr:['#7fb95a','#a3cf6c'],a:'#3aa655',b:'#4cb962',w:['#c98a4b','#9d6233'],top:'#eec78f',st:['#b9b2a4','#8f8a80','#a59c8b'],wat:'#2f93cc',deep:'#1d6fa8'};
 /* camps que encara no han sortit (es recorda encara que es recarregui la tele). Quan se n'acaben, es tornen a barrejar sense que els últims surtin de seguida */
 const golfQ=()=>{let q=[];try{q=JSON.parse(localStorage.getItem('sp-golf'))||golfQ.m||[]}catch(e){q=golfQ.m||[]}q=Array.isArray(q)?[...new Set(q)].filter(i=>GOLF[i]):[];
-    if(q.length<2)q=[...q,...A.shuffle(GOLF.map((_,i)=>i).filter(i=>!q.includes(i)&&!golfQ.l.includes(i))),...A.shuffle(golfQ.l.filter(i=>!q.includes(i)))];golfQ.save(q);return q};
+    if(q.length<3)q=[...q,...A.shuffle(GOLF.map((_,i)=>i).filter(i=>!q.includes(i)&&!golfQ.l.includes(i))),...A.shuffle(golfQ.l.filter(i=>!q.includes(i)))];golfQ.save(q);return q};
 golfQ.l=[];golfQ.save=q=>{try{localStorage.setItem('sp-golf',JSON.stringify(q))}catch(e){}golfQ.m=q};
 async function golf(list){
   const THREE=T(),n=list.length,prac=MG3D.q<1,one=GOLF[(window.GOLF_N??+new URLSearchParams(location.search).get('recorregut'))-1], /* per provar-ne un: ?recorregut=3 */
-    q=golfQ(),two=q.slice(0,2),maps=one?[one]:prac?[GOLF[pick(GOLF.map((_,i)=>i).filter(i=>!two.includes(i)))]] /* a la prova, mai un dels dos que vindran */:two.map(i=>GOLF[i]),pts=new Map(list.map(p=>[p,0])),nm=v=>v+(v===1?' punt':' punts');let rk;
-  if(!prac&&!one){golfQ.l=two;golfQ.save(q.slice(2))}
+    q=golfQ(),prox=q.slice(0,3),maps=one?[one]:prac?[GOLF[pick(GOLF.map((_,i)=>i).filter(i=>!prox.includes(i)))]] /* a la prova, mai un dels que vindran */:prox.map(i=>GOLF[i]),pts=new Map(list.map(p=>[p,0])),nm=v=>v+(v===1?' punt':' punts');let rk;
+  if(!prac&&!one){golfQ.l=prox;golfQ.save(q.slice(3))}
   for(let i=0;i<maps.length;i++){
     const{st,tick,rk:cs}=await hole(list,maps[i],i+1,maps.length);
     /* 5 punts al primer, 4 al segon... */
@@ -1420,15 +1420,17 @@ async function hole(list,map,num,of3){
   st.add(`<div class="scb" style="left:50%;transform:translateX(-50%);display:flex;gap:10px">${cs.map((c,i)=>`<div class="pill" style="border-color:${c.col};border-width:4px">${A.headHTML(c.p,34)}<span id="gs${i}" style="min-width:58px;text-align:center"></span></div>`).join('')}</div>`);
   const hud=()=>cs.forEach((c,i)=>{const e=$('#gs'+i);if(e)e.textContent=c.done?c.place+'r ⛳'.replace('r',['','r','n','r','t','è','è'][c.place]||'è'):Math.ceil(lack(c))+' m'});
   const fm={},fx=[],bg=kit.ball(8,6),puff=(x,y,z,c,k,v)=>{for(let i=0;i<k;i++){const m=new THREE.Mesh(bg,fm[c]||(fm[c]=new THREE.MeshBasicMaterial({color:c})));m.userData.keep=1;m.position.set(x,y,z);m.scale.setScalar(rnd(.07,.18));S.add(m);const u=v||3;fx.push({m,v:new THREE.Vector3(rnd(-u,u),rnd(2,7),rnd(-u,u)),l:rnd(.5,1)})}};
-  let run=false,tt=0,rt=0,placed=0,ht=0,cheer=0,end=SEC,intro=1,offG=null;
+  let run=false,fi=false/* s'ha acabat el temps: només roden les que ja anaven */,tt=0,rt=0,placed=0,ht=0,cheer=0,end=SEC,intro=1,offG=null;
   const goal=c=>{c.done=true;c.place=++placed;c.time=rt;c.sink=.35;c.aim=c.q=null;cheer=3;A.sfx(placed===1?'fanfare':'good');puff(GX,.6,GZ,c.col,12,5);
     A.mg(c.p,{g:'buzz'});A.mg(c.p,{g:'msg',msg:'Al forat! Mira la tele'});hud();
     /* quan arriba el primer, als altres els queden 20 segons com a molt */
-    if(offG)offG();const more=placed===1&&n>2;if(more)end=Math.min(end,rt+20);const o=title(st,`<small>${A.esc(c.p.name)}, al forat!${more?' Queden '+Math.ceil(end-rt)+' segons':''}</small>`);$('#s3 .ttl3:last-of-type').style.top='14%';offG=o;setTimeout(o,1900)};
+    if(offG)offG();const more=placed===1&&n>2&&!fi;if(more)end=Math.min(end,rt+20);const o=title(st,`<small>${A.esc(c.p.name)}, al forat!${more?' Queden '+Math.ceil(end-rt)+' segons':''}</small>`);$('#s3 .ttl3:last-of-type').style.top='14%';offG=o;setTimeout(o,1900)};
   /* ---- bots: miren fins on poden xutar recte pel camí, amb una mica d'error ---- */
   const way=(b,x,z)=>clear(b.x,b.z,x,z,BR*.95,dry);
   const think=(c,dt)=>{if(c.done||c.q||!still(c)&&!(c.sw>6&&!c.b.via&&!(c.b.wet>0)))return;if((c.bt-=dt)>0)return;
     if(!c.aim){const b=c.b;let q=near0(b.x,b.z),t=null,far=0;c.raft=null;for(let i=0;q&&i<60;i++){const x=CX(q[1]),z=CZ(q[0]);if(way(b,x,z)){t=[x,z];far=0}const v=viaAt(...q);if(v){if(t&&t[0]===x&&t[1]===z){far=9;if(v.at)c.raft=v}break}const nx=down(q[0],q[1]);if(!nx)break;q=nx}
+      /* al pont, primer es posen rectes davant i després creuen */
+      if(c.raft){const x=t[0],o=b.z-c.raft.z0;if(Math.abs(o)<1.4){t=[Math.max(x,b.x+1),b.z];far=11}else{const z=c.raft.z0+Math.sign(o)*rnd(0,1);c.raft=null;far=0;if(way(b,x-3.5,z))t=[x-3.5,z]}}
       if(way(b,GX,GZ)){t=[GX,GZ];far=0;c.raft=null}let dx,dz;if(t&&Math.hypot(t[0]-b.x,t[1]-b.z)>.6){dx=t[0]-b.x;dz=t[1]-b.z}else{const d=aim(b.x,b.z);dx=d[0]*4;dz=d[1]*4}
       const l=Math.hypot(dx,dz)||1,w=Math.atan2(dx,dz)+(Math.random()+Math.random()-1)*(c.raft?.08:.17),k=clamp(Math.pow(Math.max(0,vFor(l+.8+far)*rnd(.88,1.12)-2)/(POW-2),.8),.05,1);c.aim=[Math.sin(w),Math.cos(w),k,0];c.bt=rnd(.6,1.1);return}
     c.q=c.aim;c.qt=0;c.bt=rnd(.5,1.5)};
@@ -1438,7 +1440,7 @@ async function hole(list,map,num,of3){
     doors.forEach((q,i)=>{const a=tt*q.w+q.ph,d=Math.sin(a)*q.A;q.v=Math.cos(a)*q.A*q.w;q.x=q.x0+(q.h?d:0);q.z=q.z0+(q.h?0:d);doorG[i].position.set(q.x,0,q.z)});
     rafts.forEach((f,i)=>{f.z=f.at(tt);f.v=f.va(tt);raftG[i].position.z=f.z});
     mows.forEach((m,i)=>{m.o=(m.o+Math.abs(m.v)*dt)%m.l;m.z=m.s>0?m.a+m.o:m.a+m.l-m.o;mowG[i].position.z=m.z});
-    cs.forEach(c=>{c.sw+=dt;c.sink=Math.max(0,c.sink-dt);if(!run)return;if(c.p.bot)think(c,dt);
+    cs.forEach(c=>{c.sw+=dt;c.sink=Math.max(0,c.sink-dt);if(!run)return;if(c.p.bot&&!fi)think(c,dt);
       /* si has deixat anar el dit amb la pilota encara en marxa, el xut surt quan s'atura (o al cap de 3 s, si un molí la va empenyent) */
       if(c.q&&!c.done){c.qt+=dt;if(c.raft&&c.qt<9&&Math.abs(c.raft.at(tt+.8)-c.raft.z0)>1)return;if(still(c)||c.qt>3&&!c.b.via&&!(c.b.wet>0)&&!wob(c.b))shoot(c,...c.q)}
       const b=c.b;
@@ -1486,12 +1488,14 @@ async function hole(list,map,num,of3){
     st.render()};
   const tick=dt=>{step(dt);draw(dt)},clk=clock(st);hud();
   /* el mòbil envia cap on anirà el xut i amb quina força (llargada de 0 a 1): 'aim' mentre s'estira i 'putt' en deixar anar */
-  A.listen((p,d)=>{const c=of.get(p);if(!c||c.done||!run||(d.a!=='aim'&&d.a!=='putt'))return;const v=Array.isArray(d.v)?d.v:[0,0],x=+v[0]||0,z=+v[1]||0,l=Math.hypot(x,z);
+  A.listen((p,d)=>{const c=of.get(p);if(!c||c.done||!run||fi||(d.a!=='aim'&&d.a!=='putt'))return;const v=Array.isArray(d.v)?d.v:[0,0],x=+v[0]||0,z=+v[1]||0,l=Math.hypot(x,z);
     if(l<.05){c.aim=null;return}const s=[x/l,z/l,Math.min(1,l)];if(d.a==='aim'){c.aim=s;c.q=null}else{c.aim=null;c.q=s;c.qt=0}});
   A.mgAll(list,{g:'msg',msg:'Mira la tele i busca la teva bola'});
   {const off=title(st,`${of3>1?`<small>Ronda ${num} de ${of3}</small>`:''}${A.esc(map.n)}${map.t?`<small>${A.esc(map.t)}</small>`:''}`);$('#s3 .ttl3:last-of-type').style.top=map.t?'74%':'80%';A.sfx('ready');await play(5400,(dt,el)=>{intro=clamp(el/5200,0,1);tick(dt)});intro=1;off()}
   cs.forEach(c=>A.mg(c.p,{g:'putt',c:c.col}));await count(st,tick);
-  run=true;await play(SEC*1000,dt=>{tick(dt);clk(end-rt);return rt<end&&cs.filter(c=>!c.done).length>(n>1?1:0)});run=false;
+  const falten=()=>cs.filter(c=>!c.done).length>(n>1?1:0);run=true;await play(SEC*1000,dt=>{tick(dt);clk(end-rt);return rt<end&&falten()});
+  /* les boles que ja roden quan s'acaba el temps acaben el seu camí (3 s com a molt), però ja no es pot xutar */
+  if(falten()){fi=true;cs.forEach(c=>{c.aim=c.q=null;if(!c.done)A.mg(c.p,{g:'msg',msg:'Temps! Mira la tele'})});await play(3000,dt=>{tick(dt);clk(0);return falten()&&cs.some(c=>!c.done&&!(c.b.wet>0)&&(c.b.via||spd(c)>.3))})}run=false;
   A.stop();cs.forEach(c=>c.aim=c.q=null);hud();
   /* classificació: primer els que l'han ficada (per ordre), després qui és més a prop del forat pel camí */
   const rk=[...cs].sort((a,b)=>(a.done?a.place:99)-(b.done?b.place:99)||lack(a)-lack(b)),w=rk[0];
@@ -1946,6 +1950,6 @@ window.MG3D={busy:()=>!!CUR&&!(CUR.dr>1), /* l'escena encara no s'ha dibuixat */
     cec:{d:'joy',t:['Aneu per parelles i el laberint és a les fosques. Un corre amb el joystick, però a la tele només veu el tros que té al voltant.','L\'altre fa de guia: té el mapa sencer al mòbil i li ha de cridar per on anar. Compte amb els forats, que només els veu el guia: si hi caus, tornes 8 caselles enrere!','Teniu 40 segons! Guanya l\'equip que troba abans el tresor del mig, i llavors als altres els queden 10 segons. Si no hi arriba ningú, el que s\'hi ha acostat més.']},
     castellers:{d:'tap',t:['Toca el mòbil quan el casteller que penja sigui just a sobre de la torre. Els dos primers els pots fallar; després, si no toca les espatlles, s\'ensorra tot.','Si cau cap a un costat, la torre s\'hi inclina, i cada cop més! Compensa-ho tirant el següent una mica cap a l\'altra banda. Un gros la mou molt; un prim, gairebé gens.','Teniu 60 segons i dues torres: si la primera cau, en comences una altra. Compta la més alta, encara que s\'hagi ensorrat!']},
     talla:{d:'talla',t:['Al mòbil hi surt la mateixa figura que a la tele. Fes-hi una ratlla amb el dit perquè quedi partida en dues meitats iguals.','Tens 10 segons. La ratlla compta sola, sense confirmar res, i la pots repetir tantes vegades com vulguis.','Tres rondes, cada cop més difícils, i a l\'última només tens una ratlla! Guanya qui suma menys error. Si no talles, és un 50 %.']},
-    golf:{d:'sling',t:['Posa el dit al mòbil, estira\'l enrere i deixa\'l anar: la pilota surt cap a l\'altra banda. Com més estires, més fort.','Tots jugueu alhora i en 2 camps diferents. Cada camp té un pas estret amb un obstacle. Si caus a l\'aigua, tornes on eres.','Punts a cada camp: 5 per al primer que arriba al forat, 4 per al segon... Quan arriba el primer, als altres els queden 20 segons.']},
+    golf:{d:'sling',t:['Posa el dit al mòbil, estira\'l enrere i deixa\'l anar: la pilota surt cap a l\'altra banda. Com més estires, més fort.','Tots jugueu alhora i en 3 camps diferents, de 60 segons com a molt. Cada camp té un pas estret amb un obstacle. Si caus a l\'aigua, tornes on eres.','Punts a cada camp: 5 per al primer que arriba al forat, 4 per al segon... Si no hi arribes, compta qui és més a prop. Quan arriba el primer, als altres els queden 20 segons (si sou 2, s\'acaba la ronda).']},
     tren:{d:'tap',t:['Passa un tren llarg ple de personatges. Compta\'ls!','Després, posa el número al mòbil. Compte: alguns canvien de finestra!','Guanya qui s\'equivoca de menys persones.']}}};
 })();
