@@ -680,9 +680,9 @@ function saved(){try{const d=JSON.parse(localStorage.getItem(SAVE)||'null');if(!
 function freshOpts(pool,played,key=Math.random){
   const rnd=(a,k)=>a.map(g=>[k(g),g]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]),fresh=pool.filter(g=>!played.has(g.id)),old=[...played];
   return rnd((fresh.length?rnd(fresh,key):rnd(pool,g=>old.indexOf(g.id))).slice(0,3),Math.random)}
-/* duel: jocs curts i d'un contra un. Els que no caben a les rondes de tanta gent (Salta amunt i Castellers amb 5 o 6) gairebé sempre hi són */
+/* duel: jocs curts i d'un contra un. Cadires musicals no hi surt mai (ho vol en Jan). Els que no caben a les rondes de tanta gent (Salta amunt i Castellers amb 5 o 6) gairebé sempre hi són */
 function duelOpts(n,played){
-  return freshOpts(Minigames.GAMES.filter(g=>['atura','cegues','salta','trilero','drac','punys','tren','gel','cadires','pica','talla','castellers'].includes(g.id)),played,g=>Math.random()-(!Minigames.fits(g,n)&&Math.random()<.85?1:0))}
+  return freshOpts(Minigames.GAMES.filter(g=>['atura','cegues','salta','trilero','drac','punys','tren','gel','pica','talla','castellers'].includes(g.id)),played,g=>Math.random()-(!Minigames.fits(g,n)&&Math.random()<.85?1:0))}
 async function topRoll(p,dice){
   const s=await throwDice(p,dice,p.name+' al cim: treu '+NEED+' o més!','Prem el botó del mòbil',NEED);
   if(s>=NEED){G.winner=p;return}

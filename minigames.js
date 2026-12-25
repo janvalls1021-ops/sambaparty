@@ -880,7 +880,7 @@ let last=[],timers=new Set();
 /* quins minijocs tenen gràcia amb n jugadors: amb 5 o 6, Salta amunt parteix massa la pantalla; amb 2, els de grup no funcionen */
 /* Castellers, fins a 4 */
 /* Estirar la corda va per equips: només amb 4 o 6 */
-const fits=(g,n)=>!g.proves&&!(g.id==='cec'&&n!==4&&n!==6)&&!(n>4&&['salta','castellers'].includes(g.id))&&!(g.id==='corda'&&n!==4&&n!==6)&&!(n<3&&['mentider','dibuixa'].includes(g.id));
+const fits=(g,n)=>!g.proves&&!(g.id==='cec'&&n!==4&&n!==6)&&!(n>4&&['salta','castellers'].includes(g.id))&&!(g.id==='corda'&&n!==4&&n!==6)&&!(n<3&&['mentider','dibuixa'].includes(g.id))&&!(n<4&&g.id==='cadires');
 /* desa els rècords de la partida i, si algú ha batut el millor de tots, ho anuncia a la tele i al seu mòbil */
 async function newRecord(g,list){
   let r=null;try{r=await Records.add(g.id,list,charOf)}catch(e){console.error('rècords',e)}if(!r)return;
