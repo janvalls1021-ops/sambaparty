@@ -344,7 +344,7 @@ async function punys(list){
   const fm={},fx=[],bg=kit.ball(10,8),puff=(x,y,z,c,k)=>{for(let i=0;i<k;i++){const m=new THREE.Mesh(bg,fm[c]||(fm[c]=new THREE.MeshBasicMaterial({color:c})));m.userData.keep=1;m.position.set(x,y,z);m.scale.setScalar(rnd(.1,.26));S.add(m);fx.push({m,v:new THREE.Vector3(rnd(-4,4),rnd(2,7),rnd(-4,4)),l:rnd(.3,.7)})}};
   st.add(`<div class="scb">${cs.map((c,i)=>`<div class="pill" id="py${i}">${A.headHTML(c.p,54)}<span></span></div>`).join('')}</div>`);
   const hud=()=>cs.forEach((c,i)=>{const e=$('#py'+i);if(e){e.lastElementChild.innerHTML=`<span style="color:#e8303a">${'♥'.repeat(c.lives)}<span style="opacity:.25">${'♥'.repeat(2-c.lives)}</span></span> 🥊${c.hits}`;e.style.fontSize='26px';e.style.opacity=c.out?.4:1}});
-  const DUR=.62,REACH=3.7,RMIN=2.4;let run=false,tt=0,shake=0,rt=0,R=RD,warned=false; /* rt: segons de joc; als 20 s el camp comença a fer-se petit */
+  const DUR=.62,REACH=3.7,RMIN=2.4;let run=false,tt=0,shake=0,rt=0,R=RD,warned=false; /* rt: segons de joc; quan queden 20 s (als 40) el camp comença a fer-se petit */
   const ext=c=>{const k=1-c.pu/DUR;return c.pu<=0?0:k<.3?ease(k/.3):1-ease((k-.3)/.7)};
   const punch=c=>{if(!run||c.dn||c.pu>0||c.wait>0)return;c.pu=DUR;c.wait=.85;c.hit.clear();A.sfx('whoosh')};
   /* dues vides: el primer cop que et fan fora es torna al camp, protegit 2 s; el segon, eliminat. dn: ara mateix no és al camp */
@@ -354,8 +354,8 @@ async function punys(list){
   const back=c=>{const al=cs.filter(o=>o!==c&&!o.dn);let bs=-1;for(let i=0;i<16;i++){const a=i/16*TAU,x=Math.cos(a)*R*.55,z=Math.sin(a)*R*.55,d=Math.min(99,...al.map(o=>Math.hypot(o.x-x,o.z-z)))+Math.random()*.5;if(d>bs){bs=d;c.x=x;c.z=z}}
     Object.assign(c,{dn:false,away:0,fly:null,kx:0,kz:0,vy:0,y:7,by:null,wait:0,safe:2.5,yaw:Math.atan2(-c.x,-c.z)});parts(c,true);c.g.visible=true;A.sfx('ready')};
   const eject=(c,b)=>{gone(c,b);shake=.5;A.sfx('crash');puff(c.x,1.6,c.z,'#ffd166',18);puff(c.x,1.4,c.z,'#ff5a5f',12);    const p0=c.g.position.clone(),s=c.x<0?-1:1;c.fly={k:0,s,c:new THREE.CatmullRomCurve3([p0,p0.clone().lerp(C.position,.34).add(new THREE.Vector3(0,4,-3)),p0.clone().lerp(C.position,.72).add(new THREE.Vector3(s*2,1.5,-2)),p0.clone().lerp(C.position,.86).add(new THREE.Vector3(s*5,-14,3))])}};
-  const shrink=dt=>{if(!run)return;rt+=dt;R=RD-(RD-RMIN)*clamp((rt-20)/28,0,1);
-    if(rt>=20&&!warned){warned=true;A.sfx('ready');const o=title(st,'<small>El camp es fa petit!</small>');setTimeout(o,1800)}
+  const shrink=dt=>{if(!run)return;rt+=dt;R=RD-(RD-RMIN)*clamp((rt-40)/18,0,1);
+    if(rt>=40&&!warned){warned=true;A.sfx('ready');const o=title(st,'<small>El camp es fa petit!</small>');setTimeout(o,1800)}
     if(arena)arena.scale.setScalar(R/RD)}; /* tota la plataforma (i l'illa de sota) es fa petita */
   const step=dt=>{tt+=dt;shrink(dt);const al=cs.filter(c=>!c.dn);
     cs.forEach(c=>{c.cheer=Math.max(0,(c.cheer||0)-dt);
@@ -2124,7 +2124,7 @@ window.MG3D={busy:()=>!!CUR&&!(CUR.dr>1), /* l'escena encara no s'ha dibuixat */
     salta:{d:'tap',t:['Saltes sol! Mantén premuda la fletxa ◀ o ▶ del mòbil per caure a les plataformes.','Els bolets et fan volar i els coets encara més. La fusta esquerdada es trenca!','Tens 40 segons. Guanya qui arribi més amunt.']},
     trilero:{d:'choice',t:['Cadascú té una bola amb la seva cara. Els gots les tapen.','Les mans barregen els gots: no perdis de vista la teva!','3 rondes, cada cop més ràpides. 1 punt cada vegada que la trobes.']},
     drac:{d:'tap',t:['Tot està molt tranquil... fins que passa un drac volant a tota velocitat.','Prem el botó just quan passi. Només tens una foto!','Guanya qui tingui el drac més centrat.']},
-    punys:{d:'joy',t:['Joystick a l\'esquerra i puny a la dreta. El puny surt cap on mires.','PUNY! surt disparat i torna. Si piques algú just per darrere, el fas fora de cop.','De cara o de costat recula, i cada cop seguit l\'envia més lluny: tira\'l per la vora! Als 20 s el camp es fa petit. Tens 2 vides: guanya l\'últim que quedi dret (60 segons).']},
+    punys:{d:'joy',t:['Joystick a l\'esquerra i puny a la dreta. El puny surt cap on mires.','PUNY! surt disparat i torna. Si piques algú just per darrere, el fas fora de cop.','De cara o de costat recula, i cada cop seguit l\'envia més lluny: tira\'l per la vora! Quan queden 20 s, el camp es fa petit. Tens 2 vides: guanya l\'últim que quedi dret (60 segons).']},
     gel:{d:'joy',t:['Joystick a l\'esquerra per caminar i SALTA! a la dreta.','Cada bloc s\'esquerda el primer cop que el trepitges. El segon cop tremola en vermell: marxa\'n, que cau! Si et quedes quiet, també s\'esquerda, i als 30 s el gel es desfà sol.','Caminant, els forats t\'aturen: salta\'ls! Tens 2 vides: si caus, tornes un cop; el segon, quedes eliminat. Guanya l\'últim pingüí dret (60 segons).']},
     cadires:{d:'joy',t:['Mentre sona la música, volteu sols. No toquis el joystick o cauràs de cul!','Quan es talli en sec, gira\'t cap a una cadira lliure amb el joystick i corre a seure. Pots empènyer els altres!','Compte amb els enganys: la música s\'alenteix, s\'accelera, s\'encalla o se\'n va lluny, però si sona encara no val! Si hi caus, passes a voltar un pas més enfora. Qui es queda dret, eliminat!']},
     pica:{d:'run',t:['Mantén premut el botó per córrer cap a la paret i deixa\'l anar per parar. Compte: trigues una mica a frenar!','Mentre l\'ogre pica, corre. Quan es gira, quiet! Si et veu moure\'t, et llança un tronc: toca SALTA just abans que t\'arribi o tornes a la sortida.','L\'ogre enganya! Es queda amb la porra enlaire, fa veure que es gira o es torna a girar de cop. Com més a prop sou, més trampes fa. Guanya qui toca la paret primer; als 60 segons, qui hi és més a prop.']},
