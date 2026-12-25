@@ -926,7 +926,10 @@ function phoneInit(box){if(box._fit)return;
     if((Math.hypot(e.clientX-x,e.clientY-y)>60&&!(o&&t.contains(o)))||t.disabled||!t.onclick)return;ck=t;setTimeout(()=>{if(ck===t&&document.body.contains(t)){dn=t;dt=Date.now();t.click()}ck=null},60)},true)}
 
 /* ================= API ================= */
+const tileInfo=()=>{const TI={};for(const k in TYPE)TI[k]={fill:TYPE[k].fill,side:TYPE[k].side,label:k==='N'?undefined:k==='S'?'GO':TYPE[k].txt};return TI};
 window.Game={preIntro,
+  /* l'illa es va fent mentre la gent entra a la sala */
+  prepare(){Board3D.prepare(LAYOUT,tileInfo(),ZSTART,[]).then(()=>MG3D.lineupWarm([])).catch(()=>{})}, /* si falla, l'error surt a start */
   _G:()=>G,offline,
   /* la pantalla que tenia un mòbil que torna; si tenia compte enrere, amb els segons que queden de debò */
   back(p){const m=p.lastUI;if(m&&m.g==='stopwatch')return Object.assign({},m,{ago:Date.now()-p.uiAt});return m&&m.secs>1?Object.assign({},m,{secs:Math.max(1,Math.round(m.secs-(Date.now()-p.uiAt)/1000))}):m},
@@ -948,8 +951,7 @@ window.Game={preIntro,
       `;
     $('#hMute').onclick=()=>{const on=Sfx.toggle();$('#hMute').textContent='So: '+(on?'sí':'no')};
     drawRank(null);
-    const TI={};for(const k in TYPE)TI[k]={fill:TYPE[k].fill,side:TYPE[k].side,label:k==='N'?undefined:k==='S'?'GO':TYPE[k].txt};
-    await Board3D.init($('#board'),players,LAYOUT,TI,ZSTART,[]);
+    await Board3D.init($('#board'),players,LAYOUT,tileInfo(),ZSTART,[]);
     try{MG3D.lineupWarm(players.map(charOf))}catch(e){console.warn(e)}
     const PROVA=new URLSearchParams(location.search).get('prova'); /* enllaç de prova d'un joc: sense intro ni cinemàtiques */
     /* ?cine: per provar les cinemàtiques una a una. No arrenca la partida; __tile('A') fa caure el primer jugador en aquella casella */

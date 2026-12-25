@@ -249,24 +249,24 @@ body:has(#phone.pick:not([hidden])){padding-bottom:0!important}body:has(#phone.p
 addEventListener('error',e=>{const s=e.target&&e.target.tagName==='SCRIPT'?e.target.src.split('/').pop().split('?')[0]:null;if(s)box('No s\'ha pogut carregar el joc ('+s+'). Revisa la connexió.');else if(e.message)box('El joc ha fallat en aquest mòbil: '+e.message+' <small>('+String(e.filename||'').split('/').pop()+':'+e.lineno+':'+e.colno+')</small>')},true);
 setTimeout(()=>{if(!window.__ok)box('El joc està tardant molt a carregar. Si no avança, torna-ho a provar.')},25000)})();</script>
 <script src="lib/mqtt.min.js"></script>
-<script src="net.js?v=1606"></script>
+<script src="net.js?v=1607"></script>
 <script src="lib/qrcode.min.js"></script>
-<script src="chars.js?v=1606"></script>
+<script src="chars.js?v=1607"></script>
 <script src="lib/three.min.js"></script>
-<script src="audio.js?v=1606"></script>
-<script src="lod.js?v=1606"></script>
-<script src="figures.js?v=1606"></script>
-<script src="persona.js?v=1606"></script>
-<script src="scan.js?v=1606"></script>
-<script src="gestos.js?v=1606"></script>
-<script src="mii3d.js?v=1606"></script>
-<script src="show.js?v=1606"></script>
-<script src="board3d.js?v=1606"></script>
-<script src="figs.js?v=1606"></script>
-<script src="mg3d.js?v=1606"></script>
-<script src="records.js?v=1606"></script>
-<script src="minigames.js?v=1606"></script>
-<script src="game.js?v=1606"></script>
+<script src="audio.js?v=1607"></script>
+<script src="lod.js?v=1607"></script>
+<script src="figures.js?v=1607"></script>
+<script src="persona.js?v=1607"></script>
+<script src="scan.js?v=1607"></script>
+<script src="gestos.js?v=1607"></script>
+<script src="mii3d.js?v=1607"></script>
+<script src="show.js?v=1607"></script>
+<script src="board3d.js?v=1607"></script>
+<script src="figs.js?v=1607"></script>
+<script src="mg3d.js?v=1607"></script>
+<script src="records.js?v=1607"></script>
+<script src="minigames.js?v=1607"></script>
+<script src="game.js?v=1607"></script>
 <script>
 /* GitHub Pages deixa la pàgina guardada uns minuts: si n'hi ha una de més nova, la baixem i recarreguem (un sol cop) */
 (function(){const cur=(document.querySelector('script[src*="game.js"]').src.match(/v=(\d+)/)||[])[1];
@@ -316,10 +316,11 @@ function startTV(){
     ld.style.cssText='position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:10px;background:'+(g?g.color:'#3a86ff')+';color:#fff;font:400 44px "Lilita One",sans-serif;text-shadow:0 4px 0 #1f2d3d;z-index:4';
     ld.innerHTML=`<div style="font-size:110px">${g?g.icon:'🎮'}</div><div>${esc(g?g.name:PROVA)}</div><div style="font:800 18px Nunito,sans-serif;text-shadow:none">Carregant amb 3 bots…</div>`;document.body.appendChild(ld);
     $('#bStart').addEventListener('click',()=>ld.remove())}
-  if(demo&&!players.length){players=BOTS.slice(0,Math.min(demo,MAX)).map((b,i)=>({id:'bot-'+i,char:'bot-'+i,name:b.name,face:b.face,look:b.look,color:COLORS[i],bot:true,online:true}));players.forEach(p=>addChar(p));renderTV()}
+  if(demo&&!players.length){players=BOTS.slice(0,Math.min(demo,MAX)).map((b,i)=>({id:'bot-'+i,char:'bot-'+i,name:b.name,face:b.face,look:b.look,color:COLORS[i],bot:true,online:true}));players.forEach((p,i)=>addChar(p).then(c=>setTimeout(()=>c.round,900+i*200)));renderTV()}
   if(typeof SPNet==='undefined'||typeof mqtt==='undefined'){tvStatus('Sense connexió per als mòbils');return}
   let c=null;try{c=sessionStorage.getItem('sp-tvroom');sessionStorage.removeItem('sp-tvroom')}catch(e){}const old=!c&&!PROVA&&!PROVES&&!new URLSearchParams(location.search).has('cine')&&Game.saved();if(old&&(!demo||old.players.every(p=>p.bot))){c=old.room;askBack(old)}c=c||newCode();window.__room=c; /* «tornar a jugar» manté la mateixa sala */
   if(!PROVA&&!PROVES&&!new URLSearchParams(location.search).has('cine'))setTimeout(()=>Game.preIntro(),1500);
+  if(!PROVES)setTimeout(()=>Game.prepare(),old?300:1800); /* primer, que surti el QR */
   tvStatus('Connectant…');
   SPNet.host(c,{
     onReady(){
@@ -389,7 +390,7 @@ async function onTV(conn,d){
     const okImg=s=>typeof s==='string'&&/^data:image\/(png|jpeg);base64,/.test(s)&&s.length<200000,has=(L,x)=>L.some(q=>q.id===x);
     let p={id:String(d.id),char:'p-'+d.id,name:String(d.name||'Jugador').trim().slice(0,14)||'Jugador',face:has(Persona.FACES,d.face)&&!takenFaces(old).includes(d.face)?d.face:freeFace(old),look:has(Persona.SKINS,d.look)?d.look:'normal',color:COLORS.includes(d.color)&&!taken(old).includes(d.color)?d.color:freeColor(old)};
     if(p.face==='foto'){if(okImg(d.photo))p.photo=d.photo;else p.face=freeFace(old)}
-    dropDraft(conn);p.conn=conn;p.online=true;if(old){delete old.photo;p=Object.assign(old,p,{edit:false})}else players.push(p);await addChar(Object.assign({},p,{id:p.char}));
+    dropDraft(conn);p.conn=conn;p.online=true;if(old){delete old.photo;p=Object.assign(old,p,{edit:false})}else players.push(p);{const c=await addChar(Object.assign({},p,{id:p.char}));setTimeout(()=>c.round,900)} /* la cara rodona del marcador, feta ja a la sala */
     conn.send(okMsg(p));
     renderTV();hop(p.id);sendLobby();refreshHost();
     if(new URLSearchParams(location.search).get('prova'))setTimeout(()=>{if(!started&&!$('#bStart').disabled)$('#bStart').click()},1500); /* prova d'un joc: comença tan bon punt entres */

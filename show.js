@@ -1,6 +1,6 @@
 /* SambaParty · intro: el presentador en 3D i l'avió (escena a part, no toca l'illa)
    Host.make() → {g, update(t,dt), talk, tip}   ·   Host.photo() → el retrat d'avatars/presentador.webp
-   Show.make(R,players,…) → la cabina de l'avió {frame(dt,aspect), shot(nom), end()}   ·   Show.plane() → l'avió per fora */
+   Show.make(R,…) → la cabina de l'avió {seat(players,video), frame(dt,aspect), shot(nom), end()}: es munta buida a la sala i els jugadors hi seuen en començar   ·   Show.plane() → l'avió per fora */
 (function(){
 const T=()=>window.THREE,K=Fig.kit,{Part,loft,tube,ball,ring,tone}=K,TAU=Math.PI*2,box=(w,h,d)=>new (T().BoxGeometry)(w,h,d);
 const cl=(x,a,b)=>Math.max(a,Math.min(b,x)),ss=(a,b,x)=>{x=cl((x-a)/(b-a),0,1);return x*x*(3-2*x)};
@@ -149,7 +149,7 @@ function plane(){const THREE=T(),g=new THREE.Group(),P=Part(),Gl=Part(),RED='#e8
   return{g,banner,door:new THREE.Vector3(-8,-5,-5.5),update(t){props.forEach((m,i)=>m.rotation.z=t*23+i);const a=bg.attributes.position;for(let i=0;i<a.count;i++)a.setZ(i,Math.sin(a.getX(i)*.16+t*6)*1.5);a.needsUpdate=true;bg.computeVertexNormals()}}}
 
 /* per dins: l'amfitrió pilota a la cabina de davant; els jugadors, asseguts als seients plegables de les parets, mirant-se; la pantalla al fons */
-function makeShow(R,players,dieGeo,dieMat,vid){const THREE=T(),S=new THREE.Scene(),st=new THREE.Group(),C=new THREE.PerspectiveCamera(36,16/9,.5,400);S.add(st);S.background=new THREE.Color(0xbfe8fb);const env=studioEnv(R);S.environment=env;S.environmentIntensity=.45;
+function makeShow(R,dieGeo,dieMat){let players=[],vid=null,vt=null,home=[],seats=[];const THREE=T(),S=new THREE.Scene(),st=new THREE.Group(),C=new THREE.PerspectiveCamera(36,16/9,.5,400);S.add(st);S.background=new THREE.Color(0xbfe8fb);const env=studioEnv(R);S.environment=env;S.environmentIntensity=.45;
   const std=o=>new THREE.MeshStandardMaterial(o),add=(g,m,x,y,z,p)=>{const o=new THREE.Mesh(g,m);o.position.set(x||0,y||0,z||0);(p||st).add(o);return o},bx=(w,h,d)=>new THREE.BoxGeometry(w,h,d);
   S.add(new THREE.HemisphereLight(0xfff4e0,0xb08a66,1.5));const key=new THREE.DirectionalLight(0xfff0d4,2.3);key.position.set(9,30,36);key.castShadow=true;key.shadow.mapSize.set(2048,2048);Object.assign(key.shadow.camera,{left:-30,right:30,top:34,bottom:-30,near:1,far:120});key.shadow.bias=-.0006;key.shadow.normalBias=.05;S.add(key);
   /* --- buc: plafons, costelles, finestres amb el cel que passa --- */
@@ -164,7 +164,7 @@ function makeShow(R,players,dieGeo,dieMat,vid){const THREE=T(),S=new THREE.Scene
   /* --- fons: mampara i pantalla dels minijocs --- */
   add(new THREE.CircleGeometry(RR,64),std({color:0x3fb8ad,roughness:.8}),0,CY,-40);add(bx(27,15.6,.8),dk,0,15.2,-39.2);
   const lc=document.createElement('canvas');lc.width=1024;lc.height=576;{const x=lc.getContext('2d'),q=x.createLinearGradient(0,0,0,576);q.addColorStop(0,'#ff8f3a');q.addColorStop(1,'#e8484f');x.fillStyle=q;x.fillRect(0,0,1024,576);x.save();x.translate(512,288);x.fillStyle='rgba(255,255,255,.13)';for(let i=0;i<16;i++){x.rotate(TAU/16);x.beginPath();x.moveTo(0,0);x.lineTo(-60,900);x.lineTo(60,900);x.fill()}x.restore();x.font='158px "Lilita One",sans-serif';x.textAlign='center';x.textBaseline='middle';x.lineWidth=26;x.lineJoin='round';x.strokeStyle='#27384f';x.strokeText('SAMBA',512,205);x.strokeText('PARTY',512,375);x.fillStyle='#ffd166';x.fillText('SAMBA',512,205);x.fillStyle='#fff';x.fillText('PARTY',512,375)}
-  const lt=new THREE.CanvasTexture(lc);lt.colorSpace=THREE.SRGBColorSpace;const sm=new THREE.MeshBasicMaterial({map:lt,toneMapped:false}),vt=vid?new THREE.VideoTexture(vid):null;if(vt)vt.colorSpace=THREE.SRGBColorSpace;add(new THREE.PlaneGeometry(25.4,14.3),sm,0,15.2,-38.7);
+  const lt=new THREE.CanvasTexture(lc);lt.colorSpace=THREE.SRGBColorSpace;const sm=new THREE.MeshBasicMaterial({map:lt,toneMapped:false});add(new THREE.PlaneGeometry(25.4,14.3),sm,0,15.2,-38.7);
   /* --- cabina de pilotatge: parabrisa amb el cel i el mar, quadre de comandaments, palanca i seient --- */
   const fw=add(new THREE.CircleGeometry(RR,64),dk,0,CY,36);fw.rotation.y=Math.PI;
   const wc=document.createElement('canvas');wc.width=1024;wc.height=400;{const x=wc.getContext('2d'),q=x.createLinearGradient(0,0,0,400);q.addColorStop(0,'#4fb3ec');q.addColorStop(.62,'#cdefff');q.addColorStop(.63,'#3aa7dc');q.addColorStop(1,'#1f7fb8');x.fillStyle=q;x.fillRect(0,0,1024,400);x.fillStyle='#fff';for(const[a,b,r]of[[120,150,34],[160,138,44],[205,152,30],[560,96,26],[596,88,34],[634,100,24],[860,180,22],[884,172,30]])for(const o of[0,-1024,1024]){x.beginPath();x.arc(a+o,b,r,0,7);x.fill()}}
@@ -188,8 +188,8 @@ function makeShow(R,players,dieGeo,dieMat,vid){const THREE=T(),S=new THREE.Scene
     P.add(tube([[-.98,-.12,.12,.028],[-.95,-.38,.42,.028],[-.72,-.52,.68,.026],[-.38,-.5,.78,.024]],{seg:8}),D);P.add(ball(14,10),'#15171d',[-.32,-.5,.8],{s:[.085,.07,.07]});
     const m=P.mesh();m.material=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.45,metalness:.1});host.head.add(m)}
   host.g.traverse(o=>{if(o.isMesh)o.castShadow=true});st.add(host.g);
-  const home=players.map(p=>p.g.parent),n=players.length,seats=players.map((p,i)=>{const s=i%2?1:-1,v=new THREE.Vector3(s*12.2,0,ZS(Math.min(2,i>>1)));st.add(p.g);p.sh.visible=false;p.spr.face=-s*.75;p.spr.material.map='sit';p.g.position.copy(v);return v});
-  const dice=[],s={S,C,host,t:0};let sh='pilot',u0=0,pod=null;
+  const seu=(L,v)=>{players=L;vid=v;if(v){vt=new THREE.VideoTexture(v);vt.colorSpace=THREE.SRGBColorSpace}home=players.map(p=>p.g.parent);seats=players.map((p,i)=>{const s=i%2?1:-1,v=new THREE.Vector3(s*12.2,0,ZS(Math.min(2,i>>1)));st.add(p.g);p.sh.visible=false;p.spr.face=-s*.75;p.spr.material.map='sit';p.g.position.copy(v);return v})};
+  const dice=[],s={S,C,st,host,seat:seu,t:0};let sh='pilot',u0=0,pod=null;
   const P=(a,b,k)=>a+(b-a)*k,eo=k=>1-(1-k)**3;
   /* plans: [posició, mirada, camp de visió] segons els segons que fa que dura */
   const SH={pilot:u=>{const k=eo(cl(u/2.2,0,1));return[[P(9.5,6.5,k),P(13.2,12.8,k),P(35.5,35,k)],[P(-1,-.5,k),P(10,10.4,k),24],46]}, /* de cara, als comandaments, des del costat del parabrisa */

@@ -8,13 +8,15 @@ const PX=2.8; /* error permès, en píxels de pantalla: per sota d'això no es n
 function reduce(g,ix,cell){
   const p=g.attributes.position.array,n=g.attributes.normal&&g.attributes.normal.array,c=g.attributes.color,b=g.attributes.skinIndex,ca=c&&c.array,cs=c&&c.itemSize;
   let ax=1e9,ay=1e9,az=1e9;for(let i=0;i<p.length;i+=3){if(p[i]<ax)ax=p[i];if(p[i+1]<ay)ay=p[i+1];if(p[i+2]<az)az=p[i+2]}
-  const rep=new Int32Array(p.length/3).fill(-1),M=new Map(),k=1/cell,q=v=>v<0?0:v>1?7:Math.floor(v*7.99);
+  const N=p.length/3,rep=new Int32Array(N).fill(-1),k=1/cell,q=v=>v<0?0:v>1?7:Math.floor(v*7.99);
+  let Z=1;while(Z<N*2)Z*=2;const TK=new Float64Array(Z),TV=new Int32Array(Z).fill(-1);Z--;
   const of=v=>{let r=rep[v];if(r>=0)return r;const i=v*3;
-    let h=(Math.floor((p[i]-ax)*k)*2048+Math.floor((p[i+1]-ay)*k))*2048+Math.floor((p[i+2]-az)*k);
-    h=h*27+(n?(Math.round(n[i])+1)*9+(Math.round(n[i+1])+1)*3+Math.round(n[i+2])+1:0);
-    h=h*64+(ca?(q(ca[v*cs])>>1)*16+(q(ca[v*cs+1])>>1)*4+(q(ca[v*cs+2])>>1):0);
-    if(b)h=h*128+b.array[v*4];
-    r=M.get(h);if(r===undefined)M.set(h,r=v);return rep[v]=r};
+    const A=Math.floor((p[i]-ax)*k)*2048+Math.floor((p[i+1]-ay)*k),B=Math.floor((p[i+2]-az)*k);
+    let e=n?(Math.round(n[i])+1)*9+(Math.round(n[i+1])+1)*3+Math.round(n[i+2])+1:0;
+    e=e*64+(ca?(q(ca[v*cs])>>1)*16+(q(ca[v*cs+1])>>1)*4+(q(ca[v*cs+2])>>1):0);
+    if(b)e=e*128+b.array[v*4];const h=(A*2048+B)*(b?221184:1728)+e;
+    /* taula pròpia de números: amb un Map, això sol era una bona part de la càrrega */
+    let s=Math.imul(Math.imul(A,2048)+B|0,0x9E3779B1)^Math.imul(e,0x85EBCA6B);s=(s^s>>>15)&Z;while((r=TV[s])>=0&&TK[s]!==h)s=(s+1)&Z;if(r<0){TK[s]=h;TV[s]=r=v}return rep[v]=r};
   const out=[];for(let i=0;i<ix.length;i+=3){const a=of(ix[i]),d=of(ix[i+1]),e=of(ix[i+2]);if(a!==d&&d!==e&&a!==e)out.push(a,d,e)}return out}
 /* posa les versions dins la geometria: levels=[[mida,índex],...] de més fina a més grossa */
 function pack(g,ix,levels){

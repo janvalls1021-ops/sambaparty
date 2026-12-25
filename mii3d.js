@@ -98,21 +98,23 @@ function make(ch,raw){
       const mx=p.w.x-px,mz=p.w.z-pz,sp=Math.hypot(mx,mz)/dt;p.mv=Math.min(1,sp/8);const want=sp>2.5?Math.atan2(mx,mz):yaw+[.5,-.5,.2,-.6][i];p.y=p.y===undefined?want:p.y+Math.atan2(Math.sin(want-p.y),Math.cos(want-p.y))*Math.min(1,dt*7);
       p.g.position.copy(p.w);root.worldToLocal(p.g.position);p.g.position.y+=Math.abs(Math.sin(t*16+i))*.05*p.mv;p.g.rotation.y=p.y-yaw-turn})}}
   /* menys peces per dibuixar: totes les peces d'un mateix material van en una sola malla, i cada peça segueix el seu lloc de sempre com si fos un os */
-  if(!raw)bake(root,new Set([f.tears,...Object.values(f.mouths||{})]));
+  if(!raw)bake(root,new Set([f.tears,...Object.values(f.mouths||{})]),keyOf(ch));
   return{root,spr,update,anim,head:f,chin,lift,get wide(){return mate?.36:pets.length?.06:0}}}
-function bake(root,skip){const THREE=T(),by=new Map();root.updateMatrixWorld(true);
+/* BAKED: la malla ajuntada de cada personatge es guarda (el mateix ninot surt al tauler, a la prova, a la partida i al podi de cada joc) */
+const BAKED=new Map();
+function bake(root,skip,key){const THREE=T(),by=new Map();root.updateMatrixWorld(true);
   const shown=o=>{for(;o;o=o.parent)if(!o.visible)return false;return true};
   root.traverse(o=>{const m=o.material,g=o.geometry;if(!o.isMesh||o.isSkinnedMesh||o.isInstancedMesh||skip.has(o)||o.children.length||Array.isArray(m)||!m.vertexColors||m.map||m.transparent||!g.index||Object.keys(g.attributes).join()!=='position,normal,color'||!shown(o))return;
     const k=m.uuid+(o.castShadow?1:0)+(o.receiveShadow?1:0);if(!by.has(k))by.set(k,[]);by.get(k).push(o)});
-  for(const L of by.values()){if(L.length<2)continue;let nv=0,ni=0;L.forEach(o=>{nv+=o.geometry.attributes.position.count;ni+=o.geometry.index.count});
-    const P=new Float32Array(nv*3),N=new Float32Array(nv*3),C=new Float32Array(nv*3),I=new Uint32Array(ni),SI=new Uint16Array(nv*4),SW=new Float32Array(nv*4),bones=[];let v=0,i=0;
-    L.forEach((o,b)=>{const g=o.geometry,n=g.attributes.position.count,x=g.index.array;P.set(g.attributes.position.array,v*3);N.set(g.attributes.normal.array,v*3);C.set(g.attributes.color.array,v*3);
-      for(let j=0;j<x.length;j++)I[i+j]=x[j]+v;for(let j=0;j<n;j++){SI[(v+j)*4]=b;SW[(v+j)*4]=1}v+=n;i+=x.length;g.dispose();
+  let gi=0;for(const L of by.values()){if(L.length<2)continue;let nv=0,ni=0;L.forEach(o=>{nv+=o.geometry.attributes.position.count;ni+=o.geometry.index.count});
+    const id=[key,gi++,nv,ni,L.length].join('|');let g=BAKED.get(id);const old=!!g,A=(T,n)=>old?null:new T(n),P=A(Float32Array,nv*3),N=A(Float32Array,nv*3),C=A(Float32Array,nv*3),I=A(Uint32Array,ni),SI=A(Uint16Array,nv*4),SW=A(Float32Array,nv*4),bones=[];let v=0,i=0;
+    L.forEach((o,b)=>{const g=o.geometry;if(!old){const n=g.attributes.position.count,x=g.index.array;P.set(g.attributes.position.array,v*3);N.set(g.attributes.normal.array,v*3);C.set(g.attributes.color.array,v*3);
+      for(let j=0;j<x.length;j++)I[i+j]=x[j]+v;for(let j=0;j<n;j++){SI[(v+j)*4]=b;SW[(v+j)*4]=1}v+=n;i+=x.length}g.dispose();
       /* al lloc de la peça hi queda un punt buit amb la mateixa posició: és el seu os */
       const q=new THREE.Object3D(),p=o.parent;q.position.copy(o.position);q.quaternion.copy(o.quaternion);q.scale.copy(o.scale);p.children[p.children.indexOf(o)]=q;q.parent=p;o.parent=null;bones.push(q)});
-    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));g.setAttribute('color',new THREE.BufferAttribute(C,3));g.setAttribute('skinIndex',new THREE.BufferAttribute(SI,4));g.setAttribute('skinWeight',new THREE.BufferAttribute(SW,4));g.setIndex(new THREE.BufferAttribute(I,1));
+    if(!old){if(BAKED.size>60)BAKED.clear();BAKED.set(id,g=new THREE.BufferGeometry());g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));g.setAttribute('color',new THREE.BufferAttribute(C,3));g.setAttribute('skinIndex',new THREE.BufferAttribute(SI,4));g.setAttribute('skinWeight',new THREE.BufferAttribute(SW,4));g.setIndex(new THREE.BufferAttribute(I,1))}
     const m=new THREE.SkinnedMesh(g,L[0].material);m.castShadow=L[0].castShadow;m.receiveShadow=L[0].receiveShadow;
-    /* esfera generosa (hi caben braços, salts i mascotes): si el personatge no surt a la pantalla, no es dibuixa */m.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,1.5,0),6);m.userData.lodC=1;if(ni>900)Lod.add(m,[.03,.07,.16]);root.add(m);m.bind(new THREE.Skeleton(bones,bones.map(()=>new THREE.Matrix4())),new THREE.Matrix4())}}
+    /* esfera generosa (hi caben braços, salts i mascotes): si el personatge no surt a la pantalla, no es dibuixa */m.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,1.5,0),6);m.userData.lodC=1;m.userData.keep=1; /* keep: en acabar un minijoc no es llença */if(ni>900)Lod.add(m,[.03,.07,.16]);root.add(m);m.bind(new THREE.Skeleton(bones,bones.map(()=>new THREE.Matrix4())),new THREE.Matrix4())}}
 
 /* ---------- estudi de fotos: un llenç petit a part, amb la mateixa llum que l'illa ---------- */
 function studio(canvas,w,h){const THREE=T(),R=new THREE.WebGLRenderer({canvas:canvas||document.createElement('canvas'),alpha:true,antialias:true,preserveDrawingBuffer:!canvas});R.debug.checkShaderErrors=false;R.setSize(w,h,false);R.toneMapping=THREE.NeutralToneMapping;

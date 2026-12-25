@@ -117,9 +117,11 @@ function closeScreen(){const el=$('#mg');if(el)el.style.display='none'}
 /* transició de cercle negre (iris), amb el títol del joc rebotant quan està tancat */
 async function iris(close,title){
   let el=$('#iris');if(!el){el=document.createElement('div');el.id='iris';el.style.cssText='position:absolute;inset:0;z-index:8;pointer-events:none;display:grid;place-items:center';$('#board').appendChild(el)}
-  const R=Math.hypot(innerWidth,innerHeight),t0=performance.now(),ms=650;
+  const R=Math.hypot(innerWidth,innerHeight),ms=650;let t0=performance.now();
   el.innerHTML=title?`<div style="font:400 clamp(44px,6vw,80px) 'Lilita One',sans-serif;color:#fff;paint-order:stroke fill;-webkit-text-stroke:8px #1f2d3d;background:#ffc93c;border:5px solid #fff;border-radius:22px;padding:4px 40px;opacity:0;transform:scale(.4);transition:opacity .2s,transform .5s cubic-bezier(.2,1.6,.4,1)">${esc(title)}</div>`:'';
-  await new Promise(res=>{const f=now=>{const k=Math.min(1,(now-t0)/ms),e=k*k*(3-2*k),r=close?R*(1-e):R*e;el.style.background=`radial-gradient(circle at 50% 55%,transparent ${r}px,#1f2d3d ${r+1}px)`;if(k<1)requestAnimationFrame(f);else res()};requestAnimationFrame(f)});
+  /* abans d'obrir, espera (0,8 s com a molt) que l'escena estigui preparada i la imatge vagi fina: si no, el muntatge es menjava l'animació i el cercle saltava obert de cop */
+  if(!close){const m=t0;let p=t0,ok=0;while(ok<2&&p-m<800){await new Promise(requestAnimationFrame);const n=performance.now();ok=n-p<40&&!(window.MG3D&&MG3D.busy())?ok+1:0;p=n}t0=p}
+  await new Promise(res=>{const f=now=>{const k=Math.max(0,Math.min(1,(now-t0)/ms)),e=k*k*(3-2*k),r=close?R*(1-e):R*e;el.style.background=`radial-gradient(circle at 50% 55%,transparent ${r}px,#1f2d3d ${r+1}px)`;if(k<1)requestAnimationFrame(f);else res()};requestAnimationFrame(f)});
   if(close&&title){const t=el.firstChild;t.style.opacity=1;t.style.transform='scale(1) rotate(-3deg)';await new Promise(r=>rawT(r,1100)); /* rawT: si un joc s'atura mentrestant (halt), el cercle no s'ha de quedar esperant per sempre */t.style.opacity=0}
   if(!close)el.style.background='none';
 }
