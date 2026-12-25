@@ -949,12 +949,12 @@ async function corda(list){
    Una sola ronda curta; guanya qui hi arriba abans i, si s'acaba el temps, qui s'ha quedat més a prop =============== */
 /* N: caselles per costat; LLARG: passos del camí més curt; FORATS: grups de quatre; DRECERES: camins de més; VEL: caselles per segon; TORNA: caselles que es perden en caure */
 const CEC={N:15,LLARG:[34,46],FORATS:5,DRECERES:3,VEL:2.5,TORNA:8,SECS:40,ULTIMS:10};
-const D4=[[0,-1],[1,0],[0,1],[-1,0]],DIR=['Amunt!','Dreta!','Avall!','Esquerra!'];
+const seg=v=>v.toFixed(1).replace('.',','),D4=[[0,-1],[1,0],[0,1],[-1,0]],DIR=['Amunt!','Dreta!','Avall!','Esquerra!'];
 /* el laberint és igual si es gira 90°: així cada equip, des de la seva cantonada, té exactament el mateix camí fins al tresor del mig.
    op[casella]: quins costats són oberts (bits de D4); ds[casella]: passos fins al tresor sense passar per cap forat */
 function labyrinth(N,len,np,nl){
   const c=(N-1)/2,id=(x,z)=>z*N+x,inn=(x,z)=>x>=0&&z>=0&&x<N&&z<N,sh=A.shuffle;let best=null;
-  const t0=performance.now();for(let go=0;go<400&&(!best||performance.now()-t0<60);go++){const op=new Uint8Array(N*N),pit=new Set(),orb=(x,z)=>{const o=[];for(let k=0;k<4;k++){o.push(id(x,z));[x,z]=[N-1-z,x]}return o},
+  const t0=performance.now();for(let go=0;go<400&&(!best||performance.now()-t0<1500);go++){/* gairebé sempre surt a la primera o a la segona; el límit és només per si la tele va molt lenta */const op=new Uint8Array(N*N),pit=new Set(),orb=(x,z)=>{const o=[];for(let k=0;k<4;k++){o.push(id(x,z));[x,z]=[N-1-z,x]}return o},
       open=(x,z,d)=>{for(let k=0;k<4;k++){op[id(x,z)]|=1<<d;op[id(x+D4[d][0],z+D4[d][1])]|=1<<(d+2)%4;[x,z]=[N-1-z,x];d=(d+1)%4}},
       dist=(x,z)=>{const D=new Int16Array(N*N).fill(-1),q=[[x,z]];D[id(x,z)]=0;for(const[a,b]of q)D4.forEach(([u,v],d)=>{const n=id(a+u,b+v);if(op[id(a,b)]&1<<d&&D[n]<0&&!pit.has(n)){D[n]=D[id(a,b)]+1;q.push([a+u,b+v])}});return D};
     /* s'excava des del tresor, sempre endavant fins que no es pot més: surten passadissos llargs */
@@ -979,7 +979,7 @@ async function cec(list){
   /* cada equip té el seu quadre al costat de la cantonada d'on surt */
   const card=TM.map((_,e)=>st.add(`<div style="position:absolute;${CR[e]===0?'left:14px;top:14px':CR[e]===1?'right:14px;top:112px':'right:14px;bottom:14px'};width:19vw;max-width:330px;box-sizing:border-box;border:4px solid #1f2d3d;border-radius:22px;overflow:hidden;background:#fff8e8;color:#1f2d3d;box-shadow:0 5px 0 rgba(0,0,0,.4);font:400 clamp(15px,1.6vw,26px) 'Lilita One'"></div>`));
   const cs=TM.map((mem,e)=>({mem,e,tot:0})),of=new Map();let L=null,G=null,run=false,tt=0,rt=0,lit=0,gt=0;
-  const hud=()=>cs.forEach(c=>{card[c.e].innerHTML=`<div style="background:${CO[c.e]};color:#fff;padding:4px 12px;display:flex;justify-content:space-between"><span>${NM[c.e]}</span><span>${c.in?Math.round(c.in)+' s':''}</span></div>${[[c.p,'🕹️'],...c.gs.map(g=>[g,'🗺️'])].map(([p,i])=>`<div style="display:flex;align-items:center;gap:8px;padding:5px 10px">${A.headHTML(p,34)}<span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.name)}</span><span>${i}</span></div>`).join('')}`});
+  const hud=()=>cs.forEach(c=>{card[c.e].innerHTML=`<div style="background:${CO[c.e]};color:#fff;padding:4px 12px;display:flex;justify-content:space-between"><span>${NM[c.e]}</span><span>${c.in?seg(c.in)+' s':''}</span></div>${[[c.p,'🕹️'],...c.gs.map(g=>[g,'🗺️'])].map(([p,i])=>`<div style="display:flex;align-items:center;gap:8px;padding:5px 10px">${A.headHTML(p,34)}<span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.name)}</span><span>${i}</span></div>`).join('')}`});
   /* corredors: es fan un sol cop per jugador */
   const AC=new Map(),actOf=(p,e)=>{let a=AC.get(p);if(!a){a=actor(S,A.charOf(p),{bare:1});a.g.scale.setScalar(.68);const rg=new THREE.Mesh(new THREE.RingGeometry(.85,1.15,32),new THREE.MeshBasicMaterial({color:CO[e]}));rg.rotation.x=-Math.PI/2;rg.position.y=.06;a.g.add(rg);
       const nm=tag(p.name,{bg:CO[e],col:'#fff',h:.95});nm.position.y=3.6;a.g.add(nm);a.say=DIR.map(t=>{const q=tag(t,{bg:'#ffd166',h:1.25});q.position.y=4.8;q.visible=false;a.g.add(q);return q});AC.set(p,a)}return a};
@@ -1015,10 +1015,11 @@ async function cec(list){
     if(c.tg===null){if(c.gh){const d=c.want>=0&&opn(i,c.want)?c.want:c.cur>=0&&opn(i,c.cur)?c.cur:-1;c.cur=d;if(d<0)return;c.tg=i+D4[d][1]*N+D4[d][0]}
       else{const o=D4.map((_,d)=>d).filter(d=>opn(i,d)),to=d=>i+D4[d][1]*N+D4[d][0],good=o.find(d=>L.ds[to(d)]>=0&&L.ds[to(d)]===L.ds[i]-1),bad=o.filter(d=>d!==good);let d=good;if(o.length>2){c.wait=rnd(.3,1.3);if(bad.length&&Math.random()<.13)d=pick(bad)}if(d===undefined)d=pick(o);c.tg=to(d);if(c.wait>0)return}}
     const X=c.tg%N,Z=Math.floor(c.tg/N),dx=X-c.x,dz=Z-c.z,q=Math.hypot(dx,dz);if(q<.07){c.tg=null;return botGo(c,0)}const k=c.gh?.9:.8,m=Math.min(k,q/(CEC.VEL*Math.max(dt,.001)));c.jx=dx/q*m;c.jz=dz/q*m};
+  const back=c=>Math.max(0,c.trail.length-1-CEC.TORNA); /* on torna qui cau */
   const fall=(c,i)=>{c.fall=.9;c.falls++;G.pits.get(i).visible=true;c.x=i%L.N;c.z=Math.floor(i/L.N);say(c,-1);A.sfx('bad');[c.p,...c.gs].forEach(p=>raw(p,{b:1}))};
   const step=dt=>{tt+=dt;if(run)rt+=dt;
     cs.forEach(c=>{c.v=0;if(c.in){return}
-      if(c.fall>0){c.fall-=dt;if(c.fall<=0){/* torna unes quantes caselles enrere */const k=Math.max(0,c.trail.length-1-CEC.TORNA);c.trail.length=k+1;place(c,c.trail[k]);c.stun=.5;c.want=c.cur=-1;fx.burst(wx(c.x),.6,wx(c.z),6,['#ffffff',CO[c.e]],.7)}return}
+      if(c.fall>0){c.fall-=dt;if(c.fall<=0){/* torna unes quantes caselles enrere */const k=back(c);c.trail.length=k+1;place(c,c.trail[k]);c.stun=.5;c.want=c.cur=c.sgAt=-1;c.ask=true;fx.burst(wx(c.x),.6,wx(c.z),6,['#ffffff',CO[c.e]],.7)}return}
       if(!run)return;if(c.stun>0){c.stun-=dt;return}if(c.p.bot)botGo(c,dt);
       const j=Math.hypot(c.jx,c.jz);if(j>.05){const k=Math.min(1,j)/j,vx=c.jx*k*CEC.VEL,vz=c.jz*k*CEC.VEL,i=cell(c),ax=Math.abs(vx),az=Math.abs(vz);
         /* si vas dret cap a un passadís obert, t'hi va centrant: girar no demana punteria */
@@ -1026,8 +1027,9 @@ async function cec(list){
         const x0=c.x,z0=c.z;c.x+=vx*dt;c.z+=vz*dt;solid(c);c.v=Math.hypot(c.x-x0,c.z-z0)/Math.max(dt,.001)*1.5;const w=Math.atan2(c.jx,c.jz);c.yaw+=Math.atan2(Math.sin(w-c.yaw),Math.cos(w-c.yaw))*Math.min(1,dt*14)}
       const i=cell(c);if(i!==c.at){c.at=i;const b=c.trail.indexOf(i);if(b>=0)c.trail.length=b+1;else if(!L.pit.has(i))c.trail.push(i)}
       if(L.pit.has(i)&&Math.hypot(c.x-i%L.N,c.z-Math.floor(i/L.N))<.36){fall(c,i);return}
-      /* guia bot i corredor amb mòbil: el guia «crida» amb un rètol */
-      if(c.gb){const n=D4.findIndex(([u,v],d)=>opn(i,d)&&L.ds[i+v*L.N+u]>=0&&(L.ds[i]<0||L.ds[i+v*L.N+u]===L.ds[i]-1));say(c,n)}
+      /* guia bot i corredor amb mòbil: el guia «crida» amb un rètol, només on es pot triar (o en sortir i després de caure), amb mig segon de retard i algun error */
+      if(c.gb){const o=D4.map((_,d)=>d).filter(d=>opn(i,d)),to=d=>i+D4[d][1]*L.N+D4[d][0];if(i!==c.sgAt){c.sgAt=i;say(c,-1);c.sgT=o.length>(c.ask?1:2)?.5:0;c.ask=false}
+        if(c.sgT>0&&(c.sgT-=dt)<=0){const good=o.find(d=>L.ds[to(d)]>=0&&L.ds[to(d)]===L.ds[i]-1),bad=o.filter(d=>d!==good&&!L.pit.has(to(d)));say(c,bad.length&&Math.random()<.13?pick(bad):good)}}
       if(i===L.c*L.N+L.c&&Math.hypot(c.x-L.c,c.z-L.c)<.42){c.in=rt;c.first=!cs.some(o=>o!==c&&o.in);say(c,-1);A.sfx('fanfare');fx.burst(wx(c.x),1.4,wx(c.z),18,['#ffd166','#ffffff',CO[c.e]],1);hud();[c.p,...c.gs].forEach(p=>A.mg(p,{g:'msg',msg:'Heu trobat el tresor! Mira la tele'}))}});
     /* el guia veu al mòbil on és la parella */
     if((gt-=dt)<=0){gt=.16;cs.forEach(c=>{if(!c.in)c.gs.forEach(p=>raw(p,{v:[Math.round(c.x*100)/100,Math.round(c.z*100)/100]}))})}};
@@ -1036,26 +1038,26 @@ async function cec(list){
       g.position.set(X,-2.4*u*u+(c.in&&(run||lit)?Math.abs(Math.sin(tt*8+c.e))*.3:0),Z);g.scale.setScalar(.68*(1-.5*u));g.rotation.y=c.yaw;c.a.pose(u?'tied':c.in?'win':'');c.a.step(dt,c.v);const l=lamp[c.e];l.position.set(X,2.3,Z);l.intensity=(u?8:26)*(1+.05*Math.sin(tt*11+c.e*2))});
     fx.step(dt);const M=L.N*U,t=Math.tan(C.fov*Math.PI/360),Dm=Math.max(M*.525/t,M*.6/t/C.aspect);C.position.set(0,Dm*.9,Dm*.46+.6);C.lookAt(0,0,.35);st.render()},tick=dt=>{step(dt);draw(dt)},wait=ms=>play(ms,tick);
   A.listen((p,d)=>{const c=of.get(p);if(!c)return;if(d.a==='mv'&&p===c.p&&Array.isArray(d.v)){c.jx=clamp(+d.v[0]||0,-1,1);c.jz=clamp(+d.v[1]||0,-1,1)}if(d.a==='dir'&&p!==c.p&&c.p.bot&&D4[d.v])c.want=+d.v});
-  const SECS=CEC.SECS,sh=PR0?(cec.k=(cec.k||0)+1):int(0,1); /* a la prova, cada volta es canvien els papers; de debò, a l'atzar */
+  const SECS=CEC.SECS,sh=PR0?(cec.k=(cec.k||0)+1):0; /* a la prova, cada volta es canvien els papers */
   {
     build();rt=0;run=false;AC.forEach(a=>a.g.visible=false);of.clear();
-    cs.forEach(c=>{const n=c.mem.length;c.p=c.mem[sh%n];c.gs=c.mem.filter(p=>p!==c.p);c.mem.forEach(p=>of.set(p,c));c.gh=c.gs.some(p=>!p.bot);c.gb=!c.p.bot&&!c.gh;c.a=actOf(c.p,c.e);say(c,-1);
-      Object.assign(c,{in:0,gl:0,fall:0,stun:0,falls:0,jx:0,jz:0,yaw:0,wait:0,want:-1,cur:-1,v:0,first:false});place(c,[0,L.N-1,L.N*L.N-1][CR[c.e]]);c.trail=[c.at]});hud();
+    cs.forEach(c=>{const n=c.mem.length;/* de debò corre qui l'última vegada va guiar (p.cecR: 1 va córrer, -1 va guiar); si van iguals, a l'atzar */c.p=PR0?c.mem[sh%n]:A.shuffle([...c.mem]).sort((a,b)=>(a.cecR||0)-(b.cecR||0))[0];c.gs=c.mem.filter(p=>p!==c.p);if(!PR0)c.mem.forEach(p=>p.cecR=p===c.p?1:-1);c.mem.forEach(p=>of.set(p,c));c.gh=c.gs.some(p=>!p.bot);c.gb=!c.p.bot&&!c.gh;c.a=actOf(c.p,c.e);say(c,-1);
+      Object.assign(c,{in:0,gl:0,fall:0,stun:0,falls:0,jx:0,jz:0,yaw:0,wait:0,want:-1,cur:-1,v:0,first:false,sgAt:-1,sgT:0,ask:true});place(c,[0,L.N-1,L.N*L.N-1][CR[c.e]]);c.trail=[c.at]});hud();
     const map={N:L.N,op:[...L.op].map(v=>v.toString(16)).join(''),pit:[...L.pit]};
-    cs.forEach(c=>{A.mg(c.p,{g:'cec',nm:c.gs.map(p=>p.name).join(' i '),col:CO[c.e]});c.gs.forEach(p=>A.mg(p,{g:'guia',nm:c.p.name,col:CO[c.e],at:[c.x,c.z],bot:c.p.bot?1:0,...map}))});
+    cs.forEach(c=>{A.mg(c.p,{g:'cec',bot:c.gb?1:0,nm:c.gs.map(p=>p.name).join(' i '),col:CO[c.e]});c.gs.forEach(p=>A.mg(p,{g:'guia',nm:c.p.name,col:CO[c.e],at:[c.x,c.z],bot:c.p.bot?1:0,...map}))});
     const off=title(st,`Trobeu el tresor!<small>El mapa és al mòbil del guia: escolta'l!</small>`);await wait(PR0?2200:4200);off();await count(st,tick);
     run=true;let left=SECS,warn=false;const clk=clock(st);
     await play((SECS+1)*1000,dt=>{tick(dt);left-=dt;if(!warn&&cs.some(c=>c.in)&&cs.some(c=>!c.in)){warn=true;if(left>CEC.ULTIMS){left=CEC.ULTIMS;const o=title(st,`<small>Queden ${CEC.ULTIMS} segons!</small>`);$('#s3 .ttl3').style.top='10%';setTimeout(o,1700)}}clk(left);return left>0&&cs.some(c=>!c.in)});
     run=false;$('#s3 .clk')?.remove();
     /* qui no hi ha arribat suma els segons que li faltarien pel camí que li queda */
-    cs.forEach(c=>{const d=L.ds[cell(c)],k=Math.max(1,d<0?L.L:d);c.tot=c.in||rt+k;c.res=c.in?Math.round(c.in)+' s':`a ${k} ${k>1?'passos':'pas'}`;if(!c.in)[c.p,...c.gs].forEach(p=>A.mg(p,{g:'msg',msg:'S\'ha acabat el temps! Mira la tele'}))});
+    cs.forEach(c=>{const d=L.ds[c.fall>0?c.trail[back(c)]:cell(c)],k=Math.max(1,d<0?L.L:d);/* amb un decimal, com a la pantalla: si es veu igual, és empat */c.tot=c.in?+c.in.toFixed(1):rt+k;c.res=c.in?seg(c.in)+' s':`a ${k} ${k>1?'passos':'pas'}`;if(!c.in)[c.p,...c.gs].forEach(p=>A.mg(p,{g:'msg',msg:'S\'ha acabat el temps! Mira la tele'}))});
     /* s'encenen els llums: ara tothom veu el laberint i els forats */
-    lit=1;G.pits.forEach(h=>h.visible=true);A.sfx('good');const w=cs.find(c=>c.first),o2=title(st,w?`<small>${NM[w.e]}: ${Math.round(w.in)} segons!</small>`:'<small>Ningú no ha trobat el tresor!</small>');$('#s3 .ttl3').style.top='10%';await wait(PR0?1800:3600);o2()}
-  A.stop();const ord=[...cs].sort((a,b)=>a.tot-b.tot),out=ord.flatMap(c=>c.mem);
-  /* tot l'equip té els mateixos daus, sense desempat */
-  ord.forEach((c,i)=>c.mem.forEach(p=>{p.mgRes=c.res;p.mgLabel=(i+1)+'';if(!PR0)p.mgDau=i===0?[6,6]:i===nt-1?[6]:[6,3]}));
-  if(!PR0)ord.forEach((c,i)=>c.mem.forEach(p=>A.mg(p,{g:'msg',msg:i?'Mira la tele':'Heu guanyat! Mira la tele'})));
-  await results(st,ord.flatMap((c,i)=>c.mem.map(p=>({p,n:i+1,txt:p.mgRes}))),PR0?1800:4200,tick);return Object.assign(out,{team:true})}
+    lit=1;G.pits.forEach(h=>h.visible=true);A.sfx('good');const w=cs.find(c=>c.first),o2=title(st,w?`<small>${NM[w.e]}: ${seg(w.in)} segons!</small>`:'<small>Ningú no ha trobat el tresor!</small>');$('#s3 .ttl3').style.top='10%';await wait(PR0?1800:3600);o2()}
+  A.stop();const ord=[...cs].sort((a,b)=>a.tot-b.tot),out=ord.flatMap(c=>c.mem),lv=[...new Set(ord.map(c=>c.tot))];ord.forEach(c=>c.n=lv.indexOf(c.tot));
+  /* tot l'equip té els mateixos daus, sense desempat; dos equips empatats també tenen els mateixos */
+  ord.forEach(c=>c.mem.forEach(p=>{p.mgRes=c.res;p.mgLabel=(c.n+1)+'';if(!PR0)p.mgDau=c.n===0?[6,6]:c.n===lv.length-1?[6]:[6,3]}));
+  if(!PR0)ord.forEach(c=>c.mem.forEach(p=>A.mg(p,{g:'msg',msg:c.n?'Mira la tele':'Heu guanyat! Mira la tele'})));
+  await results(st,ord.flatMap(c=>c.mem.map(p=>({p,n:c.n+1,txt:p.mgRes}))),PR0?1800:4200,tick);return Object.assign(out,{team:true})}
 
 /* =============== CASTELLERS: cadascú aixeca la seva torre. Un casteller penja d'una corda i va d'un costat a l'altre; amb un toc al mòbil es deixa caure.
    Cada un empeny la torre cap on ha caigut: empenta = desviament x pes x alçada. La inclinació creix sola i s'ha de compensar tirant cap a l'altra banda.
@@ -1771,7 +1773,7 @@ function phone(d,send,box){GPS=null;if(d.g==='msg'&&FIGS[d.fig])figure(d.fig); /
   if(d.g==='golf'){box.innerHTML=`<div class="lnd" style="grid-template-columns:1fr"><div id="rj"></div></div>`;joy(q('#rj'),(x,y)=>send('mv',[x,y]),.24);return true} /* només joystick: dibuixat a l'esquerra, però respon a tota la pantalla */
   if(d.g==='cec'){
     /* el que corre a les fosques: només joystick, i el mapa el té la parella */
-    box.innerHTML=`<div class="lnd" style="grid-template-columns:1fr;grid-template-rows:auto 1fr;gap:8px"><h2 style="background:${d.col};color:#fff;border-radius:18px;padding:8px">El mapa el té ${d.nm.replace(/</g,'&lt;')||'ningú'}. Fes-li cas!</h2><div id="rj"></div></div>`;joy(q('#rj'),(x,y)=>send('mv',[x,y]),.24);return true}
+    box.innerHTML=`<div class="lnd" style="grid-template-columns:1fr;grid-template-rows:auto 1fr;gap:8px"><h2 style="background:${d.col};color:#fff;border-radius:18px;padding:8px">El mapa el té ${d.nm.replace(/</g,'&lt;')||'ningú'}. ${d.bot?'Para\'t a les cruïlles i t\'ho dirà!':'Fes-li cas!'}</h2><div id="rj"></div></div>`;joy(q('#rj'),(x,y)=>send('mv',[x,y]),.24);return true}
   if(d.g==='guia'){
     /* el guia: el mapa sencer, en la mateixa posició que a la tele, amb els forats i la parella. Si la parella és un bot, no et sent: se'l mou amb fletxes */
     const N=d.N,nm=d.nm.replace(/</g,'&lt;');box.innerHTML=`<div class="sd"><div id="gm" class="fill" style="position:relative"><canvas style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)"></canvas></div><div class="col"><h2 style="background:${d.col};color:#fff;border-radius:18px;padding:8px">Guia ${nm}!</h2><p>${d.bot?'És un bot: mou-lo amb les fletxes.':'Crida-li per on ha d\'anar.'} <b style="color:#e8303a">✖ = forat</b></p>${d.bot?`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">${['▲','◀','▼','▶'].map((t,i)=>`<button data-d="${[0,3,2,1][i]}" style="${i?'':'grid-column:2;'}background:${d.col};min-height:56px;padding:0;font-size:30px;touch-action:none">${t}\ufe0e</button>${i?'':'<i></i>'}`).join('')}</div>`:''}</div></div>`;
@@ -1917,7 +1919,7 @@ window.MG3D={busy:()=>!!CUR&&!(CUR.dr>1), /* l'escena encara no s'ha dibuixat */
     cadires:{d:'joy',t:['Mentre sona la música, volteu sols. No toquis el joystick o cauràs de cul!','Quan es talli en sec, gira\'t cap a una cadira lliure amb el joystick i corre a seure. Pots empènyer els altres!','Compte amb els enganys: la música s\'alenteix, s\'accelera, s\'encalla o se\'n va lluny, però si sona encara no val! Si hi caus, passes a voltar un pas més enfora. Qui es queda dret, eliminat!']},
     pica:{d:'run',t:['Mantén premut el botó per córrer cap a la paret i deixa\'l anar per parar. Compte: trigues una mica a frenar!','Mentre l\'ogre pica, corre. Quan es gira, quiet! Si et veu moure\'t, et llança un tronc: toca SALTA just quan t\'arribi als peus o tornes a la sortida.','Com més a prop sou, més s\'enfada i més trampes fa: es gira dos cops o fa veure que dorm. Guanya qui toca la paret primer; als 60 segons, qui hi és més a prop.']},
     corda:{d:'tap',t:['Dos equips sobre els núvols i un drac afamat al mig. Escolta el tambor i toca el mòbil just a cada cop.','Com més a temps aneu tots, més estireu. Si toques a destemps, rellisques i el teu equip perd terreny.','Toca quan l\'anella arribi al tambor. Cada ronda comença fàcil i es va complicant! Guanya qui tira l\'altre al drac dues vegades: tot l\'equip s\'endú els millors daus.']},
-    cec:{d:'joy',t:['Aneu per parelles i el laberint és a les fosques. Un corre amb el joystick, però a la tele només veu el tros que té al voltant.','L\'altre fa de guia: té el mapa sencer al mòbil i li ha de cridar per on anar. Compte amb els forats, que només els veu el guia!','Teniu 40 segons! Guanya l\'equip que troba abans el tresor del mig. Si no hi arriba ningú, el que s\'hi ha acostat més.']},
+    cec:{d:'joy',t:['Aneu per parelles i el laberint és a les fosques. Un corre amb el joystick, però a la tele només veu el tros que té al voltant.','L\'altre fa de guia: té el mapa sencer al mòbil i li ha de cridar per on anar. Compte amb els forats, que només els veu el guia: si hi caus, tornes 8 caselles enrere!','Teniu 40 segons! Guanya l\'equip que troba abans el tresor del mig, i llavors als altres els queden 10 segons. Si no hi arriba ningú, el que s\'hi ha acostat més.']},
     castellers:{d:'tap',t:['Toca el mòbil quan el casteller que penja sigui just a sobre de la torre i caurà. Si no toca les espatlles del de sota, s\'ensorra tot.','Si cau cap a un costat, la torre s\'hi inclina, i cada cop més! Compensa-ho tirant el següent una mica cap a l\'altra banda.','Un gros la mou molt, un prim gairebé gens. A baix no passa res, a dalt cada error compta. No hi ha límit de pisos: guanya el castell més alt.']},
     talla:{d:'talla',t:['Al mòbil hi surt la mateixa figura que a la tele. Fes-hi una ratlla amb el dit perquè quedi partida en dues meitats iguals.','Tens 10 segons i pots repetir la ratlla tantes vegades com vulguis. Quan t\'agradi, prem TALLA!','Tres rondes, cada cop més difícils. Guanya qui s\'ha desviat menys sumant-les totes.']},
     golf:{d:'sling',t:['Posa el dit al mòbil, estira\'l enrere i deixa\'l anar: la pilota surt cap a l\'altra banda. Com més estires, més fort.','Tots jugueu alhora i en 2 camps diferents. Cada camp té un pas estret amb un obstacle. Si caus a l\'aigua, tornes on eres.','Punts a cada camp: 5 per al primer que arriba al forat, 4 per al segon... Quan arriba el primer, als altres els queden 20 segons.']},

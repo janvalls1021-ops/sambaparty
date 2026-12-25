@@ -664,7 +664,7 @@ async function intro(){
 const SAVE='sp-partida',SAVEPH='sp-partida-fotos';let KEEPS=false,LEAVE=false;
 /* tancar la tele sense voler a mitja partida: el navegador ho pregunta abans (el botó de refrescar no) */
 addEventListener('beforeunload',e=>{if(KEEPS&&!LEAVE){e.preventDefault();e.returnValue=''}});
-const PF=['id','char','name','face','look','color','bot','pos','beatX','inV','burn','st','mgDau'];
+const PF=['id','char','name','face','look','color','bot','pos','beatX','inV','burn','st','mgDau','cecR'];
 function save(order,i){if(!KEEPS)return;try{localStorage.setItem(SAVE,JSON.stringify({v:1,t:Date.now(),room:window.__room||'',n:G.players.length,round:G.round,order:order?order.map(p=>p.id):null,i:i||0,
   players:G.players.map(p=>Object.fromEntries(PF.map(k=>[k,p[k]]))),gates:GATES.map(q=>({need:q.need,open:q.open})),hist:G.hist,played:[...G.played]}))}catch(e){console.warn('no es pot desar la partida',e)}}
 function saveClear(){KEEPS=false;try{localStorage.removeItem(SAVE);localStorage.removeItem(SAVEPH)}catch(e){}}
