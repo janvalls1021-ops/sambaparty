@@ -226,8 +226,8 @@ async function salta(list){
 
 /* =============== TRILERO =============== */
 /* Dificultat de cada ronda amb N gots. m: cops que es mou cada bola (el mateix per a totes, siguin 3 o 6 gots); d: segons per canvi; two: dues parelles alhora; e: enganys; bot: quants bots l'encerten.
-   L'última està pensada perquè només la segueixin 2 de cada 10 persones (ho vol en Jan). Amb més gots hi ha més embolic, i per això calen una mica menys moviments. Si surt massa fàcil o difícil, toca m i d */
-const TRI=(r,N)=>({m:[6,16,{3:36,4:32,5:30}[N]||28][r],d:[.4,.26,.18][r],two:r>0&&N>3,e:[0,2,4][r],bot:[.95,.6,.2][r]});
+   Una última de 30 moviments a .18 s era impossible (en Jan ho va provar): la d'ara és el màxim. Si surt massa fàcil o difícil, toca m i d */
+const TRI=(r,N)=>({m:[6,10,16][r],d:[.4,.32,.26][r],two:r>1&&N>3,e:[0,1,2][r],bot:[.95,.6,.2][r]});
 async function trilero(list){
   const THREE=T(),n=list.length,N=Math.max(3,n),SP=2.5,TX=(N*SP+2.4)/2,st=stage({shadow:16,fog:[60,160],sky:'#a6dcf5',fov:34}),{S,C}=st,kit=K();
   /* parada de fira: taula amb tapet, tendal de ratlles i banderoles */
@@ -253,7 +253,7 @@ async function trilero(list){
   const hud=ans=>list.forEach((p,i)=>{const e=$('#tb'+i);if(e){e.lastElementChild.textContent=pts.get(p)+(ans&&ans.has(p)?' ✔':'');e.style.background=ans&&ans.has(p)?'#a5ec8f':''}});hud();
   for(let r=0;r<(MG3D.q<1?1:3);r++){ /* a la prova en petit, una sola ronda */
     const pos=A.shuffle(cups.map((_,i)=>i)).slice(0,n);cups.forEach((c,i)=>{c.slot=i;c.ball=pos.indexOf(i);c.open=0;c.m.position.set(sx(i),6.4,0);c.m.rotation.set(0,0,0)});balls.forEach((b,i)=>{b.position.set(sx(pos[i]),.74,0);b.rotation.set(0,0,0)});nums.forEach(q=>q.visible=false);
-    A.mgAll(list,{g:'msg',msg:'Segueix la teva bola a la tele!'});const off=title(st,`<small>Ronda ${r+1} · ${['Fàcil','Mitjana','Molt difícil'][r]}</small>`);$('#s3 .ttl3').style.top='16%';
+    A.mgAll(list,{g:'msg',msg:'Segueix la teva bola a la tele!'});const off=title(st,`<small>Ronda ${r+1} · ${['Fàcil','Mitjana','Difícil'][r]}</small>`);$('#s3 .ttl3').style.top='16%';
     await play(2400,(dt,el)=>{toHome(dt);balls.forEach((b,i)=>{b.position.y=.74+Math.abs(Math.sin(el/190+i))*.35;b.rotation.y=Math.sin(el/400+i)*.35});draw(dt)});off();
     /* tapa-les d'una en una */
     for(let i=0;i<N;i++){A.sfx('hop');await play(170,(dt,el)=>{const q=ease(Math.min(1,el/160));cups[i].m.position.y=lerp(6.4,0,q);H[i<N/2?0:1].position.lerp(new THREE.Vector3(cups[i].m.position.x,cups[i].m.position.y+2.1,0),.35);balls.forEach(b=>{b.position.y=.74;b.rotation.set(0,0,0)});draw(dt)});cups[i].m.position.y=0}
@@ -2188,7 +2188,7 @@ window.MG3D={busy:()=>!!CUR&&!(CUR.dr>1), /* l'escena encara no s'ha dibuixat */
   HOW:{
     cegues:{d:'run',t:['Mantén premut un botó per anar endavant o enrere, lent o ràpid. Si el deixes anar, t\'atures.','Hi ha cartells fins als 30 metres. A partir d\'allà, a ull!','Quan creguis que has arribat als metres que et demanen, prem JA HI SÓC. Guanya qui s\'hi acosti més.']},
     salta:{d:'tap',t:['Saltes sol! Mantén premuda la fletxa ◀ o ▶ del mòbil per caure a les plataformes.','Els bolets et fan volar i els coets encara més. La fusta esquerdada es trenca!','Tens 40 segons. Guanya qui arribi més amunt.']},
-    trilero:{d:'choice',t:['Cadascú té una bola amb la seva cara. Els gots les tapen i les mans els barregen: no perdis de vista la teva!','Són 3 rondes: fàcil, mitjana i molt difícil. Compte: a vegades les mans fan veure que canvien dos gots i els deixen on eren.','Toca al mòbil el número del got. Tens 12 segons i el pots canviar mentre falti algú. 1 punt cada vegada que la trobes.']},
+    trilero:{d:'choice',t:['Cadascú té una bola amb la seva cara. Els gots les tapen i les mans els barregen: no perdis de vista la teva!','Són 3 rondes: fàcil, mitjana i difícil. Compte: a vegades les mans fan veure que canvien dos gots i els deixen on eren.','Toca al mòbil el número del got. Tens 12 segons i el pots canviar mentre falti algú. 1 punt cada vegada que la trobes.']},
     drac:{d:'tap',t:['Passa un drac volant! Prem el botó quan sigui just al mig. Una foto cada cop.','Són 3 fotos, i el drac passa cada cop més de pressa. A la segona, no et deixis enganyar per l\'ogre!','Cada foto val fins a 100 punts: com més centrat, més en guanyes. Guanya qui en suma més.']},
     punys:{d:'joy',t:['Joystick a l\'esquerra i puny a la dreta. El puny surt cap on mires.','PUNY! surt disparat i torna. Si piques algú just per darrere, el fas fora de cop.','De cara o de costat recula, i cada cop seguit l\'envia més lluny: tira\'l per la vora! Quan queden 20 s, el camp es fa petit. Tens 2 vides: guanya l\'últim que quedi dret (60 segons).']},
     gel:{d:'joy',t:['Joystick a l\'esquerra per caminar i SALTA! a la dreta.','Cada bloc s\'esquerda el primer cop que el trepitges. El segon cop tremola en vermell: marxa\'n, que cau! Si et quedes quiet, també s\'esquerda, i als 30 s el gel es desfà sol.','Caminant, els forats t\'aturen: salta\'ls! Tens 2 vides: si caus, tornes un cop; el segon, quedes eliminat. Guanya l\'últim pingüí dret (60 segons).']},
