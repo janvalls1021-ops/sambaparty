@@ -773,7 +773,7 @@ function findTies(ranked){
 }
 /* =============== instruccions i exemples animats =============== */
 const HOW={
-  memory:{d:'choice',t:['Per torns. Al mòbil tens les cartes a la mateixa posició que a la tele: toca\'n 2.','Si fan parella te les quedes i tornes a tirar; si no, passa el torn. Tens 7 s per triar.','Guanya qui tingui més parelles (8 si sou 2, 10 si sou més). Si hi ha empat, es tira el dau.']},
+  memory:{d:'choice',t:['Per torns. Al mòbil tens les cartes a la mateixa posició que a la tele: toca\'n 2. Tens 7 s per a cada una.','Si fan parella te les quedes i tornes a tirar, fins a 2 parelles seguides. Si no, passa el torn.','Cada parella val 1 punt, i la d\'or 👑 en val 2. Guanya qui en tingui més. Si hi ha empat, es tira el dau.']},
   banderes:{d:'choice',t:['5 banderes: una de fàcil, dues de mitjanes, una de difícil i una d\'impossible. Tens 12 segons (l\'última, 10).','Tria el país al mòbil.','1 punt per encert. Si hi ha empat, guanya qui ha respost més ràpid.']},
   calcula:{d:'type',t:['5 preguntes amb resposta numèrica, cada cop més difícils. Tens 18 segons.','Escriu el número al mòbil. El pots canviar mentre falti algú.','A cada pregunta: 3 punts per a qui s\'hi acosta més, 2 per al segon i 1 per al tercer. Si l\'encertes exacte, 1 punt més.']},
   dibuixa:{d:'draw',t:['Cadascú dibuixa una vegada una paraula secreta al mòbil, i es veu a la tele.','Tries entre 3 paraules: la difícil et dona 1 punt més si algú l\'encerta. Els altres escriuen què creuen que és: 40 segons (30 si sou 6 o més).','3 punts per al primer que ho endevina, 2 per al segon i 1 per als altres. Qui dibuixa en guanya fins a 3, segons quanta gent ho encerti.']},
@@ -1147,8 +1147,10 @@ window.Minigames={
   phone(d,send,box){
     css();box.classList.add('mgp');if(MG3D.phone(d,send,box))return;
     /* el memory es juga amb el mòbil horitzontal: les cartes queden igual que a la tele */
-    if(d.g==='mem'){box.innerHTML=`<div class="lnd" style="grid-template-columns:1fr;grid-template-rows:auto 1fr;gap:6px"><b style="text-align:center;font:400 22px 'Lilita One';color:#1f2d3d">Tria 2 cartes 🃏 · igual que a la tele</b><div style="display:grid;grid-template-columns:repeat(${d.cols||5},1fr);grid-template-rows:repeat(4,1fr);gap:8px;min-height:0">${d.done.map((_,i)=>`<button data-i="${i}" ${d.done[i]?'disabled style="opacity:.35;min-height:0;padding:0;font-size:30px;background:#fff;border-radius:14px"':'style="background:#e63946;min-height:0;padding:0;border-radius:14px;font-size:30px"'}>${d.done[i]||''}</button>`).join('')}</div></div>`;
-      box.querySelectorAll('button[data-i]').forEach(b=>b.onclick=()=>{send('pick',+b.dataset.i);b.disabled=true;b.style.opacity=.4});return}
+    if(d.g==='mem'){const sel=new Map(d.sel||[]),lock=!d.secs;
+      box.innerHTML=`<div class="lnd" style="grid-template-columns:1fr;grid-template-rows:auto 1fr;gap:6px"><b style="display:flex;justify-content:space-between;gap:12px;font:400 22px 'Lilita One';color:#1f2d3d"><span>${esc(d.hd)} <span id="tsec"></span></span><span>${esc(d.pu)}</span></b><div style="display:grid;grid-template-columns:repeat(${+d.cols||5},1fr);grid-template-rows:repeat(${+d.rows||4},1fr);gap:8px;min-height:0">${d.done.map((f,i)=>{const o=sel.get(i),x=o||f;return`<button data-i="${i}" ${x||lock?'disabled':''} style="min-height:0;padding:0;border-radius:14px;font-size:clamp(24px,9vmin,44px);line-height:1;background:${x?x===d.or?'#ffc93c':'#fff':'#e63946'};opacity:${o?1:f?.3:lock?.6:1};${o?'box-shadow:0 0 0 5px #2ec4b6':''}">${esc(x||'')}</button>`}).join('')}</div></div>`;
+      if(d.secs)enrere($('#tsec'),d.secs);let k=2-sel.size;
+      box.querySelectorAll('button[data-i]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();if(b.disabled||k<1)return;k--;send('pick',+b.dataset.i);b.disabled=true;b.style.opacity=.5;try{navigator.vibrate(20)}catch(x){}}));return}
     if(d.g==='msg'){const h=`<h2 style="font-size:34px;line-height:1.15">${esc(d.msg)}</h2>`;box.innerHTML=h;return}
     if(d.g==='die'){box.innerHTML=`<h2>Empat! 🎲</h2><p>Tira el dau per desempatar</p><button class="big fill" id="dieB" style="background:#7b61ff">🎲 TIRA!</button>`;$('#dieB').addEventListener('pointerdown',e=>{e.preventDefault();send('roll',1);try{navigator.vibrate(40)}catch(z){}box.innerHTML='<h2>🎲</h2><p>Mira la tele!</p>'});return}
     if(d.g==='choice'||d.g==='quiz'){
