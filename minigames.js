@@ -708,7 +708,7 @@ async function readyScreen(g,list){
   M.classList.add('prac');place();addEventListener('resize',place);
   PRAC={ready};SEEN={};MG3D.q=.7;
   let go,over=false,tm=0;const done=new Promise(r=>go=()=>{over=true;r()}); /* un cop tothom està llest, la prova ja no torna a començar sota el cercle */
-  const upd=()=>{if(over)return;I.querySelector('.iplayers').innerHTML=pl();
+  let was='';const upd=()=>{if(over)return;const q=list.map(p=>+ready.has(p)).join();if(q!==was){was=q;I.querySelectorAll('.itag').forEach((e,i)=>{const p=list[i],on=ready.has(p);e.classList.toggle('ok',on);e.textContent=on?'LLEST ✓':p.name})} /* només el que canvia: refer les cares cada segon donava estrebades a la prova */
     const all=list.every(p=>ready.has(p)||(!p.bot&&!p.online));if(all&&!tm)tm=rawT(go,900);else if(!all&&tm){clearTimeout(tm);tm=0}};
   /* qui prem «Estic llest!» pot continuar provant mentre espera, i desdir-se'n */
   onReady=(p,on)=>{if(over||!list.includes(p)||ready.has(p)===on)return;if(on){ready.add(p);X.sfx('ready')}else ready.delete(p);if(p.lastUI)p.lastUI.rd=on;upd()};

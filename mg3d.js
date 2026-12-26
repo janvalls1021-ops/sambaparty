@@ -27,12 +27,14 @@ function end(){if(!CUR)return;const c=CUR;CUR=null;P3=null;const M=$('#mg');if(M
 function stage(o){
   const THREE=T(),H3='<div id="s3"><div class="hud"></div></div>';end();css();if(o.into)o.into.innerHTML=H3;else if(o.host){$('#mg').classList.add('p3');$('#mg').insertAdjacentHTML('afterbegin',H3)}else A.body(H3);const el=(o.into||document).querySelector('#s3');
   if(!R){R=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});R.toneMapping=THREE.NeutralToneMapping;R.shadowMap.type=THREE.PCFShadowMap;R.shadowMap.autoUpdate=false;R.debug.checkShaderErrors=false}
-  R.shadowMap.enabled=!!o.shadow;R.setScissorTest(false);R.setPixelRatio(SPR());el.prepend(R.domElement);if(window.Board3D)Board3D.paused=true; /* el tauler no es veu: que no gasti */
+  R.shadowMap.enabled=!!o.shadow;R.setScissorTest(false);el.prepend(R.domElement);if(window.Board3D)Board3D.paused=true; /* el tauler no es veu: que no gasti */
   const S=new THREE.Scene(),C=new THREE.PerspectiveCamera(o.fov||40,1,.1,600),sky=new THREE.Color(o.sky||'#9edcf7');S.background=sky;if(o.fog)S.fog=new THREE.Fog(sky.clone().lerp(new THREE.Color('#fff'),.38),o.fog[0],o.fog[1]);const dome=o.flat?null:skyDome(sky);if(dome)S.add(dome);
   S.add(new THREE.HemisphereLight(0xdcecff,0xc2b48c,1.65));const sun=new THREE.DirectionalLight(0xffeccb,2.95);sun.position.set(...(o.sun||[14,26,18]));S.add(sun);
   if(o.shadow){const q=o.shadow;sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-q,right:q,top:q,bottom:-q,near:1,far:120});sun.shadow.bias=-.0006;sun.shadow.normalBias=.04}
   const st={S,C,el,sun,sky,dome,hud:el.querySelector('.hud'),W:1,H:1,fr:0,dr:0,
-    size(){const w=el.clientWidth||1280,h=el.clientHeight||720;st.W=w;st.H=h;R.setSize(w,h,false);C.aspect=w/h;C.updateProjectionMatrix()},
+    /* tornar a crear el llenç costa (15-50 ms): un sol cop i només si canvia de mida o de nitidesa. Si no canvia, s'esborra el que hi hagués del joc d'abans */
+    size(){const w=el.clientWidth||1280,h=el.clientHeight||720,q=SPR(),c=R.domElement;st.W=w;st.H=h;
+      if(R.getPixelRatio()!==q||c.width!==Math.floor(w*q)||c.height!==Math.floor(h*q)||R.getSize(new THREE.Vector2()).x!==w)R.setDrawingBufferSize(w,h,q);else if(!st.dr){const gl=R.getContext();R.setRenderTarget(null);R.setViewport(0,0,w,h);R.state.buffers.color.setMask(true);R.state.buffers.color.setClear(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT)}else R.setViewport(0,0,w,h);C.aspect=w/h;C.updateProjectionMatrix()},
     /* el primer cop, els materials es preparen tots alhora i de fons; mentrestant es veu el cel del fons i res no s'encalla */
     warm(){if(st.ok===undefined){st.ok=false;const z=()=>{st.ok=true};R.compileAsync(S,C).then(z,z);setTimeout(z,4000)}return st.ok},
     render(){if(!st.warm())return;/* l'ombra, un fotograma sí i un no: no es nota i estalvia la meitat */if(st.fr++%2===0||st.fr<6)R.shadowMap.needsUpdate=true;st.dr++;R.render(S,C)},
@@ -41,7 +43,7 @@ function stage(o){
     full(){R.setScissorTest(false);R.setViewport(0,0,st.W,st.H);C.aspect=st.W/st.H;C.updateProjectionMatrix()},
     add(h){st.hud.insertAdjacentHTML('beforeend',h);return st.hud.lastElementChild}};
   CUR=st;st.size();st.ro=new ResizeObserver(()=>{if(CUR===st)st.size()});st.ro.observe(el);
-  const tk=()=>{if(CUR!==st)return;if(window.Board3D&&(MG3D.q||1)===1&&st.dr>30)Board3D.tune('m-'+(MG3D.id||''),()=>{R.setPixelRatio(SPR());st.size()});requestAnimationFrame(tk)};requestAnimationFrame(tk);return st}
+  const tk=()=>{if(CUR!==st)return;if(window.Board3D&&(MG3D.q||1)===1&&st.dr>30)Board3D.tune('m-'+(MG3D.id||''),()=>st.size());requestAnimationFrame(tk)};requestAnimationFrame(tk);return st}
 const title=(st,h)=>{const e=st.add(`<div class="ttl3">${h}</div>`);return()=>e.remove()};
 const play=(ms,fn)=>A.loop(ms,fn);
 async function count(st,fn){for(const n of['3','2','1','Som-hi!']){A.sfx(n==='Som-hi!'?'go':'tick');const off=title(st,n);await play(n==='Som-hi!'?450:700,fn);off()}}
@@ -106,7 +108,8 @@ function lawn(S,w,d,x,y,z,a,b){const THREE=T();if(!GTX){GTX=canvasTex(512,512,(g
   for(let i=0;i<p.count;i++){const X=p.getX(i)+x,Z=p.getZ(i)+z,k=clamp(.5+.3*Math.sin(X*.21+Math.sin(Z*.17)*2)+.25*Math.sin(Z*.31+X*.09)+rnd(-.08,.08),0,1);q.copy(A).lerp(B,k);c.set([q.r,q.g,q.b],i*3);u.setXY(i,X/5.5,Z/5.5)}g.setAttribute('color',new THREE.BufferAttribute(c,3));
   const m=new THREE.Mesh(g,lawn.m||(lawn.m=new THREE.MeshLambertMaterial({vertexColors:true,map:GTX})));m.position.set(x,y,z);m.receiveShadow=true;S.add(m);return m}
 /* onades: mapa de normals que es repeteix i es pot fer córrer (offset) */
-const waves=()=>{const THREE=T(),Q=128,hf=(x,y)=>{const u=x/Q*TAU,v=y/Q*TAU;return Math.sin(u*2+Math.sin(v))+.7*Math.sin(v*3+Math.sin(u*2)*1.2)+.45*Math.sin(u*5-v*4)+.3*Math.sin(u*7+v*6)},t=canvasTex(Q,Q,g=>{const d=g.createImageData(Q,Q);for(let y=0;y<Q;y++)for(let x=0;x<Q;x++){const a=(hf(x-1,y)-hf(x+1,y))*1.6,b=(hf(x,y-1)-hf(x,y+1))*1.6,l=Math.hypot(a,b,1);d.data.set([(a/l*.5+.5)*255,(b/l*.5+.5)*255,(1/l*.5+.5)*255,255],(y*Q+x)*4)}g.putImageData(d,0,0)});t.colorSpace=THREE.NoColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;return t};
+let WAV=null;const waves=()=>{if(WAV){const THREE=T(),t=new THREE.CanvasTexture(WAV.image);for(const k of['colorSpace','anisotropy','wrapS','wrapT','generateMipmaps','minFilter','magFilter'])t[k]=WAV[k];t.repeat.copy(WAV.repeat);return t}return WAV=waves0(),waves()};
+const waves0=()=>{const THREE=T(),Q=128,hf=(x,y)=>{const u=x/Q*TAU,v=y/Q*TAU;return Math.sin(u*2+Math.sin(v))+.7*Math.sin(v*3+Math.sin(u*2)*1.2)+.45*Math.sin(u*5-v*4)+.3*Math.sin(u*7+v*6)},t=canvasTex(Q,Q,g=>{const d=g.createImageData(Q,Q);for(let y=0;y<Q;y++)for(let x=0;x<Q;x++){const a=(hf(x-1,y)-hf(x+1,y))*1.6,b=(hf(x,y-1)-hf(x,y+1))*1.6,l=Math.hypot(a,b,1);d.data.set([(a/l*.5+.5)*255,(b/l*.5+.5)*255,(1/l*.5+.5)*255,255],(y*Q+x)*4)}g.putImageData(d,0,0)});t.colorSpace=THREE.NoColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;return t};
 /* cel: més blau a dalt i clar a l'horitzó; segueix st.sky, que alguns jocs canvien */
 function skyDome(c){const THREE=T(),m=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,uniforms:{c:{value:c},b:{value:.38}},
   vertexShader:'varying vec3 d;void main(){d=position;vec4 p=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);gl_Position=p.xyww;}',

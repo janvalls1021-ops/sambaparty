@@ -125,13 +125,15 @@ function studio(canvas,w,h){const THREE=T(),R=new THREE.WebGLRenderer({canvas:ca
 let ST=null;const SHOTS={};let uid=0;
 const keyOf=ch=>[ch.face,ch.look,ch.color,ch.photoIm?(ch.photoIm._k=ch.photoIm._k||++uid):''].join('|');
 function shot(ch,pose,mode){mode=mode||'body';const k=keyOf(ch)+'|'+(pose||'')+'|'+mode;if(SHOTS[k])return SHOTS[k];
-  if(mode==='round')return SHOTS[k]=disc(ch,pose);
+  if(mode==='round')return SHOTS[k]=link(disc(ch,pose));
   const sm=mode.endsWith('-s');if(sm)mode=mode.slice(0,-2); /* «-s»: mida petita, per a les graelles */
   const THREE=T(),[w,h]=sm?(mode==='head'?[200,200]:[240,464]):mode==='head'?[440,440]:mode==='full'?[960,1160]:[600,1160];if(!ST)ST=studio(null,w,h);const{R,S,C}=ST;R.setSize(w,h,false);C.aspect=w/h;C.updateProjectionMatrix(); /* sense això, les figures sortien allargades */
   const m=make(ch,1);m.spr.material.map=pose||'';m.root.scale.setScalar(1);m.anim(.35,0);S.add(m.root);
   if(mode==='head'){const H=m.head,c=m.chin+H.top*.5;m.lift.scale.setScalar(1);m.root.traverse(o=>{if(o.isMesh)o.visible=false});H.root.traverse(o=>{if(o.isMesh)o.visible=true});const mo=H.mouths;if(mo)for(const q in mo)mo[q].visible=q===(pose==='win'?'happy':pose==='sad'?'sad':'normal');H.tears.visible=pose==='sad';C.position.set(0,c+.12,H.top*.62/Math.tan(.157)+.6);C.lookAt(0,c,0)}
   else{if(mode==='body')m.root.children.slice(1).forEach(o=>o.visible=false);const x=mode==='full'?m.wide:0;m.root.rotation.y=.0;/* peus a 254/290, com la figura de sempre */const H=2.94,y=H*.5-(290-284)/290*H;C.position.set(x,y+.35,H/2/Math.tan(.157));C.lookAt(x,y,0)}
-  R.render(S,C);const u=R.domElement.toDataURL('image/png');S.remove(m.root);m.root.traverse(o=>{if(o.isMesh)o.geometry.dispose()});return SHOTS[k]=u}
+  R.render(S,C);const u=R.domElement.toDataURL('image/png');S.remove(m.root);m.root.traverse(o=>{if(o.isMesh)o.geometry.dispose()});return SHOTS[k]=link(u)}
+/* una adreça curta en lloc de la imatge sencera escrita en text (400.000 lletres cada cara): posar-la a la pantalla és molt més ràpid */
+function link(u){try{const b=atob(u.slice(u.indexOf(',')+1)),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return URL.createObjectURL(new Blob([a],{type:'image/png'}))}catch(e){return u}}
 /* foto de perfil rodona de veritat: el color omple tot el disc i el cap es retalla amb el cercle, sense franges */
 function disc(ch,pose){const src=shot(ch,pose,'head'),c=document.createElement('canvas');c.width=c.height=440;const g=c.getContext('2d');g.scale(2,2);const q=g.createRadialGradient(95,80,10,110,110,125),col=new (T().Color)(ch.color||'#3a86ff');
   q.addColorStop(0,'#'+col.clone().lerp(new (T().Color)(0xffffff),.5).getHexString());q.addColorStop(1,'#'+col.getHexString());g.beginPath();g.arc(110,110,110,0,7);g.fillStyle=q;g.fill();g.clip();g.drawImage(ST.R.domElement,-2,4,224,224);return c.toDataURL('image/png')}
