@@ -282,6 +282,15 @@ function dragon(){const THREE=T(),kit=K(),g=new THREE.Group(),P=kit.Part(),C1='#
   for(const s of[-1,1]){P.add(kit.ball(12,10),'#fff',[4,1.95,s*.42],{s:.2});P.add(kit.ball(10,8),'#1f2d3d',[4.12,1.98,s*.52],{s:.11});P.add(kit.ball(8,6),'#12332c',[4.98,1.6,s*.2],{s:.07});P.add(kit.tube([[3.5,2.1,s*.3,.15],[3.1,2.65,s*.45,.1],[2.5,2.8,s*.5,.02]],{seg:8}),C2);P.add(cone(.07,.25,5),'#fff',[4.9,1.15,s*.22],{r:[Math.PI,0,0]});P.add(kit.tube([[.9,-.6,s*.6,.34],[1.2,-1.2,s*.75,.22],[1.7,-1.35,s*.75,.16]],{seg:8}),C1);P.add(kit.tube([[-1.2,-.4,s*.6,.4],[-1.5,-1.1,s*.75,.25],[-1,-1.4,s*.75,.18]],{seg:8}),C1)}
   for(let i=0;i<11;i++)P.add(cone(.22-Math.abs(i-5)*.015,.5,4),'#ff7a45',[-3.8+i*.62,[.5,.6,.78,.95,1.05,1.12,1.18,1.2,1.25,1.5,1.95][i]+.0,0],{s:[1,1,.4]});P.add(cone(.34,.6,4),'#ff7a45',[-5.4,.55,0],{r:[0,0,1.6],s:[1,1,.35]});g.add(P.mesh());
   g.w=[-1,1].map(s=>{const W=kit.Part(),sh=new THREE.Shape();sh.moveTo(0,0);sh.lineTo(1.2,3.9);sh.quadraticCurveTo(.1,3.3,-.6,3.6);sh.quadraticCurveTo(-.7,2.5,-1.6,2.5);sh.quadraticCurveTo(-1.3,1.4,-2,.9);sh.quadraticCurveTo(-1,.5,-1.2,0);const e=new THREE.ExtrudeGeometry(sh,{depth:.06,bevelEnabled:false,curveSegments:6});W.add(e,'#ff9d5c',[0,0,0],{flat:1});W.add(kit.tube([[0,0,.03,.16],[1.2,3.9,.03,.06]],{seg:7}),C3);[[-.6,3.6],[-1.6,2.5],[-2,.9]].forEach(q=>W.add(kit.tube([[0,.1,.03,.1],[q[0],q[1],.03,.04]],{seg:6}),C3));const m=W.mesh(),h=new THREE.Group();h.add(m);h.position.set(.7,.75,s*.45);h.rotation.x=s*.8;g.add(h);h.s=s;return h});return g}
+/* l'únic engany de la foto (en Jan el vol així): l'ogre, supercontent, volant dalt d'un núvol Kinton */
+function dogre(){const kit=K(),g=new(T().Group)(),P=kit.Part(),Y=(x,y)=>y>.1?'#ffe27a':y>-.35?'#ffc93c':'#f0a92e';
+  for(const[x,y,z,r]of[[0,-.1,0,1.2],[1.3,-.05,.1,1.05],[-1.25,-.05,0,1.05],[.75,.05,.85,.8],[-.75,.02,.85,.85],[1.9,.3,.2,.7],[-1.8,.35,.1,.72],[0,-.35,.95,.8],[2.45,-.1,0,.6],[-2.6,.05,0,.7],[-3.35,.2,0,.46],[-3.9,.35,0,.3],[-4.3,.48,0,.17]])P.add(kit.ball(18,12),Y,[x,y,z],{s:[r,r*.74,r*.9]});
+  g.add(P.mesh());const o=Fig.ogre();o.g.scale.setScalar(.15);o.club.visible=false;o.brows.forEach((b,i)=>{b.rotation.z=(i?-1:1)*.3;b.position.y+=.55});
+  /* cara de felicitat: ulls ^ ^, galtes vermelles i un somriure d'orella a orella */
+  const F=kit.Part(),arc=(w,y0,y1,z0,z1,r,sg)=>kit.tube(Array.from({length:13},(_,i)=>{const u=i/6-1,q=1-u*u;return[u*w,y0+(y1-y0)*q,z0+(z1-z0)*q,.06+r*Math.pow(q,.6)]}),{seg:10,flat:sg||1});
+  for(const k of[-1,1]){F.add(kit.ball(16,12),kit.tone('#86b84a',.04),[k*1.65,.85,3.12],{s:[1.06,1.02,.94]});F.add(kit.tube([[k*1.65-.75,.55,3.95,.1],[k*1.65,1.4,4.12,.24],[k*1.65+.75,.55,3.95,.1]],{seg:8}),'#1c120c',[0,0,0],{flat:1});F.add(kit.ball(12,10),'#f08a7a',[k*2.95,-.35,2.75],{s:[.72,.5,.4]})}
+  F.add(arc(3,-.75,-2.75,2.9,4.15,1.05),'#5a1420',[0,0,0],{flat:1});F.add(arc(2.7,-.75,-2.05,3.3,4.85,.42),'#fff8e8',[0,0,0],{flat:1});F.add(kit.ball(14,10),'#e8606a',[0,-3.2,4.55],{s:[.95,.42,.6],flat:1});
+  o.head.add(F.mesh());g.add(o.g);g.o=o;g.visible=false;return g}
 async function drac(list){
   const THREE=T(),n=list.length,st=stage({shadow:30,fog:[50,190],sky:'#bfe6f7',fov:40,sun:[-20,30,24]}),{S,C}=st,kit=K();
   /* vall tranquil·la: llac, caseta, muntanyes nevades */
@@ -297,25 +306,52 @@ async function drac(list){
   const bird=new THREE.Group();{const P=kit.Part();P.add(kit.ball(10,8),'#f7f7f7',[0,0,0],{s:[.5,.2,.2]});P.add(cone(.07,.3,5),'#ff9f1c',[.6,0,0],{r:[0,0,-Math.PI/2]});P.add(box(.3,.05,1.8),'#dfe7ee',[0,.08,0]);bird.add(P.mesh());bird.visible=false;S.add(bird)}
   const dr=dragon();dr.visible=false;S.add(dr);C.position.set(0,4.2,17);C.lookAt(0,5,0);let tt=0;
   const calm=dt=>{tt+=dt;wv.offset.set(tt*.02,tt*.03);ducks.forEach((d,i)=>{const a=tt*.12+i*.5;d.position.x=Math.cos(a)*(8-i);d.position.z=-9+Math.sin(a)*3.4;d.position.y=Math.sin(tt*1.6+i)*.04;d.rotation.y=-a-Math.PI/2});cl.forEach((c,i)=>{c.position.x+=dt*.25});const a=lake.geometry.attributes.position;for(let i=0;i<a.count;i++)a.setY(i,Math.sin(a.getX(i)*1.1+tt)*.04+Math.cos(a.getZ(i)*1.6+tt*.8)*.04);a.needsUpdate=true;lake.geometry.computeVertexNormals()};
-  const off0=new Map(list.map(p=>[p,99])); /* a quina distància del centre ha sortit el drac */
-  {
-    /* el drac entra i passa pel centre al cap de ~1/4 de segon: el temps de reacció d'una persona */
-    const tc=.28,dir=pick([-1,1]),hw=Math.tan(C.fov*Math.PI/360)*15*C.aspect,L=hw+5.2,v=L/tc,dy=rnd(-.8,1.2),place=t=>{const x=-L+v*t;dr.visible=t>=0&&x<L+6;dr.position.set(x*dir,5+dy+Math.sin(t*3)*.4,2);dr.rotation.y=dir>0?0:Math.PI;dr.rotation.z=.06;dr.w.forEach(w=>w.rotation.x=w.s*(.75+Math.sin(t*26)*.55));return x};
-    const snap=new Map();let t0=null,go=rnd(3.5,11),el0=0,bt=Math.random()<.75?rnd(1,go-1.5):99;
-    A.mgAll(list,{g:'snap'});const off=title(st,`<small>Quan passi el drac... dispara!</small>`);await play(2300,dt=>{calm(dt);st.render()});off();list.forEach(p=>p.mgRes='0%');
-    const shoot=(p,at)=>{if(snap.has(p))return;snap.set(p,at);A.sfx('foto');const f=st.add('<div class="flash"></div>');setTimeout(()=>f.remove(),400)};
-    A.listen((p,d)=>{if(d.a==='ping')A.mg(p,{g:'pong',v:d.v});if(d.a==='snap'&&off0.has(p))shoot(p,performance.now()-clamp(+d.v||0,0,400))});
-    await play(60000,(dt,el)=>{calm(dt);const s=el/1000;if(s>bt&&s<bt+2.4){bird.visible=true;bird.position.set(lerp(-14,14,(s-bt)/2.4),8+Math.sin(s*9)*.3,0);bird.rotation.x=Math.sin(s*16)*.35}else bird.visible=false;
-      if(s>=go&&t0==null){t0=performance.now();A.sfx('rumble');list.filter(p=>p.bot).forEach(p=>{const w=tc*1000+rnd(-.35,.65)*260;setTimeout(()=>shoot(p,t0+w),Math.max(30,w))})}
-      if(t0!=null)place((performance.now()-t0)/1000);st.render();return !(t0!=null&&performance.now()-t0>2*tc*1000+1500)});
-    A.stop();A.mgAll(list,{g:'msg',msg:'Mira les fotos a la tele!'});
+  /* tres fotos: tc són els segons que triga el drac a arribar al centre. La tercera (.28) ja és el límit dels reflexos */
+  const RO=[{tc:.95,dy:[-.6,1],h:'passa a poc a poc'},{tc:.5,dy:null,h:'passa més de pressa. Compte amb els enganys!'},{tc:.28,dy:[-.8,1.2],h:'passa com un llamp!'}],NR=MG3D.q<1?1:3;
+  const hw=Math.tan(C.fov*Math.PI/360)*15*C.aspect,L=hw+5.2,ogre=dogre(),tot=new Map(list.map(p=>[p,0])),OBJ={ogre,blanc:bird};S.add(ogre);{const l=[dr,ogre,bird];l.forEach(o=>o.visible=true);R.compile(S,C);l.forEach(o=>o.visible=false)} /* preparats abans: si no, la primera vegada que surten fan una batzegada */
+  const DEC={blanc:{len:2.4,put:(s,d)=>{bird.position.set(lerp(-14,14,s/2.4),8+Math.sin(s*9)*.3,0);bird.rotation.x=Math.sin(s*16)*.35}},
+    /* surt de darrere les muntanyes, ve volant fins al mig, saluda i marxa disparat per un costat */
+    ogre:{len:3.1,put:(s,d)=>{const D=d.dir,V=(x,y,z)=>new THREE.Vector3(x,y,z),Y=d.y-1.7,o=ogre.o,w=Math.sin(s*15)*.3,IN=2,c=d.c||(d.c=new THREE.CatmullRomCurve3([V(-D*20,8,-112),V(-D*19,41,-100),V(-D*8,29,-66),V(-D*13,15,-34),V(-D*7,Y+2.5,-13),V(0,Y,1)])),
+        k=Math.min(1,s/IN),out=Math.max(0,s-IN-.5)/.6,p=c.getPointAt(k*(1.25-.25*k)),t=c.getTangentAt(k*(1.25-.25*k)),e=ease(clamp((s-IN+.35)/.5,0,1));
+      ogre.position.set(p.x+D*(Math.max(0,s-IN)*.8+out*out*(hw+8)),p.y+Math.sin(s*7)*.2,p.z);const y=Math.atan2(-t.z,t.x),y1=D>0?0:Math.PI,a=y+Math.atan2(Math.sin(y1-y),Math.cos(y1-y))*e;ogre.rotation.y=a;ogre.rotation.z=out?-.14:0;
+      o.g.position.set(0,.55+Math.abs(Math.sin(s*9))*.3,.1);o.g.rotation.y=D*.45*e-a;o.head.rotation.z=Math.sin(s*9)*.14;
+      /* braços enlaire, saludant */
+      o.arms.forEach((m,i)=>{const k=i?1:-1;m.rotation.set(0,0,k*(2.45+w*k));o.el[i].rotation.set(0,0,k*(.35+w*k))})},msg:'Has fotografiat l\'ogre!'}};
+  const mini=document.createElement('canvas');mini.width=320;mini.height=Math.round(320/C.aspect);
+  /* la foto per al mòbil ha de ser petita: els missatges de més de 15.000 lletres van pel camí lent */
+  const petita=()=>{mini.getContext('2d').drawImage(R.domElement,0,0,mini.width,mini.height);let u='';for(const q of[.7,.5,.35,.2]){u=mini.toDataURL('image/jpeg',q);if(u.length<13000)return u}return''};
+  for(let r=0;r<NR;r++){const{tc,dy,h}=RO[r],v=L/tc,dir=pick([-1,1]),y0=5+(dy?rnd(...dy):pick([rnd(-1.8,-1.2),rnd(1.6,2.2)]));
+    /* els enganys, només a la segona foto (en Jan no en vol cap a l'última), abans del drac i amb temps perquè se'n vagin */
+    const ks=r===0?(Math.random()<.6?['blanc']:[]):r===1?(Math.random()<.85?['ogre']:[]):[];
+    let at0=rnd(1,2.2);const dec=ks.map(k=>{const d={k,at:at0,dir:pick([-1,1]),x:rnd(-3,3),y:rnd(4.6,6.6)};at0+=DEC[k].len+rnd(.5,1.8);return d}),go=at0+(r===2?rnd(1.5,7):rnd(.6,3.5));
+    const snap=new Map(),bots=new Map();let T0=null,t0=null,open=false;
+    list.forEach(p=>{if(!p.bot)return;const d=dec.find(d=>d.k!=='blanc'&&Math.random()<.16);if(d)bots.set(p,d.at*1000+rnd(1500,2500))});
+    const drake=t=>{const x=-L+v*t;dr.visible=t>=0&&x<L+6;dr.position.set(x*dir,y0+Math.sin(t*3)*.4,2);dr.rotation.y=dir>0?0:Math.PI;dr.rotation.z=.06;dr.w.forEach(w=>w.rotation.x=w.s*(.75+Math.sin(t*26)*.55));return x},
+      /* tota l'escena a l'instant ms: així a la foto hi surt el que hi havia de debò, encara que sigui un engany */
+      scene=ms=>{let on=null;for(const k in OBJ)OBJ[k].visible=false;dec.forEach(d=>{const s=(ms-T0)/1000-d.at;if(s<0||s>DEC[d.k].len)return;on=d;if(OBJ[d.k])OBJ[d.k].visible=true;DEC[d.k].put(s,d)});return{on,x:t0==null?(dr.visible=false,-99):drake((ms-t0)/1000)}};
+    const shoot=(p,at)=>{if(!open||snap.has(p))return;snap.set(p,at);A.sfx('foto');const f=st.add('<div class="flash"></div>');setTimeout(()=>f.remove(),400)};
+    A.listen((p,d)=>{if(d.a==='ping')A.mg(p,{g:'pong',v:d.v});if(d.a==='snap'&&tot.has(p)&&Array.isArray(d.v)&&d.v[1]===r)shoot(p,Math.max(T0||0,performance.now()-clamp(+d.v[0]||0,0,400)))});
+    dr.visible=false;A.mgAll(list,{g:'msg',msg:NR>1?`Foto ${r+1} de ${NR}. Prepara't!`:'Prepara\'t!'});
+    const off=title(st,`${NR>1?`Foto ${r+1} de ${NR}`:'Foto al drac!'}<br><small>El drac ${h}</small>`);await play(2300,dt=>{calm(dt);st.render()});off();
+    A.mgAll(list,{g:'snap',k:r,de:NR});open=true;
+    await play(60000,dt=>{calm(dt);const now=performance.now();if(T0==null)T0=now;const s=(now-T0)/1000;
+      dec.forEach(d=>{if(s>=d.at+1.4&&!d.on){d.on=1;if(d.k!=='blanc')A.sfx('whoosh')}});
+      if(s>=go&&t0==null){t0=now;A.sfx('rumble');const e=[[-.5,.5,300],[-.4,.6,280],[-.35,.65,260]][r];list.forEach(p=>{if(p.bot&&!snap.has(p))bots.set(p,now-T0+tc*1000+rnd(e[0],e[1])*e[2])})}
+      bots.forEach((t,p)=>{if(now-T0>=t)shoot(p,T0+t)});scene(now);st.render();
+      /* si ja ha disparat tothom, no cal esperar el drac */
+      const all=snap.size===list.length;return!(t0!=null?now-t0>2*tc*1000+(all?500:1300):all&&now-Math.max(...snap.values())>900)});
+    open=false;A.stop();A.mgAll(list,{g:'msg',msg:'Mira les fotos a la tele!'});
     /* revelat: es torna a dibuixar l'escena a l'instant exacte de cada foto */
-    const W=st.W,H=st.H,rows=list.map(p=>{const at=snap.get(p);if(at==null)return{p,s:0,msg:'Sense foto'};const t=(at-t0)/1000,x=place(t);R.setPixelRatio(1);R.setSize(520,Math.round(520/C.aspect),false);st.render();const u=R.domElement.toDataURL('image/jpeg',.82),q=dr.visible?Math.max(0,Math.round(100*(1-Math.abs(x)/(hw+3)))):0;if(q)off0.set(p,Math.abs(x));p.mgRes=q?q+'%':'0%';if(q)p.mgRec={v:Math.round(1000*(1-Math.abs(x)/(hw+3)))/10};return{p,u,s:q,msg:t<0?'Massa d\'hora!':q>85?'Ben centrat!':q?'Gairebé!':'Ja havia passat!'}});
-    R.setPixelRatio(SPR());st.size();dr.visible=false;rows.sort((a,b)=>off0.get(a.p)-off0.get(b.p));
-    const c=n<=3?n:n<=8?Math.ceil(n/2):4,w=Math.min(400,(W-80)/c-24,((H-60)/Math.ceil(n/c)-70)*C.aspect);
-    const pan=st.add(`<div style="position:absolute;inset:0;background:rgba(20,40,60,.35);display:flex;flex-wrap:wrap;gap:18px;justify-content:center;align-content:center;padding:20px">${rows.map((q,i)=>`<div class="pol" style="width:${w}px;rotate:${(i%2?1:-1)*(1+i%3)}deg;animation-delay:${i*.25}s">${q.u?`<img src="${q.u}" alt="" style="width:100%;display:block">`:`<div style="aspect-ratio:${C.aspect};background:#33414f"></div>`}<span style="display:flex;align-items:center;gap:8px;justify-content:space-between"><span style="display:flex;gap:8px;align-items:center">${A.headHTML(q.p,34)}${A.esc(q.p.name)}</span><b style="font:inherit;color:${q.s>60?'#2ea84f':q.s?'#e08a00':'#e8484f'}">${q.msg}</b></span></div>`).join('')}</div>`);
-    rows.forEach((q,i)=>setTimeout(()=>A.sfx('hop'),i*250));await play(4600+n*250,dt=>{calm(dt);st.render()});pan.remove()}
-  const ord=[...list].sort((a,b)=>off0.get(a)-off0.get(b));ord.forEach(p=>p.mgLabel=off0.get(p).toFixed(2));await results(st,onlyOrder(ord,p=>p.mgRes+' centrat'),3400,dt=>{calm(dt);st.render()});return ord}
+    const W=st.W,H=st.H;R.setPixelRatio(1);R.setSize(720,Math.round(720/C.aspect),false);
+    const rows=list.map(p=>{const at=snap.get(p);if(at==null)return{p,s:0,msg:'Sense foto'};const{on,x}=scene(at),k=1-Math.abs(x)/(hw+3);st.render();const u=R.domElement.toDataURL('image/jpeg',.82),s=dr.visible?Math.max(0,Math.round(100*k)):0;
+      if(s&&r===2)p.mgRec={v:Math.round(1000*k)/10};
+      return{p,u,m:p.bot?'':petita(),s,msg:s>=95?'Perfecte!':s>80?'Ben centrat!':s>50?'Gairebé!':s?'Per poc!':x>0?'Ja havia passat!':on&&DEC[on.k].msg||'Massa d\'hora!'}});
+    R.setPixelRatio(SPR());st.size();dr.visible=false;for(const k in OBJ)OBJ[k].visible=false;
+    rows.forEach(q=>tot.set(q.p,tot.get(q.p)+q.s));rows.sort((a,b)=>a.s-b.s);
+    const c=n<=3?n:n<=8?Math.ceil(n/2):4,w=Math.min(620,(W-80)/c-24,((H-60)/Math.ceil(n/c)-96)*C.aspect);
+    const pan=st.add(`<div style="position:absolute;inset:0;background:rgba(20,40,60,.35);display:grid;grid-template-columns:repeat(${c},auto);gap:18px;justify-content:center;align-content:center;padding:20px">${rows.map((q,i)=>`<div class="pol" style="width:${w}px;box-sizing:border-box;rotate:${(i%2?1:-1)*(1+i%3)*.6}deg;animation-delay:${i*.55}s">${q.u?`<img src="${q.u}" alt="" style="width:100%;display:block">`:`<div style="aspect-ratio:${C.aspect};background:#33414f"></div>`}<span style="display:flex;align-items:center;gap:8px"><span style="flex:none">${A.headHTML(q.p,48)}</span><span style="flex:1;min-width:0;line-height:1.05">${A.esc(q.p.name)}<br><small style="font-size:18px;color:${q.s>50?'#2ea84f':q.s?'#e08a00':'#e8484f'}">${q.msg}</small></span><span style="text-align:right;line-height:1"><b style="font:400 38px 'Lilita One';color:${q.s>50?'#2ea84f':q.s?'#e08a00':'#e8484f'}">+${q.s}</b>${r?`<br><small style="font-size:18px">Total ${tot.get(q.p)}</small>`:''}</span></span></div>`).join('')}</div>`);
+    let k=0;await play(2800+n*550,(dt,el)=>{calm(dt);st.render();while(k<n&&el>=k*550){const q=rows[k++];A.sfx(k===n&&q.s?'good':'hop');A.mg(q.p,{g:'foto',im:q.m||'',s:q.s,msg:q.msg,sum:r?tot.get(q.p):null})}});pan.remove()}
+  const ord=[...list].sort((a,b)=>tot.get(b)-tot.get(a));ord.forEach(p=>p.mgLabel=p.mgRes=tot.get(p)+(tot.get(p)===1?' punt':' punts'));await results(st,onlyOrder(ord),3400,dt=>{calm(dt);st.render()});return ord}
 
 /* =============== COPS DE PUNY =============== */
 /* plataforma rodona al cel: el puny surt disparat i torna. Al cul, fora; de cara, recules (i a la vora, caus) */
@@ -1950,11 +1986,15 @@ function phone(d,send,box){GPS=null;if(d.g==='msg'&&FIGS[d.fig])figure(d.fig); /
     const pad=q('#sd'),bs=[...pad.children];let v=0;const set=()=>{const p=[...F.values()].pop(),r=rect(pad),n=p?(p.x<r.left+r.width/2?-1:1):0;if(n===v)return;v=n;bs.forEach((b,i)=>{const on=v===i*2-1;b.style.transform=on?'scale(.95)':'';b.style.filter=on?'brightness(.8)':''});if(v)buzz(10);send('mv',[v,0])},F=fingers(pad,{down:set,move:set,up:set});
     /* es repeteix per si se'n perd cap */
     const iv=setInterval(()=>{if(!live(pad)){clearInterval(iv);return}send('mv',[v,0])},120),off=()=>{if(!live(pad)){removeEventListener('blur',off);return}F.clear();set()};addEventListener('blur',off);return true}
+  if(d.g==='foto'){
+    /* la teva foto, amb els punts. (t, u i n no es poden fer servir: són de la connexió) */
+    const ok=/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(d.im||''),s=+d.s||0;
+    box.innerHTML=`<div class="sd">${ok?`<img src="${d.im}" alt="" style="width:100%;max-height:100%;object-fit:contain;border:8px solid #fff;border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.3);box-sizing:border-box">`:''}<div class="col"><b style="font:400 64px/1 'Lilita One';color:${s>50?'#2ea84f':s?'#e08a00':'#e8484f'}">+${s}</b><h2 id="fm"></h2>${d.sum==null?'':`<p>Total: ${+d.sum} punts</p>`}</div></div>`;q('#fm').textContent=d.msg||'';return true}
   if(d.g==='snap'){
-    box.innerHTML=`<div class="sd"><div class="col"><h2>Foto al drac!</h2><p>Només tens una foto: prem just quan passi</p></div><button id="snb" style="width:62vmin;max-width:340px;aspect-ratio:1;padding:0;border-radius:50%;margin:0 auto;display:block;background:radial-gradient(circle,#fff 0 52%,#1f2d3d 53% 58%,#ff5a5f 59%);border:8px solid #1f2d3d;touch-action:manipulation;font:400 30px 'Lilita One';color:#1f2d3d">FOTO!</button></div>`;
+    box.innerHTML=`<div class="sd"><div class="col"><h2>${+d.de>1?`Foto ${+d.k+1} de ${+d.de}`:'Foto al drac!'}</h2><p>Prem quan el drac sigui just al mig${d.k===1?'. No et deixis enganyar!':''}</p></div><button id="snb" style="width:62vmin;max-width:340px;aspect-ratio:1;padding:0;border-radius:50%;margin:0 auto;display:block;background:radial-gradient(circle,#fff 0 52%,#1f2d3d 53% 58%,#ff5a5f 59%);border:8px solid #1f2d3d;touch-action:manipulation;font:400 30px 'Lilita One';color:#1f2d3d">FOTO!</button></div>`;
     /* es mesura el retard de la connexió perquè la foto surti de l'instant del toc, no de quan arriba a la tele */
     let best=400,k=0;const b=q('#snb');PONG=t=>{best=Math.min(best,(performance.now()-t)/2)};const iv=setInterval(()=>{if(!live(b)||k++>7){clearInterval(iv);return}send('ping',performance.now())},260);
-    b.addEventListener('pointerdown',e=>{e.preventDefault();send('snap',Math.round(best===400?60:best));buzz(30);box.innerHTML='<h2>Clic!</h2><p>Mira la tele</p>'},{once:true});return true}
+    b.addEventListener('pointerdown',e=>{e.preventDefault();send('snap',[Math.round(best===400?60:best),d.k]);buzz(30);box.innerHTML='<h2>Clic!</h2><p>Mira la tele</p>'},{once:true});return true}
   if(d.g==='putt'){
     /* tirador: estires el dit enrere des d'on toques i el xut surt cap a l'altra banda; com més lluny, més fort */
     box.innerHTML=`<div class="lnd" style="grid-template-columns:1fr"><div id="sl" style="position:relative;border-radius:26px;border:4px solid #1f2d3d;background:#55c76b;overflow:hidden;touch-action:none"><svg style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"><g id="sg" style="display:none"><circle id="sr" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="4" stroke-dasharray="10 10"/><line id="sb" stroke="#1f2d3d" stroke-width="8" stroke-linecap="round"/><line id="sa" stroke-width="16" stroke-linecap="round"/><polygon id="sh"/><circle id="sf" r="26" fill="#fff" stroke="#1f2d3d" stroke-width="5"/></g><circle id="so" r="26" fill="${/^#[0-9a-f]{3,8}$/i.test(d.c)?d.c:'#fff'}" stroke="#1f2d3d" stroke-width="5"/></svg><b id="st" style="position:absolute;left:0;right:0;bottom:14px;text-align:center;font:400 clamp(18px,6vmin,28px) 'Lilita One';color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.3);pointer-events:none">Estira enrere i deixa anar</b></div></div>`;
@@ -2123,7 +2163,7 @@ window.MG3D={busy:()=>!!CUR&&!(CUR.dr>1), /* l'escena encara no s'ha dibuixat */
     cegues:{d:'run',t:['Mantén premut un botó per anar endavant o enrere, lent o ràpid. Si el deixes anar, t\'atures.','Hi ha cartells fins als 30 metres. A partir d\'allà, a ull!','Quan creguis que has arribat als metres que et demanen, prem JA HI SÓC. Guanya qui s\'hi acosti més.']},
     salta:{d:'tap',t:['Saltes sol! Mantén premuda la fletxa ◀ o ▶ del mòbil per caure a les plataformes.','Els bolets et fan volar i els coets encara més. La fusta esquerdada es trenca!','Tens 40 segons. Guanya qui arribi més amunt.']},
     trilero:{d:'choice',t:['Cadascú té una bola amb la seva cara. Els gots les tapen.','Les mans barregen els gots: no perdis de vista la teva!','3 rondes, cada cop més ràpides. 1 punt cada vegada que la trobes.']},
-    drac:{d:'tap',t:['Tot està molt tranquil... fins que passa un drac volant a tota velocitat.','Prem el botó just quan passi. Només tens una foto!','Guanya qui tingui el drac més centrat.']},
+    drac:{d:'tap',t:['Passa un drac volant! Prem el botó quan sigui just al mig. Una foto cada cop.','Són 3 fotos, i el drac passa cada cop més de pressa. A la segona, no et deixis enganyar per l\'ogre!','Cada foto val fins a 100 punts: com més centrat, més en guanyes. Guanya qui en suma més.']},
     punys:{d:'joy',t:['Joystick a l\'esquerra i puny a la dreta. El puny surt cap on mires.','PUNY! surt disparat i torna. Si piques algú just per darrere, el fas fora de cop.','De cara o de costat recula, i cada cop seguit l\'envia més lluny: tira\'l per la vora! Quan queden 20 s, el camp es fa petit. Tens 2 vides: guanya l\'últim que quedi dret (60 segons).']},
     gel:{d:'joy',t:['Joystick a l\'esquerra per caminar i SALTA! a la dreta.','Cada bloc s\'esquerda el primer cop que el trepitges. El segon cop tremola en vermell: marxa\'n, que cau! Si et quedes quiet, també s\'esquerda, i als 30 s el gel es desfà sol.','Caminant, els forats t\'aturen: salta\'ls! Tens 2 vides: si caus, tornes un cop; el segon, quedes eliminat. Guanya l\'últim pingüí dret (60 segons).']},
     cadires:{d:'joy',t:['Mentre sona la música, volteu sols. No toquis el joystick o cauràs de cul!','Quan es talli en sec, gira\'t cap a una cadira lliure amb el joystick i corre a seure. Pots empènyer els altres!','Compte amb els enganys: la música s\'alenteix, s\'accelera, s\'encalla o se\'n va lluny, però si sona encara no val! Si hi caus, passes a voltar un pas més enfora. Qui es queda dret, eliminat!']},
