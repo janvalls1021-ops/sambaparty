@@ -12,8 +12,6 @@ const sleep=ms=>new Promise((r,j)=>{const e=EPOCH;setTimeout(()=>e===EPOCH?r():j
 const pickOne=a=>a[Math.floor(Math.random()*a.length)];
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 /* tria elements que fa temps que no surten (es recorda entre partides) */
-/* una de cada nivell: fàcil, mitjana i difícil; a la prova, només la fàcil (el nivell és l'últim camp, a la posició i) */
-function byLvl(key,arr,i){return (PRAC?[1]:[1,2,3]).map(l=>fresh(key+l,arr.filter(x=>x[i]===l),1)[0])}
 function fresh(key,arr,n){
   let used=[];try{used=JSON.parse(localStorage.getItem('sp-used-'+key)||'[]')}catch(e){}
   used=used.filter(i=>i<arr.length);
@@ -227,7 +225,7 @@ async function banderes(list){
 
 /* =============== 6. CALCULA =============== */
 const EST=[
-  ['En quin any es van fer els Jocs Olímpics de Barcelona?',1992,'',1],
+  ['En quin any es van fer els Jocs Olímpics de Barcelona?',1992,'',0],
   ['Quants metres té una marató?',42195,'m',2],
   ['A quina alçada està la cistella de bàsquet?',305,'cm',2],
   ['Quants ossos té un adult?',206,'',2],
@@ -244,8 +242,8 @@ const EST=[
   ['Quants grams pesa una pilota de tennis?',58,'g',3],
   ['A quina temperatura bull l\'aigua al cim de l\'Everest?',70,'°C',3],
   ['Quants milions d\'habitants té Catalunya?',8,'milions',1],
-  ['Quantes caselles té un tauler d\'escacs?',64,'',1],
-  ['Quantes cartes té una baralla de pòquer (sense comodins)?',52,'',1],
+  
+  
   ['En quin any es va inaugurar la Torre Eiffel?',1889,'',2],
   ['Quants litres de sang té un adult?',5,'litres',1],
   ['En quin any va néixer Gaudí?',1852,'',3],
@@ -253,7 +251,7 @@ const EST=[
   ['Quants països són membres de l\'ONU?',193,'',2],
   ['A quina velocitat pot córrer un guepard?',110,'km/h',2],
   ['Quants anys va viure Picasso?',91,'anys',2],
-  ['Quantes estrelles té la bandera de la UE?',12,'',1],
+  
   ['En quin any va sortir la primera Game Boy?',1989,'',2],
   ['Quants pisos té el Burj Khalifa?',163,'',3],
   ['Quantes hores té una setmana?',168,'h',1],
@@ -263,34 +261,56 @@ const EST=[
   ['Quants metres fa el Tibidabo?',512,'m',2],
   ['En quin any es va fer el primer Mundial de futbol?',1930,'',2],
   ['Quantes síl·labes té "electroencefalograma"?',9,'',1],
-  ['En quin any va arribar Colom a Amèrica?',1492,'',1],
+  
   ['Quants dies triga la Lluna a fer una volta a la Terra (aprox.)?',27,'dies',2],
   ['Quants km fa de llarg la Gran Muralla xinesa (aprox.)?',21000,'km',3],
   ['Quants metres de profunditat té la fossa de les Mariannes?',11000,'m',3],
   ['En quin any es va estrenar la primera pel·lícula de Star Wars?',1977,'',2],
-  ['Quants llibres té la saga de Harry Potter?',7,'',1],
+  
   ['Quants anys té la Terra (milions d\'anys)?',4500,'milions',2],
   ['Quants metres fa la Sagrada Família amb la torre de Jesús?',172,'m',2],
   ['Quants grams pesa un ou de gallina mitjà?',60,'g',2]
 ];
+/* els anys, sense punt; la resta, amb punts de milers: 384.400 */
+const nEst=(v,any)=>(v<0?'−':'')+(any?String(Math.abs(v)):String(Math.abs(v)).replace(/\B(?=(\d{3})+$)/g,'.'));
 async function calcula(list){
-  const pts=new Map(list.map(p=>[p,0])),qs=byLvl('est',EST,3);let n=0;
-  for(const [q,ansV,unit] of qs){
-    n++;info('Pregunta '+n+' de '+qs.length+' · guanya qui s\'hi acosta més');foot(list,null,p=>nPts(pts.get(p)));
-    body(`<div class="big" style="font-size:clamp(30px,3.6vw,52px);max-width:900px">${esc(q)}${unit?`<br><small style="font-size:26px;opacity:.7">(en ${esc(unit)})</small>`:''}</div>`);
-    const ans=new Map();
-    mgAll(list,{g:'number',q});
-    listen((p,d)=>{if(d.a==='number'&&!ans.has(p)&&isFinite(+d.v)){ans.set(p,+d.v);mg(p,{g:'msg',msg:'Has dit '+d.v})}});
-    list.filter(p=>p.bot).forEach(p=>setTimeout(()=>{if(!ans.has(p))hit(p),ans.set(p,Math.round(ansV*(.6+Math.random()*.8)))},2000+Math.random()*9000));
-    await timerBar(18000,()=>ans.size>=list.length);stop();
-    const ord=[...ans.entries()].sort((a,b)=>Math.abs(a[1]-ansV)-Math.abs(b[1]-ansV));
-    /* 3, 2 i 1 punts als tres que s'hi acosten més (a la mateixa distància, els mateixos punts) */
-    const dist=v=>Math.abs(v-ansV);ord.forEach(([p,v])=>pts.set(p,pts.get(p)+Math.max(0,3-ord.filter(o=>dist(o[1])<dist(v)).length)));
-    X.sfx('good');mgAll(list,{g:'msg',msg:'Resposta: '+ansV});
-    foot(list,p=>ord[0]&&p===ord[0][0]?'ok':'',p=>ans.has(p)?fmt(ans.get(p)):'—');if(ord[0]&&MG3D.P3)MG3D.P3.cheer([ord[0][0]]);
-    await table([{p:{name:'Resposta correcta',char:null,color:'#ffd166'},txt:String(ansV)+(unit?' '+unit:'')}].concat(ord.map(([p,v])=>{const d=v-ansV;return{p,txt:String(v)+(d?' ('+(d>0?'+':'−')+fmt(Math.abs(d))+')':' · exacte!')}})),'Resposta: '+ansV,3400);
+  const L=(l,n)=>fresh('est-'+l,EST.filter(x=>x[3]===l),n),qs=PRAC?L(0,1):[...L(1,1),...L(2,2),...L(3,2)],pts=new Map(list.map(p=>[p,0]));let n=0;
+  for(const [q,ansV,unit,lvl] of qs){
+    const any=/^En quin any/.test(q),N=v=>nEst(v,any),NU=v=>N(v)+(unit?' '+unit:''),pr=PRAC?'Pregunta de prova':'Pregunta '+(n+1)+' de '+qs.length;n++;
+    info(pr+' · guanya qui s\'hi acosta més');
+    body(`<div style="display:grid;gap:16px;justify-items:center"><div class="big" style="font-size:28px;color:#ffd166">${pr} · ${['fàcil','fàcil','mitjana','difícil'][lvl]}</div><div class="big" style="font-size:clamp(30px,3.6vw,52px);max-width:900px">${esc(q)}${unit?`<br><small style="font-size:26px;opacity:.7">(en ${esc(unit)})</small>`:''}</div></div>`);
+    const ans=new Map(),lum=()=>foot(list,p=>ans.has(p)?'ok':'',p=>nPts(pts.get(p)));lum();
+    mgAll(list,{g:'number',q,un:unit,any:any?1:0,secs:18});
+    /* es pot canviar mentre falti algú: el mòbil no surt del teclat */
+    listen((p,d)=>{if(d.a==='number'&&d.v!==''&&isFinite(+d.v)){ans.set(p,Math.round(+d.v));lum()}});
+    list.filter(p=>p.bot).forEach(p=>setTimeout(()=>{if(ans.has(p))return;hit(p);
+      const g=(Math.random()+Math.random()+Math.random()-1.5)/.5,k=lvl||1,e=Math.random()<[0,.3,.12,.05][k]?0:any?g*[0,3,9,20][k]:g*ansV*[0,.12,.22,.35][k];
+      let v=Math.max(0,ansV+e);if(e&&!any&&v>=200){const m=10**(String(Math.round(v)).length-2);v=Math.round(v/m)*m}ans.set(p,any?Math.min(2026,Math.round(v)):Math.round(v));lum()},2500+Math.random()*9500));
+    await timerBar(18000,()=>ans.size>=list.length);await sleep(300);stop();
+    const dist=p=>Math.abs(ans.get(p)-ansV),ord=[...ans.keys()].sort((a,b)=>dist(a)-dist(b)),lloc=p=>ord.filter(o=>dist(o)<dist(p)).length;
+    /* 3, 2 i 1 punts als tres que s'hi acosten més (a la mateixa distància, els mateixos punts) i 1 més si és exacte */
+    const gua=new Map(list.map(p=>[p,ans.has(p)?Math.max(0,3-lloc(p))+(dist(p)?0:1):0]));list.forEach(p=>pts.set(p,pts.get(p)+gua.get(p)));
+    mgAll(list,{g:'msg',msg:'Mira la tele!'});await linia(q,ansV,ans,N,NU,unit);
+    list.forEach(p=>{const d=ans.has(p)?ans.get(p)-ansV:null;mg(p,{g:'msg',msg:'Era '+NU(ansV)+'. '+(d===null?'No has respost.':d===0?'Exacte!':'Has dit '+N(ans.get(p))+': '+NU(Math.abs(d))+(any?Math.abs(d)===1?' any':' anys':'')+(d>0?' de més.':' de menys.'))+(gua.get(p)?' +'+nPts(gua.get(p))+'.':'')+(PRAC?'':' En total, '+nPts(pts.get(p)))})});
+    foot(list,p=>ans.has(p)&&!lloc(p)?'ok':'',p=>nPts(pts.get(p)));if(MG3D.P3)MG3D.P3.cheer(ord.filter(p=>!lloc(p)));
+    await table(ord.map(p=>{const d=ans.get(p)-ansV;return{p,n:lloc(p)+1,txt:N(ans.get(p))+(d?' ('+(d>0?'+':'−')+N(Math.abs(d))+')':' · exacte!')+(gua.get(p)?' · '+nPts(gua.get(p)):'')}}).concat(list.filter(p=>!ans.has(p)).map(p=>({p,n:'–',txt:'no ha respost'}))),'Era '+NU(ansV),3600);
   }
   const ranked=rankBy(list,p=>pts.get(p));ranked.forEach(p=>p.mgLabel=nPts(pts.get(p)));return ranked;
+}
+/* la línia dels números: les cares al número que ha dit cadascú, i una fletxa que avança fins a la resposta */
+async function linia(q,T,ans,N,NU,unit){
+  const vs=[...new Set(ans.values())].sort((a,b)=>a-b),all=vs.concat(T).sort((a,b)=>a-b),qu=k=>all[Math.round((all.length-1)*k)],sp=Math.max(qu(.75)-qu(.25),Math.abs(T)*.02,2);
+  /* qui se'n va molt lluny queda a la punta: si no, tots els altres quedarien enganxats */
+  let lo=Math.max(all[0],Math.min(T,qu(.25)-2.5*sp)),hi=Math.min(all[all.length-1],Math.max(T,qu(.75)+2.5*sp));if(hi-lo<2){lo-=1;hi+=1}
+  const X0=v=>8+84*(clamp(v,lo,hi)-lo)/(hi-lo),W=Math.min(1000,innerWidth*.72),fi=[],gr=vs.map(v=>{const ps=[...ans.keys()].filter(p=>ans.get(p)===v),t=(v<lo?'« ':'')+N(v)+(v>hi?' »':''),x=X0(v),w=Math.max(58+(ps.length-1)*42,t.length*14)/W*100+1;let r=0;while((fi[r]||[]).some(o=>Math.abs(o.x-x)<(o.w+w)/2))r++;(fi[r]=fi[r]||[]).push({x,w});return{v,ps,t,x,r}});
+  const gran=fi.length<4,cara=gran?52:38,F=cara+26,H=Math.max(1,fi.length)*F;
+  body(`<div style="display:grid;gap:10px;justify-items:center;width:100%"><div class="big" style="font-size:28px;max-width:900px">${esc(q)}</div><div id="lnT" class="big" style="font-size:52px;color:#ffd166">?</div>
+    <div style="position:relative;width:${W}px;height:${H+44}px">${gr.map((o,i)=>`<div id="lnG${i}" style="position:absolute;left:${o.x}%;bottom:${40+o.r*F}px;transform:translateX(-50%);display:grid;justify-items:center;font:400 22px/24px 'Lilita One';white-space:nowrap;transition:color .3s"><span style="display:flex">${o.ps.map((p,k)=>`<span style="margin-left:${k?-10:0}px">${headHTML(p,cara)}</span>`).join('')}</span>${o.t}</div>${o.r?`<i style="position:absolute;left:${o.x}%;bottom:32px;width:2px;height:${o.r*F+6}px;background:rgba(255,255,255,.3)"></i>`:''}`).join('')}
+      <div style="position:absolute;left:0;right:0;bottom:24px;height:10px;border-radius:9px;background:rgba(255,255,255,.3)"><i id="lnB" style="display:block;height:100%;width:0;border-radius:9px;background:#ffd166"></i></div>
+      <div id="lnF" style="position:absolute;left:0;bottom:-4px;transform:translateX(-50%);width:0;height:0;border:13px solid transparent;border-bottom:22px solid #ffd166;border-top:0"></div></div></div>`);
+  await sleep(1300);let tk=0;const xT=X0(T);
+  await loop(2200,(dt,el)=>{const u=Math.min(1,el/2150),k=1-(1-u)**3,x=xT*k,e=$('#lnF');if(!e)return false;e.style.left=x+'%';$('#lnB').style.width=x+'%';$('#lnT').textContent=N(x<8?Math.round(lo):Math.round(lo+(x-8)/84*(hi-lo)));if(x-tk>6){tk=x;X.sfx('tick')}});
+  if($('#lnT'))$('#lnT').textContent=NU(T);const m=Math.min(...vs.map(v=>Math.abs(v-T)));gr.forEach((o,i)=>{const e=$('#lnG'+i);if(e&&Math.abs(o.v-T)===m)e.style.color='#4be05c'});X.sfx('good');await sleep(1700);
 }
 
 /* =============== 7. PINTURILLO =============== */
@@ -755,7 +775,7 @@ function findTies(ranked){
 const HOW={
   memory:{d:'choice',t:['Per torns. Al mòbil tens les cartes a la mateixa posició que a la tele: toca\'n 2.','Si fan parella te les quedes i tornes a tirar; si no, passa el torn. Tens 7 s per triar.','Guanya qui tingui més parelles (8 si sou 2, 10 si sou més). Si hi ha empat, es tira el dau.']},
   banderes:{d:'choice',t:['5 banderes: una de fàcil, dues de mitjanes, una de difícil i una d\'impossible. Tens 12 segons (l\'última, 10).','Tria el país al mòbil.','1 punt per encert. Si hi ha empat, guanya qui ha respost més ràpid.']},
-  calcula:{d:'type',t:['3 preguntes amb resposta numèrica: una fàcil, una mitjana i una difícil. Tens 18 segons.','Escriu el número al mòbil.','A cada pregunta: 3 punts per a qui s\'hi acosta més, 2 per al segon i 1 per al tercer.']},
+  calcula:{d:'type',t:['5 preguntes amb resposta numèrica, cada cop més difícils. Tens 18 segons.','Escriu el número al mòbil. El pots canviar mentre falti algú.','A cada pregunta: 3 punts per a qui s\'hi acosta més, 2 per al segon i 1 per al tercer. Si l\'encertes exacte, 1 punt més.']},
   dibuixa:{d:'draw',t:['Cadascú dibuixa una vegada una paraula secreta al mòbil, i es veu a la tele.','Tries entre 3 paraules: la difícil et dona 1 punt més si algú l\'encerta. Els altres escriuen què creuen que és: 40 segons (30 si sou 6 o més).','3 punts per al primer que ho endevina, 2 per al segon i 1 per als altres. Qui dibuixa en guanya fins a 3, segons quanta gent ho encerti.']},
   mentider:{d:'type',t:['Tothom rep la mateixa paraula menys l\'impostor, que només té una pista difícil.','Per torns, cadascú escriu una paraula-pista (20 s) i surt a la tele. No es poden repetir. Després voteu qui és l\'impostor (25 s).','2 punts si votes bé l\'impostor. L\'impostor en guanya 3 si s\'escapa, o 1 si l\'enxampeu però endevina la paraula. Són 3 rondes.']},
   mesmenys:{d:'choice',t:['Surten dues coses del mateix tema, i una amb el número tapat. El tema canvia cada 3 rondes.','Tria si en té MÉS o MENYS, o si va ser ABANS o DESPRÉS (10 segons). Tens 2 vides: cada errada en treu una. Si falleu tots, ningú en perd cap.','Guanya l\'últim que queda. Com a molt són 10 rondes: si en queden uns quants, guanya qui té més vides i, si empaten, qui ha trigat més a fallar.']},
@@ -851,19 +871,17 @@ async function readyScreen(g,list){
 /* ===== més repertori perquè no es repeteixi ===== */
 EST.push(
 ["En quin any va caure el mur de Berlín?",1989,"",1],
-
-["En quin any es va inaugurar el Camp Nou?",1957,"",3],["Quants minuts dura un partit de futbol (sense afegit)?",90,"min",1],
+["En quin any es va inaugurar el Camp Nou?",1957,"",3],
 ["A quants graus es congela l'aigua (ºF)?",32,"ºF",3],
 ["En quin any va començar la Primera Guerra Mundial?",1914,"",1],["Quants elements té la taula periòdica?",118,"",2],
 ["Quants metres fa la Pica d'Estats?",3143,"m",2],["Quants cops batega un cor en repòs per minut (aprox.)?",70,"bpm",2],
-
 ["Quantes Champions ha guanyat el Barça masculí?",5,"",2],["En quin any es va començar a construir la Sagrada Família?",1882,"",2],
 ["Quants km té la costa de Catalunya (aprox.)?",580,"km",3],["Quantes comarques té Catalunya?",43,"",2],["Quants municipis té l'Alt Penedès?",27,"",3],
 ["Quants anys viu una tortuga gegant (aprox.)?",150,"anys",2],
-["Quantes llengües oficials té Suïssa?",4,"",2],["Quants metres té de llarg una piscina olímpica?",50,"m",1],["Quantes persones caben al Camp Nou nou (aprox.)?",105000,"",2],
+["Quantes llengües oficials té Suïssa?",4,"",2],["Quantes persones caben al Camp Nou nou (aprox.)?",105000,"",2],
 ["Quants segons té un dia?",86400,"s",2],["En quin any es va crear Google?",1998,"",2],["Quants ulls té una aranya normalment?",8,"",2],
-["Quantes estrelles té la bandera dels EUA?",50,"",1],["En quin any va morir Freddie Mercury?",1991,"",2],["Quants km/h va el TGV més ràpid en servei (aprox.)?",320,"km/h",2],
-["Quants metres fa el Burj Khalifa?",828,"m",3],["Quants anys dura un mandat del president dels EUA?",4,"anys",1],["Quants graus suma un triangle?",180,"º",1]
+["En quin any va morir Freddie Mercury?",1991,"",2],["Quants km/h va el TGV més ràpid en servei (aprox.)?",320,"km/h",2],
+["Quants metres fa el Burj Khalifa?",828,"m",3],
 );
 MM.push(
 {q:"Alçada",u:"m",it:[["Everest",8849],["Aneto",3404],["Pica d'Estats",3143],["Montserrat (Sant Jeroni)",1236],["Tibidabo",512],["Torre Eiffel",330],["Sagrada Família",172],["Mont Blanc",4806],["Teide",3715],["Kilimanjaro",5895],["Burj Khalifa",828],["Montseny (Turó de l'Home)",1706]]},
@@ -941,8 +959,8 @@ MM.push(
 /* Pregunta difícil: [pregunta, 'correcta|incorrecta|incorrecta|incorrecta'] */
 /* Calcula: [pregunta, resposta, unitat] */
 EST.push(
-  ["Quantes cordes té un violí?",4,'',1],
-  ["Quantes peces té cada jugador d'escacs al començar?",16,'',1],
+  
+  
   ["Quants km fa el diàmetre de la Terra (aprox.)?",12742,'km',3],
   ["A quants km de la Terra és la Lluna (aprox.)?",384400,'km',3],
   ["Quants km² fa Andorra?",468,'km²',3],
@@ -955,9 +973,9 @@ EST.push(
   ["Quantes dents de llet té un nen?",20,'',2],
   ["Quants graus sota zero és el zero absolut (aprox.)?",273,'ºC',2],
   ["A quina velocitat cau en picat un falcó pelegrí (aprox.)?",390,'km/h',3],
-  ["Quantes notes té l'escala (do, re, mi...)?",7,'',1],
+  
   ["Quants jugadors té un equip de waterpolo a l'aigua?",7,'',2],
-  ["Quants dies té febrer en un any de traspàs?",29,'',1],
+  
   ["En quin any va sortir el primer llibre de Harry Potter?",1997,'',2],
   ["En quin any es va estrenar 'Toy Story'?",1995,'',2],
   ["Quants cm fa el cèrcol d'una cistella de bàsquet?",45,'cm',3],
@@ -992,13 +1010,13 @@ LIAR.push(
 Object.assign(HINT,{tortuga:'animal',paraigua:'roba',bombeta:'casa',ratolí:'animal',bruixa:'conte',cangur:'animal',escacs:'joc',patinet:'transport',rellotge:'temps',vaixell:'mar','microones':'cuina',tobogan:'infància','ninot de neu':'hivern',futbolí:'joc',carta:'missatge',veterinari:'feina',xurros:'esmorzar',tió:'Nadal','Park Güell':'Barcelona'});
 /* més repertori (23 de desembre de 2026) */
 EST.push(
-  ['Quants planetes té el sistema solar?',8,'',1],
-  ["Quants colors té l'arc de Sant Martí?",7,'',1],
+  
+  
   ['Quants minuts té un dia?',1440,'min',1],
-  ['En quin any va arribar l\'home a la Lluna?',1969,'',1],
-  ['Quants costats té un hexàgon?',6,'',1],
-  ['Quants jugadors té un equip de futbol al camp?',11,'',1],
-  ['Quants mesos de l\'any tenen 31 dies?',7,'',1],
+  
+  
+  
+  
   ['En quin any es va enfonsar el Titanic?',1912,'',2],
   ['Quantes fitxes té un dòmino clàssic?',28,'',2],
   ['Quants cors té un pop?',3,'',2],
@@ -1028,6 +1046,22 @@ LIAR.push(
   ['karaoke','concert',['micròfon','lletra','desafinar'],['escenari','entrades','públic']]
 );
 Object.assign(HINT,{zebra:'animal',mussol:'bosc',croissant:'esmorzar',castanyes:'fred','esquí':'esport','ambulància':'urgència',mosquit:'insecte',maleta:'armari',girafa:'animal',karaoke:'festa'});
+/* preguntes noves, comprovades (26 de desembre de 2026) */
+EST.push(
+  ['En quin any es va crear YouTube?',2005,'',1],['En quin any es va crear Facebook?',2004,'',1],['En quin any va sortir a la venda el primer iPhone?',2007,'',1],['En quin any va sortir WhatsApp?',2009,'',1],
+  ['En quin any va sortir Instagram?',2010,'',1],['En quin any va morir Michael Jackson?',2009,'',1],['En quin any es va estrenar la pel·lícula Titanic?',1997,'',1],['En quin any va morir Lady Di?',1997,'',1],
+  ['Quants anys tenia Amy Winehouse quan va morir?',27,'anys',1],['Quantes caselles té un sudoku?',81,'',1],['Quants segons té una hora?',3600,'s',1],['Quant sumen totes les cares d\'un dau?',21,'',1],
+  ['Quantes lletres té l\'alfabet grec?',24,'',1],['Quantes boles hi ha al billar americà, amb la blanca?',16,'',1],['Quantes cartes té la baralla espanyola completa (sense comodins)?',48,'',1],['Quants jugadors té un equip de rugbi al camp?',15,'',1],
+  ['Quants metres pot fer de llarg una balena blava (aprox.)?',30,'m',1],['Quants cm fa d\'ample una porteria de futbol?',732,'cm',1],['Quants països d\'Àfrica són membres de l\'ONU?',54,'',1],['En quin any va sortir la versió completa de Minecraft?',2011,'',1],
+  ['En quin any va guanyar Espanya el seu primer Mundial masculí de futbol?',2010,'',1],['En quin any es va estrenar la sèrie Joc de trons?',2011,'',1],
+  ['Quantes hores dorm un coala al dia (aprox.)?',20,'h',2],['Quants metres fa el Teide?',3715,'m',2],['Quants metres fa el Kilimanjaro?',5895,'m',2],['Quantes caselles té el joc de l\'oca?',63,'',2],
+  ['Quina és la puntuació màxima en una partida de bitlles americanes?',300,'punts',2],['Quants minuts té una setmana?',10080,'min',2],['Quantes hores té un any de 365 dies?',8760,'h',2],['Quants minuts triga la llum del Sol a arribar a la Terra (aprox.)?',8,'min',2],
+  ['Quants km/h va arribar a córrer Usain Bolt (aprox.)?',45,'km/h',2],['En quin any es va fundar LEGO?',1932,'',2],['En quin any es va fundar IKEA?',1943,'',2],['En quin any va néixer Salvador Dalí?',1904,'',2],
+  ['En quin any es va començar a vendre el Monopoly?',1935,'',2],['En quin any va començar la Revolució Francesa?',1789,'',2],['Quants metres fa l\'Estàtua de la Llibertat, amb el pedestal?',93,'m',2],['Quants metres fa la torre de Pisa (aprox.)?',56,'m',2],
+  ['Quants episodis té la sèrie Friends?',236,'',2],['Quants episodis té Joc de trons?',73,'',2],['Quants metres fa Montserrat (Sant Jeroni)?',1236,'m',2],
+  ['En quin any es va inaugurar el canal de Panamà?',1914,'',3],['En quin any es va fundar la Universitat de Barcelona?',1450,'',3],['En quin any es va fer la primera Exposició Universal de Barcelona?',1888,'',3],['En quin any va caure l\'Imperi Romà d\'Occident?',476,'',3],
+  ['Quants km fa de llarg l\'Ebre?',930,'km',3],['Quants metres feia la Gran Piràmide quan la van construir (aprox.)?',147,'m',3]
+);
 /* fora repetits (la mateixa pregunta o paraula dues vegades) */
 {const dedup=(a,k)=>{const s=new Set(),o=a.filter(x=>{const t=k(x);if(s.has(t))return false;s.add(t);return true});a.length=0;a.push(...o)};
  const nk=t=>String(t).toLowerCase().replace(/[‘’'"«»]/g,'').replace(/\s+/g,' ').trim();
@@ -1122,9 +1156,11 @@ window.Minigames={
       return;
     }
     if(d.g==='number'){
-      let v='';box.innerHTML=`<div class="sd"><div class="col"><h2>${esc(d.q)}</h2><b id="nv" style="font:400 56px 'Lilita One';min-height:64px;border:4px solid #1f2d3d;border-radius:20px;background:#fff">&nbsp;</b><button id="nb" class="big" style="background:#2ec4b6;min-height:72px">Enviar</button></div><div class="pad9">${['1','2','3','4','5','6','7','8','9','−','0','⌫'].map(k=>`<button data-n="${k}" style="background:${/\d/.test(k)?'#3a86ff':'#8a99a8'}">${k}</button>`).join('')}</div></div>`;
-      box.querySelectorAll('[data-n]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();const k=b.dataset.n;v=k==='⌫'?v.slice(0,-1):k==='−'?(v[0]==='-'?v.slice(1):'-'+v):(v+k).slice(0,9);$('#nv').textContent=v||'\u00a0';try{navigator.vibrate(10)}catch(x){}}));
-      $('#nb').onclick=()=>{if(/\d/.test(v))send('number',v)};
+      let v='',sent=null;box.innerHTML=`<div class="sd"><div class="col"><h2 style="font-size:${d.q.length>60?19:23}px;line-height:1.15;margin:0">${esc(d.q)} <b id="tsec" style="white-space:nowrap"></b></h2><b id="nv" style="font:400 46px/56px 'Lilita One';min-height:56px;border:4px solid #1f2d3d;border-radius:20px;background:#fff;white-space:nowrap;text-align:center"></b><button id="nb" class="big" style="background:#2ec4b6;min-height:56px;padding:0 8px">Enviar</button></div><div class="pad9">${['1','2','3','4','5','6','7','8','9','000','0','⌫'].map(k=>`<button data-n="${k}" style="background:${/\d/.test(k)?'#3a86ff':'#8a99a8'}${k==='000'?';font-size:clamp(20px,7vmin,38px)':''}">${k}</button>`).join('')}</div></div>`;
+      if(d.secs)enrere($('#tsec'),d.secs);
+      const show=()=>{$('#nv').innerHTML=(v?nEst(+v,d.any):'\u00a0')+(d.un?` <small style="font-size:22px;opacity:.6">${esc(d.un)}</small>`:'');const b=$('#nb');b.textContent=sent===null?'Enviar':sent===v?'Enviat ✓':'Canviar';b.style.opacity=sent!==null&&sent===v?.55:1};show();
+      box.querySelectorAll('[data-n]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();const k=b.dataset.n;v=k==='⌫'?v.slice(0,-1):(v+k).replace(/^0+(?=\d)/,'').slice(0,9);show();try{navigator.vibrate(10)}catch(x){}}));
+      $('#nb').onclick=()=>{if(!v||v===sent)return;sent=v;send('number',v);show();try{navigator.vibrate(25)}catch(x){}};
       return;
     }
     if(d.g==='drawer'){
