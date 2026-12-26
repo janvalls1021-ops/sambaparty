@@ -42,7 +42,9 @@ function stage(o){
     size(){const w=el.clientWidth||1280,h=el.clientHeight||720,q=SPR(),c=R.domElement;st.W=w;st.H=h;
       if(R.getPixelRatio()!==q||c.width!==Math.floor(w*q)||c.height!==Math.floor(h*q)||R.getSize(new THREE.Vector2()).x!==w)R.setDrawingBufferSize(w,h,q);else if(!st.dr){const gl=R.getContext();R.setRenderTarget(null);R.setViewport(0,0,w,h);R.state.buffers.color.setMask(true);R.state.buffers.color.setClear(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT)}else R.setViewport(0,0,w,h);C.aspect=w/h;C.updateProjectionMatrix()},
     /* el primer cop, els materials es preparen tots alhora i de fons; mentrestant es veu el cel del fons i res no s'encalla */
-    warm(){if(st.ok===undefined){st.ok=false;const z=()=>{st.ok=true};R.compileAsync(S,C).then(z,z);setTimeout(z,4000)}return st.ok},
+    warm(){if(st.ok===undefined){st.ok=false;const z=()=>{st.ok=true},m=mostres();
+      /* també les peces que surten a mitja partida (espurnes, rètols, fum): si no, la primera feia una batzegada. compileAsync recull els materials a l'instant */
+      S.add(m);const q=R.compileAsync(S,C);S.remove(m);q.then(z,z);setTimeout(z,4000)}return st.ok},
     render(){if(!st.warm())return;/* l'ombra, un fotograma sí i un no: no es nota i estalvia la meitat */if(st.fr++%2===0||st.fr<6)R.shadowMap.needsUpdate=true;st.dr++;R.render(S,C)},
     /* pantalla partida: un requadre per jugador (x,y,w,h en tant per 1, des de dalt a l'esquerra) */
     view(x,y,w,h){if(!st.warm())return;const X=x*st.W,Y=(1-y-h)*st.H;R.setScissorTest(true);R.setViewport(X,Y,w*st.W,h*st.H);R.setScissor(X,Y,w*st.W,h*st.H);C.aspect=w*st.W/(h*st.H);C.updateProjectionMatrix();st.dr+=.25;R.render(S,C)},
@@ -1703,7 +1705,7 @@ async function tren(list){
     P.add(box(6.5,.12,.3),'#fff3d8',[0,2.05,1.4]);P.add(box(6.5,.12,.22),'#fff3d8',[0,3.9,1.4]);P.add(box(6.7,.22,3.2),'#fff3d8',[0,4.4,0]);P.add(box(6.3,.2,2.2),d,[0,4.6,0]);for(const s of[-1,1])for(const x of[-2.1,2.1])P.add(cyl(.45,.45,.18,20),'#ffd166',[x,.55,s*1.2],{r:[Math.PI/2,0,0]});P.add(box(.7,.14,.2),'#39434f',[3.45,.85,0]);return P.mesh()};
   const err=new Map(list.map(p=>[p,0])),some=new Set(),RS=MG3D.q<1?TRENS.slice(0,1):TRENS,errs=e=>e+(e===1?' error':' errors');let off=null,nr=0; /* err: de quantes persones s'equivoca cadascú, sumant els trens */
   /* un personatge per fotograma: fer-los tots de cop aturava la imatge mig segon */
-  const build=async tot=>{const g=new THREE.Group();g.add(loco());const ps=[];let x=-3.4-WL/2,w=0;while(ps.length<tot){const c=Math.min(tot-ps.length,int(1,3)),m=wagon(COL[w++%6]),sl=A.shuffle([-1,0,1]),car=[];m.position.x=x;g.add(m);for(let j=0;j<c;j++){const a=actor(g,{face:pick(FC).id,look:pick(LK),color:pick(COL)},{bare:1});a.g.scale.setScalar(1.1);a.cx=x;a.sl=sl[j];a.car=car;car.push(a);a.g.position.set(x+a.sl*2.1,1,.35);a.g.rotation.y=rnd(-.3,.3);a.pose(pick(['','win','']));ps.push(a);await play(60,()=>{st.render();return false})}x-=WL}g.len=-x;S.add(g);return{g,ps}};
+  const build=async tot=>{const g=new THREE.Group();g.add(loco());const ps=[];let x=-3.4-WL/2,w=0;while(ps.length<tot){const c=Math.min(tot-ps.length,int(1,3)),m=wagon(COL[w++%6]),sl=A.shuffle([-1,0,1]),car=[];m.position.x=x;g.add(m);for(let j=0;j<c;j++){const a=actor(g,{face:pick(FC).id,look:pick(LK),color:pick(COL)},{bare:1});a.g.scale.setScalar(1.1);a.cx=x;a.sl=sl[j];a.car=car;car.push(a);a.g.position.set(x+a.sl*2.1,1,.35);a.g.rotation.y=rnd(-.3,.3);a.pose(pick(['','win','']));ps.push(a);if(st.ok===undefined){S.add(g);st.warm();S.remove(g)}await play(60,()=>{st.render();return false})}x-=WL}g.len=-x;S.add(g);return{g,ps}};
   for(const R of RS){
     nr++;off=title(st,`<small>${RS.length>1?`Tren ${nr} de ${RS.length} · ${R.t}<br>`:''}Compta els passatgers!</small>`);view(0);await play(60,()=>{});
     const right=int(...R.n),V=R.v,{g,ps}=await build(right),ans=new Map(),sent=new Set(),X=13;
@@ -1742,6 +1744,7 @@ async function tren(list){
 let P3=null;
 /* peces comunes: confeti i fum, i el gest de prémer el botó (0..0,5 s) */
 const PARTY=['#ff5a5f','#ffd166','#2ec4b6','#3a86ff','#ff8fd0','#ffffff'];
+let MOS=null;function mostres(){if(MOS)return MOS;const THREE=T();MOS=new THREE.Group();cloud(MOS,0,0,0,1);MOS.add(new THREE.Mesh(cloud.b,new THREE.MeshBasicMaterial()),new THREE.Mesh(cloud.b,cloud.m),tag('0'));return MOS}
 function sparks(S){const THREE=T(),b=K().ball(8,6),ms={},L=[];
   return{burst(x,y,z,n,cols,v){for(let i=0;i<n;i++){const c=pick(cols||PARTY),m=new THREE.Mesh(b,ms[c]||(ms[c]=new THREE.MeshBasicMaterial({color:c})));m.position.set(x,y,z);const s=rnd(.07,.17)*(v||1);m.scale.set(s,s*.5,s);S.add(m);L.push({m,x:rnd(-4,4)*(v||1),y:rnd(3,9),z:rnd(-2,4),l:rnd(.7,1.3)})}},
     step(dt){for(let i=L.length-1;i>=0;i--){const f=L[i];f.l-=dt;f.y-=13*dt;f.m.position.x+=f.x*dt;f.m.position.y+=f.y*dt;f.m.position.z+=f.z*dt;f.m.rotation.x+=dt*9;if(f.l<=0){S.remove(f.m);L.splice(i,1)}}}}}

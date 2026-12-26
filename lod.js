@@ -102,7 +102,19 @@ function still(R0,scene,root,skip){const THREE=window.THREE,gl=R0.getContext(),A
         const b=o.onBeforeRender,a=o.onAfterRender;o.onBeforeRender=function(...x){b.apply(this,x);cur=gl.createQuery();gl.beginQuery(AS,cur)};o.onAfterRender=function(...x){gl.endQuery(AS);W.push({o,q:cur,m:o.matrixWorld.clone()});a.apply(this,x)}});
       const W=[];try{R0.render(scene,cam)}finally{for(const[o,b,a]of L){o.onBeforeRender=b;o.onAfterRender=a}for(const o of up)o.renderOrder--}
       if(W.length)wait=W}}}
-/* capa 1 = la veu la càmera: fora si és massa petita (_ty) o la tapa la muntanya (_oc) o una altra peça (_oq) */
-function seen(o){o.layers.mask=o.layers.mask&~1|(o._ty||o._oc||o._oq?0:1)}
-window.Lod={add,pack,hook,shadows,hill,still,seen};
+/* vista general de l'illa: els trossos quiets que comparteixen material es dibuixen units, d'un sol cop per material (cada dibuix ocupa el processador, tingui la mida que tingui).
+   De cada tros s'agafa la versió que ja es triaria des del punt de l'òrbita més proper (V), o sigui que la imatge és la mateixa. Les ombres les continuen fent els trossos */
+function far(list,V,k){const THREE=window.THREE,by=new Map(),out=[],v=new THREE.Vector3(),n3=new THREE.Matrix3();
+  for(const o of list){const e=by.get(o.material);e?e.push(o):by.set(o.material,[o])}
+  for(const[mat,L]of by){if(L.length<2)continue;const P=[],N=[],C=[],I=[];
+    for(const o of L){const g=o.geometry,M=o.matrixWorld,z=M.getMaxScaleOnAxis(),a=g.attributes,l=g.userData.lod;let s=0,n=g.index.count;if(!g.boundingSphere)g.computeBoundingSphere();
+      if(l){v.copy(g.boundingSphere.center).applyMatrix4(M);const d=Math.max(1,Math.min(...V.map(q=>q.distanceTo(v)))-g.boundingSphere.radius*z);let i=l.length-1;while(i>0&&l[i].cell*k/d*z>PX)i--;s=l[i].s;n=l[i].n}
+      n3.getNormalMatrix(M);const id=new Map(),ix=g.index.array;
+      for(let j=s;j<s+n;j++){let q=id.get(ix[j]);if(q===undefined){id.set(ix[j],q=P.length/3);v.fromBufferAttribute(a.position,ix[j]).applyMatrix4(M);P.push(v.x,v.y,v.z);v.fromBufferAttribute(a.normal,ix[j]).applyMatrix3(n3).normalize();N.push(v.x,v.y,v.z);C.push(a.color.getX(ix[j]),a.color.getY(ix[j]),a.color.getZ(ix[j]))}I.push(q)}}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setIndex(I);g.computeBoundingSphere();
+    const m=new THREE.Mesh(g,mat);m.receiveShadow=true;m.matrixAutoUpdate=false;out.push([m,L])}
+  return out}
+/* capa 1 = la veu la càmera: fora si és massa petita (_ty) o la tapa la muntanya (_oc) o una altra peça (_oq), o si ara surt dins d'una peça unida (_fa) */
+function seen(o){o.layers.mask=o.layers.mask&~1|(o._ty||o._oc||o._oq||o._fa?0:1)}
+window.Lod={add,pack,hook,shadows,hill,still,seen,far};
 })();
