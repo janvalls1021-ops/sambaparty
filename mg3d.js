@@ -401,6 +401,7 @@ async function punys(list){
       if(run&&c.p.bot){c.th=(c.th||rnd(.3,.8))-dt;const o=al.filter(b=>b!==c&&!b.dn&&!(b.safe>0)).sort((a,b)=>Math.hypot(a.x-c.x,a.z-c.z)-Math.hypot(b.x-c.x,b.z-c.z))[0];
         if(o&&c.th<=0){c.th=rnd(.18,.4);const bx=o.x-Math.sin(o.yaw)*2.4-c.x,bz=o.z-Math.cos(o.yaw)*2.4-c.z,dx=o.x-c.x,dz=o.z-c.z,d=Math.hypot(dx,dz)||1,bd=Math.hypot(bx,bz)||1,behind=bd<1.5||Math.random()<.25;let gx=behind?dx/d:bx/bd,gz=behind?dz/d:bz/bd;if(Math.random()<.2){const w=rnd(0,TAU);gx=Math.cos(w);gz=Math.sin(w);c.th=.5}const r=Math.hypot(c.x,c.z);if(r>R*.7){gx-=c.x/r*.8;gz-=c.z/r*.8}c.jx=gx*.9;c.jz=gz*.9;
           if(d<REACH+.4&&(Math.sin(c.yaw)*dx+Math.cos(c.yaw)*dz)/d>.82&&Math.random()<.6)punch(c)}}
+      if(!c.p.bot&&tt-(c.mt||0)>1.5)c.jx=c.jz=0; /* el mòbil repeteix la posició cada .3 s: si calla, el ninot no es queda corrent sol */
       const j=run?Math.min(1,Math.hypot(c.jx,c.jz)):0,mv=j>.1?(c.pu>0?j*.5:j):0,kn=Math.hypot(c.kx,c.kz);
       if(mv&&c.pu<=0){const w=Math.atan2(c.jx,c.jz);c.yaw+=Math.atan2(Math.sin(w-c.yaw),Math.cos(w-c.yaw))*Math.min(1,dt*18)}
       const sp=kn>2?0:5.2*mv,r0=Math.hypot(c.x,c.z);c.x+=(j?c.jx/Math.hypot(c.jx,c.jz):0)*sp*dt;c.z+=(j?c.jz/Math.hypot(c.jx,c.jz):0)*sp*dt;
@@ -418,7 +419,7 @@ async function punys(list){
   const draw=dt=>{shake=Math.max(0,shake-dt);cl.forEach((c,i)=>c.position.x+=Math.sin(tt*.3+i)*dt*.25);cs.forEach(c=>{if(!c.dn){c.g.position.set(c.x,c.y,c.z);c.g.visible=!(c.safe>0&&run&&Math.sin(tt*26)<-.35);c.g.rotation.set(-Math.min(.35,Math.hypot(c.kx,c.kz)*.04),c.yaw,0);c.a.step(dt,c.v||0);c.a.pose(c.cheer>0?'win':'');const e=ext(c),z=.85+e*REACH;c.gl.position.set(0,1.25,z);c.gl.scale.setScalar(1+e*.35);c.sp.position.set(0,1.25,.35);c.sp.scale.z=Math.max(.05,z-.75);c.sp.visible=e>.03}else c.a.m.anim(tt,0)});
     const k=Math.tan(C.fov*Math.PI/360),D=Math.max((RD+1.5)/k/C.aspect,(RD+1)*.94/k);C.position.set(Math.sin(tt*61)*shake*.5,D*.74+Math.sin(tt*47)*shake*.5,D*.78);C.lookAt(0,0,.2);st.render()};
   const tick=dt=>{step(dt);draw(dt)},SEC=60,clk=clock(st);list.forEach(p=>A.mg(p,{g:'punys',v:2}));hud();
-  A.listen((p,d)=>{const c=of.get(p);if(!c)return;if(d.a==='mv'&&Array.isArray(d.v)){c.jx=clamp(+d.v[0]||0,-1,1);c.jz=clamp(+d.v[1]||0,-1,1)}if(d.a==='fire')punch(c)});
+  A.listen((p,d)=>{const c=of.get(p);if(!c)return;if(d.a==='mv'&&Array.isArray(d.v)){c.jx=clamp(+d.v[0]||0,-1,1);c.jz=clamp(+d.v[1]||0,-1,1);c.mt=tt}if(d.a==='fire')punch(c)});
   await count(st,tick);run=true;await play(SEC*1000,(dt,el)=>{tick(dt);clk(SEC-el/1000);return cs.filter(c=>!c.out).length>1});run=false;
   /* si els últims cauen alhora, compten tots dos com a drets */
   const mx=Math.max(...cs.map(c=>c.out?c.tOut:1e9)),win=c=>!c.out||c.tOut===mx,al=cs.filter(win);al.forEach(c=>{c.cheer=9;c.jx=c.jz=0});hud();A.stop();A.mgAll(al.map(c=>c.p),{g:'msg',msg:al.length===1?'Has guanyat!':'Has aguantat!'});await play(900,tick);A.sfx('good');
@@ -1023,7 +1024,7 @@ async function corda(list){
 /* =============== EL CEC I EL GUIA: per parelles. Un corre pel laberint a les fosques (a la tele només es veu el tros que té al voltant) i l'altre té el mapa al mòbil i l'ha de guiar cridant.
    Una sola ronda curta; guanya qui hi arriba abans i, si s'acaba el temps, qui s'ha quedat més a prop =============== */
 /* N: caselles per costat; LLARG: passos del camí més curt; FORATS: grups de quatre; DRECERES: camins de més; VEL: caselles per segon; TORNA: caselles que es perden en caure */
-const CEC={N:17,LLARG:[42,54],FORATS:8,DRECERES:6,VEL:2.5,TORNA:8,SECS:40,ULTIMS:10};
+const CEC={N:17,LLARG:[42,54],FORATS:8,DRECERES:6,VEL:2.5,TORNA:8,SECS:60};
 const seg=v=>v.toFixed(1).replace('.',','),D4=[[0,-1],[1,0],[0,1],[-1,0]],DIR=['Amunt!','Dreta!','Avall!','Esquerra!'];
 /* el laberint és igual si es gira 90°: així cada equip, des de la seva cantonada, té exactament el mateix camí fins al tresor del mig.
    op[casella]: quins costats són oberts (bits de D4); ds[casella]: passos fins al tresor sense passar per cap forat */
@@ -1143,8 +1144,9 @@ async function cec(list){
     const map={N:L.N,op:[...L.op].map(v=>v.toString(16)).join(''),pit:[...L.pit]};
     cs.forEach(c=>{A.mg(c.p,{g:'cec',bot:c.gb?1:0,nm:c.gs.map(p=>p.name).join(' i '),col:CO[c.e]});c.gs.forEach(p=>A.mg(p,{g:'guia',nm:c.p.name,col:CO[c.e],at:[c.x,c.z],bot:c.p.bot?1:0,...map}))});
     const off=title(st,`Trobeu el tresor!<small>El mapa és al mòbil del guia: escolta'l!</small>`);await wait(PR0?2200:4200);off();await count(st,tick);
-    run=true;let left=SECS,warn=false;const clk=clock(st);
-    await play((SECS+1)*1000,dt=>{tick(dt);left-=dt;if(!warn&&cs.some(c=>c.in)&&cs.some(c=>!c.in)){warn=true;if(left>CEC.ULTIMS){left=CEC.ULTIMS;const o=title(st,`<small>Queden ${CEC.ULTIMS} segons!</small>`);$('#s3 .ttl3').style.top='10%';setTimeout(o,1700)}}clk(left);return left>0&&cs.some(c=>!c.in)});
+    /* amb dos equips s'acaba quan n'arriba un; amb tres, quan n'arriben dos (o quan s'acaba el temps) */
+    run=true;let left=SECS,warn=false;const FI=Math.max(1,cs.length-1),clk=clock(st);
+    await play((SECS+1)*1000,dt=>{tick(dt);left-=dt;const k=cs.filter(c=>c.in).length;if(!warn&&k&&k<FI){warn=true;const o=title(st,'<small>Encara queda el segon lloc!</small>');$('#s3 .ttl3').style.top='10%';setTimeout(o,1700)}clk(left);return left>0&&k<FI});
     run=false;$('#s3 .clk')?.remove();
     /* qui no hi ha arribat suma els segons que li faltarien pel camí que li queda */
     cs.forEach(c=>{const d=L.ds[c.fall>0?c.trail[back(c)]:cell(c)],k=Math.max(1,d<0?L.L:d);/* amb un decimal, com a la pantalla: si es veu igual, és empat */c.tot=c.in?+c.in.toFixed(1):rt+k;c.res=c.in?seg(c.in)+' s':`a ${k} ${k>1?'passos':'pas'}`;if(!c.in)[c.p,...c.gs].forEach(p=>A.mg(p,{g:'msg',msg:'S\'ha acabat el temps! Mira la tele'}))});
@@ -1488,13 +1490,14 @@ async function hole(list,map,num,of3){
     const P=kit.Part();P.add(cyl(.07,.07,WL-.6,8),'#1f2d3d',[0,-(WL-.6)/2,0]);P.add(kit.ball(24,16),'#39465a',[0,-WL,0],{s:WR});P.add(new THREE.TorusGeometry(WR*.99,.1,8,30),'#ff9f1c',[0,-WL,0],{r:[Math.PI/2,0,0]});P.add(cyl(.24,.34,.4,12),'#ffd166',[0,-WL+WR+.1,0]);const g=P.mesh();g.castShadow=true;g.position.set(q.x,H2,q.z0);S.add(g);return g});
   const SX=CX(map.s[1]+1),SZ=CZ(map.s[0]+1),PATH=D[map.s[0]+1][map.s[1]+1]*CS,SEC=clamp(Math.round(PATH*1.2/5)*5,60,80);
   const COLS=['#ff5a5f','#3a86ff','#ffb400','#2ec4b6','#9a63f5','#ff8fd0'];
-  /* ---- pilotes: una pilota per a cadascú, totes a la sortida ---- */
-  const[ux0,uz0]=aim(SX,SZ),valid=(x,z)=>pp(...cellOf(x,z)),POW=22, /* velocitat del xut més fort */
+  /* ---- pilotes: una pilota per a cadascú. Totes surten exactament del mateix punt (ho vol en Jan): tee vol dir que encara hi és, i no xoca amb ningú.
+     lap: parelles que encara no s'han separat mai; així tampoc no xoquen en sortir juntes, però de seguida que se separen ja sí ---- */
+  const lap=new Set(),pk=(i,k)=>Math.min(i,k)*9+Math.max(i,k),atTee=(b,i)=>{b.tee=true;for(let k=0;k<n;k++)if(k!==i)lap.add(pk(i,k))};
+  const POW=22, /* velocitat del xut més fort */
     /* fins on arriba una pilota que surt a velocitat v, i a l'inrevés */
     reach=v=>(v-Math.log(1+.9*v)/.9)/.9,vFor=d=>{let a=0,b=POW;for(let i=0;i<18;i++){const m=(a+b)/2;if(reach(m)<d)a=m;else b=m}return b},pow=k=>2+(POW-2)*Math.pow(k,1.25);
   const ord=A.shuffle([...list]);
-  const cs=ord.map((p,i)=>{const col=p.color||COLS[i%6],row=Math.floor(i/3),k=i%3,inRow=Math.min(3,n-row*3),side=(k-(inRow-1)/2)*1.75,b={x:SX-uz0*side-ux0*(row*1.75-.8),z:SZ+ux0*side-uz0*(row*1.75-.8),vx:0,vz:0,ox:0,oz:0,tt:0,y:0,via:null,wet:0};
-    for(let j=0;j<30&&!valid(b.x,b.z);j++){b.x+=(SX-b.x)*.25;b.z+=(SZ-b.z)*.25}
+  const cs=ord.map((p,i)=>{const col=p.color||COLS[i%6],b={x:SX,z:SZ,tee:true,vx:0,vz:0,ox:0,oz:0,tt:0,y:0,via:null,wet:0};
     const tx=canvasTex(128,64,(g,w,h)=>{g.fillStyle=col;g.fillRect(0,0,w,h);g.fillStyle='#ffffff';g.fillRect(0,h*.42,w,h*.16);g.fillRect(w*.23,0,w*.06,h);g.fillRect(w*.73,0,w*.06,h)});
     b.m=new THREE.Mesh(new THREE.SphereGeometry(BR,24,16),new THREE.MeshStandardMaterial({map:tx,roughness:.35}));b.m.castShadow=true;S.add(b.m);b.sh=blob(.65);S.add(b.sh);
     b.tr=Array.from({length:10},()=>{const q=new THREE.Mesh(kit.ball(8,6),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:0,depthWrite:false}));q.userData.keep=1;q.visible=false;S.add(q);return{q,l:0}});
@@ -1507,7 +1510,7 @@ async function hole(list,map,num,of3){
     const nm=tag(p.name,{bg:col,col:'#fff',h:.5});nm.renderOrder=5;S.add(nm);
     /* fletxa a terra des de la pilota: més llarga i més vermella com més fort */
     const ar=new THREE.Group(),am=new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.62,toneMapped:false,depthWrite:false,side:THREE.DoubleSide}),sg=new THREE.PlaneGeometry(.34,1);sg.rotateX(-Math.PI/2);sg.translate(0,0,.5);const shaft=new THREE.Mesh(sg,am),hs=new THREE.Shape();hs.moveTo(-.55,0);hs.lineTo(0,.95);hs.lineTo(.55,0);hs.closePath();const hg=new THREE.ShapeGeometry(hs);hg.rotateX(Math.PI/2);const head=new THREE.Mesh(hg,am);ar.add(shaft,head);ar.renderOrder=shaft.renderOrder=head.renderOrder=2;ar.visible=false;S.add(ar);
-    return{p,b,col,nm,row,ar,am,shaft,head,aim:null,q:null,qt:0,sw:9,done:false,place:0,time:0,sink:0,bt:rnd(.3,1.4)}}),of=new Map(cs.map(c=>[c.p,c]));
+    atTee(b,i);return{p,b,i,col,nm,ar,am,shaft,head,aim:null,q:null,qt:0,sw:9,done:false,place:0,time:0,sink:0,bt:rnd(.3,1.4)}}),of=new Map(cs.map(c=>[c.p,c]));
   /* ---- xocs ---- */
   const near=(px,pz,a,b,c,d)=>{const dx=c-a,dz=d-b,l=dx*dx+dz*dz||1e-6,u=clamp(((px-a)*dx+(pz-b)*dz)/l,0,1);return[a+dx*u,b+dz*u]};
   const solid=o=>{
@@ -1561,7 +1564,7 @@ async function hole(list,map,num,of3){
       const b=c.b;
       if(b.via){const v=b.via;b.vt+=dt/v.T;const k=Math.min(1,b.vt),p=v.cv.getPoint(k);b.x=p.x+v.uz*b.off;b.z=p.z-v.ux*b.off;b.y=Math.max(0,p.y-1.1*(1-k));
         if(k>=1){b.via=null;b.y=0;b.ox=b.x;b.oz=b.z;b.vx=v.ux*7;b.vz=v.uz*7;A.sfx('fall');puff(b.x,.3,b.z,v.col,10,4)}}
-      else if(b.wet>0){b.wet-=dt;if(b.wet<=0){b.x=b.ox=b.rx;b.z=b.oz=b.rz;b.y=3;b.wet=0;b.drop=1;b.vx=b.vz=0}}
+      else if(b.wet>0){b.wet-=dt;if(b.wet<=0){b.x=b.ox=b.rx;b.z=b.oz=b.rz;b.y=3;b.wet=0;b.drop=1;b.vx=b.vz=0;if(Math.hypot(b.x-SX,b.z-SZ)<.05)atTee(b,c.i)}}
       else{if(b.y>0)b.y=Math.max(0,b.y-dt*9);if(!c.done&&spd(c)<.3&&dry(...cellOf(b.x,b.z))){b.rx=b.x;b.rz=b.z}}});
     const act=cs.filter(c=>!c.done),N=Math.max(2,Math.ceil(dt/.007)),h=dt/N;
     for(let ss=0;ss<N;ss++){
@@ -1570,8 +1573,8 @@ async function hole(list,map,num,of3){
         if(!f0)b.dir=b.slip=0;else{const s=Math.sign(f0.v);if(Math.hypot(b.vx,b.vz)<2.5&&!b.slip){if(b.dir&&s&&s!==b.dir)b.slip=b.dir;b.dir=s||b.dir}if(b.slip)b.vz+=b.slip*13*h}
         b.x+=b.vx*h;b.z+=(b.vz+(f0&&!b.slip?f0.v:0))*h;
         const sp=Math.hypot(b.vx,b.vz),f=sp>0?Math.max(0,sp-(1+sp*.9)*h)/sp:0;b.vx*=f;b.vz*=f});
-      for(let i=0;i<act.length;i++)for(let k=0;k<i;k++){const a=act[i].b,b=act[k].b;if(act[i].done||act[k].done||a.via||b.via||a.wet>0||b.wet>0)continue;const dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz)||.01;if(d<BR*2){const m=(BR*2-d)/2,nx=dx/d,nz=dz/d;a.x-=nx*m;a.z-=nz*m;b.x+=nx*m;b.z+=nz*m;const u=(b.vx-a.vx)*nx+(b.vz-a.vz)*nz;if(u<0){if(u<-2)A.sfx('tick');a.vx+=nx*u*.95;a.vz+=nz*u*.95;b.vx-=nx*u*.95;b.vz-=nz*u*.95}}}
-      act.forEach(c=>{const b=c.b;if(c.done||b.via||b.wet>0)return;solid(b);
+      for(let i=0;i<act.length;i++)for(let k=0;k<i;k++){const a=act[i].b,b=act[k].b;if(act[i].done||act[k].done||a.via||b.via||a.wet>0||b.wet>0)continue;const dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz)||.01;if(d>=BR*2){if(!a.tee&&!b.tee)lap.delete(pk(act[i].i,act[k].i))}else if(!a.tee&&!b.tee&&!lap.has(pk(act[i].i,act[k].i))){const m=(BR*2-d)/2,nx=dx/d,nz=dz/d;a.x-=nx*m;a.z-=nz*m;b.x+=nx*m;b.z+=nz*m;const u=(b.vx-a.vx)*nx+(b.vz-a.vz)*nz;if(u<0){if(u<-2)A.sfx('tick');a.vx+=nx*u*.95;a.vz+=nz*u*.95;b.vx-=nx*u*.95;b.vz-=nz*u*.95}}}
+      act.forEach(c=>{const b=c.b;if(c.done||b.via||b.wet>0)return;if(b.tee&&Math.hypot(b.x-SX,b.z-SZ)>BR*2)b.tee=false;solid(b);
         /* cap pilota surt mai del recorregut: si passa, torna on era */
         if(!bp(...cellOf(b.x,b.z))){b.x=b.ox;b.z=b.oz;b.vx*=-.4;b.vz*=-.4}
         /* el pendent fa rodar la pilota cap al forat; si va massa ràpida, hi passa per sobre */
@@ -1588,13 +1591,16 @@ async function hole(list,map,num,of3){
     /* presentació: el forat, després les boles de prop amb els noms, i al final tot el camp */
     const e1=ease(clamp((intro-.12)/.2,0,1)),e2=ease(clamp((intro-.74)/.26,0,1)),mx=(a,b,c)=>lerp(lerp(a,b,e1),c,e2);
     C.position.set(mx(GX,SX,MX),mx(8,8,D2*.76),mx(GZ+11,SZ+7,MZ+D2*.65));C.lookAt(mx(GX,SX,MX),0,mx(GZ,SZ-.6,MZ-.8));
-    cs.forEach(c=>{const b=c.b,A3=c.aim||c.q;
+    /* les que esperen a la sortida són al mateix lloc: se'n veu una i es van tornant */
+    const tq=cs.filter(c=>c.b.tee&&!c.done&&Math.hypot(c.b.vx,c.b.vz)<.05),top=tq[Math.floor(tt/.7)%(tq.length||1)];
+    cs.forEach(c=>{const b=c.b,A3=c.aim||c.q,ti=tq.indexOf(c);
       if(c.ar.visible=run&&!!A3&&!c.done){const k=A3[2],L=.8+reach(pow(k))*.38;c.ar.position.set(b.x,.07,b.z);c.ar.rotation.y=Math.atan2(A3[0],A3[1]);c.shaft.position.z=BR+.1;c.shaft.scale.set(1+k*.5,1,L);c.head.position.z=BR+.1+L;c.am.opacity=c.q&&c.p.bot!==true?.35:.62}
       const sp=Math.hypot(b.vx,b.vz);if(sp>.01){ax.set(b.vz/sp,0,-b.vx/sp);q.setFromAxisAngle(ax,sp*dt/BR);b.m.quaternion.premultiply(q)}
       if(c.done){const k=c.sink/.35;b.m.visible=k>0;b.sh.visible=false;b.x+=(GX-b.x)*Math.min(1,dt*16);b.z+=(GZ-b.z)*Math.min(1,dt*16);b.m.position.set(b.x,BR-DP-(1-k)*(1-k)*1.3,b.z)}else{const w=b.wet>0,dp=b.via?0:dip(Math.hypot(b.x-GX,b.z-GZ));b.m.visible=!w||b.wet>.75;b.sh.visible=!w;b.m.position.set(b.x,BR+b.y-dp-(w?(1-b.wet)*6:0),b.z);b.sh.position.set(b.x,.06-dp,b.z)}
+      if(ti>=0&&c!==top)b.m.visible=b.sh.visible=false;
       b.f.visible=b.m.visible;b.f.position.copy(C.position).sub(b.m.position).setLength(BR*1.3).add(b.m.position);
       /* el nom, més gros quan la càmera és lluny */
-      const no=clamp(4-rt,0,1);c.nm.visible=no>0&&!c.done&&e1>.5;if(c.nm.visible){const s=1+e2*1.1;c.nm.material.opacity=no;if(!c.ns)c.ns=c.nm.scale.clone();c.nm.scale.copy(c.ns).multiplyScalar(s);c.nm.position.set(b.x,b.y+BR*2+.35*s,b.z)}
+      const no=clamp(4-rt,0,1);c.nm.visible=no>0&&!c.done&&e1>.5;if(c.nm.visible){const s=1+e2*1.1;c.nm.material.opacity=no;if(!c.ns)c.ns=c.nm.scale.clone();c.nm.scale.copy(c.ns).multiplyScalar(s);const tw=tq.length>3&&ti>=0,k=Math.max(0,ti);c.nm.position.set(b.x+(tw?(k%2?1.25:-1.25)*s:0),b.y+BR*2+(.35+(tw?k>>1:k)*.62)*s,b.z)}
       /* estela del color de la pilota quan va ràpida */
       b.tt-=dt;if((sp>3.5||b.via)&&b.tt<=0&&!c.done){b.tt=.035;const t=b.tr.find(o=>o.l<=0);if(t){t.l=.35;t.q.visible=true;t.q.position.set(b.x,BR+b.y,b.z)}}
       b.tr.forEach(t=>{if(t.l<=0)return;t.l-=dt;const k=Math.max(0,t.l/.35);t.q.material.opacity=k*.55;t.q.scale.setScalar(BR*.9*k+.02);if(t.l<=0)t.q.visible=false})});
@@ -1943,17 +1949,20 @@ function fingers(el,on){const F=new Map(),
 function joy(pad,cb,hx){hx=hx||.5; /* hx: on descansa el joystick, d'esquerra (0) a dreta (1); tocant, surt on hi ha el dit */
   const ll=pad.closest('.lnd'),R=Math.min(innerWidth,innerHeight)*.16;Object.assign(pad.style,{position:'relative',borderRadius:'26px',border:'4px solid #1f2d3d',background:'radial-gradient(circle,#fff,#dbe7ee)',touchAction:'none',overflow:'hidden'});
   const c=(s,css)=>`<i style="position:absolute;width:${s*2}px;height:${s*2}px;margin:-${s}px 0 0 -${s}px;border-radius:50%;left:50%;top:50%;pointer-events:none;${css}"></i>`;pad.innerHTML=c(R,'background:#c4d3dd;border:4px solid #1f2d3d;box-sizing:border-box')+c(R*.5,'background:#ff5a5f;border:5px solid #fff;box-shadow:0 4px 0 rgba(0,0,0,.3);box-sizing:border-box');
-  const[b,k]=pad.children;let x=0,y=0,id=null,room=[1,1,1,1],ox=0,oy=0,lx=0,ly=0,lt=0,tm=null;
+  const[b,k]=pad.children;let x=0,y=0,id=null,ox=0,oy=0,lx=0,ly=0,lt=0,tm=null;
   const show=()=>{if(id===null){for(const e of[b,k]){e.style.left=hx*100+'%';e.style.top='50%'}return} /* en tant per cent: segueix al seu lloc si es gira el mòbil */const r=rect(pad),w=pad.clientLeft,X=ox-r.left-w,Y=oy-r.top-w;b.style.left=X+'px';b.style.top=Y+'px';k.style.left=X+x*R+'px';k.style.top=Y+y*R+'px'};
   /* cada canvi s'envia de seguida (com a molt un cada 45 ms; si no, just quan toca) */
   show();const push=f=>{const n=performance.now(),X=Math.round(x*100)/100,Y=Math.round(y*100)/100;if(!f&&X===lx&&Y===ly&&n-lt<300)return;if(f||n-lt>=45){clearTimeout(tm);tm=null;lx=X;ly=Y;lt=n;cb(X,Y)}else if(!tm)tm=setTimeout(()=>{tm=null;push(1)},45-(n-lt))};
-  /* el centre és exactament on toques: posar-hi el dit no mou mai el ninot. Si hi ha poc lloc fins a la vora de la pantalla, cap allà cal menys recorregut per anar a tota velocitat */
-  const full=R*.8,start=p=>{id=p.id;ox=p.x;oy=p.y;const lim=v=>clamp(v-6,full*.35,full);const[W,H]=turned()?[innerHeight,innerWidth]:[innerWidth,innerHeight];room=[lim(ox),lim(W-ox),lim(oy),lim(H-oy)];mov(p)};
-  const mov=p=>{let dx=(p.x-ox)/room[p.x<ox?0:1],dy=(p.y-oy)/room[p.y<oy?2:3];const m=Math.hypot(dx,dy);
+  /* el centre és exactament on toques: posar-hi el dit no mou mai el ninot */
+  const full=R*.8,start=p=>{id=p.id;ox=p.x;oy=p.y;mov(p)};
+  /* recorregut que cal per anar a tota velocitat en la direcció (ux,uy): menys si la vora de la pantalla és a prop.
+     La direcció és sempre la del dit: abans, a prop de les vores, es torçava cap a la vora i el ninot s'hi quedava encallat */
+  const cal=(ux,uy)=>{const[W,H]=turned()?[innerHeight,innerWidth]:[innerWidth,innerHeight],t=(o,u,M)=>u>.001?(M-o)/u:u<-.001?-o/u:1e9;return clamp(Math.min(t(ox,ux,W),t(oy,uy,H))-8,full*.35,full)};
+  const mov=p=>{let dx=p.x-ox,dy=p.y-oy;const l=Math.hypot(dx,dy)||1;dx/=l;dy/=l;
     /* si el dit va més enllà del cercle, el centre el segueix: en canviar de sentit respon a l'instant */
-    if(m>1){dx/=m;dy/=m;ox=p.x-dx*room[p.x<ox?0:1];oy=p.y-dy*room[p.y<oy?2:3]}
+    const q=l===1&&p.x===ox&&p.y===oy?0:Math.min(1,l/cal(dx,dy));if(l>full){ox=p.x-dx*full;oy=p.y-dy*full}
     /* zona morta petita, i a partir d'allà puja des de zero, sense salt */
-    const q=Math.min(1,m),g=q<.1?0:(q-.1)/.9/q;x=dx*g;y=dy*g;show();push()};
+    const g=q<.1?0:(q-.1)/.9;x=dx*g;y=dy*g;show();push()};
   const free=()=>{id=null;x=y=0;show();push(1)};
   /* mana l'últim dit que ha tocat: un dit que només aguanta el mòbil no bloqueja el joystick. Si s'aixeca, hi torna el que encara hi sigui */
   /* apaïsat, respon tota la pantalla menys els botons: les vores i les cantonades del requadre també */
@@ -2169,7 +2178,7 @@ window.MG3D={busy:()=>!!CUR&&!(CUR.dr>1), /* l'escena encara no s'ha dibuixat */
     cadires:{d:'joy',t:['Mentre sona la música, volteu sols. No toquis el joystick o cauràs de cul!','Quan es talli en sec, gira\'t cap a una cadira lliure amb el joystick i corre a seure. Pots empènyer els altres!','Compte amb els enganys: la música s\'alenteix, s\'accelera, s\'encalla o se\'n va lluny, però si sona encara no val! Si hi caus, passes a voltar un pas més enfora. Qui es queda dret, eliminat!']},
     pica:{d:'run',t:['Mantén premut el botó per córrer cap a la paret i deixa\'l anar per parar. Compte: trigues una mica a frenar!','Mentre l\'ogre pica, corre. Quan es gira, quiet! Si et veu moure\'t, et llança un tronc: toca SALTA just abans que t\'arribi o tornes a la sortida.','L\'ogre enganya! Es queda amb la porra enlaire, fa veure que es gira o es torna a girar de cop. Com més a prop sou, més trampes fa. Guanya qui toca la paret primer; als 60 segons, qui hi és més a prop.']},
     corda:{d:'tap',t:['Dos equips sobre els núvols i un drac afamat al mig. Escolta el tambor i toca el mòbil just a cada cop.','Com més a temps aneu tots, més estireu. Si toques a destemps, rellisques i el teu equip perd terreny.','Toca quan l\'anella arribi al tambor. Cada ronda comença fàcil i es va complicant! Guanya qui tira l\'altre al drac dues vegades: tot l\'equip s\'endú els millors daus.']},
-    cec:{d:'joy',t:['Aneu per parelles i el laberint és a les fosques. Un corre amb el joystick, però a la tele només veu el tros que té al voltant.','L\'altre fa de guia: té el mapa sencer al mòbil i li ha de cridar per on anar. Compte amb els forats, que només els veu el guia: si hi caus, tornes 8 caselles enrere!','Teniu 40 segons! Guanya l\'equip que troba abans el tresor del mig, i llavors als altres els queden 10 segons. Si no hi arriba ningú, el que s\'hi ha acostat més.']},
+    cec:{d:'joy',t:['Aneu per parelles i el laberint és a les fosques. Un corre amb el joystick, però a la tele només veu el tros que té al voltant.','L\'altre fa de guia: té el mapa sencer al mòbil i li ha de cridar per on anar. Compte amb els forats, que només els veu el guia: si hi caus, tornes 8 caselles enrere!','Teniu 60 segons! Guanya l\'equip que troba abans el tresor del mig, i s\'acaba. Si sou 3 equips, se segueix fins que n\'arriba un altre. Si no hi arriba ningú, guanya el que s\'hi ha acostat més.']},
     castellers:{d:'tap',t:['Toca el mòbil quan el casteller que penja sigui just a sobre de la torre. Els dos primers els pots fallar; després, si no toca les espatlles, s\'ensorra tot.','Si cau cap a un costat, la torre s\'hi inclina, i cada cop més! Compensa-ho tirant el següent una mica cap a l\'altra banda. Un gros la mou molt; un prim, gairebé gens.','Teniu 60 segons i dues torres: si la primera cau, en comences una altra. Compta la més alta, encara que s\'hagi ensorrat!']},
     talla:{d:'talla',t:['Al mòbil hi surt la mateixa figura que a la tele. Fes-hi una ratlla amb el dit perquè quedi partida en dues meitats iguals.','Tens 10 segons. La ratlla compta sola, sense confirmar res, i la pots repetir tantes vegades com vulguis.','Tres rondes, cada cop més difícils, i a l\'última només tens una ratlla! Guanya qui suma menys error. Si no talles, és un 50 %.']},
     golf:{d:'sling',t:['Posa el dit al mòbil, estira\'l enrere i deixa\'l anar: la pilota surt cap a l\'altra banda. Com més estires, més fort.','Tots jugueu alhora i en 3 camps diferents, de 60 segons com a molt. Cada camp té un pas estret amb un obstacle. Si caus a l\'aigua, tornes on eres.','Punts a cada camp: 5 per al primer que arriba al forat, 4 per al segon... Si no hi arribes, compta qui és més a prop. Quan arriba el primer, als altres els queden 20 segons (si sou 2, s\'acaba la ronda).']},
