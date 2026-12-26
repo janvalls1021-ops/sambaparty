@@ -516,33 +516,53 @@ const hsl2rgb=(h,s,l)=>{s/=100;l/=100;const k=n=>(n+h/30)%12,a=s*Math.min(l,1-l)
 const lab=c=>{const[r,g,b]=hsl2rgb(...c).map(v=>(v/=255)<=.04045?v/12.92:((v+.055)/1.055)**2.4),l=Math.cbrt(.4122*r+.5363*g+.0515*b),m=Math.cbrt(.2119*r+.6807*g+.1074*b),k=Math.cbrt(.0883*r+.2817*g+.63*b);return[.2105*l+.7936*m-.0041*k,1.978*l-2.4286*m+.4506*k,.0259*l+.7828*m-.8087*k]};
 const cscore=(a,b)=>{const A=lab(a),B=lab(b),d=Math.max(0,Math.hypot(A[0]-B[0],A[1]-B[1],A[2]-B[2])-.01);return Math.round(100*Math.exp(-1*(d/.17)**1.3))};
 const hslS=c=>`hsl(${c[0]} ${c[1]}% ${c[2]}%)`;
+/* quina de les tres barres li hauria donat més punts posada al lloc bo, i cap on s'ha desviat. a: el color del jugador, b: el bo */
+const TONS=[[0,'vermell'],[30,'taronja'],[60,'groc'],[120,'verd'],[180,'turquesa'],[240,'blau'],[285,'lila'],[325,'rosa']];
+function cdiu(a,b){const g=[0,1,2].map(i=>{const c=[...a];c[i]=b[i];return cscore(c,b)}),i=g.indexOf(Math.max(...g)),up=a[i]>b[i];
+  if(i)return'Massa '+(i===1?up?'viu':'apagat':up?'clar':'fosc');
+  /* to: el primer color amb nom cap on s'ha desviat; si s'ha desviat molt, el que ha fet */
+  const d=(a[0]-b[0]+540)%360-180,far=Math.abs(d)>60,w=Math.sign(d)||1;
+  return'Massa '+TONS.map(([h,n])=>{const e=far?Math.abs((h-a[0]+540)%360-180):(w*(h-b[0])+720)%360;return[!far&&e<15?e+360:e,n]}).sort((x,y)=>x[0]-y[0])[0][1]}
+const CMEM=3; /* aquesta ronda és de memòria */
 async function color(list){
-  const pts=new Map(list.map(p=>[p,0])),tot=p=>nPts(pts.get(p)),R=PRAC?1:2,H0=Math.random()*360;
+  const pts=new Map(list.map(p=>[p,0])),rec=new Map(),tot=p=>nPts(pts.get(p)),R=PRAC?1:3,H0=Math.random()*360,ttl=r=>PRAC?'':`<div class="big" style="font-size:30px;color:#ffd166">Color ${r} de ${R}${r===CMEM?' · de memòria':''}</div>`;
+  const show=(r,box,txt)=>body(`<div style="display:grid;gap:14px;justify-items:center">${ttl(r)}<div style="width:min(420px,46vh);aspect-ratio:1;border-radius:40px;${box}</div><div class="big" style="font-size:34px">${txt}</div></div>`);
   for(let r=1;r<=R;r++){
     /* colors ben diferents entre rondes: tons separats 120° */
-    const tg=PRAC?[200,75,50]:[Math.floor((H0+r*120+(Math.random()-.5)*30)%360),45+Math.floor(Math.random()*45),35+Math.floor(Math.random()*35)];
-    info('Color '+r+' de '+R+' · reprodueix-lo al mòbil');foot(list,null,tot);
-    body(`<div style="display:grid;gap:18px;justify-items:center"><div style="width:min(420px,50vh);aspect-ratio:1;border-radius:40px;background:${hslS(tg)};border:8px solid #fff;box-shadow:0 12px 0 rgba(0,0,0,.3)"></div><div class="big" style="font-size:34px">Feu aquest color!</div></div>`);
+    const tg=PRAC?[200,75,50]:[Math.floor((H0+r*120+(Math.random()-.5)*30)%360),45+Math.floor(Math.random()*45),35+Math.floor(Math.random()*35)],mem=r===CMEM,ple=`background:${hslS(tg)};border:8px solid #fff;box-shadow:0 12px 0 rgba(0,0,0,.3)">`;
+    info('Color '+r+' de '+R);foot(list,null,tot);
     if(MG3D.P3)list.forEach(p=>MG3D.P3.paint(p,''));
+    if(mem){
+      show(r,ple,'Memoritzeu-lo!');mgAll(list,{g:'msg',msg:'Mira la tele i memoritza el color!'});await timerBar(4000);
+      show(r,'display:grid;place-items:center;border:8px dashed rgba(255,255,255,.6);font:400 170px/1 \'Lilita One\';color:rgba(255,255,255,.6)">?','Feu-lo de memòria!');
+    }else show(r,ple,'Feu aquest color!');
     const ans=new Map(),prev=new Map();
     /* k: número de la ronda. El mòbil el torna amb el color: un missatge endarrerit de la prova o de la ronda d'abans no compta.
-       from: es comença pel to contrari, perquè sempre calgui moure les barres */
+       from: es comença pel to contrari, perquè sempre calgui moure les barres. De memòria, per un de qualsevol: si no, donaria la resposta */
     const k=Math.floor(Math.random()*1e9),val=v=>Array.isArray(v)&&v[3]===k&&v.slice(0,3).every(Number.isFinite)?[clamp(v[0],0,359),clamp(v[1],0,100),clamp(v[2],0,100)]:null,ok=q=>ans.has(q)?'ok':'';
-    mgAll(list,{g:'color',secs:22,k,from:[(tg[0]+180)%360,60,50]});
-    listen((p,d)=>{const v=val(d.v);if(!v)return;if(d.a==='cprev')prev.set(p,v);if(d.a==='color'&&!ans.has(p)){ans.set(p,v);mg(p,{g:'msg',msg:'Color enviat! Mira la tele'});foot(list,ok,tot)}});
-    list.filter(p=>p.bot).forEach(p=>setTimeout(()=>{if(!ans.has(p)){hit(p);const e=()=>(Math.random()-.5)*2;ans.set(p,[(tg[0]+e()*35+360)%360,Math.max(0,Math.min(100,tg[1]+e()*25)),Math.max(0,Math.min(100,tg[2]+e()*18))]);foot(list,ok,tot)}},5000+Math.random()*12000));
+    mgAll(list,{g:'color',secs:22,k,from:[mem?Math.floor(Math.random()*360):(tg[0]+180)%360,60,50]});
+    /* un cop enviat, encara es pot canviar mentre falti algú: val l'últim que arriba */
+    listen((p,d)=>{const v=val(d.v);if(!v)return;if(d.a==='cprev')prev.set(p,v);if(d.a==='color'){const nou=!ans.has(p);ans.set(p,v);if(nou)foot(list,ok,tot)}});
+    list.filter(p=>p.bot).forEach(p=>setTimeout(()=>{if(!ans.has(p)){hit(p);const e=()=>(Math.random()-.5)*(mem?3:2);ans.set(p,[(tg[0]+e()*35+360)%360,clamp(tg[1]+e()*25,0,100),clamp(tg[2]+e()*18,0,100)]);foot(list,ok,tot)}},5000+Math.random()*12000));
     await timerBar(22000,()=>ans.size>=list.length);
     /* el mòbil envia el color quan el seu compte arriba a zero: s'espera un moment que arribi */
     for(let i=0;i<15&&list.some(p=>!ans.has(p)&&p.online);i++)await sleep(100);await sleep(300);stop();
     /* si tot i així no ha arribat, val el darrer color que tenia al mòbil */
     list.forEach(p=>{if(!ans.has(p)&&prev.has(p))ans.set(p,prev.get(p))});
-    const rows=list.map(p=>{const a=ans.get(p),n=a?cscore(a,tg):0;pts.set(p,pts.get(p)+n);return{p,a,n}}).sort((a,b)=>b.n-a.n);
-    if(MG3D.P3)rows.forEach(r=>MG3D.P3.paint(r.p,r.a?hslS(r.a):'#555'));X.sfx('good');rows.forEach(r=>mg(r.p,{g:'msg',msg:r.a?r.n+' de 100':'No ha arribat cap color'}));foot(list,null,tot);if(MG3D.P3)MG3D.P3.cheer(rows.filter(r=>r.n&&r.n===rows[0].n).map(r=>r.p));
-    body(`<div style="display:grid;gap:18px;justify-items:center;width:100%"><div style="display:flex;align-items:center;gap:14px;font:400 30px 'Lilita One'"><span style="width:90px;height:90px;border-radius:22px;background:${hslS(tg)};border:5px solid #fff"></span>Objectiu</div><div style="display:flex;flex-wrap:wrap;gap:14px;justify-content:center">${rows.map(r=>`<div style="display:grid;justify-items:center;gap:6px;font:400 22px 'Lilita One'"><div style="position:relative;width:110px;height:110px;border-radius:24px;overflow:hidden;border:4px solid #fff"><i style="position:absolute;inset:0 50% 0 0;background:${hslS(tg)}"></i><i style="position:absolute;inset:0 0 0 50%;background:${r.a?hslS(r.a):'#555'}"></i></div><b style="font:400 40px/1 'Lilita One';color:${r.n===rows[0].n?'#ffd166':'#fff'}">${r.n}<small style="font-size:20px;opacity:.8">/100</small></b><span style="display:flex;align-items:center;gap:6px">${headHTML(r.p,28)}${esc(r.p.name)}</span></div>`).join('')}</div></div>`);
-    await sleep(4600);
+    const rows=list.map(p=>{const a=ans.get(p);return{p,a,n:a?cscore(a,tg):0}}).sort((a,b)=>b.n-a.n),top=rows[0].n;
+    foot(list,null,tot);
+    body(`<div style="display:grid;gap:14px;justify-items:center;width:100%">${ttl(r)}<div style="display:flex;align-items:center;gap:14px;font:400 30px 'Lilita One'"><span style="width:90px;height:90px;border-radius:22px;background:${hslS(tg)};border:5px solid #fff"></span>Objectiu</div><div style="display:flex;flex-wrap:wrap;gap:14px;justify-content:center">${rows.map(r=>`<div class="cq" style="display:grid;justify-items:center;gap:6px;font:400 22px 'Lilita One';opacity:0;transform:scale(.4);transition:transform .3s cubic-bezier(.2,1.6,.4,1),opacity .15s"><div style="position:relative;width:110px;height:110px;border-radius:24px;overflow:hidden;border:4px solid #fff"><i style="position:absolute;inset:0 50% 0 0;background:${hslS(tg)}"></i><i style="position:absolute;inset:0 0 0 50%;background:${r.a?hslS(r.a):'#555'}"></i></div><b style="font:400 40px/1 'Lilita One';color:${r.n===top?'#ffd166':'#fff'}">${r.n}<small style="font-size:26px"> %</small></b><span style="display:flex;align-items:center;gap:6px">${headHTML(r.p,28)}${esc(r.p.name)}</span></div>`).join('')}</div></div>`);
+    /* es destapen un a un, del pitjor al millor; el mòbil de cadascú no ho diu abans que la tele */
+    const cq=document.querySelectorAll('#mgBody .cq');await sleep(900);
+    for(let i=rows.length-1;i>=0;i--){const q=rows[i];pts.set(q.p,pts.get(q.p)+q.n);if(!mem)rec.set(q.p,(rec.get(q.p)||0)+q.n);
+      if(cq[i]){cq[i].style.opacity=1;cq[i].style.transform='none'}if(MG3D.P3)MG3D.P3.paint(q.p,q.a?hslS(q.a):'#555');foot(list,null,tot);
+      mg(q.p,q.a?{g:'colres',a:q.a,b:tg,pt:q.n,sum:PRAC?null:pts.get(q.p),diu:q.n>=95?'Gairebé idèntic!':cdiu(q.a,tg)}:{g:'msg',msg:'No ha arribat cap color'});
+      if(i){X.sfx('tick');await sleep(i===1?1000:600)}}
+    X.sfx('good');if(MG3D.P3)MG3D.P3.cheer(rows.filter(q=>q.n&&q.n===top).map(q=>q.p));
+    await sleep(3600);
   }
-  /* guanya qui suma més punts; al podi surten els punts (mgLabel) */
-  const ranked=rankBy(list,p=>pts.get(p));ranked.forEach(p=>{p.mgLabel=tot(p);if(pts.get(p))p.mgRec={v:pts.get(p)}});return ranked;
+  /* guanya qui suma més punts; al podi surten els punts (mgLabel). El rècord només compta els dos primers colors: els de sempre, sense el de memòria */
+  const ranked=rankBy(list,p=>pts.get(p));ranked.forEach(p=>{p.mgLabel=tot(p);if(rec.get(p))p.mgRec={v:rec.get(p)}});return ranked;
 }
 
 /* ======================================================================
@@ -636,7 +656,7 @@ const HOW={
   dibuixa:{d:'draw',t:['Cadascú dibuixa una vegada una paraula secreta al mòbil, i es veu a la tele.','Tries entre 3 paraules. Els altres escriuen què creuen que és: 40 segons (30 si sou 6 o més).','2 punts per al primer que ho endevina i 1 per als altres. Qui dibuixa guanya 1 punt si algú ho encerta.']},
   mentider:{d:'type',t:['Tothom rep la mateixa paraula menys l\'impostor, que només té una pista difícil.','Per torns, cadascú escriu una paraula-pista (20 s) i surt a la tele. Després voteu qui és l\'impostor (25 s).','2 punts si votes bé l\'impostor. L\'impostor guanya 3 punts si s\'escapa, o 1 si l\'enxampeu però endevina la paraula, i 1 més per cada jugador que voti malament.']},
   mesmenys:{d:'choice',t:['Surt una dada i una altra cosa del mateix tema sense el número.','Tria si en té MÉS o MENYS (10 segons). Si falles, quedes eliminat (si falleu tots, seguiu tots).','Guanya qui encerta més seguides. Si hi ha empat, es tira el dau.']},
-  color:{d:'slider',t:['2 colors. Cada color surt a la tele 22 segons.','Mou les 3 barres del mòbil (to, intensitat, llum) fins que sigui igual i prem Enviar.','Cada color val fins a 100 punts: com més s\'hi assembli, més punts. Si no envies, val el que tinguis al final.']},
+  color:{d:'slider',t:['3 colors, 22 segons cadascun. L\'últim només el veureu 4 segons: s\'ha de fer de memòria!','Mou les 3 barres del mòbil (to, intensitat, llum) fins que sigui igual i prem Enviar. Encara el pots canviar mentre falti algú.','Cada color et dona un percentatge d\'encert, i cada 1 % és un punt. Guanya qui en suma més. Si no envies, val el que tinguis al final.']},
   atura:{d:'stop',t:['Són 3 rondes. La tele et demana un temps, entre 5 i 10 segons. A l\'última, amb decimals!','Als 3 segons baixa el teló i tapa el cronòmetre: compta mentalment i prem PARA! quan creguis que hi ets.','Guanya qui s\'equivoca de menys segons sumant les 3 rondes (3 per ronda com a màxim). Si no prems, comptes 3.']},
   mapa:{d:'map',t:['3 ciutats del món (fàcil, mitjana i difícil), 25 segons cadascuna. Fes zoom al mapa del mòbil, toca on creguis que és i confirma. Si no confirmes, val l\'últim punt que hagis posat.','Cada ciutat val fins a 100 punts: en perds 1 per cada 50 km que fallis. A 5.000 km o més, zero.','Guanya qui suma més punts amb les 3 ciutats. Si hi ha empat, es tira el dau.']}
 };
@@ -1028,26 +1048,30 @@ window.Minigames={
       const iv=setInterval(()=>{if(!document.body.contains(c)){clearInterval(iv);return}flush()},90);
       return;
     }
+    if(d.g==='colres'){
+      const q=(c,t)=>`<div style="flex:1;background:${hslS(c)};display:flex;align-items:flex-end;justify-content:center;padding:8px"><span style="background:#fffdf6;color:#1f2d3d;border-radius:12px;padding:2px 12px;font:400 20px 'Lilita One'">${t}</span></div>`;
+      box.innerHTML=`<div class="sd"><div class="fill" style="display:flex;border-radius:22px;border:4px solid #1f2d3d;overflow:hidden">${q(d.a,'El teu')}${q(d.b,'El bo')}</div><div class="col" style="text-align:center"><h2 style="font-size:44px;line-height:1;margin:0">${d.pt} %<small style="display:block;font-size:20px;line-height:1.3">d'encert</small></h2><p style="font-size:22px;font-weight:800;margin:0">${esc(d.diu)}</p>${d.sum==null?'':`<p style="margin:0">En total, ${nPts(d.sum)}</p>`}</div></div>`;return}
     if(d.g==='color'){
       /* la mostra del teu color ocupa mitja pantalla, per comparar-la bé amb la tele */
       let c=(d.from||[180,60,50]).slice();const ct0=Date.now(),secs=d.secs||22;
       box.innerHTML=`<div class="sd"><div id="csw" class="fill"><b id="ccd"></b></div>
-        <div class="col"><div id="cbars">${['To','Intensitat','Llum'].map(t=>`<div><b>${t}</b><div class="cbar" role="slider" aria-label="${t}"><i></i></div></div>`).join('')}</div>
+        <div class="col" style="height:100%"><div id="cbars">${['To','Intensitat','Llum'].map(t=>`<div><b>${t}</b><div class="cbar" role="slider" aria-label="${t}"><i></i></div></div>`).join('')}</div>
         <div class="row"><button id="csend" style="min-height:44px">Enviar</button></div></div></div>`;
-      if(!$('#cbarCss')){const st=document.createElement('style');st.id='cbarCss';st.textContent='#pGame #csw{position:relative;border-radius:22px;border:4px solid #1f2d3d}#ccd{position:absolute;right:10px;top:10px;background:#fffdf6;border:3px solid #1f2d3d;border-radius:14px;padding:0 10px;font:400 26px/36px "Lilita One"}#cbars b{display:block;font:800 14px/16px Nunito,sans-serif}.cbar{position:relative;box-sizing:border-box;height:38px;border-radius:16px;border:3px solid #1f2d3d;margin:2px 0 6px}.cbar i{position:absolute;top:-6px;width:40px;height:44px;box-sizing:border-box;margin-left:-20px;border-radius:14px;background:#fff;border:4px solid #1f2d3d;pointer-events:none}';document.head.appendChild(st)}
+      if(!$('#cbarCss')){const st=document.createElement('style');st.id='cbarCss';st.textContent='#pGame #csw{position:relative;border-radius:22px;border:4px solid #1f2d3d}#ccd{position:absolute;right:10px;top:10px;background:#fffdf6;border:3px solid #1f2d3d;border-radius:14px;padding:0 10px;font:400 26px/36px "Lilita One"}#cbars{flex:0 1 200px;min-height:0;display:flex;flex-direction:column;gap:6px}#cbars>div{flex:1 1 0;min-height:0;display:flex;flex-direction:column;gap:3px}#cbars b{font:800 14px/15px Nunito,sans-serif}.cbar{position:relative;box-sizing:border-box;flex:1 1 0;min-height:0;border-radius:14px;border:3px solid #1f2d3d}.cbar i{position:absolute;top:-6px;bottom:-6px;width:40px;box-sizing:border-box;margin-left:-20px;border-radius:14px;background:#fff;border:4px solid #1f2d3d;pointer-events:none}';document.head.appendChild(st)}
       /* barres pròpies: les del navegador, a l'iPhone només es mouen si agafes just el botonet. Aquí val tocar o arrossegar a qualsevol lloc;
          si el dit cau entre dues barres, mou la més propera, i no la deixa fins que l'aixeques */
-      const MX=[359,100,100],bars=[...box.querySelectorAll('.cbar')],on=new Map();
+      let fi=false;const MX=[359,100,100],bars=[...box.querySelectorAll('.cbar')],on=new Map();
       const up=()=>{bars.forEach((b,i)=>b.firstChild.style.left=`calc(20px + (100% - 40px)*${c[i]/MX[i]})`);$('#csw').style.background=hslS(c);
         bars[0].style.background='linear-gradient(90deg,'+[0,60,120,180,240,300,359].map(h=>`hsl(${h} 80% 50%)`).join()+')';bars[1].style.background=`linear-gradient(90deg,hsl(${c[0]} 0% ${c[2]}%),hsl(${c[0]} 100% ${c[2]}%))`;bars[2].style.background=`linear-gradient(90deg,#000,hsl(${c[0]} ${c[1]}% 50%),#fff)`};
-      const mv=e=>{const i=on.get(e.id),r=MG3D.rect(bars[i]);c[i]=Math.round(clamp((e.x-r.left-23)/(r.width-46),0,1)*MX[i]);up()};
+      const mv=e=>{if(fi)return;const i=on.get(e.id),r=MG3D.rect(bars[i]);c[i]=Math.round(clamp((e.x-r.left-23)/(r.width-46),0,1)*MX[i]);up()};
       MG3D.fingers($('#cbars'),{down(e){const far=b=>{const r=MG3D.rect(b);return Math.abs(e.y-r.top-r.height/2)};on.set(e.id,bars.reduce((m,b,i)=>far(b)<far(bars[m])?i:m,0));mv(e)},move:mv,up(e){on.delete(e.id)}});up();
       /* fins que no s'acaba el temps, val l'últim que hagis posat */
-      const e=$('#ccd');let lc='',ls=-1,sentC=false;const put=a=>send(a,[...c,d.k]),fin=()=>{if(sentC)return;sentC=true;clearInterval(iv);put('color')};
+      const e=$('#ccd');let lc='',ls=-1,sentC=false;const put=a=>{lc=c.join();send(a,[...c,d.k])};
       const tick=()=>{if(!document.body.contains(e)){clearInterval(iv);return}
         const l=Math.max(0,Math.ceil(secs-(Date.now()-ct0)/1000));if(l!==ls){ls=l;e.textContent=l+' s';e.style.color=l<=5?'#ff5a5f':'';if(l<=5&&l>0)try{navigator.vibrate(60)}catch(x){}}
-        if(l<=0){fin();return}const n=c.join();if(n!==lc){lc=n;put('cprev')}},iv=setInterval(tick,250);tick();
-      $('#csend').onclick=fin;
+        if(l<=0){fi=true;clearInterval(iv);put('color');return}if(c.join()!==lc)put(sentC?'color':'cprev')},iv=setInterval(tick,250);tick();
+      /* un cop enviat, el que canviïs s'envia sol */
+      $('#csend').onclick=()=>{if(fi)return;sentC=true;put('color');$('#csend').textContent='Enviat ✓ Encara el pots canviar'};
       return;
     }
     if(d.g==='stopwatch'){

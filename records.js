@@ -7,7 +7,7 @@ const KEY='sp-records',TOP=10,f=(v,d)=>v.toFixed(d).replace('.',',');
 const DEF={
   salta:{up:1,t:'Qui ha pujat més amunt',s:v=>v+' m',des:1798248914351},
   castellers:{up:1,t:'El castell més alt',s:v=>v+' pisos'},
-  color:{up:1,t:'Punts sumant els dos colors, de 200',s:v=>v+' punts'},
+  color:{up:1,t:'Punts dels dos primers colors, de 200',s:v=>v+' punts'},
   talla:{t:'Error sumat de tots els talls',s:v=>f(v,1)+' % d\'error'},
   atura:{t:'Qui s\'ha acostat més al segon exacte',s:v=>'±'+f(v,3)+' s'},
   cegues:{t:'Qui s\'ha aturat més a prop de l\'objectiu',s:v=>'±'+f(v,2)+' m'},

@@ -1773,12 +1773,18 @@ function open(list,o){
     else{P.add(box(2.06,.8,.14),col,[0,.4,.5]);for(const q of[-.7,.7])P.add(box(.12,.5,.5),kit.tone(col,-.2),[q,.22,.3])}
     s.pod=P.mesh();s.pod.position.z=1.15;g.add(s.pod);
     s.lamp=new THREE.Mesh(desk?box(2.36,.07,1.4):box(2.12,.08,.2),new THREE.MeshBasicMaterial({color:'#ffd166'}));s.lamp.position.set(0,desk?1.0:.84,desk?1.15:1.65);g.add(s.lamp);
-    const c=document.createElement('canvas');c.width=420;c.height=190;s.cv=c.getContext('2d');s.tex=new THREE.CanvasTexture(c);s.tex.colorSpace=THREE.SRGBColorSpace;s.tex.anisotropy=4;const pl=new THREE.Mesh(new THREE.PlaneGeometry(1.82,desk?.82:.72),new THREE.MeshBasicMaterial({map:s.tex,toneMapped:false}));pl.position.set(0,desk?.55:.4,desk?1.83:1.73);g.add(pl);
+    const c=document.createElement('canvas');c.width=420;c.height=190;s.cv=c.getContext('2d',{willReadFrequently:true}); /* a la memòria normal: si és a la gràfica, cada canvi de punts fa una estrebada */s.tex=new THREE.CanvasTexture(c);s.tex.colorSpace=THREE.SRGBColorSpace;s.tex.anisotropy=4;const pl=new THREE.Mesh(new THREE.PlaneGeometry(1.82,desk?.82:.72),new THREE.MeshBasicMaterial({map:s.tex,toneMapped:false}));pl.position.set(0,desk?.55:.4,desk?1.83:1.73);g.add(pl);
     const X=s.obj=new THREE.Group(),B=kit.Part();g.add(X);
     if(o.prop==='btn'){s.btn=button();X.add(s.btn);X.position.set(.55,1.15,1.2)}
     else if(o.prop==='keys'){B.add(box(.95,.1,.8),'#2b3442',[0,.05,0]);B.add(box(.8,.04,.2),'#b9f3c1',[0,.11,-.25]);for(let r=0;r<3;r++)for(let k=0;k<4;k++)B.add(box(.15,.06,.12),k===3?'#ff9d3c':'#fff3d8',[-.3+k*.2,.12,-.03+r*.16]);X.add(B.mesh());X.position.set(.5,1.15,1.15);X.rotation.x=.28}
     else if(o.prop==='globe'){B.add(cyl(.26,.32,.08,20),'#7a4a28',[0,.04,0]);B.add(cyl(.05,.05,.2,8),'#ffc93c',[0,.15,0]);B.add(new THREE.TorusGeometry(.47,.035,8,30,Math.PI),'#ffc93c',[0,.68,0],{r:[0,0,-Math.PI/2+.3]});X.add(B.mesh());const E=kit.Part();E.add(kit.ball(24,18),(a,b,c)=>Math.sin(a*8+b*5)+Math.sin(c*9-b*6)+Math.sin(b*11+a*3)>.55?'#6fc95c':'#3aa5e8',[0,0,0],{s:.41});s.glb=E.mesh();s.glb.position.y=.68;s.glb.rotation.z=.3;X.add(s.glb);X.position.set(.62,1.15,1.15)}
-    else if(o.prop==='easel'){for(const q of[-.5,.5])B.add(box(.09,2.6,.09),'#a5713f',[q,1.2,.05],{r:[-.1,0,q>0?.1:-.1]});B.add(box(.09,2.4,.09),'#8a5a35',[0,1.15,-.4],{r:[.25,0,0]});B.add(box(1.5,.1,.2),'#a5713f',[0,1.02,.16]);B.add(box(1.42,1.3,.08),'#fff3d8',[0,1.72,.1]);X.add(B.mesh());s.cloth=new THREE.Mesh(new THREE.PlaneGeometry(1.26,1.14),new THREE.MeshBasicMaterial({color:'#ffffff',toneMapped:false}));s.cloth.position.set(0,1.72,.15);X.add(s.cloth);X.position.set(.78,0,.45)}
+    else if(o.prop==='easel'){for(const q of[-.5,.5])B.add(box(.09,2.6,.09),'#a5713f',[q,1.2,.05],{r:[-.1,0,q>0?.1:-.1]});B.add(box(.09,2.4,.09),'#8a5a35',[0,1.15,-.4],{r:[.25,0,0]});B.add(box(1.5,.1,.2),'#a5713f',[0,1.02,.16]);B.add(box(1.42,1.3,.08),'#fff3d8',[0,1.72,.1]);X.add(B.mesh());s.cloth=new THREE.Mesh(new THREE.PlaneGeometry(1.26,1.14),new THREE.MeshBasicMaterial({color:'#ffffff',toneMapped:false}));s.cloth.position.set(0,1.72,.15);X.add(s.cloth);
+      /* la taca de pintura ja està feta i amagada: en pintar només creix (res de textures noves a mitja partida, que feien estrebades) */
+      {const m=new THREE.MeshBasicMaterial({color:'#ffffff',toneMapped:false}),B2=(l,f)=>{const p=[],ix=[];l.forEach(q=>f(q,p,ix));return new THREE.Mesh(geoOf(p,null,ix),m)},disc=([x,y,r],p,ix)=>{const b=p.length/3;p.push(x,y,0);for(let k=0;k<=24;k++){const a=k/24*Math.PI*2;p.push(x+Math.cos(a)*r,y+Math.sin(a)*r,0);if(k)ix.push(b,b+k,b+k+1)}},bl=[[0,0,.42]];
+        for(let k=0;k<11;k++){const a=k*.571+rnd(-.2,.2),r=rnd(.06,.17);bl.push([Math.cos(a)*rnd(.3,.59-r),Math.sin(a)*rnd(.28,.44-r*.5),r])}
+        const dr=[0,1,2,3].map(k=>[-.33+k*.22+rnd(-.05,.05),rnd(.024,.045),rnd(.42,.6)]);
+        s.taca=new THREE.Group();s.taca.position.set(0,1.77,.16);s.gota=B2(dr,([x,r,h],p,ix)=>{const b=p.length/3;p.push(x-r,0,0,x+r,0,0,x-r,-h+r,0,x+r,-h+r,0);ix.push(b,b+2,b+1,b+1,b+2,b+3);disc([x,-h+r,r],p,ix)});s.gota.scale.y=.01;s.taca.add(B2(bl,disc),s.gota);s.taca.scale.setScalar(.001);X.add(s.taca)}
+      X.position.set(.78,0,.45)}
     const Q=kit.Part();Q.add(cyl(.95,1.02,.34,30),kit.tone(col,.25),[0,.17,0]);s.step=Q.mesh();g.add(s.step);
     s.hole=new THREE.Mesh(new THREE.CircleGeometry(1.05,30),new THREE.MeshBasicMaterial({color:'#120a14'}));s.hole.rotation.x=-Math.PI/2;s.hole.position.y=.09;s.hole.visible=false;g.add(s.hole);
     s.a=actor(g,A.charOf(p),{bare:1});s.a.g.scale.setScalar(1.15);s.ax=o.prop==='easel'?-.5:0;s.a.g.position.x=s.step.position.x=s.hole.position.x=s.ax;S.add(g);return s}),of=new Map(seats.map(s=>[s.p,s]));
@@ -1796,13 +1802,14 @@ function open(list,o){
   let tt=0;
   const step=dt=>{tt+=dt;
     bulbs[0].material.color.set(Math.floor(tt*2.4)%2?'#fff6cf':'#ff9d3c');bulbs[1].material.color.set(Math.floor(tt*2.4)%2?'#ff9d3c':'#fff6cf');
-    seats.forEach(s=>{const a=s.a,m=a.m;a.ph+=dt;s.hit+=dt;s.jump+=dt;m.spr.act=s.hit<HIT?press(s.hit):null;if(s===art){s.br=Math.max(0,s.br-dt);const u=s.br>0?1:0;s.bx+=(s.tx-s.bx)*Math.min(1,dt*10);s.by+=(s.ty-s.by)*Math.min(1,dt*10);m.spr.act={kind:'paint',x:s.bx*.5+Math.sin(tt*15)*.07*u,y:s.by*.8+Math.cos(tt*13)*.1*u}}
+    seats.forEach(s=>{const a=s.a,m=a.m;a.ph+=dt;s.hit+=dt;s.jump+=dt;if(s.pt)drip(s,dt);m.spr.act=s.hit<HIT?press(s.hit):null;if(s===art){s.br=Math.max(0,s.br-dt);const u=s.br>0?1:0;s.bx+=(s.tx-s.bx)*Math.min(1,dt*10);s.by+=(s.ty-s.by)*Math.min(1,dt*10);m.spr.act={kind:'paint',x:s.bx*.5+Math.sin(tt*15)*.07*u,y:s.by*.8+Math.cos(tt*13)*.1*u}}
       if(s.btn)s.btn.cap.position.y=.14-(s.hit>.16&&s.hit<.36?.1:0);if(s.glb)s.glb.rotation.y+=dt*(s.hit<2?9*(1-s.hit/2):.25);
       let y=.34;if(s.jump<1.6)y+=Math.abs(Math.sin(s.jump*Math.PI*2.5))*.75*(1-s.jump/2);
       m.spr.air=s.jump<1.6?.35:0;
       if(s.out==='drop'){s.vy-=20*dt;s.y+=s.vy*dt;y+=s.y;a.g.rotation.y+=dt*4;if(s.y<-5)a.g.visible=false}
       a.g.position.y=s===art?y-.34+lad.h:y;m.anim(a.ph,0)});
     fx.step(dt);st.render()};
+  const drip=(s,dt)=>{const t=s.pt.t+=dt,u=clamp(t/.28,0,1),v=clamp((t-.2)/1.1,0,1);s.taca.scale.setScalar(Math.max(.001,1+2.7*(u-1)**3+1.7*(u-1)**2));s.gota.scale.y=Math.max(.01,1-(1-v)**2);if(v>=1)s.pt=null};
   const reset=s=>{s.out=null;s.y=s.vy=0;s.hole.visible=false;s.step.visible=true;s.a.g.visible=true;s.a.g.position.set(s.ax,.34,0);s.a.g.rotation.set(0,0,0)};
   const go=(s,k)=>{if(!s||s.out)return;s.out=k;s.y=s.vy=0;s.a.pose('tied');if(k==='drop'){s.hole.visible=true;s.step.visible=false;s.vy=2.5}};
   let last=performance.now();const tick=now=>{if(CUR!==st)return;step(Math.min(.05,Math.max(0,(now-last)/1000)));last=now;requestAnimationFrame(tick)};requestAnimationFrame(tick);
@@ -1812,7 +1819,8 @@ function open(list,o){
     hit(p){const s=of.get(p);if(s&&!s.out&&s.hit>=HIT)s.hit=0},
     cheer(ps){ps.forEach(p=>{const s=of.get(p);if(!s||s.out)return;s.jump=0;s.a.pose('win');fx.burst(s.x,3.4,.6,26)})},
     drop(ps){ps.forEach(p=>go(of.get(p),'drop'))},
-    paint(p,c){const s=of.get(p);if(s&&s.cloth){s.cv.fillStyle=c||'#ffffff';s.cloth.material.color.set(s.cv.fillStyle);s.hit=0} /* el canvas ho passa a hexadecimal: THREE no entén hsl() amb espais */},
+    /* sense color, tela blanca; amb color, la taca creix i regalima. El canvas passa el color a hexadecimal: THREE no entén hsl() amb espais */
+    paint(p,c){const s=of.get(p);if(!s||!s.cloth)return;s.hit=0;s.gota.scale.y=.01;s.taca.scale.setScalar(.001);s.pt=null;if(!c)return;s.cv.fillStyle=c;const h=s.cv.fillStyle,k=s.g.scale.x;s.taca.children[0].material.color.set(h);s.pt={t:0};fx.burst(s.g.position.x+.78*k,1.9*k,1.2,14,[h],.8)},
     /* el dibuixant del torn: pinzell a la mà, sense cartell ni atrezzo de concursant */
     painter(p){const all=s=>[s.pod,s.lamp,s.step,s.obj].concat(s.g.children.filter(c=>c.isMesh&&c.material.map===s.tex));if(art){all(art).forEach(m=>m.visible=true);art.brush.parent.remove(art.brush);art.a.g.scale.setScalar(1.15);const o=art;art=null;reset(o)}
       const s=of.get(p);if(!lad){const P=kit.Part();for(const q of[-.8,.8])P.add(box(.16,1,.16),'#a5713f',[q,.5,.5]),P.add(box(.16,1,.16),'#8a5a35',[q,.5,-.4]);for(let i=1;i<6;i++)P.add(box(1.6,.025,.2),'#c98f56',[0,i/6,.5]);P.add(box(2.3,.04,1.5),'#ffc93c',[0,.98,0]);lad={g:P.mesh(),h:1};S.add(lad.g)}
