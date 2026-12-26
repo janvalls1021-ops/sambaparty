@@ -7,7 +7,9 @@
 const T=()=>window.THREE;
 const W0=17*368/1160,H0=17,S0=5.4; /* mida del sprite antic · escala del personatge al món del tauler */
 
-function make(ch,raw){
+/* a partir de la segona vegada, el mateix personatge es munta repetint les peces ja calculades (Fig.tape, a figures.js) */
+const make=(ch,raw)=>Fig.tape(keyOf(ch)+(raw?'|r':''),()=>make0(ch,raw));
+function make0(ch,raw){
   const THREE=T(),PS=Persona,G=()=>new THREE.Group();
   /* root (gira en horitzontal) → lift (salts) → sq (aixafar des dels peus) → piv (girs, pel mig del cos) → body */
   const root=G(),lift=G(),sq=G(),pv=G(),body=G();root.add(lift);lift.add(sq);sq.add(pv);pv.add(body);

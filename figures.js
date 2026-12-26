@@ -27,25 +27,37 @@ function skinRings(rows,seg){
   for(const [r,up] of[[0,0],[n-1,1]]){const k=p.length/3,m=[0,0,0];rows[r].forEach(v=>v.forEach((x,q)=>m[q]+=x/seg));p.push(...m);for(let j=0;j<seg;j++){const a=r*seg+j,b=r*seg+(j+1)%seg;up?ix.push(a,k,b):ix.push(a,b,k)}}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setIndex(ix);g.computeVertexNormals();return g}
 /* cos vertical: anells [y, radi x, radi z, desplaçament z], de baix a dalt; mod(angle,k) fa plecs */
-function loft(R,o){o=o||{};const seg=o.seg||20,sub=o.sub||4,rows=[];
+function loft0(R,o){o=o||{};const seg=o.seg||20,sub=o.sub||4,rows=[];
   for(let i=0;i<R.length-1;i++)for(let s=0;s<(i===R.length-2?sub+1:sub);s++){const t=s/sub,at=q=>cr((R[i-1]||R[i])[q]||0,R[i][q]||0,R[i+1][q]||0,(R[i+2]||R[i+1])[q]||0,t),y=R[i][0]+(R[i+1][0]-R[i][0])*t,rx=Math.max(.001,at(1)),rz=Math.max(.001,at(2)),z=at(3),k=(i+t)/(R.length-1),row=[];
     for(let j=0;j<seg;j++){const a=j/seg*TAU,m=o.mod?o.mod(a,k):1;row.push([Math.cos(a)*rx*m,y,Math.sin(a)*rz*m+z])}rows.push(row)}
   return skinRings(rows,seg)}
 /* extremitat o floc de cabell: punts [x,y,z,radi] seguint una corba; flat aplana la secció */
-function tube(P,o){o=o||{};const THREE=T(),seg=o.seg||10,sub=o.sub||4,rows=[],pts=[];
+function tube0(P,o){o=o||{};const THREE=T(),seg=o.seg||10,sub=o.sub||4,rows=[],pts=[];
   for(let i=0;i<P.length-1;i++)for(let s=0;s<(i===P.length-2?sub+1:sub);s++){const t=s/sub;pts.push([0,1,2,3].map(q=>cr((P[i-1]||P[i])[q],P[i][q],P[i+1][q],(P[i+2]||P[i+1])[q],t)))}
   const ref=new THREE.Vector3(0,0,1),t=new THREE.Vector3(),u=new THREE.Vector3(),v=new THREE.Vector3();
   pts.forEach((q,i)=>{const a=pts[Math.max(0,i-1)],b=pts[Math.min(pts.length-1,i+1)];t.set(b[0]-a[0],b[1]-a[1],b[2]-a[2]).normalize();u.crossVectors(t,ref);if(u.lengthSq()<.02)u.crossVectors(t,new THREE.Vector3(1,0,0));u.normalize();v.crossVectors(u,t);
     const r=Math.max(.001,q[3]),f=o.flat||1,row=[];for(let j=0;j<seg;j++){const c=Math.cos(j/seg*TAU)*r,s=Math.sin(j/seg*TAU)*r*f;row.push([q[0]+u.x*c+v.x*s,q[1]+u.y*c+v.y*s,q[2]+u.z*c+v.z*s])}rows.push(row)});
   return skinRings(rows,seg)}
-const ball=(a,b)=>new (T().SphereGeometry)(1,a||16,b||12);
-const ring=(r,t,a)=>new (T().TorusGeometry)(r,t,8,a||28);
+/* TAPE: el mateix personatge es munta molts cops (tauler, prova, partida i podi de cada joc) i sempre surt igual. El segon cop es graven les peces ja fetes,
+   en ordre, i a partir del tercer es repeteixen sense tornar-les a calcular. Fig.tape(clau,f) crida f gravant o repetint; el que es fa fora de tape, com sempre */
+let TP=null;const TAPES=new Map(),SEEN=new Set(),TMAX=12;
+const gin=g=>{const a=g.attributes;return{p:a.position.array,n:a.normal&&a.normal.array,c:a.color&&a.color.array,u:a.uv&&a.uv.array,i:g.index&&g.index.array}};
+const gout=(r,own)=>{const THREE=T(),g=new THREE.BufferGeometry(),at=(k,a,n)=>a&&g.setAttribute(k,new THREE.BufferAttribute(own?a.slice():a,n));at('position',r.p,3);at('normal',r.n,3);at('color',r.c,3);at('uv',r.u,2);if(r.i)g.setIndex(new THREE.BufferAttribute(r.i,1));return g};
+/* les formes soltes es copien: qui les demana les pot deformar */
+const taped=f=>(...a)=>{if(!TP)return f(...a);if(TP.play){const r=TP.g[TP.j++];if(!r)throw new Error('tape');return gout(r,1)}const g=f(...a),r=gin(g);for(const k in r)if(r[k]&&k!=='i')r[k]=r[k].slice();TP.g.push(r);return g};
+function tape(key,f){if(TP)return f();let t=TAPES.get(key);if(!t&&!SEEN.has(key)){if(SEEN.size>200)SEEN.clear();SEEN.add(key);return f()}
+  const play=!!t;if(!t)t={g:[],m:[]};TP={g:t.g,m:t.m,play,j:0,k:0};let ok=false;
+  try{const r=f();ok=!play||TP.j===t.g.length&&TP.k===t.m.length;if(ok)return r}catch(e){if(!play)throw e}finally{TP=null;TAPES.delete(key);if(ok){TAPES.set(key,t);if(TAPES.size>TMAX)TAPES.delete(TAPES.keys().next().value)}}
+  return f()} /* si la gravació no quadra, es munta de nou com sempre */
+const loft=taped(loft0),tube=taped(tube0);
+const ball=taped((a,b)=>new (T().SphereGeometry)(1,a||16,b||12));
+const ring=taped((r,t,a)=>new (T().TorusGeometry)(r,t,8,a||28));
 
 /* una articulació: ajunta peces de colors en una sola malla */
 const COLS=new Map(),colOf=s=>{let c=COLS.get(s);if(!c){if(COLS.size>20000)COLS.clear();COLS.set(s,c=new (T().Color)(s))}return c}; /* llegir un color escrit és lent: cada un, una sola vegada */
 function Part(){const THREE=T(),P=[],N=[],C=[],I=[],m=new THREE.Matrix4(),q=new THREE.Quaternion(),V=(a,d)=>a===undefined?d.clone():typeof a==='number'?new THREE.Vector3(a,a,a):new THREE.Vector3(...a);
   const nm=new THREE.Matrix3(),fr=Math.fround;
-  const api={add(geo,col,pos,o){o=o||{};q.setFromEuler(new THREE.Euler(...(o.r||[0,0,0])));m.compose(V(pos,new THREE.Vector3()),q,V(o.s,new THREE.Vector3(1,1,1)));nm.getNormalMatrix(m);
+  const api={add(geo,col,pos,o){if(TP&&TP.play)return api;o=o||{};q.setFromEuler(new THREE.Euler(...(o.r||[0,0,0])));m.compose(V(pos,new THREE.Vector3()),q,V(o.s,new THREE.Vector3(1,1,1)));nm.getNormalMatrix(m);
       /* directament sobre les llistes de números: es fa milers de vegades en carregar l'illa */
       const p=geo.attributes.position.array,w=geo.attributes.normal.array,e=m.elements,h=nm.elements,b=P.length/3,n=geo.attributes.position.count,fn=typeof col==='function',c0=fn?null:colOf(col);
       for(let i=0;i<n*3;i+=3){const x=p[i],y=p[i+1],z=p[i+2],u=w[i],v=w[i+1],t=w[i+2];
@@ -53,7 +65,7 @@ function Part(){const THREE=T(),P=[],N=[],C=[],I=[],m=new THREE.Matrix4(),q=new 
         const a=h[0]*u+h[3]*v+h[6]*t,d=h[1]*u+h[4]*v+h[7]*t,f=h[2]*u+h[5]*v+h[8]*t,l=1/(Math.sqrt(a*a+d*d+f*f)||1),ny=fr(d*l);N.push(a*l,ny,f*l);
         const c=fn?colOf(col(x,y,z)):c0,k=o.flat?1:.84+.16*Math.min(1,ny*.6+.75);C.push(c.r*k,c.g*k,c.b*k)}
       if(geo.index){const I0=geo.index.array;for(let i=0;i<I0.length;i++)I.push(I0[i]+b)}else for(let i=0;i<n;i++)I.push(b+i);return api},
-    mesh(){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setIndex(I);const o=new THREE.Mesh(g,mat());o.castShadow=true;o.receiveShadow=true;return o}};
+    mesh(){let g;if(TP&&TP.play){const r=TP.m[TP.k++];if(!r)throw new Error('tape');g=gout(r)}else{g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setIndex(I);if(TP)TP.m.push(gin(g))}const o=new THREE.Mesh(g,mat());o.castShadow=true;o.receiveShadow=true;return o}};
   return api}
 const tone=(c,k)=>'#'+new (T().Color)(c).lerp(new (T().Color)(k>0?0xffffff:0x1a1020),Math.abs(k)).getHexString();
 
@@ -358,5 +370,5 @@ function castle(){const THREE=T(),g=new THREE.Group(),P=Part(),G=Part(),flags=[]
 function dais(){const THREE=T(),P=Part();P.add(loft([[-1.3,11.4,11.4],[-1.2,11.6,11.6],[.9,10.9,10.9],[1.22,10.5,10.5],[1.3,9.6,9.6]],{seg:40,sub:3}),'#c9b99a');
   for(let k=0;k<20;k++){const a=k/20*TAU;P.add(block(2.9,.5,2.6,.15),k%2?'#e6d8ba':'#b8a584',[Math.cos(a)*9,1.1,Math.sin(a)*9],{r:[0,Math.PI/2-a,0]})}
   const s=new THREE.Shape();for(let k=0;k<16;k++){const a=k/16*TAU,R=k%2?2.6:6.2;k?s.lineTo(Math.cos(a)*R,Math.sin(a)*R):s.moveTo(R,0)}s.closePath();P.add(new THREE.ShapeGeometry(s),'#e8b84a',[0,1.34,0],{r:[-Math.PI/2,0,0]});return P.mesh()}
-window.Fig={villager,royal,miiBody,ogre,throne,castle,dais,kit:{loft,tube,Part,ball,ring,tone,mix,block,cap,arm,leg,hand,person,head,hair,gmat,smooth}};
+window.Fig={tape,villager,royal,miiBody,ogre,throne,castle,dais,kit:{loft,tube,Part,ball,ring,tone,mix,block,cap,arm,leg,hand,person,head,hair,gmat,smooth}};
 })();
