@@ -162,9 +162,10 @@ async function cegues(list){
   const draw=dt=>{act.forEach((a,i)=>{
       /* el mòbil envia la distància 10 cops per segon: aquí s'avança a la velocitat rebuda i es corregeix a poc a poc, sense batzegades */
       a.vx=(a.vx||0)+((a.done?0:a.sp)-(a.vx||0))*Math.min(1,dt*8);a.x+=a.vx*dt;a.x+=(a.d-a.x)*Math.min(1,dt*(a.done?9:2.2));const u=Math.abs(a.vx),tp=u>.25&&u<2.4;a.yw=(a.yw??.95)+((a.vx<-.2?-.95:.95)-(a.yw??.95))*Math.min(1,dt*8);a.g.rotation.y=a.yw;a.step(dt,u);if(tp)a.ph+=dt*.5;a.g.position.y+=((tp?.14:0)-a.g.position.y)*Math.min(1,dt*8); /* de puntetes: passes curtes i enlairat */a.g.position.x=a.x*U});
+    S.updateMatrixWorld(); /* un sol cop per fotograma, i no un per finestra */
     act.forEach((a,i)=>{act.forEach(b=>b.g.visible=b===a);const c=cell(i),asp=c[2]*st.W/(c[3]*st.H),X=a.x*U+1.5,D=asp<1.2?9:7.4;C.position.set(X+1.6,2.9,a.z+D);C.lookAt(X,1.75,a.z-1);st.view(...c)})};
   /* fang i trossos ràpids: [inici, final, velocitat], en metres */
-  const zg=new THREE.Group();S.add(zg);
+  const zg=new THREE.Group();S.add(zg);S.matrixWorldAutoUpdate=false;S.updateMatrixWorld(true);
   const zoneTex=f=>canvasTex(256,256,(g,w)=>{if(f){g.fillStyle='#19b5d6';g.fillRect(0,0,w,w);g.fillStyle='#e9fbff';for(let y=0;y<4;y++)for(let x=0;x<2;x++){const X=x*128+22,Y=y*64+10;g.beginPath();g.moveTo(X,Y);g.lineTo(X+34,Y);g.lineTo(X+76,Y+22);g.lineTo(X+34,Y+44);g.lineTo(X,Y+44);g.lineTo(X+42,Y+22);g.fill()}}
     else{g.fillStyle='#6b4527';g.fillRect(0,0,w,w);for(let i=0;i<90;i++){g.fillStyle=['#5a381e','#7d5432','#8d6240','#4d2f18'][i%4];g.beginPath();g.ellipse(Math.random()*w,Math.random()*w,rnd(6,26),rnd(4,13),0,0,7);g.fill()}}});
   const mkZones=()=>{const z=[];let x=33+rnd(0,4),f=Math.random()<.5;while(x<150){const l=rnd(5,9);z.push([+x.toFixed(1),+(x+l).toFixed(1),f?RAPID:FANG]);x+=l+rnd(4,8);f=Math.random()<.25?f:!f}
