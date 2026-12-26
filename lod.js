@@ -63,7 +63,7 @@ function shadows(R0,light,scene,cull,redone){const THREE=window.THREE,sm=R0.shad
       if(!still){still=new THREE.WebGLRenderTarget(light.shadow.mapSize.x,light.shadow.mapSize.y);const d=light.shadow.map.depthTexture;still.depthTexture=new THREE.DepthTexture(still.width,still.height,d.type);still.depthTexture.format=d.format;R0.initRenderTarget(still)}
       const rt=R0.getRenderTarget();R0.setRenderTarget(still);copy(light.shadow.map,still);R0.setRenderTarget(rt);sm.needsUpdate=true}
     cam0.layers.mask=4;const c=R0.clear;R0.clear=()=>copy(still,light.shadow.map);try{base.call(sm,L,S,cam)}finally{R0.clear=c}};
-  return{redo(){dirty=true},get info(){return{pass,quietes:stat.length}}}}
+  return{redo(){dirty=true},off(){sm.render=base;if(still){still.depthTexture.dispose();still.dispose();still=null}},get info(){return{pass,quietes:stat.length}}}}
 /* peces quietes que la muntanya tapa del tot: no es dibuixen. H(x,z)=alçada del terreny.
    Per a cada peça es miren 9 punts de dalt de tot de la seva capsa; si el terreny talla la línia fins a tots, no es pot veure */
 function hill(root,H,skip){const THREE=window.THREE,L=[],bx=new THREE.Box3(),M=1.5;let cur=0,left=0,px=1e9,py=0,pz=0;

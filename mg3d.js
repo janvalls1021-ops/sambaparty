@@ -23,7 +23,7 @@ function css(){if($('#s3css'))return;const st=document.createElement('style');st
 #s3 .flash{position:absolute;inset:0;background:#fff;animation:fl3 .35s forwards}@keyframes fl3{from{opacity:.75}to{opacity:0}}
 #mg.p3{background:#8fd8f7!important}#mg.p3::before,#mg.p3 .mgFoot{display:none!important}#mg.p3 .mgBody{z-index:1;padding:10px 18px 26px!important;overflow:visible}#mg.p3 .timer{bottom:8px!important}#mg.p3 #mgSecs{bottom:20px!important;right:14px!important}
 #s3 .scb{position:absolute;left:16px;top:16px;display:grid;gap:8px}#s3 .scb .pill{position:static}`;document.head.appendChild(st)}
-function end(){if(!CUR)return;const c=CUR;CUR=null;P3=null;const M=$('#mg');if(M)M.classList.remove('p3');c.ro.disconnect();c.S.traverse(o=>{if(o.isBatchedMesh)o.dispose();else if(o.isMesh&&!o.userData.keep)o.geometry.dispose()});if(window.Board3D)Board3D.paused=false}
+function end(){if(!CUR)return;const c=CUR;CUR=null;P3=null;if(c.sh)c.sh.off();c.sun.shadow.dispose();const M=$('#mg');if(M)M.classList.remove('p3');c.ro.disconnect();c.S.traverse(o=>{if(o.isBatchedMesh)o.dispose();else if(o.isMesh&&!o.userData.keep)o.geometry.dispose()});if(window.Board3D)Board3D.paused=false}
 function stage(o){
   const THREE=T(),H3='<div id="s3"><div class="hud"></div></div>';end();css();if(o.into)o.into.innerHTML=H3;else if(o.host){$('#mg').classList.add('p3');$('#mg').insertAdjacentHTML('afterbegin',H3)}else A.body(H3);const el=(o.into||document).querySelector('#s3');
   if(!R){R=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});R.toneMapping=THREE.NeutralToneMapping;R.shadowMap.type=THREE.PCFShadowMap;R.shadowMap.autoUpdate=false;R.debug.checkShaderErrors=false}
@@ -31,7 +31,9 @@ function stage(o){
   const S=new THREE.Scene(),C=new THREE.PerspectiveCamera(o.fov||40,1,.1,600),sky=new THREE.Color(o.sky||'#9edcf7');S.background=sky;if(o.fog)S.fog=new THREE.Fog(sky.clone().lerp(new THREE.Color('#fff'),.38),o.fog[0],o.fog[1]);const dome=o.flat?null:skyDome(sky);if(dome)S.add(dome);
   S.add(new THREE.HemisphereLight(0xdcecff,0xc2b48c,1.65));const sun=new THREE.DirectionalLight(0xffeccb,2.95);sun.position.set(...(o.sun||[14,26,18]));S.add(sun);
   if(o.shadow){const q=o.shadow;sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-q,right:q,top:q,bottom:-q,near:1,far:120});sun.shadow.bias=-.0006;sun.shadow.normalBias=.04}
-  const st={S,C,el,sun,sky,dome,hud:el.querySelector('.hud'),W:1,H:1,fr:0,dr:0,
+  /* el terra i el decorat omplen tot el mapa d'ombres i no es mouen: la seva ombra es guarda (com al tauler) i només es torna a dibuixar la del que es mou */
+  const sh=o.shadow&&window.Lod?Lod.shadows(R,sun,S):null;
+  const st={S,C,el,sun,sky,dome,sh,hud:el.querySelector('.hud'),W:1,H:1,fr:0,dr:0,
     /* tornar a crear el llenç costa (15-50 ms): un sol cop i només si canvia de mida o de nitidesa. Si no canvia, s'esborra el que hi hagués del joc d'abans */
     size(){const w=el.clientWidth||1280,h=el.clientHeight||720,q=SPR(),c=R.domElement;st.W=w;st.H=h;
       if(R.getPixelRatio()!==q||c.width!==Math.floor(w*q)||c.height!==Math.floor(h*q)||R.getSize(new THREE.Vector2()).x!==w)R.setDrawingBufferSize(w,h,q);else if(!st.dr){const gl=R.getContext();R.setRenderTarget(null);R.setViewport(0,0,w,h);R.state.buffers.color.setMask(true);R.state.buffers.color.setClear(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT)}else R.setViewport(0,0,w,h);C.aspect=w/h;C.updateProjectionMatrix()},
