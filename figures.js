@@ -38,14 +38,14 @@ function tube0(P,o){o=o||{};const THREE=T(),seg=o.seg||10,sub=o.sub||4,rows=[],p
   pts.forEach((q,i)=>{const a=pts[Math.max(0,i-1)],b=pts[Math.min(pts.length-1,i+1)];t.set(b[0]-a[0],b[1]-a[1],b[2]-a[2]).normalize();u.crossVectors(t,ref);if(u.lengthSq()<.02)u.crossVectors(t,new THREE.Vector3(1,0,0));u.normalize();v.crossVectors(u,t);
     const r=Math.max(.001,q[3]),f=o.flat||1,row=[];for(let j=0;j<seg;j++){const c=Math.cos(j/seg*TAU)*r,s=Math.sin(j/seg*TAU)*r*f;row.push([q[0]+u.x*c+v.x*s,q[1]+u.y*c+v.y*s,q[2]+u.z*c+v.z*s])}rows.push(row)});
   return skinRings(rows,seg)}
-/* TAPE: el mateix personatge es munta molts cops (tauler, prova, partida i podi de cada joc) i sempre surt igual. El segon cop es graven les peces ja fetes,
-   en ordre, i a partir del tercer es repeteixen sense tornar-les a calcular. Fig.tape(clau,f) crida f gravant o repetint; el que es fa fora de tape, com sempre */
+/* TAPE: el mateix personatge es munta molts cops (tauler, prova, partida i podi de cada joc) i sempre surt igual. La primera vegada es graven les peces ja fetes,
+   en ordre, i després es repeteixen sense tornar-les a calcular. Fig.tape(clau,f) crida f gravant o repetint (un: potser només es fa un cop, com les miniatures; es grava a partir del segon); el que es fa fora de tape, com sempre */
 let TP=null;const TAPES=new Map(),SEEN=new Set(),TMAX=12;
 const gin=g=>{const a=g.attributes;return{p:a.position.array,n:a.normal&&a.normal.array,c:a.color&&a.color.array,u:a.uv&&a.uv.array,i:g.index&&g.index.array}};
 const gout=(r,own)=>{const THREE=T(),g=new THREE.BufferGeometry(),at=(k,a,n)=>a&&g.setAttribute(k,new THREE.BufferAttribute(own?a.slice():a,n));at('position',r.p,3);at('normal',r.n,3);at('color',r.c,3);at('uv',r.u,2);if(r.i)g.setIndex(new THREE.BufferAttribute(r.i,1));return g};
 /* les formes soltes es copien: qui les demana les pot deformar */
 const taped=f=>(...a)=>{if(!TP)return f(...a);if(TP.play){const r=TP.g[TP.j++];if(!r)throw new Error('tape');return gout(r,1)}const g=f(...a),r=gin(g);for(const k in r)if(r[k]&&k!=='i')r[k]=r[k].slice();TP.g.push(r);return g};
-function tape(key,f){if(TP)return f();let t=TAPES.get(key);if(!t&&!SEEN.has(key)){if(SEEN.size>200)SEEN.clear();SEEN.add(key);return f()}
+function tape(key,f,un){if(TP)return f();let t=TAPES.get(key);if(un&&!t&&!SEEN.has(key)){if(SEEN.size>200)SEEN.clear();SEEN.add(key);return f()}
   const play=!!t;if(!t)t={g:[],m:[]};TP={g:t.g,m:t.m,play,j:0,k:0};let ok=false;
   try{const r=f();ok=!play||TP.j===t.g.length&&TP.k===t.m.length;if(ok)return r}catch(e){if(!play)throw e}finally{TP=null;TAPES.delete(key);if(ok){TAPES.set(key,t);if(TAPES.size>TMAX)TAPES.delete(TAPES.keys().next().value)}}
   return f()} /* si la gravació no quadra, es munta de nou com sempre */
@@ -55,15 +55,16 @@ const ring=taped((r,t,a)=>new (T().TorusGeometry)(r,t,8,a||28));
 
 /* una articulació: ajunta peces de colors en una sola malla */
 const COLS=new Map(),colOf=s=>{let c=COLS.get(s);if(!c){if(COLS.size>20000)COLS.clear();COLS.set(s,c=new (T().Color)(s))}return c}; /* llegir un color escrit és lent: cada un, una sola vegada */
+const CK=new Map(); /* o.ck: colors de cada vèrtex ja calculats, per a peces que es repeteixen moltes vegades (fulles d'arbre) */
 function Part(){const THREE=T(),P=[],N=[],C=[],I=[],m=new THREE.Matrix4(),q=new THREE.Quaternion(),V=(a,d)=>a===undefined?d.clone():typeof a==='number'?new THREE.Vector3(a,a,a):new THREE.Vector3(...a);
   const nm=new THREE.Matrix3(),fr=Math.fround;
   const api={add(geo,col,pos,o){if(TP&&TP.play)return api;o=o||{};q.setFromEuler(new THREE.Euler(...(o.r||[0,0,0])));m.compose(V(pos,new THREE.Vector3()),q,V(o.s,new THREE.Vector3(1,1,1)));nm.getNormalMatrix(m);
       /* directament sobre les llistes de números: es fa milers de vegades en carregar l'illa */
-      const p=geo.attributes.position.array,w=geo.attributes.normal.array,e=m.elements,h=nm.elements,b=P.length/3,n=geo.attributes.position.count,fn=typeof col==='function',c0=fn?null:colOf(col);
+      const p=geo.attributes.position.array,w=geo.attributes.normal.array,e=m.elements,h=nm.elements,b=P.length/3,n=geo.attributes.position.count,fn=typeof col==='function',c0=fn?null:colOf(col);let K=o.ck&&CK.get(o.ck);if(o.ck&&!K){K=[];for(let i=0;i<n*3;i+=3)K.push(colOf(col(p[i],p[i+1],p[i+2])));CK.set(o.ck,K)}
       for(let i=0;i<n*3;i+=3){const x=p[i],y=p[i+1],z=p[i+2],u=w[i],v=w[i+1],t=w[i+2];
         P.push(e[0]*x+e[4]*y+e[8]*z+e[12],e[1]*x+e[5]*y+e[9]*z+e[13],e[2]*x+e[6]*y+e[10]*z+e[14]);
         const a=h[0]*u+h[3]*v+h[6]*t,d=h[1]*u+h[4]*v+h[7]*t,f=h[2]*u+h[5]*v+h[8]*t,l=1/(Math.sqrt(a*a+d*d+f*f)||1),ny=fr(d*l);N.push(a*l,ny,f*l);
-        const c=fn?colOf(col(x,y,z)):c0,k=o.flat?1:.84+.16*Math.min(1,ny*.6+.75);C.push(c.r*k,c.g*k,c.b*k)}
+        const c=K?K[i/3]:fn?colOf(col(x,y,z)):c0,k=o.flat?1:.84+.16*Math.min(1,ny*.6+.75);C.push(c.r*k,c.g*k,c.b*k)}
       if(geo.index){const I0=geo.index.array;for(let i=0;i<I0.length;i++)I.push(I0[i]+b)}else for(let i=0;i<n;i++)I.push(b+i);return api},
     mesh(){let g;if(TP&&TP.play){const r=TP.m[TP.k++];if(!r)throw new Error('tape');g=gout(r)}else{g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setIndex(I);if(TP)TP.m.push(gin(g))}const o=new THREE.Mesh(g,mat());o.castShadow=true;o.receiveShadow=true;return o}};
   return api}
@@ -218,7 +219,8 @@ const mix=(a,b,t)=>new (T().Color)(a).lerp(new (T().Color)(b),t);
 /* pedra o biga amb cantells bisellats */
 function block(w,h,d,b){const THREE=T(),s=new THREE.Shape();b=b||.2;const x=w/2-b,y=h/2-b;s.moveTo(-x,-y);s.lineTo(x,-y);s.lineTo(x,y);s.lineTo(-x,y);s.closePath();const g=new THREE.ExtrudeGeometry(s,{depth:d-2*b,bevelEnabled:true,bevelThickness:b,bevelSize:b,bevelSegments:1});g.translate(0,0,-(d/2-b));return g}
 const bone=(P,pos,par,mt)=>{const g=new (T().Group)(),m=P.mesh();if(mt)m.material=mt;g.position.set(...pos);g.add(m);if(par)par.add(g);return g};
-function ogre(){const THREE=T(),g=new THREE.Group(),body=new THREE.Group();g.add(body);
+const ogre=()=>tape('ogre',ogre0);
+function ogre0(){const THREE=T(),g=new THREE.Group(),body=new THREE.Group();g.add(body);
   const SK='#86b84a',LT='#c3d67c',DK='#5f8f38',FUR='#6b4128',FU2='#8a5a34',LE='#5a3722',NAIL='#e9dcb4',HA='#8a3b22';
   const SP=[[-4.6,16.5,3.4,1],[4.9,14.2,3.2,1.3],[-5.6,12.6,2,1.1],[3.6,18.4,-2.6,1.4],[-3.2,16,-4.8,1.7],[1.8,13,-5.6,1.5],[5.6,17,.5,.9]];
   const skinC=(x,y,z)=>{let c=mix(SK,LT,smooth(.5,4,z)*(1-smooth(2.6,5,Math.abs(x)))*smooth(9,12,y)*(1-smooth(16.4,19,y))*.95);for(const [a,b,d,r] of SP)c=mix(c,DK,(1-smooth(r*.5,r,Math.hypot(x-a,y-b,z-d)))*.7);return c};

@@ -88,7 +88,7 @@ const TREE=[['#2f7a3c','#4fa53c','#8fce52'],['#2b7446','#469844','#79bf55'],['#3
 /* arbre: soca amb arrels i capçada per pisos, fosca a baix i clara a dalt */
 function tree(P,x,y,z,s,k,lo){const c=ramp(...TREE[(k||0)%4]),t=(x*7.3+z*3.1)%TAU;
   P.add(memo('trunk',()=>K().tube([[.02,-.1,0,.5],[0,.25,0,.3],[.07,1.2,0,.22],[0,2.6,0,.17]],{seg:8,sub:3})),(a,b)=>at(ramp('#5d4230','#9a7450'),b/2.4),[x,y,z],{s,r:[0,t,0]});
-  const add=(a,r,h,q,l)=>P.add(puffG(Math.round(a*3)&3,lo),(u,v,w)=>at(c,l-.1+.24*v+.06*Math.sin(u*9+w*7)+clamp((u*u+v*v+w*w-1)*.6,-.08,.26)),[x+Math.cos(a)*r*s,y+h*s,z+Math.sin(a)*r*s],{s:[q*s,q*s*.86,q*s],r:[0,a,0]});
+  const kk=(k||0)%4,add=(a,r,h,q,l)=>P.add(puffG(Math.round(a*3)&3,lo),(u,v,w)=>at(c,l-.1+.24*v+.06*Math.sin(u*9+w*7)+clamp((u*u+v*v+w*w-1)*.6,-.08,.26)),[x+Math.cos(a)*r*s,y+h*s,z+Math.sin(a)*r*s],{s:[q*s,q*s*.86,q*s],r:[0,a,0],ck:'t'+[kk,lo?1:0,Math.round(a*3)&3,l]});
   for(let i=0;i<4;i++)add(t+i*1.57,.84,2.55+(i%2)*.22,.95,.3);for(let i=0;i<2;i++)add(t+.6+i*3.14,.46,3.4,.92,.52);add(t,.05,4.05,.78,.74)}
 /* avet: faldons de branques amb la vora dentada i caiguda */
 const skirtG=()=>memo('skirt',()=>{const p=[0,.5,0],ix=[],W=18;[[.42,.12],[1,-.42],[.3,-.3]].forEach(([r,y],i)=>{for(let j=0;j<W;j++){const o=i===1&&j%2,q=r*(o?.78:1),a=(j+i*.0)/W*TAU;p.push(Math.cos(a)*q,y+(o?.1:0),Math.sin(a)*q)}});
