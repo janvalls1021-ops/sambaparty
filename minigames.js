@@ -364,7 +364,7 @@ async function dibuixa(list){
 }
 
 /* =============== MENTIDER =============== */
-const HINT={platja:'estiu',gat:'casa',pizza:'sopar',guitarra:'música',avió:'viatge',cafè:'matí',futbol:'equip',neu:'hivern',cervesa:'bar',sol:'cel',tren:'viatge',poma:'arbre',Nadal:'desembre',bicicleta:'roda',mar:'aigua',dutxa:'casa',hospital:'salut',cine:'cap de setmana',pluja:'núvol',lleó:'animal',xocolata:'dolç',escola:'llibres',bosc:'verd',rei:'història',Instagram:'mòbil',vampir:'nit',sofà:'casa',gelat:'fred',pilot:'altura',bolígraf:'paper',muntanya:'caminar',taxi:'ciutat',festa:'nit',mòbil:'butxaca',dentista:'consulta',bombers:'urgència'};
+const HINT={platja:'estiu',gat:'casa',pizza:'sopar',guitarra:'música',avió:'viatge',cafè:'energia',futbol:'equip',neu:'hivern',cervesa:'estiu',sol:'cel',tren:'viatge',poma:'arbre',Nadal:'desembre',bicicleta:'roda',mar:'aigua',dutxa:'casa',hospital:'salut',cine:'cap de setmana',pluja:'núvol',lleó:'animal',xocolata:'llaminadura',escola:'llibres',bosc:'verd',rei:'història',Instagram:'mòbil',vampir:'por',sofà:'casa',gelat:'fred',pilot:'altura',bolígraf:'paper',muntanya:'caminar',taxi:'ciutat',festa:'nit',mòbil:'butxaca',dentista:'consulta',bombers:'urgència'};
 const LIAR=[
   ['platja','piscina',['sorra','onades','tovallola'],['gespa','trampolí','clor']],
   ['gat','gos',['miola','bigotis','esgarrapa'],['borda','passeig','os']],
@@ -403,58 +403,75 @@ const LIAR=[
   ['dentista','perruquer',['dents','càries','cadira'],['tisores','cabell','cadira']],
   ['bombers','policia',['foc','mànega','camió'],['sirena','multa','cotxe']]
 ];
+/* dues paraules que són gairebé la mateixa: plurals (platja, platges), femenins... */
+const sing=x=>x.replace(/ges$/,'ja').replace(/ques$/,'ca').replace(/gues$/,'ga').replace(/es$/,'a').replace(/s$/,'');
+const quasi=(a,b)=>{a=norm(a);b=norm(b);if(!a||!b)return false;if(a===b)return true;a=sing(a);b=sing(b);let c=0;while(c<a.length&&c<b.length&&a[c]===b[c])c++;const m=Math.min(a.length,b.length),d=Math.abs(a.length-b.length);return m<5?c===m&&m>2&&d<=1:c>=m-1&&d<=3};
 async function mentider(list){
   if(list.length<3)return banderes(list);
-  const pts=new Map(list.map(p=>[p,0])),rounds=PRAC?1:2,pairs=fresh('liar',LIAR,rounds),liars=shuffle(list); /* ningú no fa d'impostor dos cops */
+  const pts=new Map(list.map(p=>[p,0])),rounds=PRAC?1:3,pairs=fresh('liar',LIAR,rounds),liars=shuffle(list); /* ningú no fa d'impostor dos cops */
   for(let r=0;r<rounds;r++){
     const [w,lw,wc,lc]=pairs[r],liar=liars[r],clue=new Map();
     /* pistes d'una en una: l'impostor mai no és el primer, així sempre té alguna cosa per agafar-se (a la prova, primer els que tenen mòbil) */
     const ord=shuffle(list);if(PRAC)ord.sort((a,b)=>!!a.bot-!!b.bot);if(ord[0]===liar)[ord[0],ord[1]]=[ord[1],ord[0]];
     const secret=p=>p===liar?'Ets l\'IMPOSTOR! Pista: '+(HINT[w]||'?').toUpperCase():'La paraula és: '+w.toUpperCase();
     const cards=cur=>`<div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:center">${ord.map((p,i)=>`<div style="background:${p===cur?'#ffd166':'rgba(255,255,255,.16)'};color:${p===cur?'#1f2d3d':'#fff'};${cur&&p!==cur&&!clue.has(p)?'opacity:.55;':''}border-radius:18px;padding:10px 18px;display:flex;align-items:center;gap:12px;font:400 42px 'Lilita One'">${headHTML(p,72)}<span><small style="font:800 20px Nunito;opacity:.8">${i+1}. ${esc(p.name)}</small><br>${esc(clue.get(p)||(p===cur?'...':'—'))}</span></div>`).join('')}</div>`;
+    const rt=PRAC?'':`<div class="big" style="font-size:28px;color:#ffd166">Ronda ${r+1} de ${rounds}</div>`;
     info('Ronda '+(r+1)+' de '+rounds+' · hi ha un impostor entre vosaltres');foot(list,null,p=>nPts(pts.get(p)));
-    body(`<div class="big" style="font-size:clamp(30px,3.8vw,54px)">Mireu la vostra paraula al mòbil<br><small style="font:800 22px Nunito;opacity:.85">Per torns, cadascú dirà UNA pista. L'impostor no sap la paraula... i ha de dissimular!</small></div>`);
+    body(`<div class="big" style="font-size:clamp(30px,3.8vw,54px)">${rt}Mireu la vostra paraula al mòbil<br><small style="font:800 22px Nunito;opacity:.85">Per torns, cadascú dirà UNA pista. L'impostor no sap la paraula... i ha de dissimular!</small></div>`);
     list.forEach(p=>mg(p,{g:'msg',msg:secret(p)}));await sleep(4000);
     for(const p of ord){
-      body(`<div style="display:grid;gap:20px;justify-items:center;width:100%"><div class="big" style="font-size:44px">Pista de ${esc(p.name)}</div>${cards(p)}</div>`);
+      body(`<div style="display:grid;gap:14px;justify-items:center;width:100%">${rt}<div class="big" style="font-size:44px">Pista de ${esc(p.name)}</div>${cards(p)}</div>`);
       const put=v=>{clue.set(p,v);foot(list,q=>clue.has(q)?'ok':'',q=>nPts(pts.get(q)))},
         ask=sub=>mg(p,{g:'word',title:secret(p),sub});
       list.forEach(q=>{if(q!==p)mg(q,{g:'msg',msg:secret(q)+' · Torn de '+p.name})});
       ask(p===liar?'Et toca! Mira les pistes de la tele i dissimula':'Et toca! Una pista d\'una sola paraula (no la paraula!)');
       listen((q,d)=>{if(q!==p||d.a!=='text'||clue.has(p))return;const v=String(d.v).trim().split(/\s+/)[0].slice(0,24);if(!v)return;
-        if(p!==liar&&norm(v)===norm(w)){ask('No pots dir la paraula! Escriu una pista');return}
+        /* a l'impostor no se li diu si s'assembla a la paraula: seria xivar-l'hi */
+        if(p!==liar&&norm(w).split(' ').concat(w).some(x=>x!=='de'&&quasi(v,x))){ask('S\'assembla massa a la paraula! Escriu-ne una altra');return}
+        if([...clue.values()].some(x=>quasi(v,x))){ask('«'+v+'» ja s\'ha dit! Escriu-ne una altra');return}
         put(v);mg(p,{g:'msg',msg:'Pista enviada! Mira la tele'})});
-      if(p.bot)setTimeout(()=>{if(!clue.has(p)){hit(p);const c=(p===liar?lc:wc),f=c.filter(x=>![...clue.values()].includes(x));put(pickOne(f.length?f:c))}},1500+Math.random()*2500);
+      if(p.bot)setTimeout(()=>{if(!clue.has(p)){hit(p);const lliure=c=>c.filter(x=>![...clue.values()].some(y=>quasi(x,y))),f=lliure(p===liar?lc:wc);put(pickOne(f.length?f:lliure(['típic','bonic','conegut','divertit','especial','curiós','important','antic','modern'])))}},1500+Math.random()*2500);
       await timerBar(20000,()=>clue.has(p));stop();X.sfx('hop');
     }
-    body(`<div style="display:grid;gap:20px;justify-items:center;width:100%"><div class="big" style="font-size:40px">Qui és l\'impostor?</div>${cards()}</div>`);foot(list,null,p=>clue.get(p)||'—');
+    body(`<div style="display:grid;gap:14px;justify-items:center;width:100%">${rt}<div class="big" style="font-size:40px">Qui és l\'impostor?</div>${cards()}</div>`);foot(list,null,p=>clue.get(p)||'—');
     X.sfx('ready');await sleep(2500);
     const vote=new Map();
     list.forEach(p=>mg(p,{g:'choice',title:'Qui és l\'impostor?',opts:list.filter(q=>q!==p).map(q=>({id:q.id,name:q.name}))}));
-    listen((p,d)=>{if(d.a==='choice'&&!vote.has(p)){const q=list.find(x=>x.id===d.v);if(q&&q!==p){vote.set(p,q);mg(p,{g:'msg',msg:'Has votat '+q.name});foot(list,x=>vote.has(x)?'ok':'',x=>clue.get(x)||'—')}}});
+    listen((p,d)=>{if(d.a==='choice'){const q=list.find(x=>x.id===d.v);if(q&&q!==p){vote.set(p,q); /* es pot canviar mentre falti algú */foot(list,x=>vote.has(x)?'ok':'',x=>clue.get(x)||'—')}}});
     list.filter(p=>p.bot).forEach(p=>setTimeout(()=>{if(vote.has(p))return;hit(p);const others=list.filter(q=>q!==p);vote.set(p,p!==liar&&Math.random()<.45?liar:others[Math.floor(Math.random()*others.length)]);foot(list,x=>vote.has(x)?'ok':'',x=>clue.get(x)||'—')},2000+Math.random()*7000));
-    await timerBar(25000,()=>vote.size>=list.length);stop();
+    await timerBar(25000,()=>vote.size>=list.length);await sleep(250);stop();
     const cnt=new Map(list.map(p=>[p,0]));vote.forEach(q=>cnt.set(q,cnt.get(q)+1));
     const max=Math.max(...cnt.values()),caught=cnt.get(liar)===max&&max>0;
     vote.forEach((q,p)=>{if(p!==liar&&q===liar)pts.set(p,pts.get(p)+2)});
-    /* l'impostor: 1 per cada vot equivocat, i 3 més si s'escapa o 1 més si endevina la paraula */
-    let won=[...vote].filter(([p,q])=>p!==liar&&q!==liar).length;
+    /* l'impostor: 3 si s'escapa o 1 si l'enxampen però endevina la paraula. Res per cada vot equivocat: fer d'impostor toca per sort */
+    let won=0;
+    /* els vots cauen un a un sota de qui han votat, i després es descobreix l'impostor */
+    const taula=(tit,sub)=>body(`<div style="display:grid;gap:14px;justify-items:center;width:100%"><div id="imT" class="big" style="font-size:44px">${tit}</div>${sub||''}<div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:center">${ord.map((p,i)=>`<div id="imC${i}" style="background:rgba(255,255,255,.16);border-radius:18px;padding:12px;width:190px;box-sizing:border-box;display:grid;justify-items:center;gap:4px;font:400 24px 'Lilita One';transition:background .3s,opacity .3s">${headHTML(p,64)}<span>${esc(p.name)}</span><small style="font:800 20px Nunito;opacity:.85">${esc(clue.get(p)||'—')}</small><div id="imV${i}" style="display:flex;flex-wrap:wrap;gap:4px;justify-content:center;min-height:44px;align-content:start"></div></div>`).join('')}</div></div>`),
+      cau=(p,anim)=>{const e=$('#imV'+ord.indexOf(vote.get(p)));if(!e)return;e.insertAdjacentHTML('beforeend',headHTML(p,38));if(anim&&e.lastElementChild)e.lastElementChild.animate([{transform:'translateY(-90px) scale(1.5)',opacity:0},{transform:'none',opacity:1}],{duration:320,easing:'cubic-bezier(.3,1.5,.5,1)'})},
+      marca=()=>ord.forEach((p,i)=>{const e=$('#imC'+i);if(e)p===liar?(e.style.background='#ff5a5f'):(e.style.opacity=.55)});
+    mgAll(list,{g:'msg',msg:'Mira la tele!'});foot(list,null,p=>nPts(pts.get(p)-(p!==liar&&vote.get(p)===liar?2:0)));
+    taula('Els vots...');await sleep(700);
+    for(const p of shuffle([...vote.keys()])){cau(p,true);X.sfx('tick');await sleep(list.length>4?480:650)}
+    await sleep(500);if($('#imT'))$('#imT').textContent="L'impostor és...";X.sfx('ready');await sleep(1700);
+    if($('#imT'))$('#imT').textContent=liar.name+'!';marca();X.sfx(caught?'good':'bad');await sleep(1700);
     /* enxampat: encara té una oportunitat, si endevina la paraula */
     let guess=null,saved=false;
     if(caught){
-      X.sfx('good');body(`<div style="display:grid;gap:18px;justify-items:center"><div class="big" style="font-size:48px">Enxampat!</div>${headHTML(liar,120)}<div class="big" style="font-size:34px">Última oportunitat, ${esc(liar.name)}: quina era la paraula?</div></div>`);
+      body(`<div style="display:grid;gap:18px;justify-items:center"><div class="big" style="font-size:48px">Enxampat!</div>${headHTML(liar,120)}<div class="big" style="font-size:34px">Última oportunitat, ${esc(liar.name)}: quina era la paraula?</div></div>`);
       list.forEach(p=>{if(p!==liar)mg(p,{g:'msg',msg:liar.name+' era l\'impostor! No digueu la paraula...'})});
       mg(liar,{g:'text',title:'T\'han enxampat! Quina era la paraula?'});
       listen((p,d)=>{if(p===liar&&d.a==='text'&&guess==null&&String(d.v).trim()){guess=String(d.v).trim().slice(0,30);mg(p,{g:'msg',msg:'Mira la tele!'})}});
       if(liar.bot)setTimeout(()=>{if(guess==null){hit(liar);guess=Math.random()<.35?w:lw}},2000+Math.random()*3000);
       await timerBar(15000,()=>guess!=null);stop();
       const a=norm(String(guess||'').replace(/['’]/g,' ')),t=norm(w);saved=a===t||a.endsWith(' '+t)||(a.length>3&&t.startsWith(a)&&t.length-a.length<=1);
-      if(saved)won++;
-    }else won+=3;
+      if(saved)won=1;
+    }else won=3;
     pts.set(liar,pts.get(liar)+won);
     X.sfx(!caught||saved?'fanfare':'good');
-    mgAll(list,{g:'msg',msg:'L\'impostor era '+liar.name+'. La paraula: '+w});
-    body(`<div style="display:grid;gap:16px;justify-items:center;width:100%"><div class="big" style="font-size:44px">${!caught?'S\'ha escapat!':saved?'Enxampat, però l\'ha endevinada!':'Enxampat!'}${won?' +'+won:''}</div><div style="display:flex;align-items:center;gap:16px;font:400 30px 'Lilita One'">${headHTML(liar,90)}<span>${esc(liar.name)} era l'impostor<br><small style="font:800 18px Nunito;opacity:.85">La paraula era <b style="color:#ffd166">${esc(w.toUpperCase())}</b> · ${caught?'ha dit: '+esc(guess||'res'):'la seva pista: '+esc(HINT[w]||'?')}</small></span></div><div class="tbl">${[...list].sort((a,b)=>cnt.get(b)-cnt.get(a)).map((p,i)=>`<div><span>${i+1}</span><span style="display:flex;align-items:center;gap:10px">${headHTML(p,34)}${esc(p.name)}</span><span>${cnt.get(p)} ${cnt.get(p)===1?'vot':'vots'}</span></div>`).join('')}</div></div>`);
+    list.forEach(p=>{const g=p===liar?won:vote.get(p)===liar?2:0,t=p===liar?(!caught?'T\'has escapat!':saved?'Enxampat, però has endevinat la paraula!':'T\'han enxampat!'):g?(caught?'L\'has enxampat!':'Has votat bé, però s\'ha escapat!'):vote.has(p)?'L\'impostor era '+liar.name:'No has votat. Era '+liar.name;
+      mg(p,{g:'msg',msg:t+(g?' +'+nPts(g):'')+(PRAC?'':(/!$/.test(t)&&!g?' ':'. ')+'En total, '+nPts(pts.get(p)))})});
+    taula(!caught?'S\'ha escapat! +3':saved?'Enxampat, però l\'ha endevinada! +1':'Enxampat!',`<div class="big" style="font-size:28px">La paraula era <span style="color:#ffd166">${esc(w.toUpperCase())}</span> · ${caught?'ha dit: '+esc(guess||'res'):'la seva pista: '+esc(HINT[w]||'?')}</div>`);
+    vote.forEach((q,p)=>cau(p));marca();
     foot(list,p=>p===liar?(caught&&!saved?'bad':'ok'):'',p=>nPts(pts.get(p)));
     /* enxampat: s'obre la trapa sota els seus peus */
     if(MG3D.P3){if(caught&&!saved){await sleep(1100);MG3D.P3.drop([liar]);MG3D.P3.cheer(list.filter(p=>vote.get(p)===liar))}else MG3D.P3.cheer([liar])}
@@ -684,7 +701,7 @@ const HOW={
   banderes:{d:'choice',t:['5 banderes: una de fàcil, dues de mitjanes, una de difícil i una d\'impossible. Tens 12 segons (l\'última, 10).','Tria el país al mòbil.','1 punt per encert. Si hi ha empat, guanya qui ha respost més ràpid.']},
   calcula:{d:'type',t:['3 preguntes amb resposta numèrica: una fàcil, una mitjana i una difícil. Tens 18 segons.','Escriu el número al mòbil.','A cada pregunta: 3 punts per a qui s\'hi acosta més, 2 per al segon i 1 per al tercer.']},
   dibuixa:{d:'draw',t:['Cadascú dibuixa una vegada una paraula secreta al mòbil, i es veu a la tele.','Tries entre 3 paraules. Els altres escriuen què creuen que és: 40 segons (30 si sou 6 o més).','2 punts per al primer que ho endevina i 1 per als altres. Qui dibuixa guanya 1 punt si algú ho encerta.']},
-  mentider:{d:'type',t:['Tothom rep la mateixa paraula menys l\'impostor, que només té una pista difícil.','Per torns, cadascú escriu una paraula-pista (20 s) i surt a la tele. Després voteu qui és l\'impostor (25 s).','2 punts si votes bé l\'impostor. L\'impostor guanya 3 punts si s\'escapa, o 1 si l\'enxampeu però endevina la paraula, i 1 més per cada jugador que voti malament.']},
+  mentider:{d:'type',t:['Tothom rep la mateixa paraula menys l\'impostor, que només té una pista difícil.','Per torns, cadascú escriu una paraula-pista (20 s) i surt a la tele. No es poden repetir. Després voteu qui és l\'impostor (25 s).','2 punts si votes bé l\'impostor. L\'impostor en guanya 3 si s\'escapa, o 1 si l\'enxampeu però endevina la paraula. Són 3 rondes.']},
   mesmenys:{d:'choice',t:['Surten dues coses del mateix tema, i una amb el número tapat. El tema canvia cada 3 rondes.','Tria si en té MÉS o MENYS, o si va ser ABANS o DESPRÉS (10 segons). Tens 2 vides: cada errada en treu una. Si falleu tots, ningú en perd cap.','Guanya l\'últim que queda. Com a molt són 10 rondes: si en queden uns quants, guanya qui té més vides i, si empaten, qui ha trigat més a fallar.']},
   color:{d:'slider',t:['3 colors, 22 segons cadascun. L\'últim només el veureu 4 segons: s\'ha de fer de memòria!','Mou les 3 barres del mòbil (to, intensitat, llum) fins que sigui igual i prem Enviar. Encara el pots canviar mentre falti algú.','Cada color et dona un percentatge d\'encert, i cada 1 % és un punt. Guanya qui en suma més. Si no envies, val el que tinguis al final.']},
   atura:{d:'stop',t:['Són 3 rondes. La tele et demana un temps, entre 5 i 10 segons. A l\'última, amb decimals!','Als 3 segons baixa el teló i tapa el cronòmetre: compta mentalment i prem PARA! quan creguis que hi ets.','Guanya qui s\'equivoca de menys segons sumant les 3 rondes (3 per ronda com a màxim). Si no prems, comptes 3.']},
@@ -803,8 +820,8 @@ MM.push(
 );
 LIAR.push(
 ["castell","palau",["torres","muralla","cavallers"],["rei","luxe","jardins"]],["dofí","tauró",["intel·ligent","salta","mar"],["dents","perill","mar"]],
-["bicicleta","moto",["pedals","cadena","casc"],["motor","gasolina","casc"]],["violí","guitarra",["arc","cordes","orquestra"],["cordes","acords","foc de camp"]],
-["xocolata","cafè",["dolç","cacau","rajola"],["amarg","tassa","matí"]],["fantasma","zombi",["llençol","transparent","por"],["cervells","caminar lent","por"]],
+["paella","fideuà",["arròs","diumenge","safrà"],["fideus","allioli","marisc"]],["violí","guitarra",["arc","cordes","orquestra"],["cordes","acords","foc de camp"]],
+["coixí","manta",["dormir","tou","plomes"],["llana","sofà","abrigar"]],["fantasma","zombi",["llençol","transparent","por"],["cervells","caminar lent","por"]],
 ["iglú","tenda",["gel","esquimal","fred"],["acampada","piquetes","muntanya"]],["sushi","paella",["arròs","peix cru","palets"],["arròs","diumenge","safrà"]],
 ["Halloween","Carnaval",["carabassa","por","caramels"],["disfresses","rua","confeti"]],["pirata","mariner",["lloro","tresor","pota de pal"],["vaixell","nus","gorra"]],
 ["volcà","guèiser",["lava","erupció","cràter"],["aigua calenta","Islàndia","vapor"]],["astronauta","pilot",["espai","coet","casc"],["avió","cabina","aeroport"]],
@@ -818,7 +835,7 @@ LIAR.push(
 ["vermut","aperitiu",["diumenge","olives","vermell"],["patates","abans de dinar","cervesa"]],["festa major","revetlla",["envelat","orquestra","poble"],["coca","petards","Sant Joan"]],
 ["gimnàs","piscina",["peses","màquines","suar"],["aigua","banyador","nedar"]],["TikTok","Instagram",["vídeos curts","ball","algoritme"],["fotos","històries","seguidors"]]
 );
-Object.assign(HINT,{castell:'història',dofí:'aigua',bicicleta:'roda',violí:'música',xocolata:'llaminadura',fantasma:'nit',iglú:'casa',sushi:'menjar',Halloween:'festa',pirata:'aventura',volcà:'muntanya',astronauta:'feina',metge:'salut',ascensor:'edifici',Netflix:'pantalla',selfie:'foto',pingüí:'animal',hamburguesa:'menjar',discoteca:'festa',pastís:'celebració',examen:'escola','platja nudista':'vacances',calçotada:'menjar','castellers':'tradició','Caga Tió':'Nadal','hoquei patins':'esport',vermut:'beguda','festa major':'estiu',gimnàs:'esport',TikTok:'mòbil'});
+Object.assign(HINT,{castell:'història',dofí:'aigua',paella:'platja',violí:'música',coixí:'casa',fantasma:'nit',iglú:'casa',sushi:'menjar',Halloween:'festa',pirata:'aventura',volcà:'muntanya',astronauta:'feina',metge:'salut',ascensor:'edifici',Netflix:'pantalla',selfie:'foto',pingüí:'animal',hamburguesa:'menjar',discoteca:'festa',pastís:'celebració',examen:'escola','platja nudista':'vacances',calçotada:'menjar','castellers':'tradició','Caga Tió':'Nadal','hoquei patins':'esport',vermut:'beguda','festa major':'estiu',gimnàs:'esport',TikTok:'mòbil'});
 WORDS.push("eclipse solar","ressaca","efecte papallona","déjà-vu","gravetat zero","ludopatia","influencer","teletreball","jet lag","nostàlgia","al·lèrgia al pol·len","embús de trànsit","examen de recuperació","calçotada","casteller","tramuntana","festa major","enxaneta","caga tió","sardana","porró","coca de Sant Joan","pubilla","correfoc","gegants i capgrossos","bolet verinós","pluja d'estels","forat negre","marea alta","terratrèmol","tsunami","boira","aurora boreal","càmping","flotador","dutxa d'aigua freda","despertador","insomni","esternut","singlot","mal de panxa","rentadora","paperera de reciclatge","contrasenya oblidada","bateria baixa","cobertura zero","àudio de WhatsApp","videotrucada","emoji","captura de pantalla","codi QR","autocorrector","spoiler","clickbait","maratonar una sèrie","palomitero","cita a cegues","primer petó","proposta de matrimoni","divorci","sogra","nòvia gelosa","mal perdedor","gol en pròpia porta","fora de joc","targeta vermella","VAR","penal fallat","pròrroga","hat-trick","dopatge","mascota de l'equip","olla a pressió","microones","congelador","nevera buida","rebaixes","cua del súper","tiquet de compra","propina","factura de la llum");
 
 const GAMES=[
@@ -916,7 +933,7 @@ LIAR.push(
   ['tió','arbre de Nadal',['bastó','manta','cantar'],['boles','llums','estrella']],
   ['Park Güell','Sagrada Família',['drac','banc','trencadís'],['torres','obres','temple']]
 );
-Object.assign(HINT,{tortuga:'animal',paraigua:'roba',bombeta:'casa',ratolí:'animal',bruixa:'conte',cangur:'animal',escacs:'joc',patinet:'transport',rellotge:'temps',vaixell:'mar','microones':'cuina',tobogan:'parc','ninot de neu':'hivern',futbolí:'joc',carta:'missatge',veterinari:'feina',xurros:'esmorzar',tió:'Nadal','Park Güell':'Barcelona'});
+Object.assign(HINT,{tortuga:'animal',paraigua:'roba',bombeta:'casa',ratolí:'animal',bruixa:'conte',cangur:'animal',escacs:'joc',patinet:'transport',rellotge:'temps',vaixell:'mar','microones':'cuina',tobogan:'infància','ninot de neu':'hivern',futbolí:'joc',carta:'missatge',veterinari:'feina',xurros:'esmorzar',tió:'Nadal','Park Güell':'Barcelona'});
 /* Dibuixa tu: paraules fàcils de dibuixar */
 WORD1.push('avió','bicicleta','cavall','cotxe','gelat','guitarra','hamburguesa','lluna','ocell','ou ferrat','pastís','peix','pilota','pizza','plàtan','poma','porc','serp','sol','tren','vaixell','vaca','dinosaure','elefant','globus','ulleres','sabata','mitjó','barret','bolet','núvol','arbre','flor','casa','ampolla','tassa','porró','calçot','gegant','llamp','muntanya','illa','pont','campana','espelma','regal','nau espacial','extraterrestre','cuc','cranc','conill','gos','gat','ànec','gira-sol','pastanaga','raïm','cirera','maduixa','síndria');
 /* més repertori (23 de desembre de 2026) */
@@ -956,7 +973,7 @@ LIAR.push(
   ['girafa','camell',['coll llarg','taques','alta'],['gepa','desert','set']],
   ['karaoke','concert',['micròfon','lletra','desafinar'],['escenari','entrades','públic']]
 );
-Object.assign(HINT,{zebra:'animal',mussol:'bosc',croissant:'esmorzar',castanyes:'tardor','esquí':'esport','ambulància':'urgència',mosquit:'insecte',maleta:'viatge',girafa:'animal',karaoke:'festa'});
+Object.assign(HINT,{zebra:'animal',mussol:'bosc',croissant:'esmorzar',castanyes:'fred','esquí':'esport','ambulància':'urgència',mosquit:'insecte',maleta:'armari',girafa:'animal',karaoke:'festa'});
 WORD1.push('ambulància','anell','avet de nadal','bàscula','bústia','calavera','canya de pescar','caputxeta vermella','castanya','congelador','corda','dau','dent','despertador','dofí','escut','espasa','estel','formatge','forquilla','gorra','hipopòtam','karaoke','coala','llibre','lupa','mà','mosquit','nas','orella','os panda','ovella','pa amb tomàquet','palmera','panera','piruleta','quadre','ratolí','roda','rosa','samarreta','sandvitx','telèfon','televisor','tió','torrada','ull','xemeneia','zebra');
 /* fora repetits (la mateixa pregunta o paraula dues vegades) */
 {const dedup=(a,k)=>{const s=new Set(),o=a.filter(x=>{const t=k(x);if(s.has(t))return false;s.add(t);return true});a.length=0;a.push(...o)};
