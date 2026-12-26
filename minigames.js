@@ -935,8 +935,7 @@ const GAMES=[
   {id:'talla',icon:'🧀',name:'Talla per la meitat',desc:'Fes una ratlla amb el dit i parteix la figura en dues meitats iguals',color:'#f5a623',run:J3.talla},
   {id:'corda',icon:'🪢',name:'Estirar la corda',desc:'Toqueu tots a cada cop de tambor i tireu l\'altre equip a la boca del drac',color:'#d9483b',run:J3.corda},
   {id:'castellers',icon:'🧍',name:'Castellers',desc:'Deixa caure els castellers, compensa la torre i aixeca el castell més alt',color:'#c2303c',run:J3.castellers},
-  /* proves:1 = encara no surt a les partides, només a la sala de proves (?proves). Quan Jan digui que ja es pot penjar, treure-ho */
-  {id:'cec',icon:'🔦',name:'El cec i el guia',desc:'Un corre a les fosques i l\'altre el guia cridant amb el mapa al mòbil',color:'#4b3f9e',run:J3.cec,proves:1}
+  {id:'cec',icon:'🔦',name:'El cec i el guia',desc:'Un corre a les fosques i l\'altre el guia cridant amb el mapa al mòbil',color:'#4b3f9e',run:J3.cec}
 ];
 /* =============== MÉS REPERTORI (desembre 2026) =============== */
 /* Més o menys: temes nous, sense empats dins de cada tema */
