@@ -225,6 +225,9 @@ async function salta(list){
   await results(st,onlyOrder(ord.map(a=>a.p)),3600,dt=>{draw(dt)});return ord.map(a=>a.p)}
 
 /* =============== TRILERO =============== */
+/* Dificultat de cada ronda amb N gots. m: cops que es mou cada bola (el mateix per a totes, siguin 3 o 6 gots); d: segons per canvi; two: dues parelles alhora; e: enganys; bot: quants bots l'encerten.
+   L'última està pensada perquè només la segueixin 2 de cada 10 persones (ho vol en Jan). Amb més gots hi ha més embolic, i per això calen una mica menys moviments. Si surt massa fàcil o difícil, toca m i d */
+const TRI=(r,N)=>({m:[6,16,{3:36,4:32,5:30}[N]||28][r],d:[.4,.26,.18][r],two:r>0&&N>3,e:[0,2,4][r],bot:[.95,.6,.2][r]});
 async function trilero(list){
   const THREE=T(),n=list.length,N=Math.max(3,n),SP=2.5,TX=(N*SP+2.4)/2,st=stage({shadow:16,fog:[60,160],sky:'#a6dcf5',fov:34}),{S,C}=st,kit=K();
   /* parada de fira: taula amb tapet, tendal de ratlles i banderoles */
@@ -241,36 +244,46 @@ async function trilero(list){
   const nums=Array.from({length:N},(_,i)=>{const q=tag(String(i+1),{bg:'#ffd166',h:.85});q.position.set(sx(i),.2,2.3);S.add(q);q.visible=false;return q});
   /* mans amb guant blanc i màniga */
   const hand=s=>{const g=new THREE.Group(),P=kit.Part(),b=kit.ball(16,12);P.add(b,'#ffffff',[0,.28,0],{s:[.6,.34,.62]});for(let i=0;i<4;i++)P.add(kit.tube([[-.42+i*.28,.3,.35,.17],[-.46+i*.3,.12,.82,.16],[-.44+i*.29,-.28,.98,.13]],{seg:9}),'#ffffff');P.add(kit.tube([[s*.45,.28,.1,.18],[s*.82,.06,.3,.16],[s*.86,-.25,.45,.12]],{seg:9}),'#ffffff');P.add(kit.loft([[0,.42,.42],[.3,.5,.5],[.5,.44,.44]],{seg:18}),'#ffd166',[0,.35,-.5],{r:[-1.2,0,0]});P.add(kit.tube([[0,.45,-.7,.4],[0,1,-2.2,.5],[s*.6,1.7,-5,.62]],{seg:14}),(x,y,z)=>Math.floor(-z*2)%2?'#7b3fe4':'#9a63f5');g.add(P.mesh());g.position.set(s*(TX+2),4.5,-1);S.add(g);return g};
-  const H=[hand(-1),hand(1)],home=[[-(TX*.55+1),4.2,-2],[TX*.55+1,4.2,-2]],pts=new Map(list.map(p=>[p,0])),tm=new Map(list.map(p=>[p,0]));
+  const H=[hand(-1),hand(1)],home=[[-(TX*.55+1),4.2,-2],[TX*.55+1,4.2,-2]],pts=new Map(list.map(p=>[p,0]));
   const D=(TX+1.2)/Math.tan(C.fov*Math.PI/360)/st.C.aspect;C.position.set(0,5.4+D*.3,Math.max(11,D*.84)+1.5);C.lookAt(0,.75,0);
   const draw=dt=>{cups.forEach(c=>{if(c.ball>=0&&!c.open){const b=balls[c.ball];b.position.x=c.m.position.x;b.position.z=c.m.position.z}});st.render()};
   const toHome=(dt)=>H.forEach((h,i)=>h.position.lerp(new THREE.Vector3(...home[i]),Math.min(1,dt*6)));
-  const PL=[[12,.4,0],[27,.21,1],[31,.185,1]]; /* [canvis, segons per canvi, dos parells alhora] */
+  /* marcador: punts de cadascú i qui ja ha respost */
+  st.add(`<div class="scb">${list.map((p,i)=>`<div class="pill" id="tb${i}">${A.headHTML(p,36)}<span></span></div>`).join('')}</div>`);
+  const hud=ans=>list.forEach((p,i)=>{const e=$('#tb'+i);if(e){e.lastElementChild.textContent=pts.get(p)+(ans&&ans.has(p)?' ✔':'');e.style.background=ans&&ans.has(p)?'#a5ec8f':''}});hud();
   for(let r=0;r<(MG3D.q<1?1:3);r++){ /* a la prova en petit, una sola ronda */
     const pos=A.shuffle(cups.map((_,i)=>i)).slice(0,n);cups.forEach((c,i)=>{c.slot=i;c.ball=pos.indexOf(i);c.open=0;c.m.position.set(sx(i),6.4,0);c.m.rotation.set(0,0,0)});balls.forEach((b,i)=>{b.position.set(sx(pos[i]),.74,0);b.rotation.set(0,0,0)});nums.forEach(q=>q.visible=false);
-    A.mgAll(list,{g:'msg',msg:'Segueix la teva bola a la tele!'});const off=title(st,`<small>Ronda ${r+1} · ${['Escalfament','Més ràpid!','Bona sort...'][r]}</small>`);$('#s3 .ttl3').style.top='14%';
+    A.mgAll(list,{g:'msg',msg:'Segueix la teva bola a la tele!'});const off=title(st,`<small>Ronda ${r+1} · ${['Fàcil','Mitjana','Molt difícil'][r]}</small>`);$('#s3 .ttl3').style.top='16%';
     await play(2400,(dt,el)=>{toHome(dt);balls.forEach((b,i)=>{b.position.y=.74+Math.abs(Math.sin(el/190+i))*.35;b.rotation.y=Math.sin(el/400+i)*.35});draw(dt)});off();
     /* tapa-les d'una en una */
     for(let i=0;i<N;i++){A.sfx('hop');await play(170,(dt,el)=>{const q=ease(Math.min(1,el/160));cups[i].m.position.y=lerp(6.4,0,q);H[i<N/2?0:1].position.lerp(new THREE.Vector3(cups[i].m.position.x,cups[i].m.position.y+2.1,0),.35);balls.forEach(b=>{b.position.y=.74;b.rotation.set(0,0,0)});draw(dt)});cups[i].m.position.y=0}
     await play(350,dt=>draw(dt));
-    const[q,dur,dbl]=PL[r];let lastP='';
-    for(let s=0;s<q;s++){const by=A.shuffle(cups).sort((a,b)=>0),prs=[];let a=by[0],b=by[1];if((a.slot+'-'+b.slot)===lastP||(b.slot+'-'+a.slot)===lastP)b=by[2];lastP=a.slot+'-'+b.slot;prs.push([a,b]);if(dbl&&N>=4){const o=by.filter(c=>c!==a&&c!==b);if(o.length>=2)prs.push([o[0],o[1]])}
-      A.sfx('swap');const from=prs.map(([a,b])=>[a.m.position.x,b.m.position.x]),z=prs.map(([a,b])=>.75+Math.abs(a.slot-b.slot)*.28);
-      await play(dur*1000,(dt,el)=>{const u=ease(Math.min(1,el/(dur*1000-12))),sn=Math.sin(u*Math.PI);prs.forEach(([a,b],i)=>{a.m.position.x=lerp(from[i][0],from[i][1],u);b.m.position.x=lerp(from[i][1],from[i][0],u);a.m.position.z=sn*z[i];b.m.position.z=-sn*z[i]});
-        const[l,rr]=a.m.position.x<b.m.position.x?[a,b]:[b,a];[a,b].forEach((c,i)=>H[i].position.lerp(new THREE.Vector3(c.m.position.x,2.1,c.m.position.z),Math.min(1,dt*26)));draw(dt)});
-      prs.forEach(([a,b],i)=>{a.m.position.set(from[i][1],0,0);b.m.position.set(from[i][0],0,0);const k=a.slot;a.slot=b.slot;b.slot=k})}
+    const{m,d:dur,e,two,bot}=TRI(r,N),mv=new Map(cups.map(c=>[c,0])),tot=m*N;let last=[],done=0,nE=e;const left=()=>Math.ceil((tot-done)/(two?4:2)),key=(a,b)=>Math.min(a.slot,b.slot)+'-'+Math.max(a.slot,b.slot);
+    while(done<tot){
+      /* es mouen els gots que s'han mogut menys: totes les boles costen igual de seguir */
+      let prs;for(let k=0;k<12;k++){const by=cups.map(c=>[c,mv.get(c)+Math.random()*2.2]).sort((x,y)=>x[1]-y[1]).slice(0,two?4:2).map(x=>x[0]),o=A.shuffle(by);prs=two?[[o[0],o[1]],[o[2],o[3]]]:[o];if(k>5&&!two)prs=[A.shuffle(cups).slice(0,2)];if(!prs.some(([a,b])=>last.includes(key(a,b))))break}
+      last=prs.map(([a,b])=>key(a,b));
+      /* engany: les mans ajunten dos gots i els tornen on eren */
+      const fake=nE>0&&done>tot*.15&&left()>1&&Math.random()<nE/Math.max(nE,left()-1);if(fake)nE--;
+      A.sfx('swap');const from=prs.map(([a,b])=>[a.m.position.x,b.m.position.x]),z=prs.map(([a,b])=>.75+Math.abs(a.slot-b.slot)*.28),ms=dur*1000*(fake?1.25:1);
+      await play(ms,(dt,el)=>{const t=Math.min(1,el/(ms-12));prs.forEach(([a,b],i)=>{const u=fake&&!i?.4*Math.sin(t*Math.PI):ease(t),sn=Math.sin(u*Math.PI);a.m.position.x=lerp(from[i][0],from[i][1],u);b.m.position.x=lerp(from[i][1],from[i][0],u);a.m.position.z=sn*z[i];b.m.position.z=-sn*z[i]});
+        prs.forEach(([a,b])=>{[a,b].forEach((c,i)=>H[i].position.lerp(new THREE.Vector3(c.m.position.x,2.1,c.m.position.z),Math.min(1,dt*26)))});draw(dt)});
+      prs.forEach(([a,b],i)=>{if(fake&&!i){a.m.position.set(from[i][0],0,0);b.m.position.set(from[i][1],0,0);return}
+        a.m.position.set(from[i][1],0,0);b.m.position.set(from[i][0],0,0);const k=a.slot;a.slot=b.slot;b.slot=k;for(const c of[a,b])mv.set(c,mv.get(c)+1);done+=2})}
     /* on és la teva? */
-    nums.forEach(q=>q.visible=true);const ans=new Map(),t0=performance.now(),by=p=>cups.find(c=>c.ball===list.indexOf(p)),tl=title(st,`<small>On és la teva bola?</small>`);$('#s3 .ttl3').style.top='12%';
-    list.forEach(p=>A.mg(p,{g:'choice',title:'On és la teva bola?',opts:Array.from({length:N},(_,i)=>({id:String(i),name:String(i+1)}))}));
-    const put=(p,i)=>{if(ans.has(p)||!(i>=0&&i<N))return;ans.set(p,i);tm.set(p,tm.get(p)+(performance.now()-t0)/1000);A.sfx('ready')};
-    A.listen((p,d)=>{if(d.a==='choice'&&pts.has(p)&&!ans.has(p)){put(p,+d.v);A.mg(p,{g:'msg',msg:'Triat! Mira la tele'})}});
-    list.filter(p=>p.bot).forEach(p=>setTimeout(()=>put(p,Math.random()<[.95,.7,.4][r]?by(p).slot:int(0,N-1)),rnd(900,3200)));
-    const clk=clock(st);await play(12000,(dt,el)=>{toHome(dt);clk(12-el/1000);draw(dt);return ans.size<n});A.stop();$('#s3 .clk').remove();tl();await play(500,dt=>draw(dt));
+    nums.forEach(q=>q.visible=true);const ans=new Map(),by=p=>cups.find(c=>c.ball===list.indexOf(p)),tl=title(st,`<small>On és la teva bola?</small>`);$('#s3 .ttl3').style.top='16%';
+    const k0=int(1,1e9);list.forEach(p=>A.mg(p,{g:'gots',N,secs:12,k:k0}));
+    /* es pot canviar mentre quedi temps i falti algú: val l'última */
+    const put=(p,i)=>{if(!(i>=0&&i<N))return;if(!ans.has(p))A.sfx('ready');ans.set(p,i);hud(ans)};
+    A.listen((p,d)=>{if(d.a==='got'&&pts.has(p)&&Array.isArray(d.v)&&d.v[1]===k0)put(p,Math.floor(+d.v[0]))});
+    list.filter(p=>p.bot).forEach(p=>setTimeout(()=>{const s=by(p).slot;put(p,Math.random()<bot?s:(s+int(1,N-1))%N)},rnd(900,3200)));
+    const clk=clock(st);await play(12000,(dt,el)=>{toHome(dt);clk(12-el/1000);draw(dt);return ans.size<n});A.stop();$('#s3 .clk').remove();tl();hud();list.forEach(p=>A.mg(p,{g:'msg',msg:ans.has(p)?'Has triat el '+(ans.get(p)+1)+'. Mira la tele':'Temps! Mira la tele'}));await play(500,dt=>draw(dt));
     /* destapa: cada cara sobre el got que ha triat */
-    const mk=[];list.forEach(p=>{if(!ans.has(p))return;const s=ans.get(p),f=face(p,.95);f.position.set(sx(s)+(mk.filter(m=>m.s===s).length*.55-.1),3.1,1.6);S.add(f);mk.push({s,f,p})});
-    await play(900,dt=>draw(dt));A.sfx('whoosh');cups.forEach(c=>c.open=1);await play(800,(dt,el)=>{const u=ease(Math.min(1,el/600));cups.forEach(c=>{c.m.position.y=u*3.4;c.m.position.z=-u*1.6;c.m.rotation.x=-u*.5});mk.forEach(m=>m.f.position.y=lerp(3.1,1.95+.0,u));draw(dt)});
-    const ok=list.filter(p=>ans.get(p)===by(p).slot);ok.forEach(p=>pts.set(p,pts.get(p)+1));mk.forEach(m=>{const g=tag(ok.includes(m.p)?'✔ +1':'✖',{bg:ok.includes(m.p)?'#6fd34e':'#ff5a5f',col:'#fff',h:.55});g.position.copy(m.f.position);g.position.y+=.8;S.add(g);m.g=g});A.sfx(ok.length?'good':'bad');
-    list.forEach(p=>A.mg(p,{g:'msg',msg:ok.includes(p)?'L\'has trobada! +1':'Ui! La teva era al '+(by(p).slot+1)}));
+    /* si uns quants trien el mateix got, les cares van de costat, tres per fila, sense tapar-se */
+    const mk=[];for(let s=0;s<N;s++){const w=list.filter(p=>ans.get(p)===s),k=w.length;w.forEach((p,i)=>{const row=Math.floor(i/3),inR=Math.min(3,k-row*3),f=face(p,k>1?.72:.95);f.position.set(sx(s)*(1-1.6/C.position.z)+(i%3-(inR-1)/2)*.8,3.1,1.6);S.add(f);mk.push({s,f,p,row,k})})}
+    await play(900,dt=>draw(dt));A.sfx('whoosh');cups.forEach(c=>c.open=1);await play(800,(dt,el)=>{const u=ease(Math.min(1,el/600));cups.forEach(c=>{c.m.position.y=u*3.4;c.m.position.z=-u*1.6;c.m.rotation.x=-u*.5});mk.forEach(m=>m.f.position.y=lerp(3.1,2.3,u)+m.row*1.2);draw(dt)});
+    const ok=list.filter(p=>ans.get(p)===by(p).slot);ok.forEach(p=>pts.set(p,pts.get(p)+1));mk.forEach(m=>{const g=tag(ok.includes(m.p)?'✔ +1':'✖',{bg:ok.includes(m.p)?'#6fd34e':'#ff5a5f',col:'#fff',h:m.k>1?.36:.55});g.position.copy(m.f.position);g.position.y+=m.k>1?.54:.8;S.add(g);m.g=g});hud();A.sfx(ok.length?'good':'bad');
+    list.forEach(p=>A.mg(p,{g:'msg',msg:ok.includes(p)?'L\'has trobada! +1 punt':'Ui! La teva era al '+(by(p).slot+1)}));
     await play(2900,(dt,el)=>{ok.forEach(p=>{const b=balls[list.indexOf(p)];b.position.y=.74+Math.abs(Math.sin(el/170))*.6});draw(dt)});mk.forEach(m=>{S.remove(m.f);S.remove(m.g)});balls.forEach(b=>b.position.y=.74)}
   const ord=[...list].sort((a,b)=>pts.get(b)-pts.get(a));ord.forEach(p=>p.mgLabel=pts.get(p)+(pts.get(p)===1?' punt':' punts'));
   await results(st,ord.map(p=>({p,txt:p.mgLabel})),3400,draw);return ord}
@@ -1995,6 +2008,10 @@ function phone(d,send,box){GPS=null;if(d.g==='msg'&&FIGS[d.fig])figure(d.fig); /
     const pad=q('#sd'),bs=[...pad.children];let v=0;const set=()=>{const p=[...F.values()].pop(),r=rect(pad),n=p?(p.x<r.left+r.width/2?-1:1):0;if(n===v)return;v=n;bs.forEach((b,i)=>{const on=v===i*2-1;b.style.transform=on?'scale(.95)':'';b.style.filter=on?'brightness(.8)':''});if(v)buzz(10);send('mv',[v,0])},F=fingers(pad,{down:set,move:set,up:set});
     /* es repeteix per si se'n perd cap */
     const iv=setInterval(()=>{if(!live(pad)){clearInterval(iv);return}send('mv',[v,0])},120),off=()=>{if(!live(pad)){removeEventListener('blur',off);return}F.clear();set()};addEventListener('blur',off);return true}
+  if(d.g==='gots'){ /* trilero: els gots en una sola fila, com a la tele */
+    const c0=Date.now();box.innerHTML=`<div class="lnd" style="grid-template-columns:repeat(${+d.N},1fr);grid-template-rows:auto 1fr auto;gap:10px"><b style="grid-column:1/-1;text-align:center;font:400 26px 'Lilita One';color:#1f2d3d">On és la teva bola? <span id="gs"></span></b>${Array.from({length:+d.N},(_,i)=>`<button data-i="${i}" style="background:#d92f45;border:6px solid #ffd166;border-radius:26px 26px 14px 14px">${i+1}</button>`).join('')}<b id="gt" style="grid-column:1/-1;text-align:center;font:400 20px 'Lilita One';color:#1f2d3d">Toca el got</b></div>`;
+    const bs=[...box.querySelectorAll('[data-i]')],tk=()=>{const e=q('#gs');if(!e||!live(e))return clearInterval(iv);e.textContent=Math.max(0,Math.ceil((d.secs||12)-(Date.now()-c0)/1000))+' s'},iv=setInterval(tk,250);tk();
+    bs.forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();bs.forEach(x=>{const y=x===b;x.style.background=y?'#2e9e4f':'#d92f45';x.style.opacity=y?1:.55});q('#gt').textContent=`Has triat el ${+b.dataset.i+1}. Encara el pots canviar`;buzz(25);send('got',[+b.dataset.i,d.k])}));return true}
   if(d.g==='foto'){
     /* la teva foto, amb els punts. (t, u i n no es poden fer servir: són de la connexió) */
     const ok=/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(d.im||''),s=+d.s||0;
@@ -2171,7 +2188,7 @@ window.MG3D={busy:()=>!!CUR&&!(CUR.dr>1), /* l'escena encara no s'ha dibuixat */
   HOW:{
     cegues:{d:'run',t:['Mantén premut un botó per anar endavant o enrere, lent o ràpid. Si el deixes anar, t\'atures.','Hi ha cartells fins als 30 metres. A partir d\'allà, a ull!','Quan creguis que has arribat als metres que et demanen, prem JA HI SÓC. Guanya qui s\'hi acosti més.']},
     salta:{d:'tap',t:['Saltes sol! Mantén premuda la fletxa ◀ o ▶ del mòbil per caure a les plataformes.','Els bolets et fan volar i els coets encara més. La fusta esquerdada es trenca!','Tens 40 segons. Guanya qui arribi més amunt.']},
-    trilero:{d:'choice',t:['Cadascú té una bola amb la seva cara. Els gots les tapen.','Les mans barregen els gots: no perdis de vista la teva!','3 rondes, cada cop més ràpides. 1 punt cada vegada que la trobes.']},
+    trilero:{d:'choice',t:['Cadascú té una bola amb la seva cara. Els gots les tapen i les mans els barregen: no perdis de vista la teva!','Són 3 rondes: fàcil, mitjana i molt difícil. Compte: a vegades les mans fan veure que canvien dos gots i els deixen on eren.','Toca al mòbil el número del got. Tens 12 segons i el pots canviar mentre falti algú. 1 punt cada vegada que la trobes.']},
     drac:{d:'tap',t:['Passa un drac volant! Prem el botó quan sigui just al mig. Una foto cada cop.','Són 3 fotos, i el drac passa cada cop més de pressa. A la segona, no et deixis enganyar per l\'ogre!','Cada foto val fins a 100 punts: com més centrat, més en guanyes. Guanya qui en suma més.']},
     punys:{d:'joy',t:['Joystick a l\'esquerra i puny a la dreta. El puny surt cap on mires.','PUNY! surt disparat i torna. Si piques algú just per darrere, el fas fora de cop.','De cara o de costat recula, i cada cop seguit l\'envia més lluny: tira\'l per la vora! Quan queden 20 s, el camp es fa petit. Tens 2 vides: guanya l\'últim que quedi dret (60 segons).']},
     gel:{d:'joy',t:['Joystick a l\'esquerra per caminar i SALTA! a la dreta.','Cada bloc s\'esquerda el primer cop que el trepitges. El segon cop tremola en vermell: marxa\'n, que cau! Si et quedes quiet, també s\'esquerda, i als 30 s el gel es desfà sol.','Caminant, els forats t\'aturen: salta\'ls! Tens 2 vides: si caus, tornes un cop; el segon, quedes eliminat. Guanya l\'últim pingüí dret (60 segons).']},
