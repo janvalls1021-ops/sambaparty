@@ -87,21 +87,6 @@ function hill(root,H,skip){const THREE=window.THREE,L=[],bx=new THREE.Box3(),M=1
     step(c){if(Math.abs(c.x-px)+Math.abs(c.y-py)+Math.abs(c.z-pz)>.05){px=c.x;py=c.y;pz=c.z;left=L.length;for(const e of L)if(e.hid&&!quick(e))show(e,true)}
       for(let n=Math.min(left,60);n>0&&L.length;n--){left--;cur=(cur+1)%L.length;const e=L[cur];if(!e.m.equals(e.o.matrixWorld)){if(e.hid)show(e,true);L.splice(cur,1);continue}
         if(!e.hid&&full(e))show(e,false)}}}}
-/* càmera quieta (daus, torns): es pregunta a la gràfica quines peces quietes no han deixat ni un píxel, i no es tornen a dibuixar fins que la càmera es mou.
-   El que es mou es dibuixa al final en aquell fotograma: així mai no compta que un personatge o un dau tapi res */
-function still(R0,scene,root,skip){const THREE=window.THREE,gl=R0.getContext(),AS=gl.ANY_SAMPLES_PASSED_CONSERVATIVE,p0=new THREE.Vector3(1e9,0,0),l0=new THREE.Vector3();let n=0,wait=null,hid=[];
-  const clear=()=>{for(const e of hid){e.o._oq=false;seen(e.o)}hid=[];if(wait){wait.forEach(e=>gl.deleteQuery(e.q));wait=null}n=0};
-  return{clear,get hid(){return hid.length},
-    render(cam,pos,look){
-      if(p0.distanceToSquared(pos)>.01||l0.distanceToSquared(look)>.01){p0.copy(pos);l0.copy(look);if(n||hid.length||wait)clear()}else n++;
-      for(let i=hid.length;i--;){const e=hid[i];if(!e.m.equals(e.o.matrixWorld)){e.o._oq=false;e.o._nq=true;seen(e.o);hid.splice(i,1)}} /* una que es mou torna a sortir ella sola, i ja no s'amaga més */
-      if(wait&&gl.getQueryParameter(wait[wait.length-1].q,gl.QUERY_RESULT_AVAILABLE)){const W=wait;wait=null;for(const e of W){if(!gl.getQueryParameter(e.q,gl.QUERY_RESULT)&&e.m.equals(e.o.matrixWorld)){e.o._oq=true;seen(e.o);hid.push(e)}gl.deleteQuery(e.q)}}
-      if(n!==8){R0.render(scene,cam);return}
-      const L=[],up=[];let cur=null;root.traverseVisible(o=>{if(!o.isMesh)return;const m=o._om;if(o.isSkinnedMesh||o._nq||m&&!m.on||skip(o)){o.renderOrder++;up.push(o);return}
-        if(!o.frustumCulled||Array.isArray(o.material)||!(o.layers.mask&1))return;L.push([o,o.onBeforeRender,o.onAfterRender]);
-        const b=o.onBeforeRender,a=o.onAfterRender;o.onBeforeRender=function(...x){b.apply(this,x);cur=gl.createQuery();gl.beginQuery(AS,cur)};o.onAfterRender=function(...x){gl.endQuery(AS);W.push({o,q:cur,m:o.matrixWorld.clone()});a.apply(this,x)}});
-      const W=[];try{R0.render(scene,cam)}finally{for(const[o,b,a]of L){o.onBeforeRender=b;o.onAfterRender=a}for(const o of up)o.renderOrder--}
-      if(W.length)wait=W}}}
 /* vista general de l'illa: els trossos quiets que comparteixen material es dibuixen units, d'un sol cop per material (cada dibuix ocupa el processador, tingui la mida que tingui).
    De cada tros s'agafa la versió que ja es triaria des del punt de l'òrbita més proper (V), o sigui que la imatge és la mateixa. Les ombres les continuen fent els trossos */
 async function far(list,V,k,br){const THREE=window.THREE,by=new Map(),out=[],v=new THREE.Vector3(),n3=new THREE.Matrix3();
@@ -114,7 +99,7 @@ async function far(list,V,k,br){const THREE=window.THREE,by=new Map(),out=[],v=n
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setIndex(I);g.computeBoundingSphere();
     const m=new THREE.Mesh(g,mat);m.receiveShadow=true;m.matrixAutoUpdate=false;out.push([m,L])}
   return out}
-/* capa 1 = la veu la càmera: fora si és massa petita (_ty) o la tapa la muntanya (_oc) o una altra peça (_oq), o si ara surt dins d'una peça unida (_fa) */
-function seen(o){o.layers.mask=o.layers.mask&~1|(o._ty||o._oc||o._oq||o._fa?0:1)}
-window.Lod={add,pack,hook,shadows,hill,still,seen,far};
+/* capa 1 = la veu la càmera: fora si és massa petita (_ty) o la tapa la muntanya (_oc), o si ara surt dins d'una peça unida (_fa) */
+function seen(o){o.layers.mask=o.layers.mask&~1|(o._ty||o._oc||o._fa?0:1)}
+window.Lod={add,pack,hook,shadows,hill,seen,far};
 })();

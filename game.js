@@ -929,7 +929,7 @@ function phoneInit(box){if(box._fit)return;
 const tileInfo=()=>{const TI={};for(const k in TYPE)TI[k]={fill:TYPE[k].fill,side:TYPE[k].side,label:k==='N'?undefined:k==='S'?'GO':TYPE[k].txt};return TI};
 window.Game={preIntro,
   /* l'illa es va fent mentre la gent entra a la sala */
-  prepare(){Board3D.prepare(LAYOUT,tileInfo(),ZSTART,[]).then(()=>MG3D.lineupWarm([])).catch(()=>{})}, /* si falla, l'error surt a start */
+  prepare(){Board3D.prepare(LAYOUT,tileInfo(),ZSTART,[]).then(()=>MG3D.lineupWarm([])).then(()=>MG3D.worldWarm()).catch(()=>{})}, /* si falla, l'error surt a start */
   _G:()=>G,offline,
   /* la pantalla que tenia un mòbil que torna; si tenia compte enrere, amb els segons que queden de debò */
   back(p){const m=p.lastUI;if(m&&m.g==='stopwatch')return Object.assign({},m,{ago:Date.now()-p.uiAt});return m&&m.secs>1?Object.assign({},m,{secs:Math.max(1,Math.round(m.secs-(Date.now()-p.uiAt)/1000))}):m},
@@ -941,6 +941,8 @@ window.Game={preIntro,
     const sp=Math.max(0,Math.min(LAST,parseInt(new URLSearchParams(location.search).get('pos')||'0',10)||0));
     players.forEach(p=>{p.pos=sp;p.dice=null;p.st={luck:0,wins:0,last:0,vol:0,back:0,fwd:0,duel:0,dob:0}});G.hist=[players.map(p=>p.pos)];G.played=new Set();
     if(back){players.forEach(p=>{const q=back.players.find(x=>x.id===p.id);PF.slice(7).forEach(k=>p[k]=q[k])});G.round=back.round-1;G.hist=back.hist;G.played=new Set(back.played);back.gates.forEach((q,i)=>{GATES[i].need=q.need;GATES[i].open=q.open});G.res=back}
+    /* ?prova=joc: s'hi va de dret, sense muntar l'illa, que no es veu */
+    {const q=new URLSearchParams(location.search),j=q.get('prova');if(j&&!q.has('cine'))for(;;)await this.playTest(players,j)}
     let el=$('#game');
     if(!el){el=document.createElement('section');el.id='game';document.body.appendChild(el)}
     el.innerHTML=`<div id="board">
@@ -951,6 +953,7 @@ window.Game={preIntro,
       `;
     $('#hMute').onclick=()=>{const on=Sfx.toggle();$('#hMute').textContent='So: '+(on?'sí':'no')};
     drawRank(null);
+    setTimeout(()=>Sfx.warm(),80);
     await Board3D.init($('#board'),players,LAYOUT,tileInfo(),ZSTART,[]);
     try{MG3D.lineupWarm(players.map(charOf))}catch(e){console.warn(e)}
     const PROVA=new URLSearchParams(location.search).get('prova'); /* enllaç de prova d'un joc: sense intro ni cinemàtiques */

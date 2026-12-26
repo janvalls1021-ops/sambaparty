@@ -45,9 +45,11 @@ function stage(o){
     warm(){if(st.ok===undefined){st.ok=false;const z=()=>{st.ok=true},m=mostres();
       /* també les peces que surten a mitja partida (espurnes, rètols, fum): si no, la primera feia una batzegada. compileAsync recull els materials a l'instant */
       S.add(m);const q=R.compileAsync(S,C);S.remove(m);q.then(z,z);setTimeout(z,4000)}return st.ok},
-    render(){if(!st.warm())return;/* l'ombra, un fotograma sí i un no: no es nota i estalvia la meitat */if(st.fr++%2===0||st.fr<6)R.shadowMap.needsUpdate=true;st.dr++;R.render(S,C)},
+    render(){if(!st.warm())return;/* l'ombra, un fotograma sí i un no: no es nota i estalvia la meitat */if(st.fr++%2===0||st.fr<6)R.shadowMap.needsUpdate=true;st.dr++;st.pinta()},
+    /* el primer fotograma es dibuixa tot, també el que queda fora de camera: així les peces ja són a la gràfica i no fan cap estrebada quan surten */
+    pinta(){const l=[];if(!st.tot){st.tot=1;S.traverse(o=>{if(o.isMesh&&o.frustumCulled){o.frustumCulled=false;l.push(o)}})}R.render(S,C);l.forEach(o=>o.frustumCulled=true)},
     /* pantalla partida: un requadre per jugador (x,y,w,h en tant per 1, des de dalt a l'esquerra) */
-    view(x,y,w,h){if(!st.warm())return;const X=x*st.W,Y=(1-y-h)*st.H;R.setScissorTest(true);R.setViewport(X,Y,w*st.W,h*st.H);R.setScissor(X,Y,w*st.W,h*st.H);C.aspect=w*st.W/(h*st.H);C.updateProjectionMatrix();st.dr+=.25;R.render(S,C)},
+    view(x,y,w,h){if(!st.warm())return;const X=x*st.W,Y=(1-y-h)*st.H;R.setScissorTest(true);R.setViewport(X,Y,w*st.W,h*st.H);R.setScissor(X,Y,w*st.W,h*st.H);C.aspect=w*st.W/(h*st.H);C.updateProjectionMatrix();st.dr+=.25;st.pinta()},
     full(){R.setScissorTest(false);R.setViewport(0,0,st.W,st.H);C.aspect=st.W/st.H;C.updateProjectionMatrix()},
     add(h){st.hud.insertAdjacentHTML('beforeend',h);return st.hud.lastElementChild}};
   CUR=st;st.size();st.ro=new ResizeObserver(()=>{if(CUR===st)st.size()});st.ro.observe(el);
@@ -201,14 +203,14 @@ async function cegues(list){
     st.hud.innerHTML='';st.full();act.forEach(a=>{a.g.visible=true;a.g.position.y=0;a.g.rotation.y=.95;a.x=a.d;a.g.position.x=a.x*U;a.diff=Math.abs(a.d-Tg);a.er=Math.min(MAXM,a.diff);a.tot=(a.tot||0)+a.er;if(!r&&a.d>0)a.p.mgRec={v:Math.round(a.diff*100)/100};const q=tag(dec(a.d)+' m',{bg:a.p.color,col:'#fff',h:.62});q.position.y=3.5;a.g.add(q);q.visible=false;a.q=q});
     const ord=[...act].sort((a,b)=>a.diff-b.diff),far=Math.max(Tg,...act.map(a=>a.d))*U;
     if(arc.q)arc.remove(arc.q);arc.q=tag(Tg+' m',{bg:'#ffd166',h:1});arc.q.position.y=6;arc.add(arc.q);arc.position.set(Tg*U,30,0);arc.visible=true;arc.hit=0;
-    const sh=dt=>{act.forEach(a=>a.step(dt,0));st.render()},ms=Math.min(6500,2200+far*45)*(fi?1:.65);
+    const sh=dt=>{act.forEach(a=>a.step(dt,0));S.updateMatrixWorld();/* aquí l'escena no es posa al dia sola: sense això, la meta es quedava on era a la cursa d'abans (o a la sortida) */st.render()},ms=Math.min(6500,2200+far*45)*(fi?1:.65);
     await play(ms,(dt,el)=>{const X=lerp(0,far+2,ease(Math.min(1,el/ms)));C.position.set(X-3,6.2,TW/2+10);C.lookAt(X+1.5,1,-1);act.forEach(a=>{if(!a.q.visible&&a.g.position.x<X+2){a.q.visible=true;A.sfx('hop')}});sh(dt)});
     A.sfx('whoosh');const px=C.position.clone();await play(1500,(dt,el)=>{const k=ease(Math.min(1,el/900)),b=Math.min(1,el/700);C.position.set(lerp(px.x,Tg*U-6,k),lerp(px.y,5.4,k),lerp(px.z,TW/2+9,k));C.lookAt(lerp(px.x+4.5,Tg*U,k),1.6,-1);arc.position.y=b<1?30*(1-b*b):Math.abs(Math.sin((el-700)/130))*Math.max(0,.8-(el-700)/600);if(b>=1&&!arc.hit){arc.hit=1;A.sfx('land')}sh(dt)});
     act.forEach(a=>A.mg(a.p,{g:'msg',msg:`T'has equivocat de ${dec(a.diff)} m${a.diff>MAXM?` (compten ${MAXM})`:''}.${r?` En total, ${dec(a.tot)} m`:''}`}));
     const pill=()=>st.add(`<div class="pill" style="left:50%;top:14px;transform:translateX(-50%);font-size:30px;padding:6px 22px;background:#ffd166">Objectiu: ${Tg} m</div>`),row=a=>`${dec(a.d)} m${dif(a.d-Tg,1)}`;
     /* de prop, el qui s'hi ha acostat més. El cartell de la meta s'amaga perquè no xoqui amb el nom */
     arc.q.visible=false;pill();A.sfx('fanfare');const w=title(st,`<small>${A.esc(ord[0].p.name)} s'hi ha acostat més!</small>`);$('#s3 .ttl3').style.top='17%';
-    const c0=C.position.clone();await play(fi?2400:1500,(dt,el)=>{const k=ease(Math.min(1,el/(fi?1300:800))),X=ord[0].g.position.x;C.position.set(lerp(c0.x,X+2.5,k),lerp(c0.y,3,k),lerp(c0.z,ord[0].z+8.5,k));C.lookAt(lerp(Tg*U,X,k),2,lerp(-1,ord[0].z,k));sh(dt)});w();
+    const c0=C.position.clone();await play(fi?2400:1500,(dt,el)=>{const k=ease(Math.min(1,el/(fi?1300:800))),x=ord[0].g.position.x,gp=Math.max(-16,Math.min(16,Tg*U-x)),X=x+gp/2,lj=Math.abs(gp)*.55;/* prou lluny perquè també es vegi la meta */C.position.set(lerp(c0.x,X+2.5,k),lerp(c0.y,3+lj*.2,k),lerp(c0.z,Math.max(ord[0].z+8.5+lj,TW/2+6),k));C.lookAt(lerp(Tg*U,X,k),2,lerp(-1,ord[0].z,k));sh(dt)});w();
     if(NR>1){await results(st,ord.map(a=>({p:a.p,txt:row(a)})),fi?2800:3400,dt=>{if(!sh.t)sh.t=pill();sh(dt)})}
     if(fi){const L=[...act].sort((a,b)=>a.tot-b.tot);/* la càmera, amb qui guanya en total */{const X=L[0].g.position.x;C.position.set(X+2.5,3,L[0].z+8.5);C.lookAt(X,2,L[0].z)}L[0].pose('win');if(n>1)L[n-1].pose('sad');L.forEach(a=>{a.p.mgLabel=dec(a.tot)+' m';a.p.mgRes=dec(a.tot)+' m'});
       await results(st,onlyOrder(L.map(a=>a.p),p=>p.mgRes+' d\'error'),4000,dt=>{if(!sh.u)sh.u=st.add(`<div class="pill" style="left:50%;top:14px;transform:translateX(-50%);font-size:30px;padding:6px 22px;background:#ffd166">${NR>1?'Error de les dues curses':'Error'}</div>`);sh(dt)});return L.map(a=>a.p)}}}
@@ -1819,7 +1821,7 @@ function open(list,o){
   const go=(s,k)=>{if(!s||s.out)return;s.out=k;s.y=s.vy=0;s.a.pose('tied');if(k==='drop'){s.hole.visible=true;s.step.visible=false;s.vy=2.5}};
   let last=performance.now();const tick=now=>{if(CUR!==st)return;step(Math.min(.05,Math.max(0,(now-last)/1000)));last=now;requestAnimationFrame(tick)};requestAnimationFrame(tick);
   return P3={
-    foot(l,cls,extra){l.forEach(p=>{const s=of.get(p);if(!s)return;const c=cls?cls(p):'';plate(s,extra?String(extra(p)):'',s.paint);s.lamp.material.color.set(c==='ok'?'#4be05c':c==='bad'?'#ff3b45':c==='out'?'#4a5468':'#ffd166');
+    foot(l,cls,extra){l.forEach(p=>{const s=of.get(p);if(!s)return;const c=cls?cls(p):'';const t=extra?String(extra(p)):'';plate(s,t,s.paint||({'✓':'#1d8a3c','✗':'#c62f3a'})[t[0]]);s.lamp.material.color.set(c==='ok'?'#4be05c':c==='bad'?'#ff3b45':c==='out'?'#4a5468':'#ffd166');
       if(c==='out')go(s,'drop');else{if(s.out)reset(s);s.a.pose(s===art?'':c==='ok'?'win':c==='bad'?'sad':'')}s.cls=c})},
     hit(p){const s=of.get(p);if(s&&!s.out&&s.hit>=HIT)s.hit=0},
     cheer(ps){ps.forEach(p=>{const s=of.get(p);if(!s||s.out)return;s.jump=0;s.a.pose('win');fx.burst(s.x,3.4,.6,26)})},
@@ -1837,24 +1839,40 @@ function open(list,o){
    Fa de plató (P3): foot(), hit() i cheer() de minigames.js hi funcionen igual. */
 const GR=10,geoV=(lat,lon,r)=>{const a=lat*Math.PI/180,b=lon*Math.PI/180;return new (T().Vector3)(Math.cos(a)*Math.cos(b),Math.sin(a),-Math.cos(a)*Math.sin(b)).multiplyScalar(r||1)};
 let WORLD=null;
-/* pinta un tros de món (world.svg, 4 punts per grau, de 80 N a 58 S): lo i la són la cantonada de dalt a l'esquerra, k els punts per grau */
-function paintWorld(g,w,h,lo,la,k){const im=WORLD.im,s=k/4,y0=(la-80)*k,H=552*s;g.fillStyle='#6cc2e3';g.fillRect(0,0,w,h);g.fillStyle='#5ab4dc';g.fillRect(0,y0+H-1,w,h);
-  for(const o of[-360,0,360]){const x=(-180+o-lo)*k;if(x<w&&x+360*k>0)g.drawImage(im,x,y0,360*k,H)}
+/* pinta un tros de món en un llenç de w×h (de cap per avall, com el vol la gràfica): lo i la són la cantonada de dalt a l'esquerra, k els punts per grau.
+   svg: el text de world.svg (4 punts per grau, de 80 N a 58 S). S'executa en un fil a part, així la tele no s'encalla: no pot fer servir res de fora */
+function paintWorld(svg,g,w,h,lo,la,k){
+  const M=paintWorld.m||(paintWorld.m={ld:new Path2D(/id="ld" d="([^"]+)"/.exec(svg)[1]),L:[...svg.slice(svg.indexOf('<g stroke="#fff"')).matchAll(/<path d="([^"]+)" fill="([^"]+)"/g)].map(m=>[new Path2D(m[1]),m[2]]),
+      N:[...svg.matchAll(/<text x="([\d.]+)" y="([\d.]+)" font-size="([\d.]+)">([^<]+)</g)].map(m=>[+m[1],+m[2],+m[3],m[4]])}),
+    s=k/4,y0=(la-80)*k,H=552*s,W=(a,px)=>Math.min(a,px/s); /* de prop, les vores no s'engreixen */
+  g.setTransform(1,0,0,-1,0,h);const sea=g.createLinearGradient(0,y0,0,y0+H);sea.addColorStop(0,'#6cc2e3');sea.addColorStop(.5,'#7fcbe8');sea.addColorStop(1,'#5ab4dc');g.fillStyle=sea;g.fillRect(0,0,w,h);g.lineJoin='round';
+  for(const o of[-360,0,360]){const x=(-180+o-lo)*k;if(x>=w||x+360*k<=0)continue;g.setTransform(s,0,0,-s,x,h-y0);
+    g.strokeStyle='rgba(255,255,255,.18)';g.lineWidth=W(.6,3);g.beginPath();for(let a=120;a<1440;a+=120){g.moveTo(a,0);g.lineTo(a,552)}for(let b=80;b<552;b+=120){g.moveTo(0,b);g.lineTo(1440,b)}g.stroke();
+    g.strokeStyle='rgba(191,233,246,.8)';g.lineWidth=W(4,40);g.stroke(M.ld);g.translate(W(.8,8),W(1.2,12));g.fillStyle='rgba(29,78,107,.35)';g.fill(M.ld);g.translate(-W(.8,8),-W(1.2,12));
+    g.strokeStyle='#fff';g.lineWidth=W(.45,4);for(const[p,c]of M.L){g.fillStyle=c;g.fill(p);g.stroke(p)}g.strokeStyle='#9a8656';g.stroke(M.ld);
+    g.fillStyle='rgba(31,95,132,.7)';g.textAlign='center';for(const[a,b,z,t]of M.N){g.font=`italic ${z}px Georgia,serif`;g.fillText(t,a,b)}}
   /* els pols: gel, que tapa el tall del mapa */
-  const wv=l=>1.5*Math.sin(l*Math.PI/18)+1.1*Math.sin(l*Math.PI/7.5+1);
+  g.setTransform(1,0,0,-1,0,h);const wv=l=>1.5*Math.sin(l*Math.PI/18)+1.1*Math.sin(l*Math.PI/7.5+1);
   for(const[c,d]of[['#d3ecf8',1.6],['#ffffff',0]]){g.fillStyle=c;for(const n of[1,-1]){g.beginPath();const e=n>0?-20:h+20;g.moveTo(-9,e);for(let x=-9;x<=w+9;x+=4){const l=lo+x/k;g.lineTo(x,(la-(n>0?80.5-d+wv(l)*.5:-69+d+wv(l)))*k)}g.lineTo(w+9,e);g.fill()}}}
-async function loadWorld(){if(WORLD)return WORLD;const im=new Image();im.src='world.svg';await im.decode();WORLD={im};
-  const tex=(w,h)=>{const t=canvasTex(w,h,()=>{});t.anisotropy=8;return t},put=(t,lo,la,k)=>{const c=t.image;paintWorld(c.getContext('2d'),c.width,c.height,lo,la,k);t.needsUpdate=true};
-  WORLD.put=put;WORLD.all=tex(4096,2048);put(WORLD.all,-180,90,4096/360);
-  /* dos retalls al voltant de la ciutat, cada cop més nítids: així el zoom no es veu borrós */
-  WORLD.cut=[[66,2400,1600],[27,2400,1600]].map(([d,w,h])=>({d,t:tex(w,h)}));return WORLD}
+/* torna una funció (w,h,lo,la,k) → imatge pintada. Si el navegador no pot pintar en un fil a part, es fa aquí mateix */
+async function painter(){const svg=await(await fetch('world.svg')).text(),here=async(w,h,...a)=>{const c=document.createElement('canvas');c.width=w;c.height=h;paintWorld(svg,c.getContext('2d'),w,h,...a);return c};
+  try{const u=URL.createObjectURL(new Blob([`const paintWorld=${paintWorld};let svg;onmessage=e=>{const d=e.data;if(d.svg){svg=d.svg;return}try{const c=new OffscreenCanvas(d.a[0],d.a[1]);paintWorld(svg,c.getContext('2d'),...d.a);const b=c.transferToImageBitmap();postMessage({i:d.i,b},[b])}catch(x){postMessage({i:d.i})}}`],{type:'text/javascript'})),w=new Worker(u),Q=new Map();let n=0;
+    w.postMessage({svg});w.onmessage=e=>{const f=Q.get(e.data.i);Q.delete(e.data.i);f(e.data.b)};w.onerror=()=>{Q.forEach(f=>f(null));Q.clear()};
+    return async(...a)=>await new Promise(r=>{const i=++n;Q.set(i,r);w.postMessage({i,a})})||here(...a)}catch(e){return here}}
+/* es prepara ja a la sala (worldWarm): abans, pintar el món en obrir el joc aturava la pantalla uns segons */
+function loadWorld(){return WORLD||(WORLD=(async()=>{const THREE=T(),paint=await painter(),tex=im=>{const t=new THREE.Texture(im);t.colorSpace=THREE.SRGBColorSpace;t.flipY=false;t.anisotropy=8;t.needsUpdate=true;return t};
+  /* retalls al voltant de la ciutat (d: graus d'ample), cada cop més nítids: així el zoom no es veu borrós */
+  return{paint,tex,all:tex(await paint(4096,2048,-180,90,4096/360)),cut:[66,27,12]}})().catch(e=>{WORLD=null;throw e}))}
+/* quins punts del mapa (0 a 1) són terra: els bots no marquen al mar */
+async function worldLand(){const w=await loadWorld(),c=document.createElement('canvas');c.width=1440;c.height=552;const g=c.getContext('2d',{willReadFrequently:true});g.setTransform(1,0,0,-1,0,552);g.drawImage(w.all.image,0,2048*32/180,4096,2048*138/180,0,0,1440,552);const d=g.getImageData(0,0,1440,552).data;
+  return(x,y)=>{const i=4*(Math.min(551,Math.floor(y*552))*1440+Math.min(1439,Math.floor(x*1440)));return d[i]>d[i+2]&&d[i+2]<235}}
 async function globe(list){
-  await loadWorld();const THREE=T(),kit=K(),V3=THREE.Vector3,st=stage({fov:40,flat:1,sky:'#0c1a40'}),{S,C}=st,n=list.length,TN=Math.tan(20*Math.PI/180),UP=new V3(0,1,0);
+  const WD=await loadWorld(),THREE=T(),kit=K(),V3=THREE.Vector3,st=stage({fov:40,flat:1,sky:'#0c1a40'}),{S,C}=st,n=list.length,TN=Math.tan(20*Math.PI/180),UP=new V3(0,1,0);
   st.sun.intensity=3.2;S.add(C);let vo=0;const off=()=>C.setViewOffset(st.W,st.H,0,st.H*vo,st.W,st.H),sz=st.size;st.size=()=>{sz();off()};st.size();
   /* el món, els dos retalls nítids i l'atmosfera */
   const ball=(g,t,r)=>{const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({map:t}));m.scale.setScalar(r);S.add(m);return m};
-  ball(new THREE.SphereGeometry(1,128,96),WORLD.all,GR);R.initTexture(WORLD.all);
-  const cuts=WORLD.cut.map((c,i)=>{const m=ball(new THREE.PlaneGeometry(.01,.01),c.t,GR+.012*(i+1));m.visible=false;return m});
+  ball(new THREE.SphereGeometry(1,128,96),WD.all,GR);R.initTexture(WD.all);
+  /* gairebé arran del món: si anessin més enlaire, el mapa es veuria mogut respecte dels punts */const cuts=WD.cut.map((d,i)=>{const m=ball(new THREE.PlaneGeometry(.01,.01),null,GR+.003*(i+1));m.visible=false;return m});
   {const m=new THREE.Mesh(new THREE.SphereGeometry(GR*1.1,64,48),new THREE.ShaderMaterial({side:THREE.BackSide,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
     vertexShader:'varying vec3 n,p;void main(){n=normalize(normalMatrix*normal);vec4 q=modelViewMatrix*vec4(position,1.);p=q.xyz;gl_Position=projectionMatrix*q;}',
     fragmentShader:'varying vec3 n,p;void main(){float d=clamp(dot(normalize(n),normalize(p))/.45,0.,1.);gl_FragColor=vec4(vec3(.35,.72,1.)*d*d*.95,1.);}'}));S.add(m)}
@@ -1871,8 +1889,8 @@ async function globe(list){
   const TR='position:absolute;left:0;right:0;',pills=st.add(`<div style="${TR}bottom:14px;display:flex;gap:10px;justify-content:center;padding:0 12px">${list.map(p=>`<div class="pill" style="position:relative;flex:0 1 240px;min-width:0;box-sizing:border-box;padding:4px 12px 4px 5px;border-width:4px">${A.headHTML(p,38)}<span style="min-width:0;display:grid;line-height:1.1"><span style="overflow:hidden;text-overflow:ellipsis">${A.esc(p.name)}</span><small style="font-size:17px;color:#c2571a;overflow:hidden;text-overflow:ellipsis"></small></span></div>`).join('')}</div>`),
     top=st.add(`<div style="${TR}top:12px;display:grid;justify-items:center;gap:6px;font:400 26px 'Lilita One';color:#fff;paint-order:stroke fill;-webkit-text-stroke:7px #1f2d3d"></div>`);
   const seats=list.map((p,i)=>{const g=new THREE.Group(),a=actor(g,A.charOf(p),{bare:1}),way=line(p.color);near.add(g);
-    const f=face(p,1);near.add(f);f.visible=false;return{p,g,a,way,f,el:pills.children[i],at:null,on:0,v:0,hv:1,ox:0,oy:0,jump:9,hit:9,tag:null}}),of=new Map(seats.map(s=>[s.p,s]));
-  const cam={n:geoV(18,-20),h:30};let spin=1,sLon=-20,tt=0,city=null,shown=0,fly=null;
+    const f=face(p,1),stem=line(p.color),dot=new THREE.Sprite(new THREE.SpriteMaterial({map:canvasTex(64,64,g=>{for(const[c,r]of[['#1f2d3d',31],['#ffffff',27],[p.color,18]]){g.fillStyle=c;g.beginPath();g.arc(32,32,r,0,7);g.fill()}}),depthTest:false,transparent:true,toneMapped:false}));near.add(f,dot);f.visible=dot.visible=false;dot.renderOrder=10;return{p,g,a,way,f,stem,dot,el:pills.children[i],at:null,on:0,v:0,hv:1,ox:0,oy:0,jump:9,hit:9,tag:null}}),of=new Map(seats.map(s=>[s.p,s]));
+  const cam={n:geoV(18,-20),h:30};let spin=1,sLon=-20,tt=0,city=null,shown=0,fly=null,job=null;
   const nd=new V3(),b0=new V3(),b1=new V3();
   const slerp=(a,b,k)=>{const w=a.angleTo(b);if(w<1e-4)return b.clone();if(w>3.12)return a.clone().lerp(b,k).add(new V3(0,.02,0)).normalize();const s=Math.sin(w);return a.clone().multiplyScalar(Math.sin((1-k)*w)/s).addScaledVector(b,Math.sin(k*w)/s).normalize()};
   /* de píxels a l'espai de la càmera, a una unitat de distància */
@@ -1885,40 +1903,43 @@ async function globe(list){
     {const v=spin?-.012:-.075;if(Math.abs(v-vo)>1e-4){vo+=(v-vo)*Math.min(1,dt*4);off()}}
     b0.copy(UP).addScaledVector(cam.n,-cam.n.y).normalize();C.position.copy(cam.n).multiplyScalar(GR+cam.h);C.up.copy(b0);C.lookAt(b1.copy(cam.n).multiplyScalar(GR));C.updateMatrixWorld();C.matrixWorldInverse.copy(C.matrixWorld).invert();
     st.sun.position.set(-9,13,16).applyQuaternion(C.quaternion);
-    cuts[0].visible=!!city&&cam.h<13;cuts[1].visible=!!city&&cam.h<6;
-    const H=st.H,z=1,u=2*z*TN/H,FW=H*.1,items=[];
-    let cp=null;pin.visible=false;if(shown){cp=proj(city.v,nd);if(cp.ok){pin.visible=true;toCam(cp.x,cp.y,z,pin.position);pin.scale.set(H*.13*26/34*u,H*.13*u,1);items.push({x:cp.x,y:cp.y-H*.06,fix:1,w:H*.09})}}
+    cuts.forEach((m,i)=>m.visible=!!city&&!!m.ok&&cam.h<[13,6,2.4][i]);
+    const H=st.H,z=1,u=2*z*TN/H,busy=[];
+    let cp=null;pin.visible=false;if(shown){cp=proj(city.v,nd);if(cp.ok){pin.visible=true;toCam(cp.x,cp.y,z,pin.position);pin.scale.set(H*.13*26/34*u,H*.13*u,1);busy.push([cp.x,cp.y-H*.075,H*.055])}}
     seats.forEach(s=>{s.jump+=dt;s.hit+=dt;s.on=s.at?Math.min(1,s.on+dt/.35):0;s.pt=null;if(s.at&&cp){s.b=proj(s.v0,nd);
       /* qui ha marcat molt lluny surt de la pantalla amb el zoom: el logo no es veu i la línia se'n va cap allà on és, fins a l'horitzó si és a l'altra cara */
-      if(s.b.ok)items.push(s.pt={x:s.b.x,y:s.b.y,w:FW,s});else if(s.v0.dot(C.position)<=GR*1.01){let a=0,b=1;for(let i=0;i<14;i++){const k=(a+b)/2;slerp(city.v,s.v0,k).dot(C.position)>GR*1.01?a=k:b=k}s.b=proj(slerp(city.v,s.v0,a),nd)}}});
-    /* si dos logos cauen al mateix lloc, o a sobre de l'agulla, s'aparten el just */
-    for(let r=0;r<20;r++)for(let i=0;i<items.length;i++)for(let j=i+1;j<items.length;j++){const a=items[i],b=items[j];let dx=b.x-a.x,dy=(b.y-a.y)*.78,l=Math.hypot(dx,dy);const w=(a.w+b.w)/2;if(l>=w)continue;if(l<.5){dx=j%2?1:-1;dy=.3;l=1.04}const q=(w-l)/l*(a.fix?1:.5);b.x+=dx*q;b.y+=dy*q;if(!a.fix){a.x-=dx*q;a.y-=dy*q}}
+      if(s.b.ok){s.pt=s.b;busy.push([s.b.x,s.b.y,H*.008])}else if(s.v0.dot(C.position)<=GR*1.01){let a=0,b=1;for(let i=0;i<14;i++){const k=(a+b)/2;slerp(city.v,s.v0,k).dot(C.position)>GR*1.01?a=k:b=k}s.b=proj(slerp(city.v,s.v0,a),nd)}}});
+    /* el punt és SEMPRE on ha marcat cadascú, sense moure'l ni un píxel. El que s'aparta és el logo, que penja del punt amb un pal: es tria el costat on no tapa ningú */
+    seats.forEach(s=>{if(!s.pt)return;let best=null;for(let q=0;q<24;q++){const a=(q%8+1>>1)*(q%2?1:-1)*Math.PI/4,l=H*[.085,.14,.2][q>>3],x=s.pt.x+Math.sin(a)*l,y=s.pt.y-Math.cos(a)*l;let c=l*.12+Math.abs(a)*H*.002-(s.q===q?H*.008:0);
+        for(const[X,Y,r]of busy)c+=Math.max(0,r+H*.058-Math.hypot(x-X,y-H*.012-Y));c+=Math.max(0,H*.2-y)+Math.max(0,y-H*.84)+Math.max(0,H*.06-x)+Math.max(0,x-st.W+H*.06);if(!best||c<best.c)best={c,q,x,y}}
+      s.q=best.q;s.hd=best;busy.push([best.x,best.y-H*.012,H*.058])});
     seats.forEach(s=>{const el=s.el,hx=pills.offsetLeft+el.offsetLeft+el.offsetWidth/2;let hy=pills.offsetTop+el.offsetTop+3;
       /* mentre es busca, els ninots s'esperen a baix; quan la càmera s'acosta, només queden els logos al mapa */
       s.hv+=((spin?1:0)-s.hv)*Math.min(1,dt*10);if(s.jump<1.8)hy-=Math.abs(Math.sin(s.jump*Math.PI*2.4))*H*.05*(1-s.jump/2);toCam(hx,hy,z,s.g.position);s.g.visible=s.hv>.03;s.g.scale.setScalar(Math.max(.0001,H*u*.056*s.hv));
       if(s.g.visible){s.a.m.spr.act=s.hit<HIT?press(s.hit):null;s.a.ph+=dt;s.a.m.anim(s.a.ph,0)}
-      if(s.pt){const e=Math.min(1,dt*(s.on<.9?30:9));s.ox+=(s.pt.x-s.b.x-s.ox)*e;s.oy+=(s.pt.y-s.b.y-s.oy)*e}else s.ox=s.oy=0;const w=!!(s.at&&cp&&s.b),x=w?s.b.x+s.ox:hx,y=w?s.b.y+s.oy:hy;
+      if(s.pt){const e=Math.min(1,dt*(s.on<.9?30:9));s.ox+=(s.hd.x-s.b.x-s.ox)*e;s.oy+=(s.hd.y-s.b.y-s.oy)*e}else s.ox=s.oy=0;const w=!!(s.at&&cp&&s.b),x=w?s.b.x+s.ox:hx,y=w?s.b.y+s.oy:hy;
       s.v+=((s.pt?1:0)-s.v)*Math.min(1,dt*9);s.f.visible=!!s.at&&s.v>.03;if(s.f.visible){toCam(x,y,z,s.f.position);s.f.scale.setScalar(H*.088*u*s.v*(1+.25*Math.sin(Math.PI*s.on)))}
-      /* una sola línia recta, del logo a la punta de l'agulla */
-      s.way.visible=w;if(w)draw(s.way,x,y,cp.x,cp.y,H*.007,z*1.004);
+      /* una sola línia recta, del punt a la punta de l'agulla, i el pal del logo */
+      s.way.visible=w;if(w)draw(s.way,s.b.x,s.b.y,cp.x,cp.y,H*.006,z*1.004);s.stem.visible=s.dot.visible=s.f.visible&&!!s.pt;if(s.dot.visible){draw(s.stem,x,y,s.b.x,s.b.y,H*.01,z*1.002);toCam(s.b.x,s.b.y,z,s.dot.position);s.dot.scale.setScalar(H*.024*u)}
       if(s.tag){s.tag.visible=s.f.visible;toCam(x,y-H*.066,z*.95,s.tag.position)}});
     st.render()};
   const untag=s=>{if(s.tag){near.remove(s.tag);s.tag.material.map.dispose();s.tag.material.dispose();s.tag=null}};
   const to=(v,h,ms)=>{spin=0;fly={a:cam.n.clone(),n:v.clone(),h0:cam.h,h,ms,u:0}};
-  const altOf=a=>Math.max(1.5,GR*Math.cos(a)+GR*Math.sin(a)/(TN*.5)-GR);
+  const altOf=a=>Math.max(.9,GR*Math.cos(a)+GR*Math.sin(a)/(TN*.5)-GR);
   let last=performance.now();const tick=now=>{if(CUR!==st)return;step(Math.min(.05,Math.max(0,(now-last)/1000)));last=now;requestAnimationFrame(tick)};requestAnimationFrame(tick);
   return P3={
     foot(l,cls,extra){l.forEach(p=>{const s=of.get(p);if(!s)return;const c=cls?cls(p):'';s.el.style.borderColor=c==='ok'?'#2fbf4a':'#1f2d3d';s.el.style.background=c==='ok'?'#dcffd9':'#fff8e8';s.el.querySelector('small').textContent=extra?String(extra(p)):'';if(c!==s.cls){s.a.pose(c==='ok'?'win':'');s.cls=c}})},
     hit(p){const s=of.get(p);if(s&&s.hit>=HIT)s.hit=0},
     cheer(ps){ps.forEach(p=>{const s=of.get(p);if(s){s.jump=0;s.a.pose('win')}})},
     title(h){top.innerHTML=h},
-    /* comença una ciutat: els ninots tornen a baix i el món gira. Els retalls nítids es pinten ara, que no es nota */
-    ask(lat,lon){shown=0;fly=null;spin=1;sLon=lon+rnd(90,270);city={v:geoV(lat,lon),lat,lon};seats.forEach(s=>{s.at=null;s.a.pose('');untag(s)});
-      cuts.forEach((m,i)=>{const c=WORLD.cut[i],w=c.t.image.width,h=c.t.image.height,k=w/c.d,la=clamp(lat+h/k/2,-90,90),lo=lon-c.d/2;WORLD.put(c.t,lo,la,k);m.geometry.dispose();m.geometry=new THREE.SphereGeometry(1,64,48,(lo+180)*Math.PI/180,c.d*Math.PI/180,(90-la)*Math.PI/180,h/k*Math.PI/180);R.initTexture(c.t)})},
+    /* comença una ciutat: els ninots tornen a baix i el món gira. Els retalls nítids es pinten mentrestant, en un fil a part */
+    ask(lat,lon){shown=0;const me={};job=me;fly=null;spin=1;sLon=lon+rnd(90,270);city={v:geoV(lat,lon),lat,lon};seats.forEach(s=>{s.at=null;s.a.pose('');untag(s)});
+      (async()=>{for(let i=0;i<cuts.length;i++)cuts[i].ok=0;for(let i=0;i<cuts.length;i++){const m=cuts[i],d=WD.cut[i],w=2400,h=1600,k=w/d,la=clamp(lat+h/k/2,-90,90),lo=lon-d/2,im=await WD.paint(w,h,lo,la,k);if(job!==me||CUR!==st)return;
+        const t=WD.tex(im),old=m.material.map;m.material.map=t;if(!old)m.material.needsUpdate=true;else old.dispose();R.initTexture(t);m.geometry.dispose();m.geometry=new THREE.SphereGeometry(1,64,48,(lo+180)*Math.PI/180,d*Math.PI/180,(90-la)*Math.PI/180,h/k*Math.PI/180);m.ok=1}})().catch(e=>console.warn(e))},
     /* d'un sol cop: surten l'agulla, els logos on ha marcat cadascú (Map jugador → {ll:[lat,lon],txt}) i les línies, i la càmera s'acosta a la ciutat
-       fins que hi caben els que han marcat a menys de 3.000 km; els altres surten de la pantalla */
-    reveal(m,ms){shown=1;let w=0;m.forEach((q,p)=>{const s=of.get(p);s.v0=geoV(...q.ll);s.at=1;s.on=s.v=s.ox=s.oy=0;untag(s);s.tag=tag(q.txt,{h:.034*2*TN});near.add(s.tag);
-        const a=city.v.angleTo(s.v0);if(a<.48)w=Math.max(w,a,.05)});to(city.v,altOf(w||.25),ms)}}}
+       fins que hi caben els que han marcat a menys de 3.000 km; els altres surten de la pantalla. Si algú ha anat molt a prop, el zoom s'acosta més perquè es vegi per quant ha fallat (sempre hi caben els de menys de 1.000 km) */
+    reveal(m,ms){shown=1;let w=0,mn=9;m.forEach((q,p)=>{const s=of.get(p);s.v0=geoV(...q.ll);s.at=1;s.on=s.v=s.ox=s.oy=0;untag(s);s.tag=tag(q.txt,{h:.034*2*TN});near.add(s.tag);
+        const a=city.v.angleTo(s.v0);mn=Math.min(mn,a);if(a<.48)w=Math.max(w,a,.02)});w=Math.min(w,Math.max(.16,mn*10));to(city.v,altOf(w||.25),ms)}}}
 
 /* =============== ATURA EL TEMPS =============== */
 /* cadascú dalt d'una torre amb el seu cronòmetre: al segon 3 baixa la persiana i s'ha de comptar de cap */
@@ -2263,7 +2284,7 @@ function lineup(el,L,drop,opts){
     roll(i,v){const d=it[i].td;d.v=v;d.t=performance.now()},
     order(l){const t=performance.now();l.forEach((i,s)=>{const q=it[i];q.win=s===0;if(q.td)q.td.out=t;if(X(s)!==q.x)q.mv={a:q.x,b:X(s),t}})},
     dice(){shown=performance.now()}}}
-window.MG3D={busy:()=>!!CUR&&!(CUR.dr>1), /* l'escena encara no s'ha dibuixat */init(a){A=a;return{cegues,salta,trilero,drac,tren,punys,atura,memory,gel,golf,cadires,pica,talla,corda,castellers,cec}},gps(m){if(m.b)buzz([80,40,120]);if(GPS)GPS(m)},equips,globe,podium,lineup,lineupWarm,phone,joy,fingers,rect,end,open,get P3(){return P3},
+window.MG3D={worldLand,worldWarm:()=>loadWorld().catch(()=>{}),busy:()=>!!CUR&&!(CUR.dr>1), /* l'escena encara no s'ha dibuixat */init(a){A=a;return{cegues,salta,trilero,drac,tren,punys,atura,memory,gel,golf,cadires,pica,talla,corda,castellers,cec}},gps(m){if(m.b)buzz([80,40,120]);if(GPS)GPS(m)},equips,globe,podium,lineup,lineupWarm,phone,joy,fingers,rect,end,open,get P3(){return P3},
   HOW:{
     cegues:{d:'joy',t:['Porta el joystick cap a la dreta per avançar: a fons vas ràpid i, si l\'empenys poc, a poc a poc. Cap a l\'esquerra, enrere.','Hi ha cartells fins als 30 metres. A partir d\'allà, a ull! Quan creguis que hi ets, mantén premut JA HI SÓC! mig segon.','Són 2 curses. A la segona, el fang frena i les fletxes t\'empenyen. Guanya qui s\'equivoca de menys metres sumant les dues (30 per cursa com a màxim).']},
     salta:{d:'tap',t:['Saltes sol! Mantén premuda la fletxa ◀ o ▶ del mòbil. Si caus al mig daurat de la plataforma, saltes més amunt, i més encara si n\'encadenes!','Els bolets i els coets et fan volar. Compte a l\'espai: els cristalls desapareixen quan els trepitges!','Si caus, tornes unes quantes plataformes més avall. Tens 40 segons: guanya qui arribi més amunt.']},

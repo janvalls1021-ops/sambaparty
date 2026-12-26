@@ -117,9 +117,10 @@ async function iris(close,title){
   let el=$('#iris');if(!el){el=document.createElement('div');el.id='iris';el.style.cssText='position:absolute;inset:0;z-index:8;pointer-events:none;display:grid;place-items:center';$('#board').appendChild(el)}
   const R=Math.hypot(innerWidth,innerHeight),ms=650;let t0=performance.now();
   el.innerHTML=title?`<div style="font:400 clamp(44px,6vw,80px) 'Lilita One',sans-serif;color:#fff;paint-order:stroke fill;-webkit-text-stroke:8px #1f2d3d;background:#ffc93c;border:5px solid #fff;border-radius:22px;padding:4px 40px;opacity:0;transform:scale(.4);transition:opacity .2s,transform .5s cubic-bezier(.2,1.6,.4,1)">${esc(title)}</div>`:'';
-  /* abans d'obrir, espera (0,8 s com a molt) que l'escena estigui preparada i la imatge vagi fina: si no, el muntatge es menjava l'animació i el cercle saltava obert de cop */
-  if(!close){const m=t0;let p=t0,ok=0;while(ok<2&&p-m<800){await new Promise(requestAnimationFrame);const n=performance.now();ok=n-p<40&&!(window.MG3D&&MG3D.busy())?ok+1:0;p=n}t0=p}
+  /* abans d'obrir, espera (0,8 s com a molt, o 2,5 si encara no s'ha dibuixat res) que l'escena estigui preparada i la imatge vagi fina: si no, el muntatge es menjava l'animació i el cercle saltava obert de cop */
+  if(!close){const m=t0;let p=t0,ok=0;while(ok<2&&p-m<(window.MG3D&&MG3D.busy()?2500:800)){await new Promise(requestAnimationFrame);const n=performance.now();ok=n-p<40&&!(window.MG3D&&MG3D.busy())?ok+1:0;p=n}t0=p}
   await new Promise(res=>{const f=now=>{const k=Math.max(0,Math.min(1,(now-t0)/ms)),e=k*k*(3-2*k),r=close?R*(1-e):R*e;el.style.background=`radial-gradient(circle at 50% 55%,transparent ${r}px,#1f2d3d ${r+1}px)`;if(k<1)requestAnimationFrame(f);else res()};requestAnimationFrame(f)});
+  if(close&&window.Board3D&&Board3D.settle)Board3D.settle();
   if(close&&title){const t=el.firstChild;t.style.opacity=1;t.style.transform='scale(1) rotate(-3deg)';await new Promise(r=>rawT(r,1100)); /* rawT: si un joc s'atura mentrestant (halt), el cercle no s'ha de quedar esperant per sempre */t.style.opacity=0}
   if(!close)el.style.background='none';
 }
@@ -595,9 +596,8 @@ async function mesmenys(list){
     const nx=seq[k+1],up=nx[1]>cur[1],q=MMQ[set.q]||'Té més o menys?',ab=/abans o/.test(q),UP=ab?'DESPRÉS':'MÉS',DN=ab?'ABANS':'MENYS';
     const ans=new Map(),al=[...alive],un=set.u?' '+set.u:'',caps=()=>foot(list,p=>alive.has(p)?'':'out',p=>cor(p)+(ans.has(p)?' ✓':''));
     info(set.q+' · ronda '+i);caps();
-    const card=(it,n,col)=>`<div style="background:${col};border-radius:34px;padding:min(4vh,40px) 28px;width:min(38vw,620px);box-sizing:border-box;text-align:center"><div style="font:400 clamp(34px,4vw,64px)/1.1 'Lilita One'">${esc(it[0])}</div><div ${n==null?'':'class="mmn"'} style="font:400 clamp(44px,5vw,84px) 'Lilita One';color:#ffd166">${esc(n==null?'?':n)}</div></div>`;
-    const who=v=>al.filter(p=>ans.get(p)===v),cap=v=>`<div style="display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;width:min(38vw,620px)"><b style="font:400 28px 'Lilita One';opacity:.85">${v==='up'?UP:DN}:</b>${who(v).map(p=>headHTML(p,46)).join('')||'<span style="font:400 28px \'Lilita One\';opacity:.5">ningú</span>'}</div>`;
-    const draw=(n,col,rep)=>body(`<div style="display:grid;gap:12px;justify-items:center">${PRAC?'':`<div class="big" style="font-size:26px;color:#ffd166">Ronda ${i} · ${esc(set.q)}</div>`}<div class="big" style="font-size:clamp(36px,4.4vw,70px)">${esc(q)}</div><div style="display:flex;gap:26px;align-items:center;justify-content:center">${card(cur,mmNum(cur[1],set)+un,'rgba(255,255,255,.16)')}<div style="font:400 40px 'Lilita One'">vs</div>${card(nx,n,col)}</div><div style="display:flex;gap:80px;min-height:52px">${rep?cap('dn')+cap('up'):''}</div></div>`);
+    const card=(it,n,col)=>`<div style="background:${col};border-radius:34px;padding:min(4vh,40px) 28px;width:min(38vw,620px);box-sizing:border-box;text-align:center"><div style="font:400 clamp(34px,4vw,64px)/1.1 'Lilita One'">${esc(it[0])}</div><div ${n==null?'':'class="mmn"'} style="font:400 clamp(38px,3.7vw,70px) 'Lilita One';white-space:nowrap;color:#ffd166">${esc(n==null?'?':n)}</div></div>`;
+    const draw=(n,col)=>body(`<div style="display:grid;gap:12px;justify-items:center">${PRAC?'':`<div class="big" style="font-size:26px;color:#ffd166">Ronda ${i} · ${esc(set.q)}</div>`}<div class="big" style="font-size:clamp(30px,3.5vw,58px);line-height:1.1;text-align:center;max-width:1300px"><span style="color:#ffd166">${esc(nx[0])}</span>: ${esc(q[0].toLowerCase()+q.slice(1,-1))} que ${esc(cur[0])}?</div><div style="display:flex;gap:26px;align-items:center;justify-content:center">${card(cur,mmNum(cur[1],set)+un,'rgba(255,255,255,.16)')}<div style="font:400 40px 'Lilita One'">vs</div>${card(nx,n,col)}</div><div id="mmRes" style="min-height:clamp(84px,14vh,150px);display:grid;align-content:center;justify-items:center;text-align:center"></div></div>`);
     draw(null,'rgba(255,255,255,.24)');
     const opts=[{id:'up'+i,name:ab?'DESPRÉS ▶':'MÉS ▲'},{id:'dn'+i,name:ab?'◀ ABANS':'MENYS ▼'}];if(ab)opts.reverse();
     al.forEach(p=>mg(p,{g:'choice',title:nx[0]+': '+q[0].toLowerCase()+q.slice(1,-1)+' que '+cur[0]+'?',opts}));
@@ -608,21 +608,23 @@ async function mesmenys(list){
     const pb=PRAC?.85:.9-.07*k-.05*b;
     al.filter(p=>p.bot).forEach(p=>setTimeout(()=>{if(!ans.has(p)){hit(p);put(p,(Math.random()<pb)===up?'up':'dn')}},1200+Math.random()*5000));
     await timerBar(10000,()=>ans.size>=al.length);await sleep(250);stop();
-    /* qui ha dit què, i el número puja fins al de veritat */
+    /* el número puja fins al de veritat; qui ha encertat i qui no es diu després, amb paraules i al cartell de cadascú */
     const V=+nx[1],dec=(String(nx[1]).split('.')[1]||'').length,z=mmAny(set)?Math.min(...set.it.map(x=>+x[1]))-20:0;
-    draw(mmNum(z,set)+un,'rgba(255,255,255,.24)',true);
+    draw(mmNum(z,set)+un,'rgba(255,255,255,.24)');
     const el=$('#mgBody .mmn:last-child')&&[...document.querySelectorAll('#mgBody .mmn')].pop(),t0=Date.now(),T=1900;await sleep(500);
     for(let u=0;u<1;){u=Math.min(1,(Date.now()-t0-500)/T);const x=z+(V-z)*(1-(1-u)**3);if(el)el.textContent=mmNum(u<1?x.toFixed(dec):nx[1],set)+un;if(u<1)await sleep(33)}
     const ok=al.filter(p=>ans.get(p)===(up?'up':'dn'));
-    if(el){el.parentNode.style.background=up?'#1fa99b':'#ff5a5f'}
+    if(el)el.parentNode.style.boxShadow='0 0 0 7px #ffd166'; /* ni verd ni vermell: semblaria encert o errada */
     /* si falla tothom, ningú no perd cap vida */
     const mal=ok.length?al.filter(p=>!ok.includes(p)):[];
     ok.forEach(p=>st.get(p).ok++);mal.forEach(p=>{const q=st.get(p);q.v--;if(q.f1===99)q.f1=i;if(!q.v){q.out=i;alive.delete(p)}});
     X.sfx(ok.length===al.length?'good':'bad');
-    foot(list,p=>ok.includes(p)?'ok':al.includes(p)?'bad':'out',cor);
-    al.forEach(p=>mg(p,{g:'msg',msg:ok.includes(p)?'Correcte!':!ok.length?'Ha fallat tothom: ningú perd cap vida!':alive.has(p)?'Has fallat! Et queda 1 vida':'Eliminat!'}));
+    const RES=up?UP:DN,noms=l=>l.map(p=>esc(p.name)).join(', ').replace(/, ([^,]*)$/,' i $1');
+    {const r=$('#mmRes');if(r)r.innerHTML=`<div style="font:400 clamp(40px,5vw,80px)/1.1 'Lilita One';color:#ffd166">La resposta era ${RES}</div><div style="font:400 clamp(24px,2.6vw,42px)/1.2 'Lilita One'">${!ok.length?'Heu fallat tots: ningú perd cap vida':!mal.length?'Heu encertat tots!':(mal.length>1?'Han fallat ':'Ha fallat ')+noms(mal)}</div>`}
+    foot(list,p=>ok.includes(p)?'ok':al.includes(p)?'bad':'out',p=>ok.includes(p)?'✓ Encert':!al.includes(p)?'fora':!mal.length?'✗ Error':alive.has(p)?'✗ −1 vida':'✗ Eliminat');
+    al.forEach(p=>mg(p,{g:'msg',msg:ok.includes(p)?'✓ Has encertat! Era '+RES:(ans.has(p)?'✗ Has fallat: era ':'✗ No has respost: era ')+RES+(!ok.length?'. Heu fallat tots: ningú perd cap vida':alive.has(p)?'. Et queda 1 vida':'. Eliminat!')}));
     if(MG3D.P3)MG3D.P3.cheer(ok);await sleep(900);if(MG3D.P3)MG3D.P3.drop(mal.filter(p=>!alive.has(p)));
-    await sleep(1700);cur=nx;
+    await sleep(2400);cur=nx;
   }
   /* primer els que queden, per vides; després, per ordre d'eliminació. Amb el mateix, va davant qui ha trigat més a fer la primera errada, i si encara empaten, dau */
   const key=p=>{const q=st.get(p);return(q.v?1000*(10+q.v):10*q.out*10)+q.f1};
@@ -717,13 +719,9 @@ const n2geo=(x,y)=>[MAPV.A1-y*MAPV.H/MAPV.K,x*MAPV.W/MAPV.K+MAPV.L0];
 const hav=(a,b,c,d)=>{const R=6371,t=Math.PI/180,dl=(c-a)*t,dn=(d-b)*t,h=Math.sin(dl/2)**2+Math.cos(a*t)*Math.cos(c*t)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
 /* 1 punt menys per cada 50 km: a 5.000 km o més, zero */
 const kmPts=km=>Math.max(0,Math.round(100-km/50));
-/* els bots no marquen al mar: es mira el color del mapa en aquell punt */
-let LAND=null;
-async function landMap(){if(LAND)return LAND;const im=new Image();im.src=MAPV.img;await im.decode();const c=document.createElement('canvas');c.width=MAPV.W;c.height=MAPV.H;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0,MAPV.W,MAPV.H);const d=g.getImageData(0,0,MAPV.W,MAPV.H).data;
-  return LAND=(x,y)=>{const i=4*(Math.min(MAPV.H-1,Math.floor(y*MAPV.H))*MAPV.W+Math.min(MAPV.W-1,Math.floor(x*MAPV.W)));return d[i]>d[i+2]}}
 async function mapa(list){
   const pts=new Map(list.map(p=>[p,0])),err=new Map(list.map(p=>[p,0])),cs=PRAC?fresh('wcity2E',CITY_E,1):[...fresh('wcity2E',CITY_E,1),...fresh('wcity2M',CITY_M,1),...fresh('wcity2H',CITY_H,1)],LV=['Fàcil','Mitjana','Difícil'],miss=new Set();let n=0;
-  const tot=p=>nPts(pts.get(p)),land=list.some(p=>p.bot)?await landMap().catch(()=>()=>true):null;
+  const tot=p=>nPts(pts.get(p)),land=list.some(p=>p.bot)?await MG3D.worldLand().catch(()=>()=>true):null;
   /* a la tele, una bola del món en 3D (globe, a mg3d.js) */
   const G=await MG3D.globe(list),say=(a,b)=>G.title(`<div>${a}</div><div class="big" style="font-size:clamp(34px,4.2vw,64px);line-height:1;color:#fff;paint-order:stroke fill;-webkit-text-stroke:9px #1f2d3d;text-align:center">${b}</div>`),yel=t=>`<span style="color:#ffd166">${esc(t)}</span>`;
   for(const [name,lat,lon] of cs){

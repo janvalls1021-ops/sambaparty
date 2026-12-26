@@ -99,6 +99,7 @@ function ff(e){if(!on)return;const a=ffGet(e[0]);a.currentTime=0;a.volume=e[1];a
 window.Sfx={
   /* música de fons a l'illa: la cançó, fluixeta i en bucle */
   start(){ac();track('tauler')},
+  warm(){ac()}, /* obrir l'àudio atura la pantalla 0,3 s: es fa mentre hi ha el cartell de càrrega */
   /* canvia la música de fons amb un fos: 'menu', 'tauler', 'minijoc', 'victoria' o null (silenci) */
   track,
   /* peça curta per damunt de la música, que s'abaixa mentre sona: 'entrada' o 'classificacio' */

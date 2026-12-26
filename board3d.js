@@ -1744,21 +1744,25 @@ window.Board3D={
   ready:false,_tsq:TILE_SQ, /* per a proves: el bot de les caselles */
   /* resolució: la de la pantalla (fins a 2×); si l'ordinador no pot, baixa a poc a poc però mai fins a veure's borrós */
   pr(w){const b=Math.min(2,devicePixelRatio||1);return Math.max(Math.min(b,.85),b*QL[this._quality(w||'b').lvl])},
-  /* qualitat automàtica (w: 'b' tauler, 'm-…' cada minijoc, cadascú amb el seu graó: un de pesat no fa veure borrosos els altres): si no va fi, baixa un graó la resolució. Si baixar-la no ajuda (pantalla de 30 Hz, o va lent per una altra cosa),
-     la torna a pujar i no ho prova més. El graó es recorda en aquest ordinador; el primer cop, el tria segons els píxels de la pantalla.
-     lvl: graó · min: d'aquí no baixa · top: d'aquí no puja · from: fps abans de l'última baixada */
-  _quality(w){const A=this._q||(this._q={});if(A[w])return A[w];let l=NaN;try{l=parseInt(localStorage.getItem('sp-qual2-'+w),10)}catch(e){}
-    if(!(l>=0&&l<=3)){const b=Math.min(2,devicePixelRatio||1),px=innerWidth*innerHeight*b*b;l=0;while(l<2&&px*QL[l]*QL[l]>3e6)l++}
-    return A[w]={n:0,t0:performance.now(),prev:0,lvl:l,last:performance.now(),min:3,top:0,from:0,up:0}},
-  tune(w,apply){const q=this._quality(w),now=performance.now(),gap=now-q.prev;q.n++;
-    /* una batzegada sola (carregar un model, un altre programa) no és anar lent: no compta. Abans feia baixar la nitidesa i ja no tornava a pujar */
-    if(gap>90&&gap<=500){q.slow=(q.slow||0)+1;if(q.slow<4){q.n--;q.t0+=gap}}else q.slow=Math.max(0,(q.slow||0)-.05);
-    if(document.hidden||now-q.prev>500){q.n=0;q.t0=now;q.from=0}q.prev=now;if(now-q.t0<1500)return;
-    const fps=q.n*1000/(now-q.t0);q.n=0;q.t0=now;let l=q.lvl;
-    if(q.from){if(fps<q.from*1.07){l--;q.min=l}q.from=0}
-    else if(fps<50&&l<3&&(l<q.min||now-q.last>300000)){q.from=fps;l++;if(q.up)q.top=l;q.up=0}
-    else if(fps>57&&l>q.top&&now-q.last>20000){l--;q.up=1}
-    if(l!==q.lvl){q.lvl=l;q.last=now;apply();try{localStorage.setItem('sp-qual2-'+w,l)}catch(e){}}},
+  /* nitidesa automàtica (w: 'b' tauler, 'm-…' cada minijoc, cadascú amb el seu graó). Tornar a crear el llenç congela la imatge entre 80 i 280 ms:
+     al tauler el graó es tria a la sala, mesurant-lo (_bench), i si després va lent només es canvia amb la pantalla tapada (settle).
+     lvl: graó · next: el que toca posar quan no es vegi · fix: baixar la nitidesa no hi ajuda */
+  _quality(w){const A=this._q||(this._q={});if(A[w])return A[w];let l=NaN;try{l=parseInt(localStorage.getItem('sp-qual3-'+w),10)}catch(e){}
+    if(!(l>=0&&l<=3)){if(w!=='b')l=this._quality('b').lvl;else{const b=Math.min(2,devicePixelRatio||1),px=innerWidth*innerHeight*b*b;l=0;while(l<2&&px*QL[l]*QL[l]>3e6)l++}}
+    return A[w]={n:0,t0:performance.now(),prev:0,lvl:l,bad:0}},
+  _setQ(w,l){const q=this._quality(w);q.lvl=l;q.next=null;q.n=q.bad=0;q.t0=performance.now();try{localStorage.setItem('sp-qual3-'+w,l)}catch(e){}},
+  /* dos trams seguits de 2 s per sota de 45 imatges per segon: un graó menys. Una batzegada sola (carregar un model, un altre programa) no compta */
+  tune(w,apply){const q=this._quality(w),now=performance.now(),gap=now-q.prev;q.prev=now;
+    if(document.hidden||gap>500){q.n=0;q.t0=now;return}if(gap>90){q.t0+=gap;return}q.n++;if(now-q.t0<2000)return;
+    const fps=q.n*1000/(now-q.t0);q.n=0;q.t0=now;if(q.fix||q.next!=null)return;q.bad=fps<45?q.bad+1:0;if(q.bad<2||q.lvl>2)return;
+    if(w==='b')q.next=q.lvl+1;else{this._setQ(w,q.lvl+1);if(fps<24)apply()}}, /* a un minijoc, a mitja partida només si va molt lent; si no, el proper cop que s'obri */
+  /* la pantalla està tapada (cercle negre): ara es pot canviar la nitidesa del tauler sense que es noti */
+  settle(){const q=this._q&&this._q.b;if(!this.ready||!q||q.next==null)return;this._setQ('b',q.next);R.setPixelRatio(this.pr())},
+  /* a la sala, amb l'illa acabada: quant triga a dibuixar-se la vista general amb cada nitidesa. Es queda la més alta que va fluida */
+  async _bench(br){const gl=R.getContext(),px=new Uint8Array(4),q=this._quality('b'),A=C.aspect,T=[],go=()=>{R.shadowMap.needsUpdate=true;const t=performance.now();R.render(S,C);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);return performance.now()-t};
+    C.position.set(560,340,0);C.lookAt(0,10,0);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix();this._farStep();
+    for(let l=0;l<4;l++){q.lvl=l;R.setPixelRatio(this.pr());R.setSize(innerWidth,innerHeight,false);go();await br();const t=[];for(let k=0;k<5;k++){t.push(go());await br();if(this._hurry)break}T.push(Math.min(...t));if(T[l]<=18||this._hurry)break}
+    const n=T.length-1,ok=T[n]<=18;q.fix=!ok&&n===3&&T[3]>T[0]*.8;this._lite=!ok;this._setQ('b',q.fix?1:n);R.setPixelRatio(this.pr());this._bt=T;C.aspect=A;C.updateProjectionMatrix()},
   /* L'illa es construeix a trossets mentre la gent entra a la sala (abans, tot de cop en prémer «Començar»: la pantalla es quedava congelada uns 10 s).
      Entre tros i tros es deixa respirar la pàgina; si ja s'ha premut (_hurry), només el just perquè el navegador no la doni per penjada */
   prepare(layout,typeInfo,zoneStarts,gateIdx){return this._prep||(this._prep=this._build(layout,typeInfo,zoneStarts,gateIdx))},
@@ -1823,6 +1827,7 @@ window.Board3D={
       try{for(const o of L){if(this._hurry)break;const F=[];o.traverse(m=>{if(!m.isMesh)return;if(!m.isInstancedMesh&&!m.isSkinnedMesh&&!m.geometry.boundingBox)m.geometry.computeBoundingBox();if(m.frustumCulled){m.frustumCulled=false;F.push(m)}});o.visible=true;R.shadowMap.needsUpdate=true;
         try{R.render(S,C)}finally{o.visible=false;F.forEach(m=>m.frustumCulled=true)}await br()}}catch(e){console.warn(e)}finally{L.forEach(o=>o.visible=true)}}
     if(this._pl)this._pl.g.visible=false;this._sun=sun;
+    if(!this._hurry)try{await this._bench(br)}catch(e){console.warn(e)}
     /* la cabina de l'avió de la intro: muntar-la en començar congelava la pantalla uns 4 s */
     if(!this._hurry)try{const s=this._show=this._mkShow();await br();if(mii)s.st.add(mii);for(const o of s.st.children.slice()){if(this._hurry)break;await R.compileAsync(o,s.C,s.S);await br()}
       if(!this._hurry)for(const q of['pilot','pantalla']){s.shot(q);s.frame(.001,16/9);await br()}s.shot('pilot');if(mii)s.st.remove(mii)}catch(e){console.warn(e);this._show=null}
@@ -1851,8 +1856,8 @@ window.Board3D={
       /* i ara, amb les llums de dins del volcà: el volcà, els jugadors, els daus i els efectes */
       this._world('vol');vw.visible=true;const V=new THREE.Group(),back=players.map(p=>p.g);back.forEach(g=>root.remove(g));V.add(vw,W,...back);await R.compileAsync(V,C,Object.assign(new THREE.Scene(),{fog:S.fog,background:S.background}).add(...S.children.filter(o=>o.isLight).map(l=>l.clone()))); /* les llums de dins ja les porta el volcà */
       this._world('main');vw.visible=false;root.add(vw,...back)}catch(e){console.warn(e);this._world('main');if(!this._volW.parent)root.add(this._volW);players.forEach(p=>root.add(p.g))}
-    this._sh=Lod.shadows(R,sun,S,(o,cam)=>this._castCull(o,cam),()=>this._still&&this._still.clear());
-    {const mv=new Set([ocean,sky,...clouds]);players.forEach(p=>p.g.traverse(o=>mv.add(o)));this._volW.traverse(o=>mv.add(o));this._hill=Lod.hill(root,H,o=>mv.has(o)||o.userData.noRay&&o.material.transparent);this._still=Lod.still(R,S,root,o=>mv.has(o)||!!o.userData.spin||!!o.userData.live);this._cp=new THREE.Vector3()}
+    this._sh=Lod.shadows(R,sun,S,(o,cam)=>this._castCull(o,cam));
+    {const mv=new Set([ocean,sky,...clouds]);players.forEach(p=>p.g.traverse(o=>mv.add(o)));this._volW.traverse(o=>mv.add(o));this._hill=Lod.hill(root,H,o=>mv.has(o)||o.userData.noRay&&o.material.transparent);this._cp=new THREE.Vector3()}
     const loop=now=>{this._frame(now);requestAnimationFrame(loop)};
     /* el primer fotograma, amb un dau que fa ombra i unes espurnes: així el seu material d'ombra ja queda preparat (si no, la primera tirada s'aturava) */
     {const d=new THREE.Mesh(this._dieGeo(),this._dieMat(6,'w')),P=PATH[0];d.position.set(P.x,P.y+20,P.z);d.castShadow=true;d.frustumCulled=false;root.add(d);
@@ -1866,7 +1871,8 @@ window.Board3D={
     add(new THREE.MeshBasicMaterial({transparent:true,fog:false}));add(new THREE.MeshBasicMaterial({transparent:true,side:THREE.DoubleSide,depthWrite:false}));add(new THREE.MeshStandardMaterial({transparent:true}));
     g.add(new THREE.Sprite(new THREE.SpriteMaterial({map:tx,transparent:true,depthTest:false,depthWrite:false})),new THREE.Sprite(new THREE.SpriteMaterial({map:tx,transparent:true,depthWrite:false})));
     for(const v of[1,2,3,4,5,6])add(this._dieMat(v,'w'));for(const k of[6,3,2])for(const v of k===6?[1,2,3,4,5,6]:k===3?[1,2,3]:[1,2])add(this._dieMat(v,k));
-    add(M(0xffffff));add(M(0xffffff),{receiveShadow:true});return g},
+    add(M(0xffffff));add(M(0xffffff),{receiveShadow:true});
+    /* i les seves imatges, ja a la gràfica: la primera tirada s'aturava mentre hi pujaven */g.traverse(o=>{for(const m of[].concat(o.material||[]))if(m.map&&m.map.image)R.initTexture(m.map)});return g},
   /* una peça que es mou només fa ombra si ella o el tros de terra on cau són a la vista (i fa prou píxels). La de les peces quietes ja està guardada (Lod.shadows) */
   _castCull(o,cam){const THREE=T(),q=this._cs||(this._cs=new THREE.Sphere()),c=this._cc||(this._cc=new THREE.Vector3());
     if(this._cn!==this._fr){this._cn=this._fr;this._cf=(this._cf||new THREE.Frustum()).setFromProjectionMatrix((this._cm=this._cm||new THREE.Matrix4()).multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))}
@@ -1880,16 +1886,22 @@ window.Board3D={
     const own=o=>{for(;o&&o!==DECOR;o=o.parent)for(const k in o.userData)return true;return false};root.updateMatrixWorld(true);
     DECOR.traverse(o=>{const m=o.material,a=o.isMesh&&o.geometry.attributes;if(a&&!o.isInstancedMesh&&!o.isSkinnedMesh&&!o.matrixAutoUpdate&&o.receiveShadow&&!Array.isArray(m)&&!m.map&&!m.transparent&&o.geometry.index&&a.color&&a.color.itemSize===3&&!a.sw&&!own(o))L.push(o)});
     const F=this._far=await Lod.far(L,V,1/Math.tan(21*Math.PI/180)*.5*Math.max(1080,R.domElement.height),br);
+    /* i el terreny i les peces fixes de cada fita (mur, trampa, precipici, castell...), fita per fita. X: on eren; si alguna es mou o s'amaga, aquell grup torna a sortir a trossos */
+    for(const ch of root.children.slice()){if(ch===DECOR||ch===ocean||ch===this._volW||Object.keys(ch.userData).some(k=>k!=='noRay'))continue;const Q=[];
+      ch.traverseVisible(o=>{const m=o.material,a=o.isMesh&&o.geometry.attributes;if(a&&!o.isInstancedMesh&&!o.isSkinnedMesh&&o.receiveShadow&&!Array.isArray(m)&&m.vertexColors&&!m.map&&!m.transparent&&o.geometry.index&&a.color&&a.color.itemSize===3&&!a.aL&&!Object.keys(o.userData).some(k=>k!=='noRay'))Q.push(o)});
+      if(Q.length>1)for(const e of await Lod.far(Q,V,1/Math.tan(21*Math.PI/180)*.5*Math.max(1080,R.domElement.height),br)){e.push(e[1].map(o=>o.matrixWorld.clone()));F.push(e)}}
     /* les mates que de lluny s'amaguen (THIN amb distància) continuen a trossos */
     const th=new Map(THIN.map(e=>[e[0],e]));for(const o of GRASS){const e=th.get(o);if(e&&e[2])continue;const l=by.get(o.geometry);l?l.push(o):by.set(o.geometry,[o])}
     for(const l of by.values()){await br();const n=l.map(o=>{const e=th.get(o);if(!e)return o.count;const s=o.boundingSphere,d=Math.min(...V.map(q=>q.distanceTo(s.center)))-s.radius;return Math.ceil(e[1]*thinK(d))}),m=new THREE.InstancedMesh(l[0].geometry,l[0].material,n.reduce((a,b)=>a+b,0));let k=0;
       m.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(m.count*3),3);l.forEach((o,i)=>{m.instanceMatrix.array.set(o.instanceMatrix.array.subarray(0,n[i]*16),k*16);m.instanceColor.array.set(o.instanceColor.array.subarray(0,n[i]*3),k*3);k+=n[i]});m.computeBoundingSphere();m.receiveShadow=true;m.matrixAutoUpdate=false;F.push([m,l])}
     F.forEach(([m])=>{m.userData.noRay=1;G.add(m)});G.userData.noRay=1;root.add(G);this._farG=G},
-  _farStep(){const on=(this._w||'main')==='main'&&C.position.y>300&&Math.hypot(C.position.x,C.position.z)>440;this._farG.visible=on;if(on===!!this._farOn)return;this._farOn=on;for(const[,L]of this._far)for(const o of L){o._fa=on;Lod.seen(o)}},
+  _farStep(){const on=(this._w||'main')==='main'&&C.position.y>300&&Math.hypot(C.position.x,C.position.z)>440;this._farG.visible=on;if(on===!!this._farOn&&!(on&&this._fr%12===0))return;this._farOn=on;
+    const shown=o=>{for(;o;o=o.parent)if(!o.visible)return false;return true};
+    for(const[m,L,X]of this._far){const ok=on&&(!X||L.every((o,i)=>o.matrixWorld.equals(X[i])&&shown(o)));m.visible=ok;for(const o of L)if(!!o._fa!==ok){o._fa=ok;Lod.seen(o)}}},
   /* peces que, des d'on és la càmera, no arriben a dos píxels: no es dibuixen (des de dalt n'hi ha centenars) */
   _tiny(){const THREE=T();if(!this._tn){const L=[],b=new THREE.Vector3();root.updateMatrixWorld(true);root.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh||!o.frustumCulled)return;if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();
         const r=o.geometry.boundingSphere.radius*o.matrixWorld.getMaxScaleOnAxis();if(r<4)L.push([o,r])});this._tn=L;this._tv=b}
-    const k=C.projectionMatrix.elements[5]*R.domElement.height*.5,v=this._tv;for(const[o,r]of this._tn){v.setFromMatrixPosition(o.matrixWorld);const y=r*k/v.distanceTo(C.position)<1.7;if(y!==!!o._ty){o._ty=y;Lod.seen(o)}}},
+    const k=C.projectionMatrix.elements[5]*R.domElement.height*.5,v=this._tv,lim=this._farOn?4:this._lite?2.6:1.7;for(const[o,r]of this._tn){v.setFromMatrixPosition(o.matrixWorld);const y=r*k/v.distanceTo(C.position)<lim;if(y!==!!o._ty){o._ty=y;Lod.seen(o)}}},
   _frame(now){if(this.paused||this.covered){this._ft=0;return}
     const dt=Math.min(.05,Math.max(0,(now-(this._ft||now))/1000)),t=this._t=(this._t||0)+dt;this._ft=now;
     if(SHOW&&SHOW.on){SHOW.frame(dt,C.aspect);return}
@@ -1934,10 +1946,10 @@ window.Board3D={
     /* que la muntanya no tapi mai la càmera: si el terreny talla la línia de visió, la pugem */
     {let lift=0;if(cam.pos.x<1500&&HG){for(let s2=.25;s2<=1.001;s2+=.125){const x=cam.look.x+(cam.pos.x-cam.look.x)*s2,z=cam.look.z+(cam.pos.z-cam.look.z)*s2,y=cam.look.y+(cam.pos.y-cam.look.y)*s2,need=H(x,z)+6-y;if(need>0)lift=Math.max(lift,need/s2)}}
      cam.lift=(cam.lift||0)+(lift-(cam.lift||0))*Math.min(1,dt*5)}
-    C.position.copy(cam.pos);C.position.y+=cam.lift;this._cp.copy(C.position);if(cam.shake>0){cam.shake=Math.max(0,cam.shake-dt*2.2);C.position.x+=Math.sin(t*41)*cam.shake*1.5;C.position.y+=Math.sin(t*53+1)*cam.shake*1.5}C.lookAt(cam.look);if(this._fr%6===0){thinGrass(C.position);this._tiny()}this._farStep();
+    C.position.copy(cam.pos);C.position.y+=cam.lift;this._cp.copy(C.position);if(cam.shake>0){cam.shake=Math.max(0,cam.shake-dt*2.2);C.position.x+=Math.sin(t*41)*cam.shake*1.5;C.position.y+=Math.sin(t*53+1)*cam.shake*1.5}C.lookAt(cam.look);this._farStep();if(this._fr%6===0){thinGrass(C.position);this._tiny()}
     this.tune('b',()=>R.setPixelRatio(this.pr()));
     if((this._w||'main')==='main')this._hill.step(this._cp);else this._hill.off();
-    const wd=this._w||'main',was=this._fw;this._fw=wd;if(wd==='main'&&was!=='vol'&&(animating||this._fr<5||this._fr%2===0))R.shadowMap.needsUpdate=true; /* el sol no arriba dins del volcà; i en sortir-ne, un fotograma després, que les llums de dins ja no comptin */this._still.render(C,this._cp,cam.look); /* la tremolor dels cops no compta com a moure la càmera */
+    const wd=this._w||'main',was=this._fw;this._fw=wd;/* a la vista general les ombres que es mouen són de pocs píxels: n'hi ha prou de tant en tant */if(wd==='main'&&was!=='vol'&&(this._fr<5||this._fr%(this._farOn?6:(animating?1:2)*(this._lite?2:1))===0))R.shadowMap.needsUpdate=true; /* el sol no arriba dins del volcà; i en sortir-ne, un fotograma després, que les llums de dins ja no comptin */R.render(S,C);
   },
   slot(p){
     if(p.stake&&STAKE&&p.pos===STAKE.tile)return {x:STAKE.spot.x,y:STAKE.spot.y,z:STAKE.spot.z};
