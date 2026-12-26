@@ -621,7 +621,7 @@ function mergeMeshes(list,inv){const THREE=T(),by=new Map();
   return out}
 const OCC=[],SLIDE=[];
 async function flattenDecor(br){const THREE=T();if(!DECOR)return;
-  {const hit=o=>(o.position.x||o.position.z)&&SLIDE.some(p=>Math.hypot(p.x-o.position.x,p.z-o.position.z)<9);for(const ch of DECOR.children.slice()){if(hit(ch))DECOR.remove(ch);else if(!ch.position.x&&!ch.position.z)for(const t of ch.children.slice())if(hit(t))ch.remove(t)}}
+  {const hit=o=>(o.position.x||o.position.z)&&(SLIDE.some(p=>Math.hypot(p.x-o.position.x,p.z-o.position.z)<9)||TRAP&&Math.hypot(o.position.x-TRAP.c.x-TRAP.out.x*21,o.position.z-TRAP.c.z-TRAP.out.z*21)<34&&H(o.position.x,o.position.z)<TRAP.y-25); /* ni al tobogan ni dins de la lava */for(const ch of DECOR.children.slice()){if(hit(ch))DECOR.remove(ch);else if(!ch.position.x&&!ch.position.z)for(const t of ch.children.slice())if(hit(t))ch.remove(t)}}
   DECOR.updateMatrixWorld(true);
   /* el viatge de la limusina es veu de costat: cap arbre enganxat al camí en aquest tros */
   if(LIMO){const THREE=T(),b=new THREE.Box3(),z=new THREE.Vector3(),c=new THREE.Vector3(),out=[],way=[],near=o=>{b.setFromObject(o);if(b.isEmpty())return false;b.getSize(z);b.getCenter(c);if(z.y<8||Math.max(z.x,z.z)<6||Math.max(z.x,z.z)>45)return false;
@@ -1045,7 +1045,7 @@ function trapMesh(){
   const base=Part();base.add(loft([[-9,11,11],[-3,9,9],[-.6,7.6,7.6],[.2,7,7]],{seg:22,sub:2,mod:a=>1+.06*Math.sin(a*5)}),'#8f8a82');const bm=base.mesh();bm.position.set(cx,TRAP.y-.2,cz);g.add(bm);
   const lg=noB(new THREE.CircleGeometry(30,36).rotateX(-Math.PI/2)),lp=lg.attributes.position;for(let i=0;i<lp.count;i++)lg.attributes.uv.setXY(i,lp.getX(i)/26,lp.getZ(i)/26);
   const lm=lavaMat(0,0),lv=new THREE.Mesh(lg,lm),bb=new THREE.Mesh(bubbleGeo(Array.from({length:11},(_,i)=>{const a=i*2.4,q=4+Math.sqrt(i)*5.6;return[Math.cos(a)*q,Math.sin(a)*q,1.1+(i*7%5)*.35,.07+i*.083]})),lm);
-  lv.position.set(C.x+o.x*21,TRAP.y-33,C.z+o.z*21);bb.position.copy(lv.position);bb.frustumCulled=false;for(const m of[lv,bb]){m.userData.noRay=1;m.userData.live=1;g.add(m)}TRAP.lava=lv.position;
+  lv.position.set(C.x+o.x*21,TRAP.y-33,C.z+o.z*21);bb.position.copy(lv.position);bb.frustumCulled=false;bb.userData.noLod=1; /* les bombolles tenen totes el mateix centre fins que les mou la gràfica: simplificades, es barrejaven en una taca */ for(const m of[lv,bb]){m.userData.noRay=1;m.userData.live=1;g.add(m)}TRAP.lava=lv.position;
   return g;
 }
 const SLIDES={};
@@ -1108,11 +1108,14 @@ function rainbow(i,to){
   SLIDES[i]={curve,K,e,elf,pot,arc,coins,toss,B,show(k){grow.value=k;cl.material.opacity=Math.min(.8,k*3)},fade(k){band.material.opacity=ARCO*k;cl.material.opacity=.8*k}};return g;
 }
 function coastFoam(){
-  const THREE=T(),pos=[],idx=[];const N=160;
-  for(let i=0;i<=N;i++){const a=i/N*Math.PI*2;let r=coastR(a);for(let s=0;s<40;s++){if(baseH(Math.cos(a)*r,Math.sin(a)*r)<-.3)break;r+=.5}
-    for(const o of[-1.5,5.5])pos.push(Math.cos(a)*(r+o),.15,Math.sin(a)*(r+o));if(i){const b=i*2-2;idx.push(b,b+1,b+2,b+1,b+3,b+2)}}
-  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setIndex(idx);
-  const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.5,side:THREE.DoubleSide,depthWrite:false}));m.userData.foam=true;return m;
+  const THREE=T(),pos=[],col=[],idx=[],N=360,W=[[-2.5,1],[2.5,1],[4.5,.6],[8,0]],M=W.length;
+  /* on la sorra de veritat entra a l'aigua, venint de mar endins; suavitzat perquè la franja no faci esglaons */
+  let R=Array.from({length:N},(_,i)=>{const a=i/N*Math.PI*2,c=Math.cos(a),s=Math.sin(a),r0=coastR(a);let r=r0*1.12;while(r>r0*.8&&H(c*r,s*r)<-.35)r-=.5;return r});
+  for(let k=0;k<3;k++)R=R.map((r,i)=>(R[(i+N-1)%N]+r*2+R[(i+1)%N])/4);
+  for(let i=0;i<=N;i++){const a=i/N*Math.PI*2,r=R[i%N];for(const[o,k]of W){pos.push(Math.cos(a)*(r+o),.95 /* just per sobre de l'onada més alta */,Math.sin(a)*(r+o));col.push(1,1,1,k)}
+    if(i)for(let j=0;j<M-1;j++){const b=(i-1)*M+j;idx.push(b,b+1,b+M,b+1,b+M+1,b+M)}}
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(col,4));geo.setIndex(idx);
+  const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:0xffffff,vertexColors:true,transparent:true,opacity:.5,side:THREE.DoubleSide,depthWrite:false}));m.userData.foam=true;return m;
 }
 
 /* --- decorats --- */
