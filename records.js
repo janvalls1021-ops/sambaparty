@@ -3,8 +3,9 @@
 window.Records=(function(){
 'use strict';
 const KEY='sp-records',TOP=10,f=(v,d)=>v.toFixed(d).replace('.',',');
+/* des: només compten les marques fetes després d'aquest moment (quan un joc canvia tant que les d'abans ja no es poden comparar) */
 const DEF={
-  salta:{up:1,t:'Qui ha pujat més amunt',s:v=>v+' m'},
+  salta:{up:1,t:'Qui ha pujat més amunt',s:v=>v+' m',des:1798248914351},
   castellers:{up:1,t:'El castell més alt',s:v=>v+' pisos'},
   color:{up:1,t:'Punts sumant els dos colors, de 200',s:v=>v+' punts'},
   talla:{t:'Error sumat de tots els talls',s:v=>f(v,1)+' % d\'error'},
@@ -16,7 +17,7 @@ const DEF={
 /* negatiu: a és millor que b */
 const cmp=(id,a,b)=>DEF[id].up?b.v-a.v:a.v-b.v;
 function load(){const o={g:{},f:{}};try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(!d||!d.g||!d.f)return o;
-    for(const id in DEF)if(Array.isArray(d.g[id]))o.g[id]=d.g[id].filter(r=>r&&Number.isFinite(r.v)&&typeof r.k==='string'&&typeof r.n==='string').slice(0,TOP);
+    for(const id in DEF)if(Array.isArray(d.g[id]))o.g[id]=d.g[id].filter(r=>r&&Number.isFinite(r.v)&&typeof r.k==='string'&&typeof r.n==='string'&&!(r.d<DEF[id].des)).slice(0,TOP);
     for(const k in d.f)if(/^data:image\/(png|webp);base64,[\w+/=]+$/.test(d.f[k]))o.f[k]=d.f[k]}catch(e){console.warn('rècords ignorats:',e.message)}return o}
 function write(d){const used=new Set(Object.values(d.g).flat().map(r=>r.f));for(const k in d.f)if(!used.has(k))delete d.f[k];
   try{localStorage.setItem(KEY,JSON.stringify(d))}catch(e){console.warn('no es poden desar els rècords',e.message)}}
