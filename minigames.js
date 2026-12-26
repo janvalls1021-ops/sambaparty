@@ -473,40 +473,70 @@ const MM=[
   {q:'Any de naixement',u:'',it:[['Leonardo da Vinci',1452],['Cervantes',1547],['Shakespeare',1564],['Mozart',1756],['Napoleó',1769],['Gaudí',1852],['Einstein',1879],['Picasso',1881],['Dalí',1904],['Freddie Mercury',1946],['Messi',1987],['Beethoven',1770]]}
 ];
 const fmt=v=>v>=10000?Math.round(v).toLocaleString('ca-ES'):String(v);
+/* la pregunta de cada tema. Si hi surt «abans o», els botons són ABANS i DESPRÉS */
+const MMQ={'Habitants':'Té més habitants o menys?','Any':'Va passar abans o després?','Longitud':'És més llarg o menys?','Velocitat màxima':'Va més ràpid o menys?','Calories per 100 g':'Té més calories o menys?','Any de naixement':'Va néixer abans o després?','Alçada':'Fa més alçada o menys?','Població (milions)':'Té més població o menys?','Any d\'estrena':'Es va estrenar abans o després?','Pes mitjà':'Pesa més o menys?','Vida mitjana':'Viu més anys o menys?','Distància en línia recta des de Barcelona':'És més lluny de Barcelona o menys?','Graus de temperatura de fusió':'Es fon a més graus o a menys?','Superfície':'Té més superfície o menys?','Any de fundació':'Es va fundar abans o després?','Dies d\'embaràs':'L\'embaràs dura més o menys?','Diàmetre':'Fa més diàmetre o menys?','Any de llançament':'Va sortir abans o després?','Durada de la pel·lícula':'Dura més o menys?','Nombre d\'episodis':'Té més episodis o menys?','Picor (escala Scoville)':'Pica més o menys?','Any d\'invenció':'Es va inventar abans o després?','Pes':'Pesa més o menys?','Jugadors per equip al camp':'Té més jugadors o menys?','Any d\'inauguració':'Es va inaugurar abans o després?','Número a la taula periòdica':'Té un número més gran o menys?'};
+const mmAny=set=>/^Any/.test(set.q),mmNum=(v,set)=>{const[a,b]=String(v).split('.');return(mmAny(set)?a:a.replace(/\B(?=(\d{3})+$)/g,'.'))+(b?','+b:'')};
+/* tria n+1 dades d'un tema de manera que cada comparació sigui tan difícil com toca. dif: com de separades han d'estar, de 0 (la parella
+   més ajustada del tema) a 1 (la més diferent). Els anys es comparen per la resta, i la resta de temes, per quantes vegades en té més */
+function mmChain(set,dif){
+  const V=set.it.map(x=>+x[1]),mn=Math.min(...V.filter(v=>v>0)),f=v=>mmAny(set)?v:Math.log(Math.max(v,mn/3)),D=(a,b)=>Math.abs(f(V[a])-f(V[b])),all=[];
+  V.forEach((v,a)=>V.forEach((w,b)=>{if(b>a&&v!==w)all.push(D(a,b))}));all.sort((x,y)=>x-y);const pc=d=>all.findIndex(x=>x>=d-1e-9)/Math.max(1,all.length-1);
+  const noz=Math.random()<.6;let best=null,bc=1e9;
+  for(let k=0;k<80;k++){const q=[Math.floor(Math.random()*V.length)];let c=Math.random()*.15,up=0,zz=0,ls=0;
+    for(const t of dif){let bi=-1,bd=1e9;const l=q[q.length-1];V.forEach((v,i)=>{if(q.includes(i)||v===V[l])return;const d=Math.abs(pc(D(l,i))-t)+Math.random()*.06;if(d<bd){bd=d;bi=i}});if(bi<0){c=1e9;break}c+=bd;const g=V[bi]>V[l]?1:-1;up+=g;if(g===-ls)zz++;ls=g;q.push(bi)}
+    if(dif.length>2)c+=Math.abs(up)===dif.length?.25:noz&&zz===2?.2:0; /* mai tres respostes iguals, i sovint tampoc una sí i una no: que no es pugui endevinar */
+    if(c<bc){bc=c;best=q}}
+  return best.map(i=>set.it[i])}
 async function mesmenys(list){
-  const set=fresh('mm',MM,1)[0],pool=PRAC?[...set.it]:shuffle(set.it),seq=[pool.pop()];
-  /* les dues primeres rondes, diferències grans; a partir de la tercera, cada cop més ajustades */
-  const lv=v=>Math.log(Math.max(1e-9,Math.abs(+v)||1e-9));
-  for(let i=0;i<(PRAC?1:10)&&pool.length;i++){const tgt=i<2?[2,1.4][i]:.3*Math.pow(.6,i-2) /* dues rondes fàcils; des de la tercera, ajustat i cada cop més */,c=lv(seq[seq.length-1][1]);let bi=-1,bd=1e9;
-    pool.forEach((it,k)=>{if(+it[1]===+seq[seq.length-1][1])return;const d=Math.abs(Math.abs(lv(it[1])-c)-tgt);if(d<bd){bd=d;bi=k}});if(bi<0)break;seq.push(pool.splice(bi,1)[0])}
-  const alive=new Set(list),surv=new Map(list.map(p=>[p,0])),spd=new Map(list.map(p=>[p,0]));
-  let cur=seq[0];
-  for(let i=1;i<seq.length&&alive.size>1;i++){
-    const nx=seq[i],up=nx[1]>cur[1];
-    info(set.q+' · ronda '+i+' · si falles, quedes eliminat');foot(list,p=>alive.has(p)?'':'out',p=>alive.has(p)?'viu':'fora');
-    const card=(it,show,col)=>`<div style="background:${col};border-radius:34px;padding:min(6vh,60px) 28px;width:min(38vw,620px);box-sizing:border-box;text-align:center"><div style="font:400 clamp(34px,4vw,64px)/1.1 'Lilita One'">${esc(it[0])}</div><div style="font:400 clamp(44px,5vw,84px) 'Lilita One';color:#ffd166">${show?esc(fmt(it[1]))+' '+esc(set.u):'?'}</div></div>`;
-    const draw=show=>body(`<div style="display:grid;gap:18px;justify-items:center"><div class="big" style="font-size:clamp(36px,4.4vw,70px)">${esc(set.q)}: té MÉS o MENYS?</div><div style="display:flex;gap:26px;align-items:center;flex-wrap:wrap;justify-content:center">${card(cur,true,'rgba(255,255,255,.16)')}<div style="font:400 40px 'Lilita One'">vs</div>${card(nx,show,show?(up?'#2ec4b6':'#ff5a5f'):'rgba(255,255,255,.24)')}</div></div>`);
-    draw(false);
-    const ans=new Map(),t0=Date.now(),al=[...alive];
-    al.forEach(p=>mg(p,{g:'choice',title:nx[0]+' té més o menys que '+cur[0]+'?',opts:[{id:'up',name:'MÉS ▲'},{id:'dn',name:'MENYS ▼'}]}));
+  const VID=2,NR=PRAC?1:10,PER=3; /* vides, rondes com a màxim i rondes de cada tema */
+  const alive=new Set(list),st=new Map(list.map(p=>[p,{v:VID,ok:0,f1:99,out:0}])),cor=p=>{const v=st.get(p).v;return v?'♥'.repeat(v):'fora'};
+  let set,seq,cur;
+  for(let i=1;i<=NR&&alive.size>1;i++){
+    const b=Math.floor((i-1)/PER),k=(i-1)%PER;
+    if(!k){
+      set=fresh('mm',MM,1)[0];seq=mmChain(set,PRAC?[.85]:[.85,.6,.4].slice(0,Math.min(PER,NR-b*PER)).map(t=>Math.max(.12,t-b*.13)));cur=seq[0];
+      if(!PRAC){info('Tema '+(b+1));foot(list,p=>alive.has(p)?'':'out',cor);
+        body(`<div style="display:grid;gap:10px;justify-items:center;text-align:center"><div class="big" style="font-size:34px;color:#ffd166">${b?'Canvi de tema!':'Primer tema'}</div><div class="big" style="font-size:clamp(44px,6vw,96px);line-height:1.1">${esc(set.q)}</div></div>`);
+        mgAll(list,{g:'msg',msg:'Tema: '+set.q});X.sfx('whoosh');await sleep(2200)}
+    }
+    const nx=seq[k+1],up=nx[1]>cur[1],q=MMQ[set.q]||'Té més o menys?',ab=/abans o/.test(q),UP=ab?'DESPRÉS':'MÉS',DN=ab?'ABANS':'MENYS';
+    const ans=new Map(),al=[...alive],un=set.u?' '+set.u:'',caps=()=>foot(list,p=>alive.has(p)?'':'out',p=>cor(p)+(ans.has(p)?' ✓':''));
+    info(set.q+' · ronda '+i);caps();
+    const card=(it,n,col)=>`<div style="background:${col};border-radius:34px;padding:min(4vh,40px) 28px;width:min(38vw,620px);box-sizing:border-box;text-align:center"><div style="font:400 clamp(34px,4vw,64px)/1.1 'Lilita One'">${esc(it[0])}</div><div ${n==null?'':'class="mmn"'} style="font:400 clamp(44px,5vw,84px) 'Lilita One';color:#ffd166">${esc(n==null?'?':n)}</div></div>`;
+    const who=v=>al.filter(p=>ans.get(p)===v),cap=v=>`<div style="display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;width:min(38vw,620px)"><b style="font:400 28px 'Lilita One';opacity:.85">${v==='up'?UP:DN}:</b>${who(v).map(p=>headHTML(p,46)).join('')||'<span style="font:400 28px \'Lilita One\';opacity:.5">ningú</span>'}</div>`;
+    const draw=(n,col,rep)=>body(`<div style="display:grid;gap:12px;justify-items:center">${PRAC?'':`<div class="big" style="font-size:26px;color:#ffd166">Ronda ${i} · ${esc(set.q)}</div>`}<div class="big" style="font-size:clamp(36px,4.4vw,70px)">${esc(q)}</div><div style="display:flex;gap:26px;align-items:center;justify-content:center">${card(cur,mmNum(cur[1],set)+un,'rgba(255,255,255,.16)')}<div style="font:400 40px 'Lilita One'">vs</div>${card(nx,n,col)}</div><div style="display:flex;gap:80px;min-height:52px">${rep?cap('dn')+cap('up'):''}</div></div>`);
+    draw(null,'rgba(255,255,255,.24)');
+    const opts=[{id:'up'+i,name:ab?'DESPRÉS ▶':'MÉS ▲'},{id:'dn'+i,name:ab?'◀ ABANS':'MENYS ▼'}];if(ab)opts.reverse();
+    al.forEach(p=>mg(p,{g:'choice',title:nx[0]+': '+q[0].toLowerCase()+q.slice(1,-1)+' que '+cur[0]+'?',opts}));
     list.filter(p=>!alive.has(p)).forEach(p=>mg(p,{g:'msg',msg:'Estàs eliminat. Mira la tele!'}));
-    listen((p,d)=>{if(d.a==='choice'&&alive.has(p)&&!ans.has(p)){ans.set(p,{v:d.v,t:Date.now()-t0});mg(p,{g:'msg',msg:'Resposta enviada!'})}});
-    al.filter(p=>p.bot).forEach(p=>setTimeout(()=>{if(!ans.has(p))hit(p),ans.set(p,{v:(Math.random()<.72)===up?'up':'dn',t:Date.now()-t0})},1200+Math.random()*5000));
-    await timerBar(10000,()=>ans.size>=al.length);stop();
-    draw(true);
-    const ok=al.filter(p=>{const a=ans.get(p);return a&&(a.v==='up')===up});
-    if(ok.length){al.forEach(p=>{if(!ok.includes(p))alive.delete(p)})}
-    ok.forEach(p=>{surv.set(p,surv.get(p)+1);spd.set(p,spd.get(p)+ans.get(p).t)});
+    /* la resposta es pot canviar mentre falti algú. Porta el número de ronda perquè un toc endarrerit no compti a la següent */
+    const put=(p,v)=>{const nou=!ans.has(p);ans.set(p,v);if(nou)caps()};
+    listen((p,d)=>{if(d.a==='choice'&&alive.has(p)&&(d.v==='up'+i||d.v==='dn'+i))put(p,d.v.slice(0,2))});
+    const pb=PRAC?.85:.9-.07*k-.05*b;
+    al.filter(p=>p.bot).forEach(p=>setTimeout(()=>{if(!ans.has(p)){hit(p);put(p,(Math.random()<pb)===up?'up':'dn')}},1200+Math.random()*5000));
+    await timerBar(10000,()=>ans.size>=al.length);await sleep(250);stop();
+    /* qui ha dit què, i el número puja fins al de veritat */
+    const V=+nx[1],dec=(String(nx[1]).split('.')[1]||'').length,z=mmAny(set)?Math.min(...set.it.map(x=>+x[1]))-20:0;
+    draw(mmNum(z,set)+un,'rgba(255,255,255,.24)',true);
+    const el=$('#mgBody .mmn:last-child')&&[...document.querySelectorAll('#mgBody .mmn')].pop(),t0=Date.now(),T=1900;await sleep(500);
+    for(let u=0;u<1;){u=Math.min(1,(Date.now()-t0-500)/T);const x=z+(V-z)*(1-(1-u)**3);if(el)el.textContent=mmNum(u<1?x.toFixed(dec):nx[1],set)+un;if(u<1)await sleep(33)}
+    const ok=al.filter(p=>ans.get(p)===(up?'up':'dn'));
+    if(el){el.parentNode.style.background=up?'#1fa99b':'#ff5a5f'}
+    /* si falla tothom, ningú no perd cap vida */
+    const mal=ok.length?al.filter(p=>!ok.includes(p)):[];
+    ok.forEach(p=>st.get(p).ok++);mal.forEach(p=>{const q=st.get(p);q.v--;if(q.f1===99)q.f1=i;if(!q.v){q.out=i;alive.delete(p)}});
     X.sfx(ok.length===al.length?'good':'bad');
-    foot(list,p=>ok.includes(p)?'ok':alive.has(p)?'':'bad',p=>alive.has(p)?'viu':'fora');
-    al.forEach(p=>mg(p,{g:'msg',msg:ok.includes(p)?'Correcte! Segueixes':(alive.has(p)?'Tothom ha fallat: seguiu tots!':'Eliminat!')}));
-    if(MG3D.P3)MG3D.P3.cheer(ok);await sleep(900);if(MG3D.P3)MG3D.P3.drop(list.filter(p=>!alive.has(p)));
+    foot(list,p=>ok.includes(p)?'ok':al.includes(p)?'bad':'out',cor);
+    al.forEach(p=>mg(p,{g:'msg',msg:ok.includes(p)?'Correcte!':!ok.length?'Ha fallat tothom: ningú perd cap vida!':alive.has(p)?'Has fallat! Et queda 1 vida':'Eliminat!'}));
+    if(MG3D.P3)MG3D.P3.cheer(ok);await sleep(900);if(MG3D.P3)MG3D.P3.drop(mal.filter(p=>!alive.has(p)));
     await sleep(1700);cur=nx;
   }
-  const ranked=rankBy(list,p=>surv.get(p));
-  /* per ordre d'eliminació: qui cau a la mateixa ronda empata (i després es tira el dau) */
-  ranked.forEach(p=>p.mgLabel=alive.has(p)?(alive.size===1?'Guanyador':'Viu'):'Fora a la ronda '+(surv.get(p)+1));
-  await table(onlyOrder(ranked),'Més o menys',3200);
+  /* primer els que queden, per vides; després, per ordre d'eliminació. Amb el mateix, va davant qui ha trigat més a fer la primera errada, i si encara empaten, dau */
+  const key=p=>{const q=st.get(p);return(q.v?1000*(10+q.v):10*q.out*10)+q.f1};
+  const ranked=rankBy(list,key);
+  ranked.forEach(p=>{const q=st.get(p);p.mgTie='k'+key(p);p.mgLabel=q.v?(alive.size===1?'Guanyador':q.v+(q.v===1?' vida':' vides')):'Fora a la ronda '+q.out});
+  const rows=ranked.map(p=>({p,txt:p.mgLabel,n:ranked.findIndex(q=>q.mgTie===p.mgTie)+1}));
+  await table(rows,'Més o menys',3200);
   return ranked;
 }
 
@@ -655,7 +685,7 @@ const HOW={
   calcula:{d:'type',t:['3 preguntes amb resposta numèrica: una fàcil, una mitjana i una difícil. Tens 18 segons.','Escriu el número al mòbil.','A cada pregunta: 3 punts per a qui s\'hi acosta més, 2 per al segon i 1 per al tercer.']},
   dibuixa:{d:'draw',t:['Cadascú dibuixa una vegada una paraula secreta al mòbil, i es veu a la tele.','Tries entre 3 paraules. Els altres escriuen què creuen que és: 40 segons (30 si sou 6 o més).','2 punts per al primer que ho endevina i 1 per als altres. Qui dibuixa guanya 1 punt si algú ho encerta.']},
   mentider:{d:'type',t:['Tothom rep la mateixa paraula menys l\'impostor, que només té una pista difícil.','Per torns, cadascú escriu una paraula-pista (20 s) i surt a la tele. Després voteu qui és l\'impostor (25 s).','2 punts si votes bé l\'impostor. L\'impostor guanya 3 punts si s\'escapa, o 1 si l\'enxampeu però endevina la paraula, i 1 més per cada jugador que voti malament.']},
-  mesmenys:{d:'choice',t:['Surt una dada i una altra cosa del mateix tema sense el número.','Tria si en té MÉS o MENYS (10 segons). Si falles, quedes eliminat (si falleu tots, seguiu tots).','Guanya qui encerta més seguides. Si hi ha empat, es tira el dau.']},
+  mesmenys:{d:'choice',t:['Surten dues coses del mateix tema, i una amb el número tapat. El tema canvia cada 3 rondes.','Tria si en té MÉS o MENYS, o si va ser ABANS o DESPRÉS (10 segons). Tens 2 vides: cada errada en treu una. Si falleu tots, ningú en perd cap.','Guanya l\'últim que queda. Com a molt són 10 rondes: si en queden uns quants, guanya qui té més vides i, si empaten, qui ha trigat més a fallar.']},
   color:{d:'slider',t:['3 colors, 22 segons cadascun. L\'últim només el veureu 4 segons: s\'ha de fer de memòria!','Mou les 3 barres del mòbil (to, intensitat, llum) fins que sigui igual i prem Enviar. Encara el pots canviar mentre falti algú.','Cada color et dona un percentatge d\'encert, i cada 1 % és un punt. Guanya qui en suma més. Si no envies, val el que tinguis al final.']},
   atura:{d:'stop',t:['Són 3 rondes. La tele et demana un temps, entre 5 i 10 segons. A l\'última, amb decimals!','Als 3 segons baixa el teló i tapa el cronòmetre: compta mentalment i prem PARA! quan creguis que hi ets.','Guanya qui s\'equivoca de menys segons sumant les 3 rondes (3 per ronda com a màxim). Si no prems, comptes 3.']},
   mapa:{d:'map',t:['3 ciutats del món (fàcil, mitjana i difícil), 25 segons cadascuna. Fes zoom al mapa del mòbil, toca on creguis que és i confirma. Si no confirmes, val l\'últim punt que hagis posat.','Cada ciutat val fins a 100 punts: en perds 1 per cada 50 km que fallis. A 5.000 km o més, zero.','Guanya qui suma més punts amb les 3 ciutats. Si hi ha empat, es tira el dau.']}
@@ -796,7 +826,7 @@ const GAMES=[
   {id:'calcula',icon:'🧮',name:'Calcula',desc:'Qui s\'acosta més al número guanya',color:'#ffb400',run:calcula},
   {id:'dibuixa',icon:'🎨',name:'Pinturillo',desc:'Un dibuixa al mòbil i els altres endevinen',color:'#ff8fab',run:dibuixa},
   {id:'mentider',icon:'🕵️',name:'L\'impostor',desc:'Tots teniu la paraula menys l\'impostor, que només té una pista',color:'#8338ec',run:mentider},
-  {id:'mesmenys',icon:'⚖️',name:'Més o menys',desc:'Encerta o quedes eliminat',color:'#06a77d',run:mesmenys},
+  {id:'mesmenys',icon:'⚖️',name:'Més o menys',desc:'Encerta o perds una vida',color:'#06a77d',run:mesmenys},
   {id:'color',icon:'🖌️',name:'Pinta el color',desc:'Reprodueix el color de la tele',color:'#ff006e',run:color},
   {id:'atura',icon:'⏱️',name:'Atura el temps',desc:'Para el cronòmetre al segon exacte, a cegues',color:'#3a86ff',run:J3.atura},
   {id:'cegues',icon:'🙈',name:'Cursa a cegues',desc:'Corre i atura\'t just als metres que et diuen',color:'#2e9e4f',run:J3.cegues},
