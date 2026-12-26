@@ -1906,8 +1906,10 @@ function digit(ch,c){const key=ch+c;if(DIG.has(key))return DIG.get(key);const cv
     hs=(x,y)=>{g.beginPath();g.moveTo(x+4,y);g.lineTo(x+4+q,y-q);g.lineTo(x+W-4-q,y-q);g.lineTo(x+W-4,y);g.lineTo(x+W-4-q,y+q);g.lineTo(x+4+q,y+q);g.fill()},vs=(x,y)=>{g.beginPath();g.moveTo(x,y+4);g.lineTo(x+q,y+4+q);g.lineTo(x+q,y+H-4-q);g.lineTo(x,y+H-4);g.lineTo(x-q,y+H-4-q);g.lineTo(x-q,y+4+q);g.fill()},
     on=o=>{g.fillStyle=o?c:'rgba(255,255,255,.055)';g.shadowColor=c;g.shadowBlur=o?22:0};
   if(ch===','){on(1);g.fillRect(x-5,y+2*H-8,20,20)}else{const m=SG[ch];[()=>hs(x,y),()=>vs(x+W,y),()=>vs(x+W,y+H),()=>hs(x,y+2*H),()=>vs(x,y+H),()=>vs(x,y),()=>hs(x,y+H)].forEach((f,i)=>{on(m>>i&1);f()})}return cv}
+/* tres rondes, sempre de 5 a 10 segons; l'última, amb decimals (ho vol en Jan). Se suma l'error, 3 s per ronda com a màxim */
+const ATURA={R:[{bot:900},{bot:900},{bot:1300,dec:1}],MAX:3};
 async function atura(list){
-  const THREE=T(),kit=K(),n=list.length,TG=int(5,10),SP=3.7,st=stage({shadow:16,sky:'#8fd8f7',fov:28,sun:[-9,24,22]}),{S,C}=st,fx=sparks(S),f2=v=>v.toFixed(2).replace('.',',');
+  const THREE=T(),kit=K(),n=list.length,NR=MG3D.q<1?1:ATURA.R.length,SP=3.7,st=stage({shadow:16,sky:'#8fd8f7',fov:28,sun:[-9,24,22]}),{S,C}=st,fx=sparks(S),f2=v=>v.toFixed(2).replace('.',',');
   beach(S);{const P=kit.Part();P.add(cyl(24,24.4,.4,72),'#e8b56a',[0,-.2,-2]);P.add(cyl(18,18,.06,72),'#ff7a59',[0,.01,-2]);P.add(cyl(17.2,17.2,.07,72),'#fff3d8',[0,.02,-2]);S.add(P.mesh())}
   const sq=a=>1/Math.pow(Math.pow(Math.abs(Math.cos(a)),8)+Math.pow(Math.abs(Math.sin(a)),8),1/8);
   /* teló de vellut: dues meitats amb plecs de debò, que s'arruguen als costats quan és obert, i una faldilla a dalt */
@@ -1923,8 +1925,7 @@ async function atura(list){
     const cu=[-1,1].map(s=>{const q=new THREE.Mesh(half,vm);q.position.set(s*1.34,2.92,1.36+(s>0?.05:0));q.castShadow=true;g.add(q);return q}),qm=tag('?',{bg:'#ffc93c',h:1});qm.position.set(0,1.66,1.7);qm.w=qm.scale.x;g.add(qm);
     const b=button();b.position.set(.55,3.27,.62);g.add(b);const lm=new THREE.Mesh(kit.ball(14,10),new THREE.MeshBasicMaterial({color:'#ff3b45',toneMapped:false}));lm.scale.setScalar(.17);lm.position.set(-.85,3.42,.8);g.add(lm);
     const a=actor(g,A.charOf(p),{bare:1});a.g.scale.setScalar(1.05);a.g.position.set(0,3.27,-.25);const nm=tag(p.name,{bg:col,col:'#fff',h:.62});nm.position.set(0,.33,1.5);g.add(nm);
-    const bot=p.bot?TG*1000+(Math.random()+Math.random()-1)*900:null;
-    return{p,g,cx,tex,d,cu,qm,sw:9,b,lm,a,x,bot,res:null,hit:9,jump:9,shut:0,want:0,txt:''}}),of=new Map(tw.map(t=>[t.p,t]));
+    return{p,g,cx,tex,d,cu,qm,sw:9,b,lm,a,x,nm,bot:null,res:null,tot:0,hit:9,jump:9,shut:0,want:0,txt:''}}),of=new Map(tw.map(t=>[t.p,t]));
   const dial=(t,s,col)=>{const k=s==null?'':f2(s);if(t.txt===k+(col||''))return;t.txt=k+(col||'');const g=t.cx;g.fillStyle='#0b1016';g.fillRect(0,0,512,340);
     /* marcador digital de set segments: els apagats es veuen molt fluixos. Cada xifra es dibuixa un sol cop i després es copia
        (la resplendor, feta a cada fotograma i per a cada jugador, encallava la pantalla) */
@@ -1932,22 +1933,31 @@ async function atura(list){
   /* mentre el temps corre, tots els marcadors ensenyen la mateixa imatge: es dibuixa un sol cop i així pot canviar a cada fotograma sense encallar-se */
   const live={txt:''};{const c=document.createElement('canvas');c.width=512;c.height=340;live.cx=c.getContext('2d',{willReadFrequently:true});live.tex=new THREE.CanvasTexture(c);live.tex.colorSpace=THREE.SRGBColorSpace;live.tex.generateMipmaps=false;live.tex.minFilter=THREE.LinearFilter}
   const own=(t,s,col)=>{dial(t,s,col);t.d.material.map=t.tex};dial(live,null);tw.forEach(t=>t.d.material.map=live.tex);
-  let tt=0;const tick=dt=>{tt+=dt;tw.forEach(t=>{const m=t.a.m;t.a.ph+=dt;t.hit+=dt;t.jump+=dt;m.spr.act=t.hit<HIT?press(t.hit):null;t.b.cap.position.y=.14-((t.res!=null||t.hit<HIT)&&t.hit>.16?.11:0);const j=t.jump<2.2?Math.abs(Math.sin(t.jump*Math.PI*2.2))*.8:0;m.spr.air=j>.02?.35:0;t.a.g.position.y=3.27+j;m.anim(t.a.ph,0);
+  let tt=0;const tick=dt=>{tt+=dt;tw.forEach(t=>{const m=t.a.m;t.a.ph+=dt;t.hit+=dt;t.jump+=dt;m.spr.act=t.hit<HIT?press(t.hit):null;t.b.cap.position.y=.14-(t.dn&&t.hit>.16?.11:0);const j=t.jump<2.2?Math.abs(Math.sin(t.jump*Math.PI*2.2))*.8:0;m.spr.air=j>.02?.35:0;t.a.g.position.y=3.27+j;m.anim(t.a.ph,0);
       t.shut+=clamp(t.want-t.shut,-dt*2.6,dt*4.2);
       /* es tanca de cop i el vellut es gronxa una mica; en obrir-se, els plecs queden arrugats als costats */
       if(t.shut>=1)t.sw+=dt;else t.sw=0;const e=ease(t.shut),w=t.shut>=1?Math.exp(-t.sw*5)*Math.sin(t.sw*22):0;t.cu.forEach((q,i)=>{q.scale.set((i?-1:1)*(lerp(.09,1,e)-w*.03),1+w*.012,lerp(1.5,1,e)*(1+w*.5))});
       const k=clamp((t.shut-.8)*5,0,1);t.qm.visible=k>0;t.qm.scale.set(t.qm.w*k*(1+w*.2),k*(1+w*.2),1)});fx.step(dt);
     const H=Math.max(9.6,(n*SP+1.2)*st.H/st.W),D=H/2/Math.tan(C.fov*Math.PI/360);C.position.set(0,H/2+.1,D);C.lookAt(0,H/2-.35,0);st.render()};
-  const stopT=(t,ms)=>{if(t.res!=null)return;t.res=ms;t.hit=0;t.lm.material.color.set('#4be05c');A.sfx('hop')};
-  const sign=st.add(`<div class="pill" style="left:50%;top:14px;transform:translateX(-50%);font-size:clamp(26px,3.4vw,52px);padding:8px 34px;gap:14px">Atureu el temps a <span style="color:#ff3b45">${TG} s</span></div>`);
-  A.mgAll(list,{g:'msg',msg:'Atura el temps a '+TG+' s · prepara\'t!'});await play(1800,tick);await count(st,tick);
-  const go=performance.now();A.mgAll(list,{g:'stopwatch',target:TG});A.listen((p,d)=>{const v=+d.v;if(d.a==='swstop'&&of.has(p)&&v>0&&v<=performance.now()-go+250)stopT(of.get(p),v)}) /* un temps més llarg que la partida és d'una d'anterior */;let cov=false;
-  await play(TG*1000+12000,dt=>{const ms=performance.now()-go;tw.forEach((t,i)=>{if(t.bot!=null&&ms>=t.bot)stopT(t,Math.round(t.bot));if(t.res!=null&&!t.fix){t.fix=true;own(t,t.res/1000)}});if(!cov||tw.some(t=>t.shut<1))dial(live,ms/1000);if(!cov&&ms>=3000){cov=true;A.sfx('whoosh');tw.forEach(t=>t.want=1)}tick(dt);return tw.some(t=>t.res==null)});
-  A.stop();if(!cov){tw.forEach(t=>t.want=1)}A.mgAll(list,{g:'msg',msg:'Objectiu: '+TG+' s · mira la tele!'});await play(900,tick);
-  /* els telons s'obren un a un: del que s'ha equivocat més al que ho ha clavat */
-  tw.forEach(t=>{t.diff=t.res==null?99:Math.abs(t.res/1000-TG)});
-  const ord=[...tw].sort((a,b)=>a.diff-b.diff);for(const t of[...ord].reverse()){const w=t===ord[0]&&t.res!=null;if(w){A.sfx('ready');await play(700,tick)}own(t,t.res==null?null:t.res/1000,t.diff<.3?'#4dff7c':t.diff<1?'#ffd23c':'#ff4b3e');t.want=0;t.a.pose(w?'win':t.diff<.6?'':'sad');A.sfx(w?'good':'hop');if(w){t.jump=0;fx.burst(t.x,6.4,.6,60)}await play(w?2400:850,tick)}
-  sign.remove();ord.forEach(t=>{t.p.mgLabel=t.res==null?'—':'±'+t.diff.toFixed(2);t.p.mgRes=t.res==null?'—':f2(t.res/1000)+' s';if(t.res!=null)t.p.mgRec={v:Math.round(t.diff*1000)/1000}});await results(st,onlyOrder(ord.map(t=>t.p),p=>p.mgRes==='—'?'—':p.mgRes+dif(of.get(p).res/1000-TG,2)),3800,tick);return ord.map(t=>t.p)}
+  const tgt=v=>String(v).replace('.',','),r2=v=>Math.round(v*100)/100,seen=[];
+  for(let r=0;r<NR;r++){const Q=ATURA.R[r],fi=r===NR-1,key=int(1,1e9);let TG;do{TG=Q.dec?int(51,100)/10:int(5,11)}while(seen.includes(TG)||(Q.dec&&TG%1===0));seen.push(TG);
+    tw.forEach(t=>{t.res=null;t.dn=0;t.hit=t.jump=9;t.want=0;t.bot=t.p.bot?TG*1000+(Math.random()+Math.random()-1)*Q.bot:null;t.lm.material.color.set('#ff3b45');t.a.pose('');t.d.material.map=live.tex});dial(live,null);
+    const sign=st.add(`<div class="pill" style="left:50%;top:14px;transform:translateX(-50%);font-size:clamp(26px,3.4vw,52px);padding:8px 34px;gap:14px;white-space:nowrap">${NR>1?`<small style="font-size:.55em;opacity:.7">Ronda ${r+1} de ${NR}</small>`:''}<span>Atureu el temps a <span style="color:#ff3b45">${tgt(TG)} s</span></span></div>`);
+    A.mgAll(list,{g:'msg',msg:'Atura el temps a '+tgt(TG)+' s · prepara\'t!'});await play(1800,tick);await count(st,tick);
+    /* ningú no ha de saber quan prem cadascú: ni so, ni llum, ni gest fins que tothom ha acabat */
+    const go=performance.now();A.mgAll(list,{g:'stopwatch',target:TG,k:key});A.listen((p,d)=>{const t=of.get(p),v=Array.isArray(d.v)&&d.v[1]===key?+d.v[0]:0;if(d.a==='swstop'&&t&&t.res==null&&v>0&&v<=performance.now()-go+250)t.res=v});let cov=false;
+    await play((TG+ATURA.MAX)*1000+400,dt=>{const ms=performance.now()-go;tw.forEach(t=>{if(t.bot!=null&&t.res==null&&ms>=t.bot)t.res=Math.round(t.bot)});if(!cov||tw.some(t=>t.shut<1))dial(live,ms/1000);if(!cov&&ms>=3000){cov=true;A.sfx('whoosh');tw.forEach(t=>t.want=1)}tick(dt);return tw.some(t=>t.res==null)});
+    A.stop();tw.forEach(t=>{t.want=1;if(t.res!=null){t.dn=1;t.hit=0;t.lm.material.color.set('#4be05c')}});A.sfx('hop');A.mgAll(list,{g:'msg',msg:'Objectiu: '+tgt(TG)+' s · mira la tele!'});await play(900,tick);
+    /* els telons s'obren un a un: del que s'ha equivocat més al que ho ha clavat */
+    tw.forEach(t=>{t.diff=t.res==null?99:r2(Math.abs(t.res/1000-TG));t.er=Math.min(ATURA.MAX,t.diff);t.tot=r2(t.tot+t.er);if(!r&&t.res!=null)t.p.mgRec={v:Math.round(Math.abs(t.res/1000-TG)*1000)/1000}});
+    const ord=[...tw].sort((a,b)=>a.diff-b.diff);for(const t of[...ord].reverse()){const w=t===ord[0]&&t.res!=null;if(w){A.sfx('ready');await play(700,tick)}own(t,t.res==null?null:t.res/1000,t.diff<.3?'#4dff7c':t.diff<1?'#ffd23c':'#ff4b3e');t.want=0;t.a.pose(w?'win':t.diff<.6?'':'sad');A.sfx(w?'good':'hop');if(w){t.jump=0;fx.burst(t.x,6.4,.6,60)}
+      /* error que porta, sobre el cap */
+      if(t.q)t.g.remove(t.q);t.q=tag((r?'Total: ':'')+f2(t.tot)+' s',{bg:'#fff8e8',h:.6});t.q.position.set(0,6.75,.3);t.g.add(t.q);
+      A.mg(t.p,{g:'msg',msg:(t.res==null?`No has premut: comptes ${ATURA.MAX} s d'error.`:`Has parat a ${f2(t.res/1000)} s. Error: ${f2(t.diff)} s${t.diff>ATURA.MAX?` (compten ${ATURA.MAX})`:''}.`)+(r?` En total, ${f2(t.tot)} s`:'')});
+      await play(w?(fi?2400:2600):fi?850:500,tick)}
+    sign.remove()}
+  const L=[...tw].sort((a,b)=>a.tot-b.tot);L.forEach((t,i)=>{t.a.pose(i?(i===n-1?'sad':''):'win');t.p.mgLabel=t.p.mgRes=f2(t.tot)+' s'});L[0].jump=0;
+  await results(st,onlyOrder(L.map(t=>t.p),p=>p.mgRes+' d\'error'),4000,tick);return L.map(t=>t.p)}
 
 /* =============== MEMORY =============== */
 async function memory(list){

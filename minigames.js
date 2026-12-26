@@ -637,7 +637,7 @@ const HOW={
   mentider:{d:'type',t:['Tothom rep la mateixa paraula menys l\'impostor, que només té una pista difícil.','Per torns, cadascú escriu una paraula-pista (20 s) i surt a la tele. Després voteu qui és l\'impostor (25 s).','2 punts si votes bé l\'impostor. L\'impostor guanya 3 punts si s\'escapa, o 1 si l\'enxampeu però endevina la paraula, i 1 més per cada jugador que voti malament.']},
   mesmenys:{d:'choice',t:['Surt una dada i una altra cosa del mateix tema sense el número.','Tria si en té MÉS o MENYS (10 segons). Si falles, quedes eliminat (si falleu tots, seguiu tots).','Guanya qui encerta més seguides. Si hi ha empat, es tira el dau.']},
   color:{d:'slider',t:['2 colors. Cada color surt a la tele 22 segons.','Mou les 3 barres del mòbil (to, intensitat, llum) fins que sigui igual i prem Enviar.','Cada color val fins a 100 punts: com més s\'hi assembli, més punts. Si no envies, val el que tinguis al final.']},
-  atura:{d:'stop',t:['1 ronda. La tele diu 3, 2, 1 i comenceu tots alhora.','Als 3 segons baixa la persiana i tapa el cronòmetre: compta mentalment i prem PARA al temps que demanen (un número sencer del 5 al 10).','Guanya qui s\'hi acosta més.']},
+  atura:{d:'stop',t:['Són 3 rondes. La tele et demana un temps, entre 5 i 10 segons. A l\'última, amb decimals!','Als 3 segons baixa el teló i tapa el cronòmetre: compta mentalment i prem PARA! quan creguis que hi ets.','Guanya qui s\'equivoca de menys segons sumant les 3 rondes (3 per ronda com a màxim). Si no prems, comptes 3.']},
   mapa:{d:'map',t:['3 ciutats del món (fàcil, mitjana i difícil), 25 segons cadascuna. Fes zoom al mapa del mòbil, toca on creguis que és i confirma. Si no confirmes, val l\'últim punt que hagis posat.','Cada ciutat val fins a 100 punts: en perds 1 per cada 50 km que fallis. A 5.000 km o més, zero.','Guanya qui suma més punts amb les 3 ciutats. Si hi ha empat, es tira el dau.']}
 };
 
@@ -1055,7 +1055,7 @@ window.Minigames={
       const t0=performance.now()-(d.ago||0);let done=false;
       box.innerHTML=`<div id="swa" class="fill" style="display:flex;flex-direction:column;gap:10px;touch-action:none"><h2>Atura a ${String(d.target).replace('.',',')} s</h2><p>Compta mentalment i toca la pantalla quan creguis que hi ets!</p><button class="big fill" style="background:#ff5a5f;pointer-events:none">PARA!</button></div>`;
       /* el primer instant no compta: seria un toc que ja venia de la pantalla d'abans */
-      MG3D.fingers($('#swa'),{down(){const ms=Math.round(performance.now()-t0);if(done||ms<600)return;done=true;send('swstop',ms);try{navigator.vibrate(40)}catch(x){}box.innerHTML='<h2>Aturat!</h2><p>Mira la tele per saber com t\'ha anat</p>'}});
+      MG3D.fingers($('#swa'),{down(){const ms=Math.round(performance.now()-t0);if(done||ms<600)return;done=true;send('swstop',[ms,d.k]);try{navigator.vibrate(40)}catch(x){}box.innerHTML='<h2>Aturat!</h2><p>Mira la tele per saber com t\'ha anat</p>'}});
       return;
     }
     if(d.g==='run'){
