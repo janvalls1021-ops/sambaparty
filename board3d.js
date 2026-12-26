@@ -1807,7 +1807,7 @@ window.Board3D={
     {const no=new Set();root.traverse(o=>{if(o.userData.flag||o.userData.noLod)o.traverse(q=>no.add(q))});root.updateMatrixWorld(true);
       const L=[];root.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh||no.has(o)||Array.isArray(o.material)||o===ocean||o.geometry.groups.length>1)return;const g=o.geometry,n=g.index?g.index.count:g.attributes.position.count;if(n>=900)L.push(o)});
       for(const o of L){if(o.geometry.userData.lod)continue;const k=o.matrixWorld.getMaxScaleOnAxis();Lod.add(o,[.15,.4,1,2.4].map(c=>c/k));await br()}}
-    await br();this._mkFar();await br();
+    await br();await this._mkFar(br);await br();
     for(let k=0;k<6;k++)clouds.push(cloud(Math.cos(k)*520,190+k*10,Math.sin(k*1.7)*420,1.5+k%3*.35));clouds.forEach(c=>root.add(c));
     const sm=M(0xd9d4cf,{transparent:true,opacity:.7});
     /* sense fum al cim: ara és una muntanya de roca */
@@ -1876,13 +1876,13 @@ window.Board3D={
     for(let k=0,h=Math.min(90,Math.max(0,c.y+q.radius));k<4;k++){const t=h*k/3;q.center.set(c.x-.788*t,c.y-t,c.z-.576*t);if(this._cf.intersectsSphere(q))return true}
     return false},
   /* vista general (canvi de ronda, classificació): el decorat quiet, la gespa del prat i les flors, units en pocs dibuixos (Lod.far) */
-  _mkFar(){const THREE=T(),V=[],G=new THREE.Group(),L=[],by=new Map();for(let i=0;i<24;i++){const a=i/24*Math.PI*2;V.push(new THREE.Vector3(Math.cos(a)*560,340,Math.sin(a)*470))}
+  async _mkFar(br){const THREE=T(),V=[],G=new THREE.Group(),L=[],by=new Map();for(let i=0;i<24;i++){const a=i/24*Math.PI*2;V.push(new THREE.Vector3(Math.cos(a)*560,340,Math.sin(a)*470))}
     const own=o=>{for(;o&&o!==DECOR;o=o.parent)for(const k in o.userData)return true;return false};root.updateMatrixWorld(true);
     DECOR.traverse(o=>{const m=o.material,a=o.isMesh&&o.geometry.attributes;if(a&&!o.isInstancedMesh&&!o.isSkinnedMesh&&!o.matrixAutoUpdate&&o.receiveShadow&&!Array.isArray(m)&&!m.map&&!m.transparent&&o.geometry.index&&a.color&&a.color.itemSize===3&&!a.sw&&!own(o))L.push(o)});
-    const F=this._far=Lod.far(L,V,1/Math.tan(21*Math.PI/180)*.5*Math.max(1080,R.domElement.height));
+    const F=this._far=await Lod.far(L,V,1/Math.tan(21*Math.PI/180)*.5*Math.max(1080,R.domElement.height),br);
     /* les mates que de lluny s'amaguen (THIN amb distància) continuen a trossos */
     const th=new Map(THIN.map(e=>[e[0],e]));for(const o of GRASS){const e=th.get(o);if(e&&e[2])continue;const l=by.get(o.geometry);l?l.push(o):by.set(o.geometry,[o])}
-    for(const l of by.values()){const n=l.map(o=>{const e=th.get(o);if(!e)return o.count;const s=o.boundingSphere,d=Math.min(...V.map(q=>q.distanceTo(s.center)))-s.radius;return Math.ceil(e[1]*thinK(d))}),m=new THREE.InstancedMesh(l[0].geometry,l[0].material,n.reduce((a,b)=>a+b,0));let k=0;
+    for(const l of by.values()){await br();const n=l.map(o=>{const e=th.get(o);if(!e)return o.count;const s=o.boundingSphere,d=Math.min(...V.map(q=>q.distanceTo(s.center)))-s.radius;return Math.ceil(e[1]*thinK(d))}),m=new THREE.InstancedMesh(l[0].geometry,l[0].material,n.reduce((a,b)=>a+b,0));let k=0;
       m.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(m.count*3),3);l.forEach((o,i)=>{m.instanceMatrix.array.set(o.instanceMatrix.array.subarray(0,n[i]*16),k*16);m.instanceColor.array.set(o.instanceColor.array.subarray(0,n[i]*3),k*3);k+=n[i]});m.computeBoundingSphere();m.receiveShadow=true;m.matrixAutoUpdate=false;F.push([m,l])}
     F.forEach(([m])=>{m.userData.noRay=1;G.add(m)});G.userData.noRay=1;root.add(G);this._farG=G},
   _farStep(){const on=(this._w||'main')==='main'&&C.position.y>300&&Math.hypot(C.position.x,C.position.z)>440;this._farG.visible=on;if(on===!!this._farOn)return;this._farOn=on;for(const[,L]of this._far)for(const o of L){o._fa=on;Lod.seen(o)}},
