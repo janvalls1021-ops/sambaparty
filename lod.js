@@ -42,12 +42,20 @@ function add(m,cells){const g=m.geometry;
 /* ombres en dues parts: la de tot el que està quiet es guarda i es copia; a cada fotograma només s'hi dibuixa la del que es mou.
    Una peça és «quieta» fins que es mou; llavors passa per sempre a les que es mouen i l'ombra guardada es refà un sol cop.
    Capes: 2 = quieta, 4 = es mou (la càmera d'ombres té les seves pròpies capes i no li afecta el que s'amaga a la vista) */
-function shadows(R0,light,scene,cull,redone){const THREE=window.THREE,sm=R0.shadowMap,gl=R0.getContext(),base=sm.render,cam0=light.shadow.camera;let still=null,dirty=true,pass=0,stat=[];
+function shadows(R0,light,scene,cull,redone){const THREE=window.THREE,sm=R0.shadowMap,gl=R0.getContext(),base=sm.render,cam0=light.shadow.camera;let still=null,dirty=true,pass=0,stat=[],zn=null;
   const fb=rt=>R0.properties.get(rt).__webglFramebuffer;
-  const copy=(from,to)=>{const w=light.shadow.mapSize.x,h=light.shadow.mapSize.y;gl.bindFramebuffer(gl.READ_FRAMEBUFFER,fb(from));gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,fb(to));gl.blitFramebuffer(0,0,w,h,0,0,w,h,gl.DEPTH_BUFFER_BIT,gl.NEAREST);gl.bindFramebuffer(gl.READ_FRAMEBUFFER,fb(to))};
+  const copy=(from,to,q)=>{const w=light.shadow.mapSize.x,h=light.shadow.mapSize.y,[a,b,c,d]=q||[0,0,w,h];gl.bindFramebuffer(gl.READ_FRAMEBUFFER,fb(from));gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,fb(to));if(c>a&&d>b)gl.blitFramebuffer(a,b,c,d,a,b,c,d,gl.DEPTH_BUFFER_BIT,gl.NEAREST);gl.bindFramebuffer(gl.READ_FRAMEBUFFER,fb(to))};
   const ver=o=>(o.geometry.attributes.position.version||0)+(o.isInstancedMesh?o.instanceMatrix.version+o.count*1e4:0);
   /* el dibuix d'un material no canvia l'ombra (cap no és retallat): sense, la gràfica no n'ha de preparar una variant a mitja partida */
   const plain=(r,o,c,sc,g,d)=>{if(!d.alphaTest)d.map=null};
+  /* tros del mapa on fan ombra les peces que es mouen (userData.zona: esfera que la conté, si la peça canvia de forma): només cal restaurar aquest i el de l'última vegada, no tot el mapa */
+  const M4=new THREE.Matrix4(),V=new THREE.Vector3();let was=null;
+  function zone(){const w=light.shadow.mapSize.x,h=light.shadow.mapSize.y,R=[w,h,0,0];M4.multiplyMatrices(cam0.projectionMatrix,cam0.matrixWorldInverse);let all=false;
+    scene.traverseVisible(o=>{if(all||!o.isMesh||!o.castShadow||!(o.layers.mask&4))return;if(!o.userData.zona&&(o.isInstancedMesh||!o.frustumCulled)){all=true;return}
+      const s=o.userData.zona||o.boundingSphere||o.geometry.boundingSphere||(o.geometry.computeBoundingSphere(),o.geometry.boundingSphere),r=s.radius*o.matrixWorld.getMaxScaleOnAxis()*1.15;V.copy(s.center).applyMatrix4(o.matrixWorld).applyMatrix4(M4);
+      const x=(V.x*.5+.5)*w,y=(V.y*.5+.5)*h,a=r/(cam0.right-cam0.left)*w+4,b=r/(cam0.top-cam0.bottom)*h+4;R[0]=Math.min(R[0],x-a);R[1]=Math.min(R[1],y-b);R[2]=Math.max(R[2],x+a);R[3]=Math.max(R[3],y+b)});
+    return all?null:[Math.max(0,Math.floor(R[0])),Math.max(0,Math.floor(R[1])),Math.min(w,Math.ceil(R[2])),Math.min(h,Math.ceil(R[3]))]}
+  const join=(a,b)=>!a||!b?null:a[2]<=a[0]||a[3]<=a[1]?b:b[2]<=b[0]||b[3]<=b[1]?a:[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[2],b[2]),Math.max(a[3],b[3])];
   function sort(cam){pass++;let nw=0;scene.traverseVisible(o=>{if(!o.isMesh||!o.castShadow)return;let q=o._om;
       if(!q){q=o._om={m:o.matrixWorld.clone(),v:ver(o),k:o.isSkinnedMesh?2:pass===1?0:1,n:0,p:0,r:0,b:0,on:false};if(!Object.hasOwn(o,'onBeforeShadow'))o.onBeforeShadow=plain;if(!q.k)dirty=true}
       else if(q.k<2&&(!q.m.equals(o.matrixWorld)||q.v!==ver(o))){if(q.on)dirty=true;q.k=2}
@@ -59,11 +67,11 @@ function shadows(R0,light,scene,cull,redone){const THREE=window.THREE,sm=R0.shad
     if(dirty){stat=[];scene.traverseVisible(o=>{const q=o._om;if(!q||q.p!==pass||!o.castShadow)return;if(q.k===0){q.on=true;stat.push(o);o.layers.mask=o.layers.mask&1|2}})}}
   sm.render=function(L,S,cam){if(S!==scene||!sm.enabled||!sm.needsUpdate||!L.includes(light)||R0.getContext().isContextLost())return base.call(sm,L,S,cam);
     sort(cam);
-    if(dirty||!still){dirty=false;if(redone)redone();cam0.layers.mask=2;base.call(sm,L,S,cam);
+    if(dirty||!still){dirty=false;was=null;if(redone)redone();cam0.layers.mask=2;base.call(sm,L,S,cam);
       if(!still){still=new THREE.WebGLRenderTarget(light.shadow.mapSize.x,light.shadow.mapSize.y);const d=light.shadow.map.depthTexture;still.depthTexture=new THREE.DepthTexture(still.width,still.height,d.type);still.depthTexture.format=d.format;R0.initRenderTarget(still)}
       const rt=R0.getRenderTarget();R0.setRenderTarget(still);copy(light.shadow.map,still);R0.setRenderTarget(rt);sm.needsUpdate=true}
-    cam0.layers.mask=4;const c=R0.clear;R0.clear=()=>copy(still,light.shadow.map);try{base.call(sm,L,S,cam)}finally{R0.clear=c}};
-  return{redo(){dirty=true},off(){sm.render=base;if(still){still.depthTexture.dispose();still.dispose();still=null}},get info(){return{pass,quietes:stat.length}}}}
+    cam0.layers.mask=4;const c=R0.clear,z=zone(),q=join(z,was);was=z;zn=q;R0.clear=()=>copy(still,light.shadow.map,q);try{base.call(sm,L,S,cam)}finally{R0.clear=c}};
+  return{redo(){dirty=true},off(){sm.render=base;if(still){still.depthTexture.dispose();still.dispose();still=null}},get info(){return{zona:zn,pass,quietes:stat.length}}}}
 /* peces quietes que la muntanya tapa del tot: no es dibuixen. H(x,z)=alçada del terreny.
    Per a cada peça es miren 9 punts de dalt de tot de la seva capsa; si el terreny talla la línia fins a tots, no es pot veure */
 function hill(root,H,skip){const THREE=window.THREE,L=[],bx=new THREE.Box3(),M=1.5;let cur=0,left=0,px=1e9,py=0,pz=0;

@@ -861,6 +861,9 @@ function pitMesh(){
   const NL=26,NF=16,lm=new THREE.MeshStandardMaterial({roughness:.7,side:THREE.DoubleSide}),lvs=new THREE.InstancedMesh(lfG,lm,NL),fal=new THREE.InstancedMesh(lfG,lm,NF);[lvs,fal].forEach(m=>{m.frustumCulled=false;m.userData.noRay=1;g.add(m)});lvs.castShadow=true;
   for(let i=0;i<NL;i++)lvs.setColorAt(i,new THREE.Color([0x5fb63c,0x86cc4c,0x479f3c][i%3]));for(let i=0;i<NF;i++)fal.setColorAt(i,new THREE.Color([0x7cc244,0xa8d653,0xe0c24a][i%3]));
   const knot=new THREE.Mesh(new THREE.TorusKnotGeometry(.62,.3,36,7),new THREE.MeshStandardMaterial({color:0x86bb45,roughness:.8}));knot.castShadow=true;knot.userData.noRay=1;g.add(knot);
+  /* zona: esfera on és ara mateix. Serveix per no fer-li ombra ni refer-ne la forma quan no surt a la pantalla. _om: sempre compta com de les que es mouen (Lod.shadows) */
+  const zb=new THREE.Box3(),zona=new THREE.Sphere(),onEs=()=>{zb.setFromPoints(pts).getBoundingSphere(zona);zona.radius+=5};onEs();
+  for(const m of[vine,lvs,knot]){m.userData.zona=zona;m._om={m:new THREE.Matrix4(),v:0,k:2,n:0,p:0,r:0,b:3,on:false}}
   const F=Array.from({length:NF},(_,i)=>({t:i<4?-i*2.5:1e9,p:V(0,0,0),v:V(0,0,0),r:rr()*6}));
   const gv=V(0,-70,0),tmp=V(0,0,0),tan=V(0,0,0),bn=V(0,0,0),q0=V(0,0,0),q1=V(0,0,0),ob=new THREE.Object3D(),crv=new THREE.CatmullRomCurve3(pts),rot=V(nx,0,nz);let acc=0,bend=0,bv=0,blink=0;
   LIANA={top,dir:V(dx/L,0,dz/L),rot,back:V(bx,0,bz),len,busy:false,pin:null,pts,str:1,load:0,
@@ -868,7 +871,7 @@ function pitMesh(){
     whip(v){for(let i=1;i<N;i++)prev[i].addScaledVector(v,-Math.pow(i/(N-1),3))},
     leaves(n){for(const f of F)if(n>0&&(f.t>4||f.t<0)){f.t=0;n--;f.p.set(top.x+(rr()-.5)*16,top.y+4+rr()*5,top.z+(rr()-.5)*16);f.v.set((rr()-.5)*5,-2-rr()*4,(rr()-.5)*5)}},
     blink(s){blink=s},
-    tick(dt,t){
+    vine,tick(dt,t,veu){
       /* la branca és una molla: baixa amb el pes i rebota quan queda lliure */
       const n0=Math.max(1,Math.ceil(dt/.012));for(let k=0;k<n0;k++){const h=dt/n0;bv+=((this.load*.085+(this.busy?0:Math.sin(t*.9)*.006))-bend)*190*h;bv*=Math.exp(-7*h);bend+=bv*h}
       bough.quaternion.setFromAxisAngle(bAx,bend);top.copy(rope0).applyAxisAngle(bAx,bend).add(P0);
@@ -878,6 +881,7 @@ function pitMesh(){
         for(let it=0;it<18;it++){pts[0].copy(top);if(this.pin)pts[N-1].copy(this.pin);
           for(let i=0;i<N-1;i++){const p=pts[i],q=pts[i+1];tmp.copy(q).sub(p);const d=tmp.length()||1e-4,e=(d-seg)/d;
             if(i===0)q.addScaledVector(tmp,-e);else if(i===N-2&&this.pin)p.addScaledVector(tmp,e);else{p.addScaledVector(tmp,e*.5);q.addScaledVector(tmp,-e*.5)}}}}
+      onEs();if(!veu&&!this.busy&&!this.pin)return; /* no es veu: la física segueix, però no cal refer la malla */
       const thin=1/Math.sqrt(this.str);
       for(let i=0;i<=RS;i++){const u=i/RS,x=u*(N-1),k=Math.min(N-2,Math.floor(x)),f=x-k,pa=pts[Math.max(0,k-1)],pb=pts[k],pc=pts[k+1],pd=pts[Math.min(N-1,k+2)];
         for(const c of['x','y','z']){const A=pa[c],B2=pb[c],C2=pc[c],D=pd[c];q0[c]=.5*(2*B2+(C2-A)*f+(2*A-5*B2+4*C2-D)*f*f+(3*B2-A-3*C2+D)*f*f*f);tan[c]=.5*((C2-A)+2*(2*A-5*B2+4*C2-D)*f+3*(3*B2-A-3*C2+D)*f*f)}
@@ -1857,8 +1861,8 @@ window.Board3D={
   /* una peça que es mou només fa ombra si ella o el tros de terra on cau són a la vista (i fa prou píxels). La de les peces quietes ja està guardada (Lod.shadows) */
   _castCull(o,cam){const THREE=T(),q=this._cs||(this._cs=new THREE.Sphere()),c=this._cc||(this._cc=new THREE.Vector3());
     if(this._cn!==this._fr){this._cn=this._fr;this._cf=(this._cf||new THREE.Frustum()).setFromProjectionMatrix((this._cm=this._cm||new THREE.Matrix4()).multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))}
-    if(!o.frustumCulled||o.isInstancedMesh)return true;if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();
-    q.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld);c.copy(q.center);if(q.radius*cam.projectionMatrix.elements[5]*R.domElement.height*.5<=5*c.distanceTo(cam.position))return false; /* l'ombra d'una peça de menys de 5 píxels no es veu */
+    if(o.userData.zona)q.copy(o.userData.zona);else{if(!o.frustumCulled||o.isInstancedMesh)return true;if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();
+    q.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld)}c.copy(q.center);if(q.radius*cam.projectionMatrix.elements[5]*R.domElement.height*.5<=5*c.distanceTo(cam.position))return false; /* l'ombra d'una peça de menys de 5 píxels no es veu */
     /* el sol ve de (260,330,190): per cada unitat que es baixa, l'ombra se'n va .79 i .58 */
     for(let k=0,h=Math.min(90,Math.max(0,c.y+q.radius));k<4;k++){const t=h*k/3;q.center.set(c.x-.788*t,c.y-t,c.z-.576*t);if(this._cf.intersectsSphere(q))return true}
     return false},
@@ -1898,7 +1902,7 @@ window.Board3D={
     });
     smokes.forEach(s=>{s.userData.t=(s.userData.t+dt*.12)%1;const k=s.userData.t;s.position.set(VC.x+Math.sin(k*5+s.id)*4+k*10,H(VC.x,VC.z)+6+k*45,VC.z+Math.cos(k*4+s.id)*4);s.scale.setScalar(.6+k*2.4);s.material.opacity=.7*(1-k)});
     clouds.forEach((c,i)=>{c.position.x+=dt*(2+i*.3);if(c.position.x>650)c.position.x=-650});
-    if(LIANA)LIANA.tick(dt,t);
+    if(LIANA){LIANA.tick(dt,t,this._fr<5||this._castCull(LIANA.vine,C));this._cn=-1} /* _cn: la càmera encara s'ha de moure; les ombres la tornen a mirar */
     players.forEach(q=>{if(q.ring)q.ring.material.opacity=q===active?.7+Math.sin(t*6)*.3:0;if(q.mii)q.mii.update(C,t)});
     if(cam.mode==='orbitAt'){cam.oa+=dt*cam.os;cam.tpos.set(cam.oc.x+Math.cos(cam.oa)*cam.od,cam.oc.y+cam.oh,cam.oc.z+Math.sin(cam.oa)*cam.od);cam.tlook.set(cam.oc.x,cam.oc.y+6,cam.oc.z)}
     for(let i=parts.length-1;i>=0;i--){const q=parts[i];q.life-=dt;q.m.position.addScaledVector(q.v,dt);q.v.y-=q.g*dt;q.m.material.opacity=Math.max(0,q.life/q.l0);if(q.grow)q.m.scale.multiplyScalar(1+dt*q.grow);if(q.life<=0){root.remove(q.m);if(q.m.geometry===this._bitG&&BITS.length<200)BITS.push(q.m);parts.splice(i,1)}}
