@@ -1506,11 +1506,11 @@ async function kart(list){
   const ord=[...eq].sort((a,b)=>a.tot-b.tot),lv=[...new Set(ord.map(c=>c.tot))];ord.forEach(c=>{c.n=lv.indexOf(c.tot);c.mem.forEach(p=>{p.mgRes=c.res;p.mgLabel=(c.n+1)+'';if(!PR0){p.mgDau=c.n===0?[6,6]:c.n===lv.length-1?[6]:[6,3];A.mg(p,{g:'msg',msg:c.n?'Mira la tele':'Heu guanyat! Mira la tele'})}})});
   await results(st,ord.flatMap(c=>c.mem.map(p=>({p,n:c.n+1,txt:p.mgRes}))),PR0?1800:4200,dt=>{mou(dt);pinta(dt)});return Object.assign(ord.flatMap(c=>c.mem),{team:true})}
 
-/* =============== VÒLEI PLATJA: dos equips a la sorra. El joystick mou i un sol botó fa el que toca: rebre, passar i, al tercer toc, rematar (el joystick apunta).
+/* =============== VÒLEI PLATJA: dos equips a la sorra. Tants tocs com jugadors té l'equip: dos (rebre i rematar) o tres (rebre, passar i rematar). El joystick mou i un sol botó ho fa tot; quan toca rematar o treure, el ninot hi va sol i el joystick només mou la diana.
    Una anella es tanca al lloc on cau la pilota: com més just es prem, millor surt. No es pot tocar dues vegades seguides i la pilota no surt mai fora: s'entén de seguida =============== */
 /* L, W: mitja pista (m) amb 4 i amb 6; NET: alçada de la xarxa; OK, BE: marge (s) de «Perfecte!» i «Bé!»; MOLT: com d'aviat es pot prémer; TOCA, CAP: a quina distància s'hi arriba dret i capbussant-se;
    ACC: cada toc va una mica més de pressa, fins a MIN; T: segons de vol de cada cop */
-const VOLEI={L:[10.5,11.7],W:[5.5,6.1],NET:2.9,PUNTS:5,SECS:200,VEL:8,OK:.09,BE:.23,MOLT:.5,TOCA:1.6,CAP:2.7,ACC:.977,MIN:.66,T:{treu:1.85,rep:1.45,passa:1.45,globus:1.75,remat:1.12,foc:.86}};
+const VOLEI={L:[10.5,11.7],W:[5.5,6.1],NET:2.9,PUNTS:5,SECS:200,VEL:8,OK:.09,BE:.23,MOLT:.5,TOCA:1.6,CAP:2.7,ACC:.967,MIN:.62,T:{treu:1.65,rep:1.36,passa:1.36,globus:1.55,remat:1,foc:.77}};
 async function volei(list){
   const THREE=T(),kit=K(),PR0=MG3D.q<1,CO=['#ff5a5f','#3a86ff'],NM=['Equip vermell','Equip blau'],mixed=teamsOf(list),half=Math.ceil(list.length/2),q6=half>2?1:0,L=VOLEI.L[q6],W=VOLEI.W[q6],NET=VOLEI.NET,PT=PR0?2:VOLEI.PUNTS,
     st=stage({shadow:21,sky:'#86d3f7',fog:[70,230],fov:32,sun:[-9,24,13]}),{S,C}=st,fx=sparks(S),SORRA=['#f7e2ab','#e9c98a','#fff3d0'],FOC=['#ffd23c','#ff9a2b','#ff5a2b'],SUC=['#ff4d6a','#ff7d90','#e8304f','#2f9a4a'];
@@ -1531,13 +1531,15 @@ async function volei(list){
   const omb=blob(.62);omb.position.y=.07;S.add(omb);
   /* l'anella: la de dins és el lloc; la de fora es tanca i hi arriba just quan s'ha de prémer */
   const RG=(a,b)=>{const m=new THREE.Mesh(new THREE.RingGeometry(a,b,44),new THREE.MeshBasicMaterial({color:'#fff',transparent:true,depthWrite:false}));m.rotation.x=-Math.PI/2;S.add(m);return m},an0=RG(.86,1.1),an1=RG(.95,1.09),disc=new THREE.Mesh(new THREE.CircleGeometry(.86,36),new THREE.MeshBasicMaterial({color:'#fff',transparent:true,opacity:.28,depthWrite:false}));disc.rotation.x=-Math.PI/2;S.add(disc);an0.position.y=an1.position.y=.09;disc.position.y=.075;
+  /* la diana i els punts que hi porten */
+  const dia=new THREE.Mesh(new THREE.PlaneGeometry(3,3),new THREE.MeshBasicMaterial({map:ringTex(),transparent:true,depthWrite:false}));dia.rotation.x=-Math.PI/2;dia.position.y=.1;S.add(dia);const PTS=Array.from({length:9},()=>{const m=new THREE.Mesh(kit.ball(10,8),new THREE.MeshBasicMaterial({color:'#ffffff'}));m.scale.setScalar(.13);S.add(m);return m});
   /* ---- jugadors ---- */
   const HOME=half>2?[[3.9,0],[8.4,-3.2],[8.4,3.2]]:[[4.9,-2.5],[7.7,2.2]];
   const cs=mixed.map((p,k)=>{const e=k<half?0:1,i=e?k-half:k,s=e?1:-1,a=actor(S,A.charOf(p)),g=a.g,h=HOME[i]||[5,0];
     const rg=new THREE.Mesh(new THREE.RingGeometry(.62,.82,32),new THREE.MeshBasicMaterial({color:CO[e]}));rg.rotation.x=-Math.PI/2;rg.position.y=.06;g.add(rg);
     const nm=tag(p.name,{bg:CO[e],col:'#fff',h:.55});nm.position.y=3.15;g.add(nm);const say=[['Perfecte!','#a5ec8f'],['Bé!','#ffe27a'],['Torta!','#ffb08a'],['Remat de foc!','#ff7a45']].map(([t,bg])=>{const q=tag(t,{bg,h:.62});q.position.y=3.85;q.visible=false;g.add(q);return q});
-    const tv=tag('Teva!',{bg:'#ffd23c',h:.72});tv.position.y=3.95;tv.visible=false;g.add(tv);
-    return{p,a,g,rg,nm,say,tv,e,i,s,hx:s*h[0],hz:h[1],x:s*h[0],z:h[1],y:0,jx:0,jz:0,mt:0,yaw:-s*Math.PI/2,v:0,sy:0,off:1e15,bias:.05,arm:null,wait:0,sw:0,sk:'pull',stun:0,cap:0,win:0,sad:0,tocs:0,bons:0,bp:null,re:0}}),of=new Map(cs.map(c=>[c.p,c])),team=e=>cs.filter(c=>c.e===e);
+    const[tv,ta]=[['Teva!','#ffd23c'],['Apunta i remata!','#ff9a2b']].map(([t,bg])=>{const q=tag(t,{bg,h:.72});q.position.y=3.95;q.visible=false;g.add(q);return q});
+    return{p,a,g,rg,nm,say,tv,ta,af:null,ax:0,az:0,e,i,s,hx:s*h[0],hz:h[1],x:s*h[0],z:h[1],y:0,jx:0,jz:0,mt:0,yaw:-s*Math.PI/2,v:0,sy:0,off:1e15,bias:.05,arm:null,wait:0,sw:0,sk:'pull',stun:0,cap:0,win:0,sad:0,tocs:0,bons:0,bp:null,re:0}}),of=new Map(cs.map(c=>[c.p,c])),team=e=>cs.filter(c=>c.e===e);
   const raw=(p,m)=>{if(!p.bot&&p.conn&&p.conn.open)try{p.conn.send(Object.assign({t:'gps'},m))}catch(e){}},lab=(c,k)=>{if(c.p.bot||c.lb===k)return;c.lb=k;raw(c.p,{vb:k})};
   /* ---- marcador ---- */
   const pts=[0,0];st.add('<div id="tw0" style="position:absolute;left:16px;top:16px"></div>');st.add('<div id="tw1" style="position:absolute;right:16px;top:16px"></div>');
@@ -1550,32 +1552,34 @@ async function volei(list){
   /* o: a,b,T,B,e (costat que l'ha de tocar), alt (remat a dalt), foc, to (a qui va) */
   function vola(o){const f=Object.assign({t:0},o);f.T*=vel();f.coco=b.k==='coco'&&!f.foc;if(f.a[0]*f.b[0]<0){const u=f.a[0]/(f.a[0]-f.b[0]);while(lerp(f.a[1],f.b[1],u)+4*f.B*u*(1-u)<NET+.62&&f.B<9)f.B+=.1}
     f.tl=f.alt?quan(f,LOW,f.T):f.T;f.tg=quan(f,.44,f.tl);b.f=f;const p=al(f,f.T),pl=al(f,f.tl);f.p=p;f.pl=pl;
-    cs.forEach(c=>{c.arm=null;c.bp=null;c.re=rnd(.08,.22);c.tv.visible=false});
+    cs.forEach(c=>{c.arm=null;c.bp=null;c.re=rnd(.08,.22);c.tv.visible=c.ta.visible=false});
     const L0=team(f.e).filter(c=>pot(c));if(!f.to||!L0.includes(f.to))f.to=L0.sort((m,n)=>Math.hypot(m.x-p[0],m.z-p[2])+(m.stun>0?6:0)-Math.hypot(n.x-p[0],n.z-p[2])-(n.stun>0?6:0))[0];
-    const n=tc+1;cs.forEach(c=>lab(c,c===f.to?(n>2||team(c.e).length<2?'REMATA!':n>1?'PASSA!':'REP!'):'TOCA!'));if(f.to&&!f.to.p.bot){f.to.tv.visible=true;f.to.sy=0;f.to.say.forEach(q=>q.visible=false)}
+    const n=tc+1;cs.forEach(c=>lab(c,c===f.to?(n>=team(c.e).length?'REMATA!':n>1?'PASSA!':'REP!'):'TOCA!'));if(f.to&&!f.to.p.bot){(f.alt?f.to.ta:f.to.tv).visible=true;f.to.sy=0;f.to.say.forEach(q=>q.visible=false)}
     /* els bots: qui hi va decideix quan prem; s'equivoquen més com més ràpid va tot */
     team(f.e).forEach(c=>{if(!c.p.bot)return;const mal=(f.foc?.34:f.remat?.17:.025)+ral*.007,g=(Math.random()+Math.random()+Math.random()-1.5)/1.5;c.bp=Math.random()<mal?99:f.T+g*(.2+ral*.006)})}
   const pot=c=>c!==lt||team(c.e).length<2;
   const dins=(e,x,z,m)=>{const s=e?1:-1;return[s*clamp(s*x,.9,L+(m||0)),clamp(z,-W-(m||0),W+(m||0))]};
-  const mira=c=>{/* on va el cop cap a l'altre camp */const k=-c.s;if(c.p.bot){const R=team(1-c.e);let bs=-1,r=[k*L*.6,0];for(let i=0;i<4;i++){const x=k*rnd(2,L*.93),z=rnd(-W,W)*.9,d=Math.min(...R.map(o=>Math.hypot(o.x-x,o.z-z)));if(d>bs){bs=d;r=[x,z]}}return r}
+  /* la diana: el joystick la porta directament a qualsevol racó del camp contrari, i s'hi queda si es deixa anar */
+  const diana=c=>[-c.s*L*.55+c.ax*L*.38,c.az*W*.9];
+  const mira=(c,k0)=>{/* on va el cop cap a l'altre camp */const k=-c.s;if(!c.p.bot&&c.af&&c.af===k0)return diana(c);if(c.p.bot){const R=team(1-c.e);let bs=-1,r=[k*L*.6,0];for(let i=0;i<4;i++){const x=k*rnd(2,L*.93),z=rnd(-W,W)*.9,d=Math.min(...R.map(o=>Math.hypot(o.x-x,o.z-z)));if(d>bs){bs=d;r=[x,z]}}return r}
     const j=Math.hypot(c.jx,c.jz)>.25;return[k*L*clamp(.6+(j?c.jx*k*.36:0),.2,.93),j?c.jz*W*.92:rnd(-.35,.35)*W]};
-  const diu=(c,i)=>{c.say.forEach((q,k)=>q.visible=k===i);c.sy=.75;c.tv.visible=false};
-  function toca(c,err,alt,cap){const f=b.f,d=Math.abs(err),q=cap?2:d<=VOLEI.OK?0:d<=VOLEI.BE?1:2,n=tc+1,p=[b.x,Math.max(b.y,.8),b.z],T0=VOLEI.T,sols=team(c.e).length<2;ral++;c.tocs++;if(!q)c.bons++;c.arm=null;c.sw=.34;
+  const diu=(c,i)=>{c.say.forEach((q,k)=>q.visible=k===i);c.sy=.75;c.tv.visible=c.ta.visible=false};
+  function toca(c,err,alt,cap){const f=b.f,d=Math.abs(err),q=cap?2:d<=VOLEI.OK?0:d<=VOLEI.BE?1:2,n=tc+1,p=[b.x,Math.max(b.y,.8),b.z],T0=VOLEI.T,NT=team(c.e).length;ral++;c.tocs++;if(!q)c.bons++;c.arm=null;c.sw=.34;
     if(!c.p.bot){if(!cap&&d<.35)c.bias=clamp(c.bias+err*.15,-.04,.18);raw(c.p,{b:q?0:1})}
     lt=c;fx.burst(p[0],p[1],p[2],q?4:9,b.k==='sindria'?SUC:q?['#ffffff']:['#ffffff','#ffd23c'],.6);
     if(f.foc&&q>1){c.stun=1.15;c.cap=0;shake=.35;A.sfx('crash')}else A.sfx(q?'cop':'boing');
-    if(n>2||sols){/* cap a l'altre camp */const[x,z]=mira(c),foc=alt&&!q;tc=0;c.sk='press';diu(c,foc?3:q);if(foc){shake=.3;A.sfx('whoosh')}
+    if(n>=NT){/* cap a l'altre camp */const[x,z]=mira(c,f),foc=alt&&!q;tc=0;c.sk='press';diu(c,foc?3:q);if(foc){shake=.3;A.sfx('whoosh')}
       vola({a:p,b:[x,LOW,z],e:1-c.e,B:!alt||q>1?3.2:.1,T:!alt||q>1?T0.globus:foc?T0.foc:T0.remat,foc,remat:alt&&q<2,by:c});return}
     tc=n;diu(c,q);const mt=team(c.e).filter(o=>o!==c).sort((x,y)=>(x.stun>0)-(y.stun>0)||x.tocs-y.tocs||Math.random()-.5)[0],r=q>1?(f.foc?rnd(2.6,3.6):rnd(1.7,2.8)):q?.6:0,an=rnd(0,TAU),ox=Math.cos(an)*r,oz=Math.sin(an)*r;
-    if(n===1){c.sk='pull';const[x,z]=dins(c.e,lerp(mt.x,c.s*3,.35)+ox,mt.z*.85+oz,.9);vola({a:p,b:[x,LOW,z],e:c.e,B:3,T:T0.rep*(q>1?1.18:1),to:mt,by:c})}
-    else{c.sk='dive';const[x,z]=dins(c.e,c.s*1.75+c.s*Math.abs(ox),clamp(mt.z*.7,-W*.7,W*.7)+oz,.5);vola({a:p,b:[x,3.85,z],e:c.e,B:2.3,T:T0.passa*(q>1?1.12:1),alt:true,to:mt,by:c})}}
+    if(n<NT-1){c.sk='pull';const[x,z]=dins(c.e,lerp(mt.x,c.s*3,.35)+ox,mt.z*.85+oz,.9);vola({a:p,b:[x,LOW,z],e:c.e,B:2.8,T:T0.rep*(q>1?1.15:1),to:mt,by:c});return}
+    c.sk=n>1?'dive':'pull';const[x,z]=dins(c.e,c.s*1.9+c.s*Math.abs(ox),clamp(mt.z*.7,-W*.7,W*.7)+oz,.5);vola({a:p,b:[x,3.85,z],e:c.e,B:2.6,T:T0.passa*(q>1?1.12:1),alt:true,to:mt,by:c})}
   /* prémer: abans d'hora queda preparat i el cop surt quan la pilota arriba; una mica tard, encara s'hi és a temps */
   function prem(c,edat){if(!run||c.stun>0)return;if(serv===c){treu();return}const f=b.f;if(!f||dead||c.e!==f.e||!pot(c)||c.arm||c.wait>0)return;const t=f.t-edat-(c.p.bot?0:c.bias),alt=f.alt&&t<=f.T+VOLEI.BE,ev=alt?f.T:f.tl,err=t-ev;
     if(err<-VOLEI.MOLT*1.15){c.wait=.28;c.sw=.25;c.sk='pull';return}c.arm={ev,err:Math.max(err,-VOLEI.MOLT),alt};if(alt)c.y0=c.y}
   A.listen((p,d)=>{const c=of.get(p);if(!c||!Array.isArray(d.v))return;if(d.a==='mv'){c.jx=clamp(+d.v[0]||0,-1,1);c.jz=clamp(+d.v[1]||0,-1,1);c.mt=tt}
     if(d.a==='cop'){const ts=+d.v[0],t=performance.now();if(!isFinite(ts))return;c.off=Math.min(c.off,t-ts);prem(c,clamp((t-ts-c.off)/1000,0,.25))}});
-  function treu(){const c=serv;if(!c)return;serv=null;const[x,z]=mira(c);c.sw=.34;c.sk='press';A.sfx('cop');lt=null;tc=0;ral=0;vola({a:[b.x,b.y,b.z],b:[x*.92,LOW,z*.8],e:1-c.e,B:3.3,T:VOLEI.T.treu,by:c})}
-  const cau=()=>{const f=b.f;dead={e:1-f.e,f,x:b.x,z:b.z};run=false;cs.forEach(c=>{c.tv.visible=false;c.arm=null});shake=f.foc?.4:.12;fx.burst(b.x,.2,b.z,f.foc?22:12,SORRA,1);A.sfx('fall');
+  function treu(){const c=serv;if(!c)return;serv=null;const m=c.p.bot||!c.af?.86:1,[x,z]=mira(c,'treu');c.ta.visible=false;c.sw=.34;c.sk='press';A.sfx('cop');lt=null;tc=0;ral=0;vola({a:[b.x,b.y,b.z],b:[x*m,LOW,z*m],e:1-c.e,B:3.3,T:VOLEI.T.treu,by:c})}
+  const cau=()=>{const f=b.f;dead={e:1-f.e,f,x:b.x,z:b.z};run=false;cs.forEach(c=>{c.tv.visible=c.ta.visible=false;c.arm=null});shake=f.foc?.4:.12;fx.burst(b.x,.2,b.z,f.foc?22:12,SORRA,1);A.sfx('fall');
     if(b.k==='sindria'){fx.burst(b.x,.6,b.z,34,SUC,1.5);A.sfx('splash');bola.visible=false;cs.forEach(c=>{if(Math.hypot(c.x-b.x,c.z-b.z)<2.6)c.stun=1.2});
       const e=st.add(`<div style="position:absolute;inset:0;overflow:hidden;pointer-events:none;transition:opacity .7s">${Array.from({length:9},()=>{const r=rnd(6,17);return`<i style="position:absolute;left:${rnd(2,92)}%;top:${rnd(4,84)}%;width:${r}vmin;height:${r*rnd(.8,1.15)}vmin;border-radius:${int(40,60)}% ${int(40,60)}% ${int(45,65)}% ${int(38,58)}%;background:radial-gradient(circle at 38% 34%,#ff96a6,#ff4d6a 60%,#e8304f);box-shadow:0 ${r*.35}vmin 0 -${r*.36}vmin #ff4d6a"></i>`}).join('')}</div>`);setTimeout(()=>e.style.opacity=0,900);setTimeout(()=>e.remove(),1700)}};
   /* ---- moviment ---- */
@@ -1584,7 +1588,9 @@ async function volei(list){
     const ev=f?(f.alt&&f.t<=f.T+VOLEI.BE?f.T:f.tl):0,P=f?(ev===f.T?f.p:f.pl):null;
     cs.forEach(c=>{c.wait=Math.max(0,c.wait-dt);c.sw=Math.max(0,c.sw-dt);c.stun=Math.max(0,c.stun-dt);c.cap=Math.max(0,c.cap-dt);c.sy-=dt;if(c.sy<=0)c.say.forEach(q=>q.visible=false);
       let mx=0,mz=0;const meva=f&&!dead&&c.e===f.e&&pot(c),dx=P?P[0]-c.x:0,dz=P?P[2]-c.z:0,d=Math.hypot(dx,dz);
+      const apunta=!c.p.bot&&(c===serv?'treu':meva&&f.alt&&f.to===c?f:null);if(apunta){if(c.af!==apunta){c.af=apunta;c.ax=c.az=0}if(tt-c.mt<=1.5&&Math.hypot(c.jx,c.jz)>.15){const k=Math.min(1,dt*13);c.ax+=(c.jx-c.ax)*k;c.az+=(c.jz-c.az)*k}}
       if(c.stun>0||c===serv);
+      else if(apunta){if(d>.12){const k=Math.min(1,d/.5);mx=dx/d*k;mz=dz/d*k}}
       else if(c.p.bot){let gx=c.hx,gz=c.hz;
         if(meva&&f.t>c.re){const T0=f.to,ell=T0&&T0!==c?(Math.hypot(P[0]-T0.x,P[2]-T0.z)-VOLEI.TOCA)/VOLEI.VEL>ev-f.t+.05&&d<Math.hypot(P[0]-T0.x,P[2]-T0.z):true;if(ell){gx=P[0];gz=P[2];if(f.t>=c.bp){c.bp=99;prem(c,0)}}}
         else if(f&&!dead&&c.e===f.e)gx=lerp(c.hx,c.s*3.4,.5);
@@ -1603,6 +1609,7 @@ async function volei(list){
     if(b.f&&!dead&&b.f.t>=b.f.tg+.1)cau()};
   const draw=dt=>{const f=b.f,act=f&&!dead&&!REC;shake=Math.max(0,shake-dt);bola.position.set(b.x,b.y,b.z);bola.rotation.x+=dt*5;bola.rotation.z-=dt*(f?Math.sign(f.b[0]-f.a[0]||1)*7:2);omb.visible=bola.visible;omb.position.set(b.x,.07,b.z);omb.scale.setScalar(clamp(1.25-b.y*.09,.5,1.2));
     const ev=act?(f.alt&&f.t<=f.T+VOLEI.BE?f.T:f.tl):0;an0.visible=an1.visible=disc.visible=!!act;if(act){const p=ev===f.T?f.p:f.pl,r=ev-f.t,k=clamp(r/Math.max(.8,f.T),0,1);[an0,an1,disc].forEach(m=>{m.position.x=p[0];m.position.z=p[2]});an1.scale.setScalar(1+k*1.7);an0.material.color.set(CO[f.e]);disc.material.color.set(CO[f.e]);const ja=Math.abs(r)<VOLEI.BE*.75;an1.material.color.set(ja?'#ffe03c':'#ffffff');disc.material.opacity=ja?.6:.26}
+    {const c=REC||dead?null:cs.find(c=>!c.p.bot&&c.stun<=0&&c.af&&c.af===(c===serv?'treu':act&&f.to===c?f:0));dia.visible=!!c;PTS.forEach(m=>m.visible=!!c);if(c){const[x,z]=diana(c),o=c===serv?[b.x,b.y,b.z]:ev===f.T?f.p:f.pl,B=c===serv?3:.5;dia.position.x=x;dia.position.z=z;dia.scale.setScalar(1+.08*Math.sin(tt*9));PTS.forEach((m,i)=>{const u=(i+.35+(tt*2)%1)/9.6;m.position.set(lerp(o[0],x,u),lerp(o[1],.2,u)+4*B*u*(1-u),lerp(o[2],z,u))})}}
     cs.forEach(c=>{const q=c.a.m.spr,r=c.a.m.root,m=act&&f.to===c&&!c.arm&&ev-f.t<.55;c.g.position.set(c.x,c.y,c.z);c.g.rotation.y=c.yaw;
       q.act=c.stun>0?null:c.cap>0?{kind:'dive'}:c.sw>0?{kind:c.sk,w:1,h:clamp(c.sw/.2,0,1),side:1}:c.arm?{kind:c.arm.alt?'press':'pull',w:1,h:0,side:1}:m?{kind:f.alt?'press':'pull',w:.6,h:0,side:1}:null;
       c.a.pose(c.stun>0?'tied':c.win>0?'win':c.sad>0?'sad':'');c.a.step(dt,c.v);if(c.stun>0){const k=Math.min(1,(1.2-c.stun)*7,c.stun*5);r.rotation.x=-1.45*k;r.position.y=.35*k}else if(c.cap>0){r.rotation.x=1.25*Math.min(1,c.cap*6);r.position.y=.3}
@@ -1619,7 +1626,7 @@ async function volei(list){
     e.remove();REC=null;bola.visible=bv;cs.forEach((c,k)=>{KS.forEach((n,j)=>c[n]=a[k][j]);c.arm=null;c.stun=0;c.win=a[k][KS.length];c.sad=a[k][KS.length+1]})}
   /* ---- el partit ---- */
   cs.forEach(c=>{if(!c.p.bot)A.mg(c.p,{g:'volei',eq:NM[c.e],col:CO[c.e]})});
-  PIL.normal.visible=true;const torn=[0,0];let qui=int(0,1),np=0,nr=0,sor=int(1,2);const prepara=()=>{dead=null;b.f=null;run=false;cua=[];bola.visible=true;serv=team(qui)[torn[qui]++%team(qui).length];cs.forEach(c=>{c.stun=c.cap=c.sw=c.win=c.sad=0;c.arm=null;c.y=0;if(c===serv){c.x=c.s*(L+.5);c.z=.4}else{c.x=c.hx;c.z=c.hz}c.yaw=-c.s*Math.PI/2;lab(c,c===serv?'TREU!':'TOCA!');c.tv.visible=c===serv&&!c.p.bot})};
+  PIL.normal.visible=true;const torn=[0,0];let qui=int(0,1),np=0,nr=0,sor=int(1,2);const prepara=()=>{dead=null;b.f=null;run=false;cua=[];bola.visible=true;serv=team(qui)[torn[qui]++%team(qui).length];cs.forEach(c=>{c.stun=c.cap=c.sw=c.win=c.sad=0;c.arm=null;c.y=0;if(c===serv){c.x=c.s*(L+.5);c.z=.4}else{c.x=c.hx;c.z=c.hz}c.yaw=-c.s*Math.PI/2;lab(c,c===serv?'TREU!':'TOCA!');c.af=null;c.tv.visible=false;c.ta.visible=c===serv&&!c.p.bot})};
   prepara();{const o=title(st,`${PR0?'Proveu-ho!':'Vòlei platja!'}<small>${PR0?'Prem quan es tanqui l\'anella':'Guanya qui faci '+PT+' punts'}</small>`);await wait(PR0?1500:2600);o()}if(!PR0)await count(st,tick);
   const t0=tt,SEC=PR0?50:VOLEI.SECS;
   for(;;){
@@ -2553,10 +2560,10 @@ function phone(d,send,box){GPS=null;if(d.g==='msg'&&FIGS[d.fig])figure(d.fig); /
   if(d.g==='golf'){box.innerHTML=`<div class="lnd" style="grid-template-columns:1fr"><div id="rj"></div></div>`;joy(q('#rj'),(x,y)=>send('mv',[x,y]),.24);return true} /* només joystick: dibuixat a l'esquerra, però respon a tota la pantalla */
   if(d.g==='volei'){
     /* joystick i un sol botó: el nom diu què farà. Cada toc porta l'hora exacta, com a la corda */
-    box.innerHTML=`<div class="lnd" style="grid-template-rows:auto minmax(0,1fr)"><h2 style="grid-column:1/-1;background:${d.col};color:#fff;border-radius:18px;padding:6px;margin:0">${d.eq.replace(/</g,'&lt;')}</h2><div id="rj"></div><button id="vb" style="font-size:clamp(30px,12vmin,58px)">TOCA!</button></div>`;
+    box.innerHTML=`<div class="lnd" style="grid-template-rows:auto minmax(0,1fr)"><h2 style="grid-column:1/-1;background:${d.col};color:#fff;border-radius:18px;padding:6px;margin:0" id="vh">${d.eq.replace(/</g,'&lt;')}</h2><div id="rj"></div><button id="vb" style="font-size:clamp(30px,12vmin,58px)">TOCA!</button></div>`;
     joy(q('#rj'),(x,y)=>send('mv',[x,y]));const b=q('#vb');let l=-1e9;
     b.addEventListener('pointerdown',e=>{e.preventDefault();const t=performance.now();if(t-l<90)return;l=t;send('cop',[Math.round(t),0]);buzz(18);b.style.filter='brightness(1.3)';b.style.transform='scale(.97)';setTimeout(()=>{b.style.filter=b.style.transform=''},90)});b.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
-    GPS=m=>{if(m.vb&&live(b)){b.textContent=m.vb;const meu=m.vb!=='TOCA!';b.style.background=meu?'#ff8a2b':'#8a99a8';if(meu)buzz(25)}};b.style.background='#8a99a8';return true}
+    GPS=m=>{if(m.vb&&live(b)){b.textContent=m.vb;const meu=m.vb!=='TOCA!',ap=m.vb==='REMATA!'||m.vb==='TREU!';q('#vh').textContent=ap?'Mou la diana amb el joystick!':d.eq;q('#vh').style.background=ap?'#ff8a2b':d.col;b.style.background=meu?'#ff8a2b':'#8a99a8';if(meu)buzz(25)}};b.style.background='#8a99a8';return true}
   if(d.g==='kart'&&d.r==='c'){
     /* conductor: joystick a l'esquerra i DERRAPA a la dreta, que s'ha de mantenir premut */
     box.innerHTML=`<div class="lnd" style="grid-template-rows:auto minmax(0,1fr)"><h2 style="grid-column:1/-1;background:${d.col};color:#fff;border-radius:18px;padding:6px;margin:0">Condueixes! Accelera sol</h2><div id="rj"></div><button id="rf">DERRAPA!<small style="display:block;font:800 clamp(12px,4vmin,18px) Nunito,sans-serif;margin-top:6px">Mantén i gira. Deixa anar: turbo!</small></button></div>`;
@@ -2731,7 +2738,7 @@ window.MG3D={foto(){if(!CUR||!(CUR.dr>0))return null;if(!R.getScissorTest())R.re
     cadires:{d:'joy',t:['Mentre sona la música, volteu sols. No toquis el joystick o cauràs de cul!','Quan es talli en sec, gira\'t cap a una cadira lliure amb el joystick i corre a seure. Pots empènyer els altres!','Compte amb els enganys: la música s\'alenteix, s\'accelera, s\'encalla o se\'n va lluny, però si sona encara no val! Si hi caus, passes a voltar un pas més enfora. Qui es queda dret, eliminat!']},
     pica:{d:'run',t:['Mantén premut el botó per córrer cap a la paret i deixa\'l anar per parar. Compte: trigues una mica a frenar!','Mentre l\'ogre pica, corre. Quan es gira, quiet! Si et veu moure\'t, et llança un tronc: toca SALTA just abans que t\'arribi o tornes a la sortida.','L\'ogre enganya! Es queda amb la porra enlaire, fa veure que es gira o es torna a girar de cop. Com més a prop sou, més trampes fa. Guanya qui toca la paret primer; als 60 segons, qui hi és més a prop.']},
     corda:{d:'tap',t:['Dos equips sobre els núvols i un drac afamat al mig. Escolta el tambor i toca el mòbil just a cada cop.','Com més a temps aneu tots, més estireu. Si toques a destemps, rellisques i el teu equip perd terreny.','Toca quan l\'anella arribi al tambor. Cada ronda comença fàcil i es va complicant! Guanya qui tira l\'altre al drac dues vegades: tot l\'equip s\'endú els millors daus.']},
-    volei:{d:'joy',t:['Dos equips a la sorra. Mou-te amb el joystick fins a la rodona on caurà la pilota i prem el botó just quan es tanqui l\'anella.','El botó ho fa tot sol: primer reps, després passes a un company i al tercer toc remates. No la pots tocar dues vegades seguides!','En rematar, apunta amb el joystick. Si claves el moment, surt un remat de foc! Guanya l\'equip que arriba a 5 punts.']},
+    volei:{d:'joy',t:['Dos equips a la sorra. Mou-te amb el joystick fins a la rodona on caurà la pilota i prem el botó just quan es tanqui l\'anella.','Si sou 2 per equip teniu 2 tocs: un rep i l\'altre remata. Si sou 3, teniu 3 tocs: rebre, passar i rematar. El botó ja sap què ha de fer!','Quan et toca rematar, corres sol: amb el joystick mous la diana pel camp contrari. Si claves el moment, surt un remat de foc! Guanya qui arriba a 5 punts.']},
     cec:{d:'joy',t:['Aneu per parelles i el laberint és a les fosques. Un corre amb el joystick, però a la tele només veu el tros que té al voltant.','L\'altre fa de guia: té el mapa sencer al mòbil i li ha de cridar per on anar. Compte amb els forats, que només els veu el guia: si hi caus, tornes 8 caselles enrere!','Teniu 60 segons! Guanya l\'equip que troba abans el tresor del mig, i s\'acaba. Si sou 3 equips, se segueix fins que n\'arriba un altre. Si no hi arriba ningú, guanya el que s\'hi ha acostat més.']},
     kart:{d:'joy',t:['Aneu per parelles en un cotxe que accelera sol. El conductor gira amb el joystick i manté premut DERRAPA als revolts: quan el deixa anar, turbo!','El copilot llança el que surt de les caixes: el plàtan fa relliscar, el coco surt disparat i el bolet és un turbo. Endavant o enrere, com vulguis.','Són 2 voltes i a la segona us canvieu els papers. On hi diu TURBO! s\'hi va molt lent, però amb turbo hi retalles un bon tros. Guanya l\'equip que arriba primer!']},
     castellers:{d:'tap',t:['Toca el mòbil quan el casteller que penja sigui just a sobre de la torre. Els dos primers els pots fallar; després, si no toca les espatlles, s\'ensorra tot.','Si cau cap a un costat, la torre s\'hi inclina, i cada cop més! Compensa-ho tirant el següent una mica cap a l\'altra banda. Un gros la mou molt; un prim, gairebé gens.','Teniu 60 segons i dues torres: si la primera cau, en comences una altra. Compta la més alta, encara que s\'hagi ensorrat!']},
