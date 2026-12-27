@@ -398,7 +398,7 @@ async function drac(list){
     const shoot=(p,at)=>{if(!open||snap.has(p))return;snap.set(p,at);A.sfx('foto');const f=st.add('<div class="flash"></div>');setTimeout(()=>f.remove(),400)};
     A.listen((p,d)=>{if(d.a==='ping')A.mg(p,{g:'pong',v:d.v});if(d.a==='snap'&&tot.has(p)&&Array.isArray(d.v)&&d.v[1]===r)shoot(p,Math.max(T0||0,performance.now()-clamp(+d.v[0]||0,0,400)))});
     dr.visible=false;A.mgAll(list,{g:'msg',msg:NR>1?`Foto ${r+1} de ${NR}. Prepara't!`:'Prepara\'t!'});
-    const off=title(st,`${NR>1?`Foto ${r+1} de ${NR}`:'Foto al drac!'}<br><small>El drac ${h}</small>`);await play(2300,dt=>{calm(dt);st.render()});off();
+    const off=title(st,`${NR>1?`Foto ${r+1} de ${NR}`:'Cul calent!'}<br><small>El drac ${h}</small>`);await play(2300,dt=>{calm(dt);st.render()});off();
     A.mgAll(list,{g:'snap',k:r,de:NR});open=true;
     await play(60000,dt=>{calm(dt);const now=performance.now();if(T0==null)T0=now;const s=(now-T0)/1000;
       dec.forEach(d=>{if(s>=d.at+1.4&&!d.on){d.on=1;if(d.k!=='blanc')A.sfx('whoosh')}});
@@ -2531,7 +2531,7 @@ function phone(d,send,box){GPS=null;if(d.g==='msg'&&FIGS[d.fig])figure(d.fig); /
     const ok=/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(d.im||''),s=+d.s||0;
     box.innerHTML=`<div class="sd">${ok?`<img src="${d.im}" alt="" style="width:100%;max-height:100%;object-fit:contain;border:8px solid #fff;border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.3);box-sizing:border-box">`:''}<div class="col"><b style="font:400 64px/1 'Titols';color:${s>50?'#2ea84f':s?'#e08a00':'#e8484f'}">+${s}</b><h2 id="fm"></h2>${d.sum==null?'':`<p>Total: ${+d.sum} punts</p>`}</div></div>`;q('#fm').textContent=d.msg||'';return true}
   if(d.g==='snap'){
-    box.innerHTML=`<div class="sd"><div class="col"><h2>${+d.de>1?`Foto ${+d.k+1} de ${+d.de}`:'Foto al drac!'}</h2><p>Prem quan el drac sigui just al mig${d.k===1?'. No et deixis enganyar!':''}</p></div><button id="snb" style="width:62vmin;max-width:340px;aspect-ratio:1;padding:0;border-radius:50%;margin:0 auto;display:block;background:radial-gradient(circle,#fff 0 52%,#1f2d3d 53% 58%,#ff5a5f 59%);border:8px solid #1f2d3d;touch-action:manipulation;font:400 30px 'Titols';color:#1f2d3d">FOTO!</button></div>`;
+    box.innerHTML=`<div class="sd"><div class="col"><h2>${+d.de>1?`Foto ${+d.k+1} de ${+d.de}`:'Cul calent!'}</h2><p>Prem quan el drac sigui just al mig${d.k===1?'. No et deixis enganyar!':''}</p></div><button id="snb" style="width:62vmin;max-width:340px;aspect-ratio:1;padding:0;border-radius:50%;margin:0 auto;display:block;background:radial-gradient(circle,#fff 0 52%,#1f2d3d 53% 58%,#ff5a5f 59%);border:8px solid #1f2d3d;touch-action:manipulation;font:400 30px 'Titols';color:#1f2d3d">FOTO!</button></div>`;
     /* es mesura el retard de la connexió perquè la foto surti de l'instant del toc, no de quan arriba a la tele */
     let best=400,k=0;const b=q('#snb');PONG=t=>{best=Math.min(best,(performance.now()-t)/2)};const iv=setInterval(()=>{if(!live(b)||k++>7){clearInterval(iv);return}send('ping',performance.now())},260);
     b.addEventListener('pointerdown',e=>{e.preventDefault();send('snap',[Math.round(best===400?60:best),d.k]);buzz(30);box.innerHTML='<h2>Clic!</h2><p>Mira la tele</p>'},{once:true});return true}
