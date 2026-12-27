@@ -234,7 +234,11 @@ function css(){
 #quip{right:16px;bottom:110px;display:flex;align-items:flex-end;gap:6px;transform:translateX(130%);transition:transform .35s cubic-bezier(.2,1.4,.4,1);z-index:6}
 #quip.on{transform:none}#quip .qfig img{height:250px;width:auto;display:block}#quip .qb{padding:10px 16px;font:400 24px "Titols";max-width:260px;margin-bottom:120px}
 .jump{animation:jump .6s ease-in-out infinite alternate}@keyframes jump{to{transform:translateY(-18px)}}
-.vs{display:flex;align-items:center;gap:30px}.vs .fig{height:280px;width:auto}.vs6{gap:12px}.vs6 .fig{height:200px}.vs6 b{font-size:80px}
+.vs{display:flex;align-items:center;gap:30px}.vs .fig{height:280px;width:auto}
+/* triar companys al duel per equips */
+.tq{display:grid;justify-items:center;gap:2vh}.tq .ttl{font-size:clamp(40px,8vh,84px)}.tqR{display:flex;align-items:stretch;gap:3vw}.tqA,.tqB{display:flex;align-items:flex-end;gap:12px;padding:20px 22px 16px;border-radius:32px;background:rgba(255,253,246,.22)}.tqA{background:#ff5a5f;box-shadow:0 8px 0 #a3262f}
+.tqF{position:relative;display:grid;justify-items:center;gap:8px;transition:opacity .3s,filter .3s;--h:min(42vh,20vw)}.tq6 .tqF,.tq6 .tqA i{--h:min(32vh,15.5vw)}.tqF .fig{height:var(--h);width:auto;transition:transform .12s}.tqF b{box-sizing:border-box;max-width:calc(var(--h)*.74);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#fff8e8;color:#1f2d3d;border-radius:99px;padding:3px 10px;font:400 clamp(15px,2.4vh,28px) "Titols",sans-serif}
+.tqA i{--h:min(42vh,20vw);width:calc(var(--h)*.52);height:calc(var(--h) + 4vh);border:4px dashed rgba(255,255,255,.75);border-radius:22px;box-sizing:border-box}.tqF.on .fig{transform:translateY(-14px) scale(1.06)}.tqF.on b{background:#ffd166}.tqF.off{opacity:.4;filter:grayscale(1)}
 .vs b{font:400 110px "Titols",sans-serif;color:#ffd166;-webkit-text-stroke:5px #1f2d3d}
 .lights{position:absolute;inset:0;display:grid;place-items:center}
 .reflex{width:100%;height:100%;display:grid;place-items:center;transition:background .1s}
@@ -637,20 +641,29 @@ async function resolveTile(p,rank){
 }
 
 /* duel per equips, amb tothom: 2 contra 2 si sou 4; 3 contra 3 (corda) o 2 contra 2 contra 2 (els altres) si sou 6; si sou 5, 2 contra 2 i un descansa.
-   Qui hi cau tria joc i company. Si guanya el seu equip, +5 per a ells i −5 per als rivals */
+   Qui hi cau tria joc i companys (o els deixa a l'atzar). Si guanya el seu equip, +5 per a ells i −5 per als rivals */
 async function duelEquips(p,others){
   const tria=async(title,L)=>{ui(p,'pick',{title,opts:L.map(c=>({id:c.id,name:c.name}))});const v=await waitAct(p,'pick',()=>pickR(L).id,25000);ui(p,'watch',{msg:'Mira la tele!'});return L.find(c=>c.id===v)||L[0]};
   const opts=Minigames.GAMES.filter(g=>EQUIP.includes(g.id)&&!g.proves);
   say('Duel per equips!',p.name+' tria joc i companys');
   center(`<div class="toy" style="padding:24px 30px;text-align:center;pointer-events:auto"><div class="ttl" style="font-size:42px">Duel per equips!</div><div style="font-weight:800;margin:6px 0 16px">${esc(p.name)} tria el joc. Si guanya el seu equip: +5 per a ells i −5 per als rivals</div>${gameCards(opts)}</div>`);
   const g=await tria('Tria el joc del duel',opts);center('');
-  let R=[...others];const A=[p],treu=x=>{R=R.filter(y=>y!==x);return x},mida=R.length===5&&['corda','volei','tira','comba'].includes(g.id)?3:2;
-  while(A.length<mida)A.push(treu(await tria(A.length>1?'I qui més?':'Amb qui fas equip?',R)));
-  if(others.length===4)treu(await tria('Qui descansa?',R));
+  /* companys: qui hi ha caigut els tria d'un en un o ho deixa a l'atzar; a la tele, cada triat salta al seu costat */
+  let R=[...others];const A=[p],mida=R.length===5&&['corda','volei','tira','comba'].includes(g.id)?3:2,fig=x=>`<div class="tqF" id="tq-${x.id}">${figOf(x)}<b>${esc(x.name)}</b></div>`;
+  center(`<div class="tq${others.length>3?' tq6':''}"><div class="ttl" id="tqT">${esc(p.name)} tria equip!</div><div class="tqR"><div class="tqA">${fig(p)}${'<i></i>'.repeat(mida-1)}</div><div class="tqB">${R.map(fig).join('')}</div></div></div>`);
+  const triat=async(x,descansa)=>{R=R.filter(y=>y!==x);const e=$('#tq-'+x.id);if(!e)return;Sfx.play(descansa?'whoosh':'hop');
+    if(descansa){e.classList.add('off');e.querySelector('b').textContent='Descansa';await sleep(700);return}
+    const de=e.getBoundingClientRect(),h=$('.tqA i');if(h)h.replaceWith(e);else $('.tqA').append(e);const a=e.getBoundingClientRect(),dx=de.left-a.left,dy=de.top-a.top;
+    e.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:`translate(${dx/2}px,${dy/2-120}px)`,easing:'ease-in'},{transform:'none',offset:.8},{transform:'scale(1.08,.9)',offset:.9},{transform:'none'}],{duration:620,easing:'ease-out'});await sleep(520);Sfx.play('boing')};
+  /* sorteig: la llum passa per tots i es va aturant sobre qui surt */
+  const sorteig=async()=>{const x=pickR(R),n=R.length;if(n>1){const k=R.indexOf(x);for(let i=0,N=n*2+k;i<=N;i++){const e=$('#tq-'+R[i%n].id);e&&e.classList.add('on');Sfx.play('tick');await sleep(55+(i/N)**3*170);if(e&&i<N)e.classList.remove('on')}await sleep(200);const e=$('#tq-'+x.id);e&&e.classList.remove('on')}return x};
+  const company=async title=>{ui(p,'pick',{title,opts:[...R.map(c=>({id:c.id,name:c.name})),{id:'?',name:'🎲 A l\'atzar',ample:1}]});const v=await waitAct(p,'pick','?',25000);ui(p,'watch',{msg:'Mira la tele!'});return R.find(c=>c.id===v)||sorteig()};
+  while(A.length<mida){const x=await company(A.length>1?'I qui més?':'Amb qui fas equip?');A.push(x);await triat(x)}
+  if(others.length===4){$('#tqT').textContent='Qui descansa?';await triat(await company('Qui descansa?'),true)}
   R.sort(()=>Math.random()-.5);
   const E=[A];while(R.length)E.push(R.splice(0,mida));
   const T=E.flat(),noms=t=>t.map(x=>x.name).join(', ').replace(/, ([^,]*)$/,' i $1');
-  center(`<div class="vs${T.length>4?' vs6':''}" style="animation:banIn .5s">${E.map(t=>t.map(x=>figOf(x)).join('')).join('<b>VS</b>')}</div>`);await sleep(2600);center('');
+  await sleep(700);center(''); /* el VS ja el fa la cinemàtica dels equips */
   /* els jocs d'equip apunten els daus a p.mgDau: es guarden els de la ronda i es tornen a posar en acabar */
   const daus=T.map(x=>x.mgDau);T.forEach(x=>delete x.mgDau);let pt=[];
   Sfx.music(false);

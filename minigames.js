@@ -1127,7 +1127,7 @@ window.Minigames={irisWarm,
     const g=forced?GAMES.find(x=>x.id===forced)||GAMES[0]:pool[Math.floor(Math.random()*pool.length)];
     list.forEach(p=>{delete p.mgTie;delete p.mgRes;delete p.mgRec;delete p.mgEq;if(!ctx.duel)delete p.mgDau});/* duel per equips: els equips ja vénen triats */if(ctx.equips)ctx.equips.forEach((t,e)=>t.forEach(p=>p.mgEq=e));played.delete(g.id);played.add(g.id); /* al final de la llista: l'últim jugat */
     last=[g.id,...last].slice(0,2);
-    X.sfx('zone');if(window.Board3D)Board3D.covered=true; /* l'illa queda quieta des que es comença a tapar: si no, es continuava dibuixant a sota i la transició anava a batzegades */await iris(true,g.name);screen(g.name,g.desc,g.color);const eqs=['corda','volei','tira','comba'].includes(g.id);if(!eqs)await iris(false);
+    X.sfx('zone');if(window.Board3D)Board3D.covered=true; /* l'illa queda quieta des que es comença a tapar: si no, es continuava dibuixant a sota i la transició anava a batzegades */await iris(true,g.name);screen(g.name,g.desc,g.color);const parelles=['cec','kart'].includes(g.id),eqs=['corda','volei','tira','comba'].includes(g.id)||parelles&&list.length>3;if(!eqs)await iris(false);
     let skipRes;const skipP=new Promise(r=>skipRes=r);
     const doSkip=()=>{halt();skipRes('skip')};
     const quit=()=>{if(!ctx.practice)return;const o=$('#mgSkip');if(o)o.remove();const b=document.createElement('button');b.textContent='✖ Sortir del joc';b.id='mgSkip';b.style.cssText='position:absolute;bottom:14px;left:18px;z-index:42;min-height:44px;padding:0 18px;font-size:18px;background:#1f2d3d';b.onclick=doSkip;$('#board').appendChild(b)};quit();
@@ -1139,8 +1139,8 @@ window.Minigames={irisWarm,
     let ranked;
     try{
       let r0;
-      /* els equips de la corda surten abans de la prova: valen per a la prova i per a la partida */
-      if(eqs){let ob=false;const obre=()=>{if(!ob){ob=true;iris(false)}};r0=await Promise.race([MG3D.equips(list,obre).catch(e=>{if(e!==SKIP)console.warn('equips',e)}),skipP]);obre();MG3D.end();screen(g.name,g.desc,g.color)}
+      /* els equips surten abans de la prova: valen per a la prova i per a la partida */
+      if(eqs){let ob=false;const obre=()=>{if(!ob){ob=true;iris(false)}};r0=await Promise.race([MG3D.equips(list,obre,parelles).catch(e=>{if(e!==SKIP)console.warn('equips',e)}),skipP]);obre();MG3D.end();screen(g.name,g.desc,g.color)}
       if(r0!=='skip'){const rs=await readyScreen(g,list);
       try{r0=await Promise.race([rs.done,skipP]);
         /* per damunt de tot: la transició, sense text, separa la prova de la partida */
@@ -1165,7 +1165,7 @@ window.Minigames={irisWarm,
   /* opcions per triar: poques, gegants; moltes, llista que es pot lliscar. Es pot canviar d'idea mentre hi sigui */
   choices(box,title,opts,pick){
     const LC=['#ff5a5f','#f29d00','#1fa99b','#3a86ff','#7b61ff','#f77f00'],n=opts.length,c=n>10?'many':n>4?'three':'';
-    box.innerHTML=`${title?`<h2>${esc(title)}</h2>`:''}<div class="opts ${c}">${opts.map((o,i)=>`<button data-id="${esc(o.id)}" style="background:${LC[i%6]}">${esc(o.name)}</button>`).join('')}</div>`;box.scrollTop=0;
+    box.innerHTML=`${title?`<h2>${esc(title)}</h2>`:''}<div class="opts ${c}">${opts.map((o,i)=>`<button data-id="${esc(o.id)}" style="background:${o.ample?'#1f2d3d;grid-column:1/-1':LC[i%6]}">${esc(o.name)}</button>`).join('')}</div>`;box.scrollTop=0;
     const L=box.querySelector('.opts');L.querySelectorAll('button').forEach(b=>b.onclick=()=>{L.classList.add('sent');L.querySelectorAll('.me').forEach(x=>x.classList.remove('me'));b.classList.add('me');try{navigator.vibrate(25)}catch(e){}pick(b.dataset.id)})},
   /* tira de la prova: «Estic llest!» sempre a mà, sense tapar els comandaments. Fora de la prova, es treu */
   pracBar(d,send,box){
