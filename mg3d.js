@@ -1640,11 +1640,11 @@ async function volei(list){
 
 /* =============== TIRAXINES: dos equips damunt d'un moll i una diana de dards gegant que gira al mig de la badia. Es tira en dos tocs: el primer para la línia que va d'un costat a l'altre (direcció)
    i el segon para la marca que corre amunt i avall per la línia (força). S'hi cau exactament on era la marca, però mentrestant la diana ha girat una mica.
-   Surten de dos en dos, un de cada equip. Qui cau a la diana s'hi queda fins al final de la ronda i els punts es compten llavors: un rival que hi caigui a prop l'envia a l'aigua, i un company a sobre li dobla els punts =============== */
-/* R: radi (m) de la diana; Z: radis del 50, el 25, el triple (de, a) i el doble (de, a), i més enfora no val res; SEC: els números en l'ordre dels dards; LL: distància de la diana; T, H: segons i alçada del vol; AIM: segons per a cada toc;
-   DIR, FOR: segons que triguen la línia i la marca a anar i tornar; XOC: a quina distància fa fora un rival; TORRE: a quina distància puja damunt d'un company;
+   Surten de dos en dos, un de cada equip. Qui cau a la diana s'hi queda fins al final de la ronda i els punts es compten llavors. Un company que li caigui a sobre li dobla els punts; els rivals no es fan res =============== */
+/* R: radi (m) de la diana; F: radi del forat del mig, que és aigua i no val res; Z: radis del triple (de, a) i el doble (de, a), i més enfora no val res; SEC: els números en l'ordre dels dards; LL: distància de la diana; T, H: segons i alçada del vol; AIM: segons per a cada toc;
+   DIR, FOR: segons que triguen la línia i la marca a anar i tornar; TORRE: a quina distància puja damunt d'un company;
    RON: les rondes (w: radiants per segon que gira la diana, v: velocitat de la línia i la marca, mou: metres que es desplaça la diana, per: cada quants segons, x: valor dels punts) */
-const TIRA={R:16,Z:[1.1,2.4,7.2,9.1,11.7,13.5],SEC:[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5],LL:39,T:1.7,H:10,AIM:9,DIR:3.3,FOR:3,XOC:2.6,TORRE:1.9,RON:[{x:1,w:.2,v:1},{x:1,w:-.34,v:1.15},{x:2,w:.3,v:1.25,mou:2.6,per:8}]};
+const TIRA={R:22,F:4.9,Z:[9.9,12.5,16.1,18.6],SEC:[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5],LL:46,T:1.8,H:11,AIM:9,DIR:3.3,FOR:3,TORRE:2.4,RON:[{x:1,w:.2,v:1},{x:1,w:-.34,v:1.15},{x:2,w:.3,v:1.25,mou:2.6,per:8}]};
 async function tira(list){
   const THREE=T(),kit=K(),PR0=MG3D.q<1,CO=['#ff5a5f','#3a86ff'],NM=['Equip vermell','Equip blau'],mixed=teamsOf(list),half=Math.ceil(list.length/2),DY=2.2,BY=.62,
     st=stage({shadow:17,sky:'#86d3f7',fog:[85,270],fov:38,sun:[-7,30,12]}),{S,C}=st,fx=sparks(S),GOTES=['#ffffff','#bdeffb','#7fd8ee'];
@@ -1653,31 +1653,31 @@ async function tira(list){
   {const P=kit.Part(),W=half>2?20:15.5,FR=ramp('#256f41','#3f9d47','#8fce58');
     for(let i=0;i<8;i++)P.add(box(W,.3,.8),i%2?'#c98a4b':'#d99c5c',[0,DY-.15,-1.1+i*.84]);for(let i=0;i<=4;i++)for(const z of[-1.1,4.6]){const x=(i/4-.5)*(W-.8);P.add(cyl(.24,.28,3.6,10),'#8a5a35',[x,DY-1.75,z]);P.add(cyl(.3,.3,.16,10),'#f4f4f4',[x,DY-.32,z])}
     /* dues illes amb palmeres a banda i banda, i un volcà al fons */
-    for(const[x,z,r]of[[-31,-38,9],[33,-46,11],[-52,-92,17],[56,-104,20]]){P.add(kit.ball(26,12),(a,b)=>b>.25?'#8fce58':'#f2d79b',[x,-.6,z],{s:[r,2.6,r*.7]});
+    for(const[x,z,r]of[[-43,-42,10],[45,-50,12],[-52,-92,17],[56,-104,20]]){P.add(kit.ball(26,12),(a,b)=>b>.25?'#8fce58':'#f2d79b',[x,-.6,z],{s:[r,2.6,r*.7]});
       for(let i=0;i<3;i++){const X=x+(i-1)*r*.42,Z=z+(i%2?1.6:-1),h=6.5+i*1.2,q=(i-1)*1.2;P.add(kit.tube([[0,0,0,.5],[q*.3,h*.5,0,.32],[q,h,0,.25]],{seg:8,sub:7}),(a,b)=>Math.sin(b*7)>.35?'#7d5231':'#ae7c4c',[X,1.4,Z]);for(let k=0;k<9;k++)P.add(frondG(),(a,b)=>at(FR,.2+(k<3?.35:0)+a*.14),[X+q,1.4+h,Z],{r:[0,k*.7+i,k<3?.4:0]})}}
     P.add(kit.loft([[0,30,30],[5,24,24],[13,14,14],[22,7.5,7.5],[27,5.4,5.4],[26.2,3.6,3.6]],{seg:28}),(a,b)=>b>23?'#ff7a2b':at(ramp('#5fae58','#8a7358','#6b4b3e'),b/24),[4,-1,-158]);
     const m=P.mesh();m.castShadow=m.receiveShadow=true;S.add(m)}for(let i=0;i<8;i++)cloud(S,-78+i*22,24+(i%3)*8,-125,4+i%3*1.3);
   /* ---- la bassa amb la diana ---- */
-  const bassa=new THREE.Group();S.add(bassa);{const P=kit.Part(),R=TIRA.R;P.add(cyl(R+.2,R,.7,56),'#c98a4b',[0,.2,0]);for(let i=0;i<36;i++){const a=i/36*TAU;P.add(kit.ball(12,9),i%2?'#ffffff':'#ff5a5f',[Math.cos(a)*(R+.4),.18,Math.sin(a)*(R+.4)],{s:[.72,.56,.72]})}const m=P.mesh();m.castShadow=true;bassa.add(m);
-    const Z=TIRA.Z,d=new THREE.Mesh(new THREE.CircleGeometry(R,64),new THREE.MeshBasicMaterial({map:canvasTex(2048,2048,g=>{g.scale(2,2);const c=512,m=c/R,cel=(i,a,b,q)=>{const u=(i*18-99)*Math.PI/180;g.fillStyle=q;g.beginPath();g.arc(c,c,b*m,u,u+Math.PI/10);g.arc(c,c,a*m,u+Math.PI/10,u,true);g.fill()};g.fillStyle='#1d2026';g.fillRect(0,0,1024,1024);
-      TIRA.SEC.forEach((v,i)=>{const p=i%2,q=p?'#1fa35a':'#e8343f';cel(i,0,Z[5],p?'#fbeecb':'#2b2f37');cel(i,Z[2],Z[3],q);cel(i,Z[4],Z[5],q);const a=(i*18-90)*Math.PI/180,l=(Z[5]+R)/2*m-3;g.save();g.translate(c+Math.cos(a)*l,c+Math.sin(a)*l);g.rotate(a+(Math.sin(a)>.01?-Math.PI/2:Math.PI/2));g.fillStyle='#fff';g.font='400 76px "Titols"';g.textAlign='center';g.textBaseline='middle';g.fillText(v,0,5);g.restore()});
-      g.strokeStyle='#d9dde2';g.lineWidth=3;for(let i=0;i<20;i++){const a=(i*18-99)*Math.PI/180;line(g,c+Math.cos(a)*Z[1]*m,c+Math.sin(a)*Z[1]*m,c+Math.cos(a)*Z[5]*m,c+Math.sin(a)*Z[5]*m)}for(const q of Z.slice(2)){g.beginPath();g.arc(c,c,q*m,0,7);g.stroke()}
-      for(const[q,k]of[['#1fa35a',Z[1]],['#e8343f',Z[0]]]){g.fillStyle=q;g.beginPath();g.arc(c,c,k*m,0,7);g.fill();g.stroke()}})}));d.rotation.x=-Math.PI/2;d.position.y=.565;bassa.add(d)}
+  const bassa=new THREE.Group();S.add(bassa);{const P=kit.Part(),R=TIRA.R;P.add(new THREE.LatheGeometry([[R,-.15],[R+.2,.55],[TIRA.F,.55],[TIRA.F,-.3]].map(q=>new THREE.Vector2(...q)),64),'#c98a4b');P.add(new THREE.TorusGeometry(TIRA.F+.1,.2,10,48),'#ffffff',[0,.56,0],{r:[Math.PI/2,0,0]});for(let i=0;i<44;i++){const a=i/44*TAU;P.add(kit.ball(12,9),i%2?'#ffffff':'#ff5a5f',[Math.cos(a)*(R+.4),.18,Math.sin(a)*(R+.4)],{s:[.85,.62,.85]})}const m=P.mesh();m.castShadow=true;bassa.add(m);
+    const Z=TIRA.Z,d=new THREE.Mesh(new THREE.RingGeometry(TIRA.F,R,64),new THREE.MeshBasicMaterial({map:canvasTex(2048,2048,g=>{g.scale(2,2);const c=512,m=c/R,cel=(i,a,b,q)=>{const u=(i*18-99)*Math.PI/180;g.fillStyle=q;g.beginPath();g.arc(c,c,b*m,u,u+Math.PI/10);g.arc(c,c,a*m,u+Math.PI/10,u,true);g.fill()};g.fillStyle='#1d2026';g.fillRect(0,0,1024,1024);
+      TIRA.SEC.forEach((v,i)=>{const p=i%2,q=p?'#1fa35a':'#e8343f';cel(i,0,Z[3],p?'#fbeecb':'#2b2f37');cel(i,Z[0],Z[1],q);cel(i,Z[2],Z[3],q);const a=(i*18-90)*Math.PI/180,l=(Z[3]+R)/2*m-3;g.save();g.translate(c+Math.cos(a)*l,c+Math.sin(a)*l);g.rotate(a+(Math.sin(a)>.01?-Math.PI/2:Math.PI/2));g.fillStyle='#fff';g.font='400 76px "Titols"';g.textAlign='center';g.textBaseline='middle';g.fillText(v,0,5);g.restore()});
+      g.strokeStyle='#d9dde2';g.lineWidth=3;for(let i=0;i<20;i++){const a=(i*18-99)*Math.PI/180;line(g,c+Math.cos(a)*TIRA.F*m,c+Math.sin(a)*TIRA.F*m,c+Math.cos(a)*Z[3]*m,c+Math.sin(a)*Z[3]*m)}for(const q of Z){g.beginPath();g.arc(c,c,q*m,0,7);g.stroke()}})}));d.rotation.x=-Math.PI/2;d.position.y=.565;bassa.add(d)}
   /* ---- taurons: tres volten la bassa; un altre per jugador, que surt darrere de qui cau ---- */
   const tauG=()=>{const P=kit.Part(),b='#5d7f9b';P.add(kit.ball(20,14),(x,y)=>y<-.18?'#f4f8fb':b,[0,0,0],{s:[.72,.66,1.9]});P.add(kit.ball(14,10),'#7a1f2b',[0,-.16,1.42],{s:[.5,.26,.5]});for(let i=0;i<7;i++){const a=(i/6-.5)*2.1;P.add(cone(.07,.18,5),'#fff',[Math.sin(a)*.46,-.02,1.42+Math.cos(a)*.44],{r:[Math.PI,0,0]})}
     P.add(cone(.5,1.15,4),b,[0,.95,-.15],{s:[.26,1,1],r:[-.35,0,0]});for(const s of[-1,1]){P.add(cone(.34,1.1,4),b,[s*.85,-.2,.25],{s:[1,1,.3],r:[.3,0,-s*1.9]});P.add(cone(.3,1,4),b,[0,s*.42+.1,-2.05],{s:[.25,1,1],r:[s>0?-.7:-2.5,0,0]});P.add(kit.ball(10,8),'#fff',[s*.5,.3,1.12],{s:.17});P.add(kit.ball(8,6),'#1f2933',[s*.57,.31,1.22],{s:.09})}return P.mesh()};
   const T0=tauG();T0.castShadow=false;const tau=()=>{const m=T0.clone();S.add(m);return m},volta=[0,1,2].map(i=>{const m=tau();m.scale.setScalar(.8);return{m,k:i*TAU/3}});
   /* ---- jugadors, cadascú amb el seu tiraxines ---- */
   const mBand=new THREE.MeshStandardMaterial({color:'#7a2f1d',roughness:.8}),gBand=new THREE.CylinderGeometry(.075,.075,1,8),UP=new THREE.Vector3(0,1,0),V1=new THREE.Vector3(),V2=new THREE.Vector3();
-  const cs=mixed.map((p,k)=>{const e=k<half?0:1,i=e?k-half:k,s=e?1:-1,sx=s*(1.75+i*2.7),a=actor(S,A.charOf(p),{bare:1}),g=a.g;
+  const clar=c=>{return new THREE.Color(c).convertLinearToSRGB().toArray().reduce((n,v,i)=>n+v*[.3,.59,.11][i],0)>.62};
+  const cs=mixed.map((p,k)=>{const e=k<half?0:1,i=e?k-half:k,s=e?1:-1,sx=s*(1.75+i*2.7),a=actor(S,A.charOf(p),{bare:1}),g=a.g,cj=p.color||CO[e];
     const F=kit.Part();F.add(cyl(.2,.26,1.3,12),'#8a5a35',[0,.6,0]);for(const q of[-1,1]){F.add(kit.tube([[0,1.1,0,.2],[q*.5,1.5,0,.17],[q*.78,2.25,0,.14]],{seg:8,sub:5}),'#a06a3c');F.add(cyl(.18,.18,.3,10),CO[e],[q*.76,2.1,0])}const fm=F.mesh();fm.castShadow=true;fm.position.set(sx,DY,0);S.add(fm);
     const bands=[-1,1].map(()=>{const m=new THREE.Mesh(gBand,mBand);S.add(m);return m});
-    const nm=tag(p.name,{bg:CO[e],col:'#fff',h:.62});nm.position.y=3.1;g.add(nm);const ap=tag('Et toca!',{bg:'#ffd23c',h:.8});ap.position.y=3;ap.visible=false;g.add(ap);
+    const nm=tag(p.name,{bg:CO[e],col:'#fff',h:.62});nm.position.y=3.1;g.add(nm);const ap=tag('Et toca!',{bg:cj,col:clar(cj)?'#1f2d3d':'#fff',h:.8});ap.position.y=3;ap.visible=false;g.add(ap);
     /* l'ombra: marca exactament on cauria en picat */
-    const om=new THREE.Group(),d=new THREE.Mesh(new THREE.CircleGeometry(.62,28),new THREE.MeshBasicMaterial({color:'#12323f',transparent:true,opacity:.62,depthWrite:false})),r=new THREE.Mesh(new THREE.RingGeometry(.68,.96,32),new THREE.MeshBasicMaterial({color:CO[e],transparent:true,depthWrite:false}));for(const m of[d,r]){m.rotation.x=-Math.PI/2;m.renderOrder=3;om.add(m)}r.position.y=.01;const w=new THREE.Mesh(new THREE.RingGeometry(.96,1.1,32),new THREE.MeshBasicMaterial({color:'#fff',transparent:true,depthWrite:false}));w.rotation.x=-Math.PI/2;w.renderOrder=3;om.add(w);om.visible=false;S.add(om);
+    const om=new THREE.Group(),d=new THREE.Mesh(new THREE.CircleGeometry(.62,28),new THREE.MeshBasicMaterial({color:'#12323f',transparent:true,opacity:.62,depthWrite:false})),r=new THREE.Mesh(new THREE.RingGeometry(.6,1,32),new THREE.MeshBasicMaterial({color:cj,transparent:true,depthWrite:false,toneMapped:false}));for(const m of[d,r]){m.rotation.x=-Math.PI/2;m.renderOrder=4;om.add(m)}r.position.y=.01;const w=new THREE.Mesh(new THREE.RingGeometry(1,1.16,32),new THREE.MeshBasicMaterial({color:'#fff',transparent:true,depthWrite:false,toneMapped:false})),v=new THREE.Mesh(new THREE.RingGeometry(1.16,1.32,32),new THREE.MeshBasicMaterial({color:'#1f2d3d',transparent:true,depthWrite:false}));for(const m of[w,v]){m.rotation.x=-Math.PI/2;m.renderOrder=4;om.add(m)}om.visible=false;S.add(om);
     /* la línia de la direcció, del moll fins a l'altra banda de la diana */
-    const lin=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({color:CO[e],transparent:true,opacity:.9,depthWrite:false})),li2=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({color:'#fff',transparent:true,depthWrite:false}));for(const m of[li2,lin]){m.rotation.order='YXZ';m.rotation.x=-Math.PI/2;m.renderOrder=2;m.visible=false;S.add(m)}lin.renderOrder=3;const sk=tau();sk.visible=false;
-    return{p,a,g,nm,ap,om,lin,li2,sk,bands,e,i,s,sx,st:'espera',ang:0,pw:0,pas:1,tp:0,a1:0,x:sx,y:DY,z:.95,yaw:Math.PI,lx:0,lz:0,h:0,mul:1,t:0,off:1e15,tot:0,mil:0,n:0,vals:{},win:0,sad:0,hop:0,sq:0,bt:null}}),of=new Map(cs.map(c=>[c.p,c])),team=e=>cs.filter(c=>c.e===e);
+    const lin=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({color:cj,transparent:true,depthWrite:false,toneMapped:false})),li2=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({color:'#fff',transparent:true,depthWrite:false,toneMapped:false})),li3=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({color:'#1f2d3d',transparent:true,depthWrite:false}));for(const m of[li3,li2,lin]){m.rotation.order='YXZ';m.rotation.x=-Math.PI/2;m.renderOrder=2;m.visible=false;S.add(m)}li3.renderOrder=1;lin.renderOrder=3;const sk=tau();sk.visible=false;
+    return{p,a,g,cj,nm,ap,om,lin,li2,li3,sk,bands,e,i,s,sx,st:'espera',ang:0,pw:0,pas:1,tp:0,a1:0,x:sx,y:DY,z:.95,yaw:Math.PI,lx:0,lz:0,h:0,mul:1,t:0,off:1e15,tot:0,mil:0,n:0,vals:{},win:0,sad:0,hop:0,sq:0,bt:null}}),of=new Map(cs.map(c=>[c.p,c])),team=e=>cs.filter(c=>c.e===e);
   const raw=(p,m)=>{if(!p.bot&&p.conn&&p.conn.open)try{p.conn.send(Object.assign({t:'gps'},m))}catch(e){}},es=(c,k)=>{c.es=k;raw(c.p,{es:k,k:c.n})};
   /* ---- marcador ---- */
   const pts=[0,0];st.add('<div id="tw0" style="position:absolute;left:16px;top:16px"></div>');st.add('<div id="tw1" style="position:absolute;right:16px;top:16px"></div>');
@@ -1690,7 +1690,7 @@ async function tira(list){
   const surt=(c,a,p)=>[c.sx-Math.sin(a)*p*2.5,DY+.25,.95+Math.cos(a)*p*2.5];
   /* la línia i la marca van i tornen sempre a la mateixa velocitat; surten del centre i de la vora de prop. eix: angle i distància fins al centre de la diana */
   const zig=t=>{const u=((t%1)+1)%1;return u<.25?u*4:u<.75?2-u*4:u*4-4},eix=c=>{const x=b0[0]-c.sx,z=.95-b0[1];return[Math.atan2(x,z),Math.hypot(x,z)]};
-  const dirA=(c,t)=>{const[a,d]=eix(c);return a+Math.atan((TIRA.R+.6)/d)*zig(t*RO.v/TIRA.DIR)*(c.e?-1:1)},forD=(c,t)=>eix(c)[1]+(TIRA.R+1)*zig(t*RO.v/TIRA.FOR-.25),cau=(c,a,d)=>[c.sx+Math.sin(a)*d,.95-Math.cos(a)*d];
+  const dirA=(c,t)=>{const[a,d]=eix(c);return a+Math.atan((TIRA.R+.6)/d)*zig(t*RO.v/TIRA.DIR)*(c.e?1:-1)},forD=(c,t)=>eix(c)[1]+(TIRA.R+1)*zig(t*RO.v/TIRA.FOR-.25),cau=(c,a,d)=>[c.sx+Math.sin(a)*d,.95-Math.cos(a)*d];
   /* el vol: arriba damunt del lloc quan falta una mica i llavors cau en picat, recte avall */
   const PIC=.8,vol=(o,t)=>{const u=Math.min(1,t/TIRA.T),h=Math.min(1,u/PIC);return[lerp(o.p0[0],o.P[0],h),lerp(o.p0[1],BY,u)+4*TIRA.H*u*(1-u),lerp(o.p0[2],o.P[1],h)]};
   function llanca(c,d){c.f={p0:surt(c,c.a1,c.pw),P:cau(c,c.a1,d),a:c.a1};c.st='vola';c.t=0;c.yaw=Math.PI-c.a1;es(c,'wait');A.sfx('whoosh');fx.burst(c.x,DY+1,c.z,8,['#fff8e8','#ffd23c'],.8)}
@@ -1698,51 +1698,55 @@ async function tira(list){
   function toc(c,edat){if(c.st!=='apunta'||c.tp<.15)return;const t=Math.max(0,c.tp-edat);c.ap.visible=false;if(c.pas===1){c.a1=dirA(c,t);c.pas=2;c.tp=0;c.t=0;es(c,'for');A.sfx('tick')}else llanca(c,forD(c,t))}
   A.listen((p,d)=>{const c=of.get(p);if(!c||d.a!=='toc'||!Array.isArray(d.v))return;const now=performance.now(),ts=+d.v[0];if(!isFinite(ts))return;c.off=Math.min(c.off,now-ts);if(run&&+d.v[1]===c.pas)toc(c,clamp((now-ts-c.off)/1000,0,.25)+.04)});
   /* com als dards: [punts, nom] del lloc on s'ha caigut */
-  const dard=(x,z)=>{const l=Math.hypot(x,z),Z=TIRA.Z;if(l<=Z[0])return[50,'Centre!'];if(l<=Z[1])return[25,'Centre!'];if(l>Z[5])return[0,'Fora!'];const v=TIRA.SEC[Math.floor(((Math.atan2(z,x)*180/Math.PI+99+720)%360)/18)];return l>=Z[2]&&l<=Z[3]?[v*3,'Triple '+v+'!']:l>=Z[4]?[v*2,'Doble '+v+'!']:[v,'']},val=c=>c.st==='bassa'?dard(c.lx,c.lz)[0]*c.mul*RO.x:0;
+  const dard=(x,z)=>{const l=Math.hypot(x,z),Z=TIRA.Z;if(l>Z[3])return[0,'Fora!'];const v=TIRA.SEC[Math.floor(((Math.atan2(z,x)*180/Math.PI+99+720)%360)/18)];return l>=Z[0]&&l<=Z[1]?[v*3,'Triple '+v+'!']:l>=Z[2]?[v*2,'Doble '+v+'!']:[v,'']},val=c=>c.st==='bassa'?dard(c.lx,c.lz)[0]*c.mul*RO.x:0;
   const mostra=c=>{const v=val(c),t=c.st==='bassa'?dard(c.lx,c.lz)[1]+(v?' +'+v:''):'';for(const k in c.vals)c.vals[k].visible=k===t;if(t&&!c.vals[t]){const q=c.vals[t]=tag(t.trim(),{bg:v>=40?'#ff9a2b':v?'#ffe27a':'#c9d3dc',h:.95});q.position.y=4;c.g.add(q)}};
   function aigua(c){c.st='aigua';c.t=0;c.y=0;c.mul=1;c.h=0;mostra(c);c.dir=c.x>=onB(tt)[0]?1:-1;c.nm.visible=false;fx.burst(c.x,.3,c.z,26,GOTES,1.5);A.sfx('splash');c.sk.visible=true;es(c,'wait')}
-  function aterra(c){[c.lx,c.lz]=lo(c.x,c.z,tt);if(Math.hypot(c.lx,c.lz)>TIRA.R)return;
+  /* surt volant en la direcció a i sempre cau fora de la diana, encara que l'hagi de travessar */
+  const bota=(o,a)=>{const[bx,bz]=onB(tt),x=o.x-bx,z=o.z-bz,q=Math.sin(a),k=Math.cos(a),b=x*q+z*k,D=-b+Math.sqrt(Math.max(0,b*b+(TIRA.R+2.5)**2-x*x-z*z)),t=Math.max(.95,D/21);o.st='fora';o.t=0;o.vx=q*D/t;o.vz=k*D/t;o.vy=12*t};
+  function aterra(c){[c.lx,c.lz]=lo(c.x,c.z,tt);const l=Math.hypot(c.lx,c.lz);if(l>TIRA.R)return;
+    /* al forat del mig: s'enfonsa i l'aigua l'escup a fora */
+    if(l<TIRA.F){c.st='forat';c.t=0;c.y=.3;mostra(c);es(c,'wait');fx.burst(c.x,.4,c.z,30,GOTES,1.6);A.sfx('splash');return}
     c.y=BY;c.mul=1;c.h=0;c.sq=.35;c.t=0;
-    c.st='bassa';c.mil=Math.max(c.mil,val(c));shake=.3;A.sfx('crash');fx.burst(c.x,BY+.2,c.z,16,['#ffffff','#ffd23c',CO[c.e]],1.1);raw(c.p,{b:1});
-    /* primer surten volant els rivals; després, si hi ha un company a sota, s'hi puja a sobre */
-    for(const o of cs)if(o.st==='bassa'&&o.e!==c.e){const x=o.lx-c.lx,z=o.lz-c.lz,d=Math.hypot(x,z);if(d<TIRA.XOC){const a=(d>.05?Math.atan2(x,z):rnd(0,TAU))+gir(tt),v=rnd(18,21);o.st='fora';o.t=0;o.vx=Math.sin(a)*v;o.vz=Math.cos(a)*v;o.vy=10+o.h*1.5;o.y=BY+o.h*1.15;mostra(o);c.fet=(c.fet||0)+1;A.sfx('boing')}}
+    c.st='bassa';c.mil=Math.max(c.mil,val(c));shake=.3;A.sfx('crash');fx.burst(c.x,BY+.2,c.z,16,['#ffffff','#ffd23c',c.cj],1.1);raw(c.p,{b:1});
+    /* si hi ha un company a sota, s'hi puja a sobre */
     const M=cs.filter(o=>o!==c&&o.st==='bassa'&&o.e===c.e&&Math.hypot(o.lx-c.lx,o.lz-c.lz)<TIRA.TORRE).sort((m,n)=>n.h-m.h)[0];if(M){c.lx=M.lx;c.lz=M.lz;c.h=M.h+1;M.mul=2;mostra(M);A.sfx('coin')}
     mostra(c)}
   /* ---- els bots: trien un lloc de la diana, calculen on serà i s'equivoquen una mica a cada toc ---- */
   const gs=()=>(Math.random()+Math.random()+Math.random()-1.5)/1.5;
-  function pensa(c){if(!c.bt){const riv=cs.filter(o=>o.st==='bassa'&&o.e!==c.e).sort((m,n)=>val(n)-val(m))[0],u=(pick([0,2,9,11])*18-90)*Math.PI/180;c.bt={l:riv&&Math.random()<.4?[riv.lx,riv.lz]:Math.random()<.45?[0,0]:[Math.cos(u)*8.15,Math.sin(u)*8.15],w:rnd(.6,1.6)}}
+  function pensa(c){if(!c.bt){const u=(pick([0,2,9,11])*18-90)*Math.PI/180;c.bt={l:[Math.cos(u)*11.2,Math.sin(u)*11.2],w:rnd(.6,1.6)}}
     const[X,Z]=mon(...c.bt.l,tt+TIRA.T+(c.pas===1?1.2:0)),x=X-c.sx,z=.95-Z,v=c.pas===1?dirA(c,c.tp)-Math.atan2(x,z):forD(c,c.tp)-Math.hypot(x,z),q=c.bt.v;c.bt.v=v;
-    if(c.tp>c.bt.w&&q!==undefined&&q*v<=0){c.bt.v=undefined;c.bt.w=.5;if(c.pas===1){toc(c,0);c.a1+=gs()*.095}else llanca(c,forD(c,c.tp)+gs()*4.6)}}
+    if(c.tp>c.bt.w&&q!==undefined&&q*v<=0){c.bt.v=undefined;c.bt.w=.5;if(c.pas===1){toc(c,0);c.a1+=gs()*.11}else llanca(c,forD(c,c.tp)+gs()*6.2)}}
   const step=dt=>{tt+=dt;const[bx,bz]=onB(tt);
     for(const c of cs){c.t+=dt;c.sq=Math.max(0,c.sq-dt);
       if(c.st==='apunta'){c.tp+=dt;if(run){if(c.p.bot)pensa(c);else if(c.t>TIRA.AIM)toc(c,0);if(c.st!=='apunta')continue}
         c.ang=c.pas===1?dirA(c,c.tp):c.a1;const g=c.pas===1?.3:.3+.35*(1+(forD(c,c.tp)-eix(c)[1])/(TIRA.R+1));c.pw+=(g-c.pw)*Math.min(1,dt*14);[c.x,c.y,c.z]=surt(c,c.ang,c.pw);c.y=DY;c.yaw=Math.PI-c.ang}
       else if(c.st==='vola'){[c.x,c.y,c.z]=vol(c.f,c.t);if(c.t>=TIRA.T){aterra(c);if(c.st==='vola'){c.y=BY-(c.t-TIRA.T)*14;if(c.y<=0)aigua(c)}}}
+      else if(c.st==='forat'){c.y=.3-c.t*7;if(c.t>.55){c.y=.2;bota(c,(Math.random()<.5?1:-1)*rnd(1,1.9));fx.burst(c.x,.5,c.z,34,GOTES,1.9);shake=.3;A.sfx('boing');A.sfx('splash')}}
       else if(c.st==='fora'){c.vy-=24*dt;c.x+=c.vx*dt;c.y+=c.vy*dt;c.z+=c.vz*dt;if(c.y<=0)aigua(c)}
       else if(c.st==='aigua'){const v=4+c.t*5;c.x+=c.dir*v*dt;c.z+=2.4*dt;if(Math.random()<dt*22)fx.burst(c.x,.2,c.z,2,GOTES,.8);if(c.t>2.3){c.st='sec';c.sk.visible=false}}
       if(c.st==='bassa')[c.x,c.z]=mon(c.lx,c.lz,tt)}};
   const draw=dt=>{const[bx,bz]=onB(tt),by=Math.sin(tt*1.6)*.05;shake=Math.max(0,shake-dt);wv.offset.set(tt*.012,tt*.02);bassa.position.set(bx,by,bz);bassa.rotation.y=gir(tt);
-    volta.forEach((o,i)=>{const a=o.k+tt*.42,r=20.5+Math.sin(tt*.7+i*2);o.m.position.set(bx+Math.cos(a)*r,-.52+.1*Math.sin(tt*2+i),bz+Math.sin(a)*r*.8);o.m.rotation.y=Math.atan2(-Math.sin(a),Math.cos(a)*.8)});
+    volta.forEach((o,i)=>{const a=o.k+tt*.42,r=27+Math.sin(tt*.7+i*2);o.m.position.set(bx+Math.cos(a)*r,-.52+.1*Math.sin(tt*2+i),bz+Math.sin(a)*r*.8);o.m.rotation.y=Math.atan2(-Math.sin(a),Math.cos(a)*.8)});
     for(const c of cs){const r=c.a.m.root,q=c.a.m.spr,f=c.st,air=f==='vola',pic=air&&c.t>TIRA.T*PIC;c.hop=Math.max(0,c.hop-dt);c.g.visible=f!=='sec';
       const wy=f==='aigua'?-.95+Math.abs(Math.sin(c.t*11))*.35:0;c.g.position.set(c.x,c.y+(f==='bassa'?by+c.h*1.15:0)+wy+Math.sin(Math.min(1,c.hop/.35)*Math.PI)*1.1+(c.win>0?Math.abs(Math.sin(tt*8+c.i))*.5:0),c.z);
       const w=f==='bassa'?0:f==='aigua'?c.dir*Math.PI/2:f==='fora'?c.yaw+dt*9:c.win>0||c.sad>0?0:c.yaw;c.g.rotation.y=f==='fora'?(c.yaw=w):w;
-      q.act=air||f==='fora'?{kind:'dive'}:null;c.a.pose(f==='fora'||f==='aigua'?'tied':c.win>0?'win':c.sad>0?'sad':'');c.a.step(dt,f==='aigua'?7:0);
+      q.act=air||f==='fora'?{kind:'dive'}:null;c.a.pose(f==='fora'||f==='forat'||f==='aigua'?'tied':c.win>0?'win':c.sad>0?'sad':'');c.a.step(dt,f==='aigua'?7:0);
       if(air){const k=pic?Math.min(1,(c.t-TIRA.T*PIC)*9):0;r.rotation.x=lerp(1.35,3,k);r.position.y=lerp(.7,1.9,k)}else if(f==='fora'){r.rotation.x=-1.2;r.position.y=.6}
-      const k=c.sq>0?Math.sin(c.sq/.35*Math.PI)*.35:0;c.g.scale.set(1+k*.6,1-k,1+k*.6);c.nm.visible=f!=='aigua'&&f!=='sec'&&f!=='fora'&&c.h===0&&f!=='apunta'&&!(run&&f==='espera');
+      const k=c.sq>0?Math.sin(c.sq/.35*Math.PI)*.35:0;c.g.scale.set(1+k*.6,1-k,1+k*.6);c.nm.visible=f!=='aigua'&&f!=='sec'&&f!=='fora'&&f!=='forat'&&c.h===0&&f!=='apunta'&&!(run&&f==='espera');
       /* la marca: on es caurà. Es queda quieta mentre es vola, i així es veu com la diana hi passa per sota */
       const ma=f==='apunta'&&c.pas===2;c.om.visible=air||ma;if(c.om.visible){const P=air?c.f.P:cau(c,c.a1,forD(c,c.tp));c.om.position.set(P[0],Math.hypot(P[0]-bx,P[1]-bz)<TIRA.R?.68:.08,P[1]);c.om.scale.setScalar(ma?1.35:1.15)}
-      const ll=f==='apunta',L=eix(c)[1]+TIRA.R+1;for(const[m,w]of[[c.li2,.62],[c.lin,.34]]){m.visible=ll;if(ll){const P=cau(c,c.ang,L/2+1);m.position.set(P[0],.67,P[1]);m.rotation.y=-c.ang;m.scale.set(w,L-2,1)}}
+      const ll=f==='apunta',L=eix(c)[1]+TIRA.R+1;for(const[m,w]of[[c.li3,1.16],[c.li2,.86],[c.lin,.6]]){m.visible=ll;if(ll){const P=cau(c,c.ang,L/2+1);m.position.set(P[0],.67,P[1]);m.rotation.y=-c.ang;m.scale.set(w,L-2,1)}}
       if(c.sk.visible){c.sk.position.set(c.x-c.dir*(3.6-Math.min(1.2,c.t*.6)),-.12+.16*Math.sin(tt*9),c.z);c.sk.rotation.set(-.12,c.dir*Math.PI/2,0)}
       /* les gomes: del tiraxines a l'esquena mentre s'estira; si no, soltes al mig */
       const ap=f==='apunta',h=ap?DY+.95:DY+1.75,X=ap?c.x:c.sx,Z=ap?c.z+.35:.25+(f==='vola'?Math.sin(c.t*42)*.5*Math.exp(-c.t*5):0);c.bands.forEach((m,i)=>{V1.set(c.sx+(i?1:-1)*.78,DY+2.1,0);V2.set(X+(i?1:-1)*(ap?.34:0),h,Z).sub(V1);const l=V2.length();m.position.copy(V1).addScaledVector(V2,.5);m.scale.set(1,l,1);m.quaternion.setFromUnitVectors(UP,V2.divideScalar(l))});
     }
     fx.step(dt);
     /* la càmera: des del moll per apuntar, i cap a la bassa amb qui vola */
-    const vv=cs.filter(c=>['vola','fora'].includes(c.st)),ap=cs.some(c=>c.st==='apunta'&&!c.p.bot),g=vista?1:vv.length?Math.min(...vv.map(c=>c.st==='vola'?clamp((-c.z-6)/32,0,.8):1)):cs.some(c=>c.st==='apunta')?0:cs.some(c=>c.st==='aigua')?1:kc>.5?1:0;al+=((vv.some(c=>c.st==='vola')?1.4:0)-al)*Math.min(1,dt*3);kc+=((ap?Math.min(g,.3):g)-kc)*Math.min(1,dt*(g>kc?3.6:2.6));const s=kc*kc*(3-2*kc),k=Math.max(1,1.78/C.aspect);
-    C.position.set(bx*.35*s+Math.sin(tt*61)*shake*.4,lerp(15,21,s)+Math.sin(tt*47)*shake*.3,lerp(16*k,b0[1]+31*k,s));C.lookAt(bx*.6*s,lerp(0,1.1,s)+al,lerp(-19,b0[1]+1,s));st.render()};
+    const vv=cs.filter(c=>['vola','fora','forat'].includes(c.st)),ap=cs.some(c=>c.st==='apunta'&&!c.p.bot),g=vista?1:vv.length?Math.min(...vv.map(c=>c.st==='vola'?clamp((-c.z-6)/38,0,.8):1)):cs.some(c=>c.st==='apunta')?0:cs.some(c=>c.st==='aigua')?1:kc>.5?1:0;al+=((vv.some(c=>c.st==='vola')?1.4:0)-al)*Math.min(1,dt*3);kc+=((ap?Math.min(g,.3):g)-kc)*Math.min(1,dt*(g>kc?3.6:2.6));const s=kc*kc*(3-2*kc),k=Math.max(1,1.78/C.aspect);
+    C.position.set(bx*.35*s+Math.sin(tt*61)*shake*.4,lerp(16.5,26,s)+Math.sin(tt*47)*shake*.3,lerp(16*k,b0[1]+39*k,s));C.lookAt(bx*.6*s,lerp(-1.5,1.1,s)+al,lerp(-20.5,b0[1]+2,s));st.render()};
   let vista=false,al=0;const tick=dt=>{step(dt);draw(dt)},wait=ms=>play(ms,tick);
   /* ---- les rondes ---- */
-  cs.forEach(c=>{if(!c.p.bot)A.mg(c.p,{g:'tira',eq:NM[c.e],col:CO[c.e]})});
+  cs.forEach(c=>{if(!c.p.bot)A.mg(c.p,{g:'tira',eq:NM[c.e],col:CO[c.e],cj:c.cj,ct:clar(c.cj)?'#1f2d3d':'#fff'})});
   /* es repeteix l'estat cada segon: si es perd un missatge, el mòbil es posa al dia sol */
   let av=0;const viu=dt=>{if((av+=dt)>1){av=0;cs.forEach(c=>c.es&&raw(c.p,{es:c.es,k:c.n}))}tick(dt)};
   const moll=()=>cs.forEach(c=>{Object.assign(c,{st:'espera',x:c.sx,y:DY,z:.95,yaw:Math.PI,ang:0,pw:0,pas:1,tp:0,h:0,mul:1,bt:null,win:0,sad:0});c.sk.visible=c.ap.visible=false;mostra(c);es(c,'wait')});
@@ -1761,7 +1765,7 @@ async function tira(list){
   /* tot l'equip té els mateixos daus, com a la corda */
   const ord=[...cs].sort((x,y)=>(x.e===G?0:1)-(y.e===G?0:1)||y.tot-x.tot);ord.forEach(c=>{c.p.mgRes=pts[c.e]+' punts';c.p.mgLabel=c.e===G?'Guanya':'Perd';if(!PR0)c.p.mgDau=c.e===G?[6,6]:[6]});
   if(!PR0)cs.forEach(c=>A.mg(c.p,{g:'msg',msg:c.e===G?'Heu guanyat! Mira la tele':'Heu perdut! Mira la tele'}));
-  await results(st,ord.map(c=>({p:c.p,txt:(c.e===G?'★ ':'')+c.tot+' punts'+(c.fet?' · '+c.fet+' a l\'aigua':''),n:c.e===G?1:2})),PR0?1800:4200,tick);return Object.assign(ord.map(c=>c.p),{team:true})}
+  await results(st,ord.map(c=>({p:c.p,txt:(c.e===G?'★ ':'')+c.tot+' punts',n:c.e===G?1:2})),PR0?1800:4200,tick);return Object.assign(ord.map(c=>c.p),{team:true})}
 
 /* =============== CASTELLERS: cadascú aixeca la seva torre. Un casteller penja d'una corda i va d'un costat a l'altre; amb un toc al mòbil es deixa caure.
    Cada un empeny la torre cap on ha caigut: empenta = desviament x pes x alçada. La inclinació creix sola i s'ha de compensar tirant cap a l'altra banda.
@@ -2678,7 +2682,7 @@ function phone(d,send,box){GPS=null;if(d.g==='msg'&&FIGS[d.fig])figure(d.fig); /
   if(d.g==='tira'){
     /* dos tocs: 'dir' para la direcció i 'for' para la força. Cada toc porta l'hora exacta i de quin pas és, perquè un doble toc no compti dues vegades */
     box.innerHTML=`<div class="lnd" style="grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)"><h2 id="th" style="background:${d.col};color:#fff;border-radius:18px;padding:6px;margin:0"></h2><button id="vb" style="font-size:clamp(34px,17vmin,84px)"></button></div>`;
-    const b=q('#vb');let E='',l=-1e9;const posa=e=>{if(e===E)return;E=e;b.textContent=e==='dir'?'DIRECCIÓ!':e==='for'?'FORÇA!':'Mira la tele';b.style.background=e==='dir'?'#2ea84f':e==='for'?'#ff8a2b':'#8a99a8';q('#th').textContent=e==='dir'?'Toca per parar la línia':e==='for'?'Toca quan la marca sigui on vols caure':d.eq};posa('wait');
+    const b=q('#vb');let E='',l=-1e9;const posa=e=>{if(e===E)return;E=e;b.textContent=e==='dir'?'DIRECCIÓ!':e==='for'?'FORÇA!':'Mira la tele';b.style.background=e==='dir'?'#2ea84f':e==='for'?'#ff8a2b':'#8a99a8';const h=q('#th'),w=e!=='dir'&&e!=='for';h.textContent=e==='dir'?'Para la teva línia, la d\'aquest color':e==='for'?'Toca quan la marca sigui on vols caure':d.eq;h.style.background=w?d.col:d.cj||d.col;h.style.color=w?'#fff':d.ct||'#fff'};posa('wait');
     b.addEventListener('pointerdown',e=>{e.preventDefault();const t=performance.now();if(E==='wait'||t-l<90)return;l=t;send('toc',[Math.round(t),E==='dir'?1:2]);buzz(25);b.style.transform='scale(.97)';setTimeout(()=>b.style.transform='',90)});b.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
     GPS=m=>{if(m.es&&live(b))posa(m.es)};return true}
   if(d.g==='golf'){box.innerHTML=`<div class="lnd" style="grid-template-columns:1fr"><div id="rj"></div></div>`;joy(q('#rj'),(x,y)=>send('mv',[x,y]),.24);return true} /* només joystick: dibuixat a l'esquerra, però respon a tota la pantalla */
@@ -2862,7 +2866,7 @@ window.MG3D={foto(){if(!CUR||!(CUR.dr>0))return null;if(!R.getScissorTest())R.re
     cadires:{d:'joy',t:['Mentre sona la música, volteu sols. No toquis el joystick o cauràs de cul!','Quan es talli en sec, gira\'t cap a una cadira lliure amb el joystick i corre a seure. Pots empènyer els altres!','Compte amb els enganys: la música s\'alenteix, s\'accelera, s\'encalla o se\'n va lluny, però si sona encara no val! Si hi caus, passes a voltar un pas més enfora. Qui es queda dret, eliminat!']},
     pica:{d:'run',t:['Mantén premut el botó per córrer cap a la paret i deixa\'l anar per parar. Compte: trigues una mica a frenar!','Mentre l\'ogre pica, corre. Quan es gira, quiet! Si et veu moure\'t, et llança un tronc: toca SALTA just abans que t\'arribi o tornes a la sortida.','L\'ogre enganya! Es queda amb la porra enlaire, fa veure que es gira o es torna a girar de cop. Com més a prop sou, més trampes fa. Guanya qui toca la paret primer; als 60 segons, qui hi és més a prop.']},
     corda:{d:'tap',t:['Dos equips sobre els núvols i un drac afamat al mig. Escolta el tambor i toca el mòbil just a cada cop.','Com més a temps aneu tots, més estireu. Si toques a destemps, rellisques i el teu equip perd terreny.','Toca quan l\'anella arribi al tambor. Cada ronda comença fàcil i es va complicant! Guanya qui tira l\'altre al drac dues vegades: tot l\'equip s\'endú els millors daus.']},
-    tira:{d:'tap',t:['Primer toc: para la línia que va d\'un costat a l\'altre. Aquesta és la direcció.','Segon toc: para la marca damunt de la diana. Surts volant i hi caus! Compte, que mentrestant la diana gira.','Puntua com els dards: doble, triple i centre. Si caus a prop d\'un rival, el fas fora. Damunt d\'un company, els seus punts es doblen!']},
+    tira:{d:'tap',t:['Primer toc: para la línia del teu color. Aquesta és la direcció.','Segon toc: para la marca damunt de la diana. Surts volant i hi caus! Compte, que mentrestant la diana gira.','Puntua com els dards, amb doble i triple. Al mig hi ha un forat amb aigua! Si caus damunt d\'un company, els seus punts es doblen!']},
     volei:{d:'joy',t:['Dos equips a la sorra. Mou-te amb el joystick fins a la rodona on caurà la pilota i prem el botó just quan es tanqui l\'anella.','Si sou 2 per equip teniu 2 tocs: un rep i l\'altre remata. Si sou 3, teniu 3 tocs: rebre, passar i rematar. El botó ja sap què ha de fer!','Quan et toca rematar, corres sol: amb el joystick mous la diana pel camp contrari. Si claves el moment, surt un remat de foc! Guanya qui arriba a 5 punts.']},
     cec:{d:'joy',t:['Aneu per parelles i el laberint és a les fosques. Un corre amb el joystick, però a la tele només veu el tros que té al voltant.','L\'altre fa de guia: té el mapa sencer al mòbil i li ha de cridar per on anar. Compte amb els forats, que només els veu el guia: si hi caus, tornes 8 caselles enrere!','Teniu 60 segons! Guanya l\'equip que troba abans el tresor del mig, i s\'acaba. Si sou 3 equips, se segueix fins que n\'arriba un altre. Si no hi arriba ningú, guanya el que s\'hi ha acostat més.']},
     kart:{d:'joy',t:['Aneu per parelles en un cotxe que accelera sol. El conductor gira amb el joystick i manté premut DERRAPA als revolts: quan el deixa anar, turbo!','El copilot llança el que surt de les caixes: el plàtan fa relliscar, el coco surt disparat i el bolet és un turbo. Endavant o enrere, com vulguis.','Són 2 voltes i a la segona us canvieu els papers. On hi diu TURBO! s\'hi va molt lent, però amb turbo hi retalles un bon tros. Guanya l\'equip que arriba primer!']},
