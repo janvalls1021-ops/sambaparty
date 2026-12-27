@@ -1023,8 +1023,12 @@ window.Game={preIntro,
     let el=$('#game');if(!el){el=document.createElement('section');el.id='game';document.body.appendChild(el)}
     el.style.display='';el.innerHTML='<div id="board" style="height:100vh"><div class="hud" id="hCenter"></div><div class="hud" id="hMsg" style="visibility:hidden"></div></div>';
     Sfx.start();Sfx.music(false);
+    /* la sala d'espera queda tapada pel joc, però els núvols, les onades i les lletres es continuaven animant a sota i frenaven el joc */
+    const T=['#tv','#isla','#proves'].map(q=>$(q)).filter(Boolean).map(e=>[e,e.style.display]);T.forEach(([e])=>e.style.display='none');
+    try{
     const ranked=await Minigames.play(players,{ui,sfx:(n,k)=>Sfx.mgPlay(n,k),practice:true},id);
     if(!ranked.every(p=>p.mgLabel==='—'))await podiumRow(ranked); /* si s'ha sortit del joc, res de podi */
+    }finally{T.forEach(([e,d])=>e.style.display=d)}
     players.forEach(p=>ui(p,'watch',{msg:'Tria un altre joc a la tele 🎮'}));
     el.style.display='none';el.innerHTML='';
   },
