@@ -1895,7 +1895,7 @@ window.Board3D={
       if(Q.length>1)for(const e of await Lod.far(Q,V,1/Math.tan(21*Math.PI/180)*.5*Math.max(1080,R.domElement.height),br)){e.push(e[1].map(o=>o.matrixWorld.clone()));F.push(e)}}
     /* les mates que de lluny s'amaguen (THIN amb distància) continuen a trossos */
     const th=new Map(THIN.map(e=>[e[0],e]));for(const o of GRASS){const e=th.get(o);if(e&&e[2])continue;const l=by.get(o.geometry);l?l.push(o):by.set(o.geometry,[o])}
-    for(const l of by.values()){await br();const n=l.map(o=>{const e=th.get(o);if(!e)return o.count;const s=o.boundingSphere,d=Math.min(...V.map(q=>q.distanceTo(s.center)))-s.radius;return Math.ceil(e[1]*thinK(d))}),m=new THREE.InstancedMesh(l[0].geometry,l[0].material,n.reduce((a,b)=>a+b,0));let k=0;
+    for(const l of by.values()){await br();const n=l.map(o=>{const e=th.get(o);if(!e)return o.count;const s=o.boundingSphere,d=Math.min(...V.map(q=>q.distanceTo(s.center)))-s.radius;return Math.ceil(e[1]*thinK(d))}),m=new THREE.InstancedMesh(Lod.lite(l[0].geometry),l[0].material,n.reduce((a,b)=>a+b,0));let k=0;
       m.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(m.count*3),3);l.forEach((o,i)=>{m.instanceMatrix.array.set(o.instanceMatrix.array.subarray(0,n[i]*16),k*16);m.instanceColor.array.set(o.instanceColor.array.subarray(0,n[i]*3),k*3);k+=n[i]});m.computeBoundingSphere();m.receiveShadow=true;m.matrixAutoUpdate=false;F.push([m,l])}
     F.forEach(([m])=>{m.userData.noRay=1;G.add(m)});G.userData.noRay=1;root.add(G);this._farG=G},
   _farStep(){const on=(this._w||'main')==='main'&&C.position.y>300&&Math.hypot(C.position.x,C.position.z)>440;this._farG.visible=on;if(on===!!this._farOn&&!(on&&this._fr%12===0))return;this._farOn=on;

@@ -98,7 +98,7 @@ async function far(list,V,k,br){const THREE=window.THREE,by=new Map(),out=[],v=n
   for(const o of list){const e=by.get(o.material);e?e.push(o):by.set(o.material,[o])}
   for(const[mat,L]of by){if(L.length<2)continue;const P=[],N=[],C=[],I=[];
     for(const o of L){await br();const g=o.geometry,M=o.matrixWorld,z=M.getMaxScaleOnAxis(),a=g.attributes,l=g.userData.lod;let s=0,n=g.index.count;if(!g.boundingSphere)g.computeBoundingSphere();
-      if(l){v.copy(g.boundingSphere.center).applyMatrix4(M);const d=Math.max(1,Math.min(...V.map(q=>q.distanceTo(v)))-g.boundingSphere.radius*z);let i=l.length-1;while(i>0&&l[i].cell*k/d*z>PX)i--;s=l[i].s;n=l[i].n}
+      if(l){v.copy(g.boundingSphere.center).applyMatrix4(M);const d=Math.max(1,Math.min(...V.map(q=>q.distanceTo(v)))-g.boundingSphere.radius*z);let i=l.length-1;while(i>0&&l[i].cell*k/d*z>PX*1.45)i--;s=l[i].s;n=l[i].n}
       n3.getNormalMatrix(M);const id=new Map(),ix=g.index.array;
       for(let j=s;j<s+n;j++){let q=id.get(ix[j]);if(q===undefined){id.set(ix[j],q=P.length/3);v.fromBufferAttribute(a.position,ix[j]).applyMatrix4(M);P.push(v.x,v.y,v.z);v.fromBufferAttribute(a.normal,ix[j]).applyMatrix3(n3).normalize();N.push(v.x,v.y,v.z);C.push(a.color.getX(ix[j]),a.color.getY(ix[j]),a.color.getZ(ix[j]))}I.push(q)}}
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setIndex(I);g.computeBoundingSphere();
@@ -138,5 +138,8 @@ function smooth(R){const THREE=window.THREE,draw=R.render,sz=new THREE.Vector2()
   R.render=function(s,c){draw.call(R,s,c);if(R.getRenderTarget())return;if(!R.getScissorTest())return pass();if(wait)return;wait=true;
     queueMicrotask(()=>{wait=false;const on=R.getScissorTest();R.getViewport(vp);R.setScissorTest(false);R.setViewport(0,0,R.domElement.width/R.getPixelRatio(),R.domElement.height/R.getPixelRatio());pass();R.setScissorTest(on);R.setViewport(vp)})};
   return R}
-window.Lod={add,meter,smooth,pack,hook,shadows,hill,seen,far};
+/* pedra petita repetida centenars de cops i vista de lluny (2 o 3 píxels): amb una quarta part dels triangles es veu igual */
+function lite(g){const n=g.attributes.position.count,ix=g.index?g.index.array:Uint32Array.from({length:n},(_,i)=>i);if(ix.length<180)return g;if(!g.boundingSphere)g.computeBoundingSphere();const o=reduce(g,ix,g.boundingSphere.radius*.75);if(o.length<36||o.length>ix.length*.6)return g;
+  const q=new THREE.BufferGeometry();for(const k in g.attributes)q.setAttribute(k,g.attributes[k]);q.setIndex(o);q.boundingSphere=g.boundingSphere;return q}
+window.Lod={lite,add,meter,smooth,pack,hook,shadows,hill,seen,far};
 })();
