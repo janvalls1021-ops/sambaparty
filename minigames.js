@@ -964,9 +964,9 @@ const GAMES=[
   {id:'castellers',icon:'🧍',name:'Castellers',desc:'Deixa caure els castellers, compensa la torre i aixeca el castell més alt',color:'#c2303c',run:J3.castellers},
   {id:'cec',icon:'🔦',name:'El cec i el guia',desc:'Un corre a les fosques i l\'altre el guia cridant amb el mapa al mòbil',color:'#4b3f9e',run:J3.cec},
   {id:'kart',icon:'🏎️',name:'Cotxe boig',desc:'Per parelles: un condueix i l\'altre llança plàtans i cocos',color:'#ff7a3d',run:J3.kart},
-  {id:'volei',icon:'🏐',name:'Vòlei platja',desc:'Per equips: rebeu i remateu just quan es tanqui l\'anella',color:'#f2b134',run:J3.volei,proves:1},
-  {id:'tira',icon:'🎯',name:'Tiraxines',desc:'Per equips: surts volant i has de caure en picat a una diana de dards gegant que gira',color:'#2ba9cd',run:J3.tira,proves:1},
-  {id:'comba',icon:'🤸',name:'Comba gegant',desc:'Per equips: salteu la corda que fan girar els ogres i aguanteu més que els altres',color:'#ff8a2b',run:J3.comba,proves:1}
+  {id:'volei',icon:'🏐',name:'Vòlei platja',desc:'Per equips: rebeu i remateu just quan es tanqui l\'anella',color:'#f2b134',run:J3.volei},
+  {id:'tira',icon:'🎯',name:'Tiraxines',desc:'Per equips: surts volant i has de caure en picat a una diana de dards gegant que gira',color:'#2ba9cd',run:J3.tira},
+  {id:'comba',icon:'🤸',name:'Salta la corda',desc:'Per equips: salteu la corda que fan girar els ogres i aguanteu més que els altres',color:'#ff8a2b',run:J3.comba,proves:1}
 ];
 /* =============== MÉS REPERTORI (desembre 2026) =============== */
 /* Més o menys: temes nous, sense empats dins de cada tema */
