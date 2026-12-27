@@ -2247,7 +2247,7 @@ async function podium(ranked){
 let LU=null;
 function luGet(){if(LU)return LU;const THREE=T(),r=new THREE.WebGLRenderer({antialias:true,alpha:true});r.debug.checkShaderErrors=false;r.toneMapping=THREE.NeutralToneMapping;r.setClearColor(0,0);r.domElement.style.cssText='width:100%;height:100%;display:block';
   const S=new THREE.Scene();S.add(new THREE.HemisphereLight(0xd8ebff,0xd9b98a,1.8));const sun=new THREE.DirectionalLight(0xffecc8,2.6);sun.position.set(-6,10,12);S.add(sun);const G=new THREE.Group();S.add(G);
-  return LU={r,S,G,by:new Map(),tok:0,actor(ch){let a=this.by.get(ch);if(!a)this.by.set(ch,a=actor(G,ch,{bare:1}));else G.add(a.g);return a}}}
+  return LU={r,S,G,by:new Map(),tok:0,/* si ha canviat de personatge a la sala, el ninot es refà */actor(ch){const k=ch?Mii3D.key(ch):'';let a=this.by.get(ch);if(!a||a.key!==k){this.by.set(ch,a=actor(G,ch,{bare:1}));a.key=k}else G.add(a.g);return a}}}
 /* es prepara mentre carrega l'illa, així el primer podi ja surt fi */
 function lineupWarm(chs){const U=luGet(),C=new (T().PerspectiveCamera)(26,1,.1,200);C.position.set(0,2,30);U.r.setSize(8,8,false);U.G.clear();chs.forEach(c=>{const a=U.actor(c);a.g.position.set(0,0,0);['sad','win',''].forEach(k=>{a.pose(k);a.step(.01,0);U.r.render(U.S,C)})});U.G.clear()}
 /* cara v del dau mirant a càmera (les cares van en l'ordre de LD[6]) */

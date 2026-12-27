@@ -137,5 +137,5 @@ function link(u){try{const b=atob(u.slice(u.indexOf(',')+1)),a=new Uint8Array(b.
 /* foto de perfil rodona de veritat: el color omple tot el disc i el cap es retalla amb el cercle, sense franges */
 function disc(ch,pose){const src=shot(ch,pose,'head'),c=document.createElement('canvas');c.width=c.height=440;const g=c.getContext('2d');g.scale(2,2);const q=g.createRadialGradient(95,80,10,110,110,125),col=new (T().Color)(ch.color||'#3a86ff');
   q.addColorStop(0,'#'+col.clone().lerp(new (T().Color)(0xffffff),.5).getHexString());q.addColorStop(1,'#'+col.getHexString());g.beginPath();g.arc(110,110,110,0,7);g.fillStyle=q;g.fill();g.clip();g.drawImage(ST.R.domElement,-2,4,224,224);return c.toDataURL('image/png')}
-window.Mii3D={make,shot,studio};
+window.Mii3D={make,shot,studio,key:keyOf};
 })();

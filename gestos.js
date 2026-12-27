@@ -190,7 +190,7 @@ function rig(look,o){const g=G[look];if(!g)return null;const THREE=T(),{W,arms,l
     prop(name,i,par){const k=name+(i||0);let m=PR[k];if(!m){m=PR[k]=P3[name](c,i);(par||sq).add(m)}m.visible=true;return m}};
   return{g,apply(t,mv,up,sad,off){dt=cl(t-tl,.001,.1);tl=t;for(const k in PR)PR[k].visible=false;
     /* tot torna a lloc: després cada gest mou el que vol */
-    c.y=0;c.k=false;bow=0;pv.rotation.y=0;lift.rotation.y=0;elb.forEach(e=>e.rotation.set(0,0,0));wri.forEach(e=>e.rotation.set(0,0,0));if(W.tool){W.tool.rotation.x=W.toolR;W.tool.scale.setScalar(1)}if(W.skirt){W.skirt.rotation.x=0;W.skirt.scale.set(1,1,1)}
+    c.y=0;c.k=false;bow=0;/* els tres eixos: en passar suau des de mitja volta, el gir pot quedar escrit a x i z, i es quedava cap per avall */pv.rotation.set(0,0,spr.material.rotation);lift.rotation.set(0,0,0);elb.forEach(e=>e.rotation.set(0,0,0));wri.forEach(e=>e.rotation.set(0,0,0));if(W.tool){W.tool.rotation.x=W.toolR;W.tool.scale.setScalar(1)}if(W.skirt){W.skirt.rotation.x=0;W.skirt.scale.set(1,1,1)}
     const A=spr.act,H=spr.hopK!==undefined,k=A?(g.act&&g.act[A.kind]?'a':'A'):off?'o':H&&g.hop?'h':spr.dice&&g.dice?spr.dice:up&&g.win?'w':sad&&g.sad?'s':(spr.air||up||sad)?'x':'i';
     if(!A){arms.forEach(a=>a.scale.set(1,1,1));legs.forEach(l=>l.scale.set(1,1,1))}
     if(k!==key){bl=key?0:1;key=k;t0=t}

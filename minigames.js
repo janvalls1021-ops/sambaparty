@@ -703,7 +703,7 @@ function label(g,t,x,y,size,col){g.save();g.font=`800 ${size||15}px Nunito,sans-
 
 /* figura de cos sencer (la mateixa del tauler), preparada un cop per jugador */
 const FIGIMG={};
-function figImg(p,pose){const c=charOf(p);if(!c||typeof charSVG!=='function')return null;const k=(c.id||c.name)+'|'+(pose||'');
+function figImg(p,pose){const c=charOf(p);if(!c||typeof charSVG!=='function')return null;const k=Mii3D.key(c)+'|'+(pose||'');
   if(!FIGIMG[k]){FIGIMG[k]={im:null};(async()=>{const svg=charSVG(c,{pose}).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="600" height="1160" ');const im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);await im.decode();FIGIMG[k].im=im;if(lastFoot&&$('#mgFoot'))foot(...lastFoot)})().catch(()=>{})}
   return FIGIMG[k].im}
 /* gosset mono: cos, cap, orelles, llengua i cua que es mou */
