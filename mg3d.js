@@ -305,7 +305,7 @@ async function trilero(list){
   st.add(`<div class="scb">${list.map((p,i)=>`<div class="pill" id="tb${i}">${A.headHTML(p,36)}<span></span></div>`).join('')}</div>`);
   const hud=ans=>list.forEach((p,i)=>{const e=$('#tb'+i);if(e){e.lastElementChild.textContent=pts.get(p)+(ans&&ans.has(p)?' ✔':'');e.style.background=ans&&ans.has(p)?'#a5ec8f':''}});hud();
   for(let r=0;r<(MG3D.q<1?1:3);r++){ /* a la prova en petit, una sola ronda */
-    const pos=A.shuffle(cups.map((_,i)=>i)).slice(0,n);cups.forEach((c,i)=>{c.slot=i;c.ball=pos.indexOf(i);c.open=0;c.m.position.set(sx(i),6.4,0);c.m.rotation.set(0,0,0)});balls.forEach((b,i)=>{b.position.set(sx(pos[i]),.74,0);b.rotation.set(0,0,0)});nums.forEach(q=>q.visible=false);
+    /* cada bola comença on ha acabat la ronda anterior; només la primera és a l'atzar */const pos=r?list.map((_,i)=>cups.find(c=>c.ball===i).slot):A.shuffle(cups.map((_,i)=>i)).slice(0,n);cups.forEach((c,i)=>{c.slot=i;c.ball=pos.indexOf(i);c.open=0;c.m.position.set(sx(i),6.4,0);c.m.rotation.set(0,0,0)});balls.forEach((b,i)=>{b.position.set(sx(pos[i]),.74,0);b.rotation.set(0,0,0)});nums.forEach(q=>q.visible=false);
     A.mgAll(list,{g:'msg',msg:'Segueix la teva bola a la tele!'});const off=title(st,`<small>Ronda ${r+1} · ${['Fàcil','Mitjana','Difícil'][r]}</small>`);$('#s3 .ttl3').style.top='16%';
     await play(2400,(dt,el)=>{toHome(dt);balls.forEach((b,i)=>{b.position.y=.74+Math.abs(Math.sin(el/190+i))*.35;b.rotation.y=Math.sin(el/400+i)*.35});draw(dt)});off();
     /* tapa-les d'una en una */
