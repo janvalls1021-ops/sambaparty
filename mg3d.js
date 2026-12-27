@@ -1545,7 +1545,7 @@ async function volei(list){
   const pts=[0,0];st.add('<div id="tw0" style="position:absolute;left:16px;top:16px"></div>');st.add('<div id="tw1" style="position:absolute;right:16px;top:16px"></div>');
   const hud=()=>[0,1].forEach(e=>{const q=$('#tw'+e);if(q)q.innerHTML=`<div style="display:flex;align-items:center;gap:10px;flex-direction:${e?'row-reverse':'row'};padding:6px 16px;border-radius:99px;border:4px solid #1f2d3d;background:${CO[e]};color:#fff;font:400 40px/1 'Titols';box-shadow:0 4px 0 rgba(31,45,61,.35)">${team(e).map(c=>A.headHTML(c.p,44)).join('')}<span style="min-width:32px;text-align:center">${pts[e]}</span></div>`});hud();
   /* ---- la pilota: cada vol va d'un punt a un altre en un temps fixat; així l'anella no enganya mai ---- */
-  const b={x:0,y:-9,z:0,k:'normal',f:null};let tt=0,run=false,tc=0,lt=null,ral=0,dead=null,shake=0,cam=0,serv=null,REC=null,zoom=0;
+  const b={x:0,y:-9,z:0,k:'normal',f:null};let tt=0,run=false,tc=0,lt=null,ral=0,dead=null,shake=0,cam=0,serv=null;
   const al=(f,t)=>{let u=t/f.T;if(f.coco)u=u<.74?u/.74*.5:.5+(u-.74)/.26*.5;return[lerp(f.a[0],f.b[0],u),lerp(f.a[1],f.b[1],u)+4*f.B*u*(1-u),lerp(f.a[2],f.b[2],u)]};
   const quan=(f,y,t)=>{for(;t<f.T+3;t+=.01)if(al(f,t)[1]<=y)return t;return t};
   const LOW=1.25,vel=()=>PR0?1.12:Math.max(VOLEI.MIN,Math.pow(VOLEI.ACC,ral));
@@ -1607,26 +1607,20 @@ async function volei(list){
     for(let i=0;i<cs.length;i++)for(let k=0;k<i;k++){const m=cs[i],n=cs[k];if(m.e!==n.e)continue;const x=n.x-m.x,z=n.z-m.z,d=Math.hypot(x,z)||.01;if(d<1.15&&m!==serv&&n!==serv){const q=(1.15-d)/2/d;m.x-=x*q;m.z-=z*q;n.x+=x*q;n.z+=z*q}}
     /* un xic de marge perquè un toc just de temps arribi des del mòbil */
     if(b.f&&!dead&&b.f.t>=b.f.tg+.1)cau()};
-  const draw=dt=>{const f=b.f,act=f&&!dead&&!REC;shake=Math.max(0,shake-dt);bola.position.set(b.x,b.y,b.z);bola.rotation.x+=dt*5;bola.rotation.z-=dt*(f?Math.sign(f.b[0]-f.a[0]||1)*7:2);omb.visible=bola.visible;omb.position.set(b.x,.07,b.z);omb.scale.setScalar(clamp(1.25-b.y*.09,.5,1.2));
+  const draw=dt=>{const f=b.f,act=f&&!dead;shake=Math.max(0,shake-dt);bola.position.set(b.x,b.y,b.z);bola.rotation.x+=dt*5;bola.rotation.z-=dt*(f?Math.sign(f.b[0]-f.a[0]||1)*7:2);omb.visible=bola.visible;omb.position.set(b.x,.07,b.z);omb.scale.setScalar(clamp(1.25-b.y*.09,.5,1.2));
     const ev=act?(f.alt&&f.t<=f.T+VOLEI.BE?f.T:f.tl):0;an0.visible=an1.visible=disc.visible=!!act;if(act){const p=ev===f.T?f.p:f.pl,r=ev-f.t,k=clamp(r/Math.max(.8,f.T),0,1);[an0,an1,disc].forEach(m=>{m.position.x=p[0];m.position.z=p[2]});an1.scale.setScalar(1+k*1.7);an0.material.color.set(CO[f.e]);disc.material.color.set(CO[f.e]);const ja=Math.abs(r)<VOLEI.BE*.75;an1.material.color.set(ja?'#ffe03c':'#ffffff');disc.material.opacity=ja?.6:.26}
-    {const c=REC||dead?null:cs.find(c=>!c.p.bot&&c.stun<=0&&c.af&&c.af===(c===serv?'treu':act&&f.to===c?f:0));dia.visible=!!c;PTS.forEach(m=>m.visible=!!c);if(c){const[x,z]=diana(c),o=c===serv?[b.x,b.y,b.z]:ev===f.T?f.p:f.pl,B=c===serv?3:.5;dia.position.x=x;dia.position.z=z;dia.scale.setScalar(1+.08*Math.sin(tt*9));PTS.forEach((m,i)=>{const u=(i+.35+(tt*2)%1)/9.6;m.position.set(lerp(o[0],x,u),lerp(o[1],.2,u)+4*B*u*(1-u),lerp(o[2],z,u))})}}
+    {const c=dead?null:cs.find(c=>!c.p.bot&&c.stun<=0&&c.af&&c.af===(c===serv?'treu':act&&f.to===c?f:0));dia.visible=!!c;PTS.forEach(m=>m.visible=!!c);if(c){const[x,z]=diana(c),o=c===serv?[b.x,b.y,b.z]:ev===f.T?f.p:f.pl,B=c===serv?3:.5;dia.position.x=x;dia.position.z=z;dia.scale.setScalar(1+.08*Math.sin(tt*9));PTS.forEach((m,i)=>{const u=(i+.35+(tt*2)%1)/9.6;m.position.set(lerp(o[0],x,u),lerp(o[1],.2,u)+4*B*u*(1-u),lerp(o[2],z,u))})}}
     cs.forEach(c=>{const q=c.a.m.spr,r=c.a.m.root,m=act&&f.to===c&&!c.arm&&ev-f.t<.55;c.g.position.set(c.x,c.y,c.z);c.g.rotation.y=c.yaw;
       q.act=c.stun>0?null:c.cap>0?{kind:'dive'}:c.sw>0?{kind:c.sk,w:1,h:clamp(c.sw/.2,0,1),side:1}:c.arm?{kind:c.arm.alt?'press':'pull',w:1,h:0,side:1}:m?{kind:f.alt?'press':'pull',w:.6,h:0,side:1}:null;
       c.a.pose(c.stun>0?'tied':c.win>0?'win':c.sad>0?'sad':'');c.a.step(dt,c.v);if(c.stun>0){const k=Math.min(1,(1.2-c.stun)*7,c.stun*5);r.rotation.x=-1.45*k;r.position.y=.35*k}else if(c.cap>0){r.rotation.x=1.25*Math.min(1,c.cap*6);r.position.y=.3}
       if(c.win>0){c.win-=dt;c.g.position.y=Math.abs(Math.sin(tt*8+c.i))*.5}if(c.sad>0)c.sad-=dt;c.nm.visible=!(c.stun>0)});
     afic.forEach((o,i)=>{const h=o.h>0?(o.h-=dt,Math.abs(Math.sin(tt*9+o.k))*.7):Math.abs(Math.sin(tt*2.2+o.k))*.08;o.g.position.y=o.y+h;o.a+=((o.h>0?1:0)-o.a)*Math.min(1,dt*8);for(let j=0;j<2;j++){o.o.arms[j].rotation.x=lerp(-.35,-2.7+Math.sin(tt*12+j+o.k)*.25,o.a);o.o.el[j].rotation.x=lerp(-1,-.3,o.a)}o.g.rotation.y=clamp(b.x*.07,-.6,.6)+Math.sin(tt*1.4+o.k)*.12});
-    fx.step(dt);const k=Math.tan(C.fov*Math.PI/360),D=Math.max((L+1.7)/k/C.aspect,17.5)+W*.9; /* que hi càpiga sencera la vora de davant */zoom+=((REC?1:0)-zoom)*Math.min(1,dt*7);cam+=(b.x*(REC?.75:.1)-cam)*Math.min(1,dt*(REC?6:3));
-    C.position.set(cam+Math.sin(tt*61)*shake*.5,lerp(D*.47,3.6,zoom)+Math.sin(tt*47)*shake*.4,lerp(D*.89,W+9,zoom));C.lookAt(cam*(REC?1:.8),lerp(1.75,2.3,zoom),lerp(-.2,0,zoom));st.render()};
-  /* ---- repetició a càmera lenta: es guarda l'últim segon i mig ---- */
-  let cua=[];const KS=['x','y','z','yaw','v','stun','cap','sw','sk'];
-  const grava=dt=>{cua.push({dt,b:[b.x,b.y,b.z],c:cs.map(c=>[...KS.map(k=>c[k]),c.arm])});let s=0;for(let i=cua.length-1;i>=0;i--){s+=cua[i].dt;if(s>1.7){cua.splice(0,i);break}}};
-  const tick=dt=>{step(dt);if(run||dead&&!REC&&(cua.on-=dt)>0)grava(dt);draw(dt)},wait=ms=>play(ms,tick);
-  async function repe(){const Q=cua,a=cs.map(c=>[...KS.map(k=>c[k]),c.win,c.sad]),bv=bola.visible;let i=0,s=0;REC=Q;cs.forEach(c=>{c.win=c.sad=0});bola.visible=true;const e=st.add('<div style="position:absolute;left:50%;bottom:22px;transform:translateX(-50%);padding:8px 24px;border-radius:99px;background:#1f2d3d;color:#fff;font:400 28px \'Titols\'">Repetició</div>');A.sfx('whoosh');
-    await play(6000,dt=>{tt+=dt;s+=dt*.42;while(i<Q.length-1&&s>Q[i].dt){s-=Q[i].dt;i++}const F=Q[i];[b.x,b.y,b.z]=F.b;cs.forEach((c,k)=>{KS.forEach((n,j)=>c[n]=F.c[k][j]);c.arm=F.c[k][KS.length]});draw(dt*.42);return i<Q.length-1});
-    e.remove();REC=null;bola.visible=bv;cs.forEach((c,k)=>{KS.forEach((n,j)=>c[n]=a[k][j]);c.arm=null;c.stun=0;c.win=a[k][KS.length];c.sad=a[k][KS.length+1]})}
+    fx.step(dt);const k=Math.tan(C.fov*Math.PI/360),D=Math.max((L+1.7)/k/C.aspect,17.5)+W*.9; /* que hi càpiga sencera la vora de davant */cam+=(b.x*.1-cam)*Math.min(1,dt*3);
+    C.position.set(cam+Math.sin(tt*61)*shake*.5,D*.47+Math.sin(tt*47)*shake*.4,D*.89);C.lookAt(cam*.8,1.75,-.2);st.render()};
+  const tick=dt=>{step(dt);draw(dt)},wait=ms=>play(ms,tick);
   /* ---- el partit ---- */
   cs.forEach(c=>{if(!c.p.bot)A.mg(c.p,{g:'volei',eq:NM[c.e],col:CO[c.e]})});
-  PIL.normal.visible=true;const torn=[0,0];let qui=int(0,1),np=0,nr=0,sor=int(1,2);const prepara=()=>{dead=null;b.f=null;run=false;cua=[];bola.visible=true;serv=team(qui)[torn[qui]++%team(qui).length];cs.forEach(c=>{c.stun=c.cap=c.sw=c.win=c.sad=0;c.arm=null;c.y=0;if(c===serv){c.x=c.s*(L+.5);c.z=.4}else{c.x=c.hx;c.z=c.hz}c.yaw=-c.s*Math.PI/2;lab(c,c===serv?'TREU!':'TOCA!');c.af=null;c.tv.visible=false;c.ta.visible=c===serv&&!c.p.bot})};
+  PIL.normal.visible=true;const torn=[0,0];let qui=int(0,1),np=0,sor=int(1,2);const prepara=()=>{dead=null;b.f=null;run=false;bola.visible=true;serv=team(qui)[torn[qui]++%team(qui).length];cs.forEach(c=>{c.stun=c.cap=c.sw=c.win=c.sad=0;c.arm=null;c.y=0;if(c===serv){c.x=c.s*(L+.5);c.z=.4}else{c.x=c.hx;c.z=c.hz}c.yaw=-c.s*Math.PI/2;lab(c,c===serv?'TREU!':'TOCA!');c.af=null;c.tv.visible=false;c.ta.visible=c===serv&&!c.p.bot})};
   prepara();{const o=title(st,`${PR0?'Proveu-ho!':'Vòlei platja!'}<small>${PR0?'Prem quan es tanqui l\'anella':'Guanya qui faci '+PT+' punts'}</small>`);await wait(PR0?1500:2600);o()}if(!PR0)await count(st,tick);
   const t0=tt,SEC=PR0?50:VOLEI.SECS;
   for(;;){
@@ -1635,9 +1629,8 @@ async function volei(list){
     b.k='normal';if(!PR0&&np>=sor){b.k=pick(['coco','sindria']);sor=np+int(2,3)}for(const k in PIL)PIL[k].visible=k===b.k;
     if(b.k!=='normal'){A.sfx('ready');const o=title(st,b.k==='coco'?'Un coco!<small>Pesa molt: cau de cop</small>':'Una síndria!<small>Si toca a terra, esclata</small>');$('#s3 .ttl3').style.top='26%';await wait(1500);o()}
     run=true;const sv=serv;let w=sv.p.bot?rnd(.7,1.1):4;await play(90000,dt=>{if(serv&&(w-=dt)<=0)treu();tick(dt);return!dead});
-    const e=dead.e,f=dead.f;pts[e]++;np++;qui=e;hud();cua.on=.4;cs.forEach(c=>{lab(c,'TOCA!');if(c.e===e)c.win=2.6;else c.sad=2.6});afic.forEach(o=>o.h=1.8);
-    const fi=Math.max(...pts)>=PT||tt-t0>SEC&&pts[0]!==pts[1],bo=f.foc||ral>9;A.sfx('good');const o=title(st,`<span style="color:${CO[e]}">Punt!</span><small>${f.foc?'Remat de foc de '+A.esc(f.by.p.name)+'!':ral>9?ral+' tocs seguits!':NM[e]}</small>`);$('#s3 .ttl3').style.top='26%';await wait(PR0?1000:1300);o();
-    if(bo&&!PR0&&cua.length>9&&(nr<2||fi)){nr++;await repe()}
+    const e=dead.e,f=dead.f;pts[e]++;np++;qui=e;hud();cs.forEach(c=>{lab(c,'TOCA!');if(c.e===e)c.win=2.6;else c.sad=2.6});afic.forEach(o=>o.h=1.8);
+    const fi=Math.max(...pts)>=PT||tt-t0>SEC&&pts[0]!==pts[1];A.sfx('good');const o=title(st,`<span style="color:${CO[e]}">Punt!</span><small>${f.foc?'Remat de foc de '+A.esc(f.by.p.name)+'!':ral>9?ral+' tocs seguits!':NM[e]}</small>`);$('#s3 .ttl3').style.top='26%';await wait(PR0?1000:1300);o();
     if(fi)break}
   A.stop();run=false;const G=pts[0]>pts[1]?0:1;cs.forEach(c=>{c.v=0;if(c.e===G)c.win=20;else c.sad=20});afic.forEach(o=>o.h=9);{A.sfx('fanfare');const o=title(st,`<span style="color:${CO[G]}">${NM[G]}!</span><small>${pts[G]} a ${pts[1-G]}</small>`);$('#s3 .ttl3').style.top='24%';await wait(PR0?1300:2400);o()}
   /* tot l'equip té els mateixos daus, com a la corda */
