@@ -1227,7 +1227,7 @@ async function cec(list){
 /* =============== EL COTXE BOIG: curses per parelles amb pantalla partida. Un condueix (el cotxe accelera sol) i l'altre llança objectes; a mitja cursa es canvien els papers.
    Dos cotxes d'ogres fan nosa, però no compten. El circuit fa la volta a l'illa: platja, moll, jungla (amb una drecera per un pont estret), volcà i salt per sobre del riu de lava =============== */
 /* velocitats en metres per segon. W: mitja amplada de la pista; WD: de la drecera; VORA: metres d'herba fins al límit; GIR/DER: gir normal i derrapant (rad/s) */
-const KART={VOLTES:2,W:6.5,WD:3.3,VORA:4,VMAX:25,TURBO:35,HERBA:12,GIR:1.1,DER:.25,G:24,SECS:210};
+const KART={VOLTES:2,W:6.5,WD:3.3,VORA:4,VMAX:25,TURBO:35,HERBA:12,GIR:1.32,DER:.3,G:24,SECS:210};
 /* punts [x,z,alçada]. Si es toquen, s'han de repassar els trams de KZ, que van per número de mostra (una cada 2,5 m) */
 const PISTA=[[-70,96,2],[-10,100,2],[50,98,2],[104,84,2.6],[134,50,3.4],[146,16,3.8],[163,-7,4.6],[190,-15,5.4],[211,-36,6.4],[206,-65,7.2],[182,-82,7.6],[154,-75,7.6],[130,-54,7],[102,-28,6],[66,-4,6],[50,24,6],[22,42,6.5],[-6,36,7.5],[-20,10,9],[-4,-20,11.5],[30,-40,15],[42,-70,18.5],[20,-98,23],[-24,-104,27],[-66,-100,25.5],[-94,-84,22.5],[-103,-56,18.8],[-104.5,-34,16],[-114,-14,13.4],[-133,-5,11.6],[-152,1,10],[-166,14,8.8],[-168,32,7.8],[-156,46,6.6],[-136,51,5.4],[-118,65,4],[-102,85,2.8]],
   /* dreceres. w: mitja amplada; e: tram de pista per on s'hi entra; a i b: mostres de la pista on comença i on acaba.
@@ -1427,7 +1427,7 @@ async function kart(list){
     c.inv=Math.max(0,c.inv-dt);c.auto=Math.max(0,c.auto-dt);c.boost=Math.max(0,c.boost-dt);if(c.ru>0&&(c.ru-=dt)<=0){objecte(c);A.sfx('tick');c.bT=rnd(1,3.2)}
     if(c.fall>0){c.fall-=dt;c.y-=dt*(c.fo==='lava'?5:3);if(c.fall<=0)torna(c);return}
     if(!run&&!c.fi){c.v=0;return}
-    const bot=c.ogre||c.fi||c.auto>0||c.dr.bot;if(c.db>0)c.db-=dt;let s=bot?pilot(c,dt):c.jx,b=!bot&&c.db>0;/* el volant va cap on és el dit a poc a poc, i torna al centre una mica més ràpid: es pot aguantar el joystick tot el revolt sense anar a tocs */{const o=c.st||0;c.st=o+(s-o)*Math.min(1,dt*(bot?12:s*o<0||Math.abs(s)<Math.abs(o)?9:5))}s=c.st;
+    const bot=c.ogre||c.fi||c.auto>0||c.dr.bot;if(c.db>0)c.db-=dt;let s=bot?pilot(c,dt):c.jx,b=!bot&&c.db>0;/* el volant va cap on és el dit a poc a poc, i torna al centre una mica més ràpid: es pot aguantar el joystick tot el revolt sense anar a tocs */{const o=c.st||0;c.st=o+(s-o)*Math.min(1,dt*(bot?12:s*o<0||Math.abs(s)<Math.abs(o)?12:8))}s=c.st;
     /* copilot bot */
     if(c.it&&c.ru<=0&&!c.ogre&&c.cp.length&&c.cp.every(p=>p.bot)&&(c.bT-=dt)<=0){const pr=cs.some(o=>o!==c&&o.u-c.u>1&&o.u-c.u<14);usa(c,c.it==='platan'?-1:pr?1:-1)}
     const camp=c.P!==M&&!c.P.sh.aigua,fora=!c.air&&(camp||Math.abs(c.d)>c.w()+.4);
@@ -1440,15 +1440,17 @@ async function kart(list){
     /* com més apartat vas ja de la direcció del camí, menys gira: mantenint el joystick a fons no fas mai la volta sencera. I una part del revolt la fa el cotxe sol */
     c.dk=c.der?Math.min(1,(c.dk||0)+dt*3):0;/* rP, rI: el camí que guia l'ajuda. Si t'acostes a l'entrada d'una drecera, ja és el de la drecera */let rP=c.P,rI=c.i;if(c.P===M){const g=M.I(c.i);for(const P of SH){const h=P.sh;if(g<h.e[0]-3||g>h.e[1]||Math.abs(c.d)<3)continue;const a=P.lloc(c.x,c.z,Math.max(3,g-h.a));if(Math.abs(a.d)<h.w+(h.aigua?2.4:4)){rP=P;rI=a.i;break}}}
     const rA=rP.at(rI),dy=ang(Math.atan2(rA.tx,rA.tz)-c.yaw)||0,cap=(w,a,b)=>w*(1-sm(a,b,dy*Math.sign(w)));
-    let w=bot?s*1.7*Math.min(1,c.v/8):c.der?cap(c.der*(KART.DER+s*c.der*.65)*c.dk+s*KART.GIR*(1-c.dk),.6,1.25):cap(s*KART.GIR*Math.min(1,c.v/8),.4,1.15);
-    if(!bot&&!c.spin&&Math.abs(dy)<1){const o=rP.at(rI-1),n=rP.at(rI+2);w-=(c.der?.8:.4)*ang(Math.atan2(n.tx,n.tz)-Math.atan2(o.tx,o.tz))/(3*c.P.ds)*c.v}
+    let w=bot?s*1.7*Math.min(1,c.v/8):c.der?cap(c.der*(KART.DER+s*c.der*.75)*c.dk+s*KART.GIR*(1-c.dk),.6,1.25):cap(s*KART.GIR*Math.min(1,c.v/8),.75,1.45);
+    /* l'ajuda no porta mai la contrària: només empeny si el joystick és quiet o ja gira cap allà mateix. A l'entrada d'una drecera, gens: hi mana el jugador */
+    const pas=c.P===M&&SH.some(P=>{const g=M.I(c.i);return g>=P.sh.e[0]-8&&g<=P.sh.e[1]}),so=c.jx;
+    if(!bot&&!(c.spin>0)&&Math.abs(dy)<1&&(c.der||!pas)){const o=rP.at(rI-1),n=rP.at(rI+2),k=-ang(Math.atan2(n.tx,n.tz)-Math.atan2(o.tx,o.tz))/(3*c.P.ds)*c.v;if(c.der?k*c.der>0:k*so>=0)w+=(c.der?.7:.3)*k}
     if(c.air)w*=.45;c.yaw-=w*dt;
-    /* ajuda: com menys gires, més es posa el cotxe en la direcció de la pista */
-    if(!bot&&!c.der&&Math.abs(dy)<1.2)c.yaw+=dy*Math.min(1,dt*1.6)*Math.max(0,1-Math.abs(s)/.3);if(Math.abs(dy)>1.9){if((c.rev+=dt)>1)c.auto=.9}else c.rev=0;
+    /* amb el joystick quiet, o si ja el redreces tu, el cotxe es posa en la direcció de la pista a poc a poc */
+    if(!bot&&!c.der&&!pas&&Math.abs(dy)<.8&&(Math.abs(so)<.04||dy*so<0))c.yaw+=dy*Math.min(1,dt*1.3);if(Math.abs(dy)>1.9){if((c.rev+=dt)>1)c.auto=.9}else c.rev=0;
     c.x+=Math.sin(c.yaw)*c.v*dt;c.z+=Math.cos(c.yaw)*c.v*dt;
     let q=c.P.lloc(c.x,c.z,c.i),lim=c.P===D?0:W+KART.VORA;
     /* entrar a una drecera i tornar-ne */
-    if(c.P===M){const g=M.I(q.i);for(const P of SH){const h=P.sh;if(g<h.e[0]||g>h.e[1]||Math.abs(q.d)<(h.aigua?W-1:W+.4))continue;const a=P.lloc(c.x,c.z,Math.max(5,g-h.a));if(a.i>2&&a.i<26&&Math.abs(a.d)<h.w+(h.aigua?2.4:4)){c.mu=q.u;c.P=P;c.lx=Math.abs(a.d);q=a;break}}}
+    if(c.P===M){const g=M.I(q.i);for(const P of SH){const h=P.sh;if(g<h.e[0]||g>h.e[1]||Math.abs(q.d)<(h.aigua?W-1:W+.4))continue;const a=P.lloc(c.x,c.z,Math.max(5,g-h.a));/* només si el cotxe va més encarat a la drecera que a la pista */if(a.i>2&&a.i<26&&Math.abs(a.d)<h.w+(h.aigua?2.4:4)&&Math.abs(ang(a.yaw-c.yaw))<Math.abs(ang(q.yaw-c.yaw))){c.mu=q.u;c.P=P;c.lx=Math.abs(a.d);q=a;break}}}
     else{const h=c.P.sh,B=Math.floor(c.mu/M.N)*M.N,ini=q.i<c.P.N/2,a=M.lloc(c.x,c.z,B+(ini?h.a+q.i:h.b-(c.P.N-1-q.i)));if(Math.abs(a.d)<(ini?h.aigua?W-1.6:W:W+.4)&&a.i-B<h.b+12&&a.i-B>h.a-6){c.P=M;q=a}}
     /* l'entrada és un embut: qui hi arriba una mica desviat s'hi va encarrilant */lim=c.P===M?W+marge(M.I(q.i)):Math.max(c.P.sh.w+.45,c.lx=(c.lx||0)-dt*4);
     /* la panxa de l'ogre fa de trampolí */
@@ -1492,7 +1494,7 @@ async function kart(list){
     eq.forEach((c,i)=>{const s=Math.sin(c.cy),z=Math.cos(c.cy),v=VW[i];C.fov=f0+c.fv*9;C.position.set(c.x-s*B,c.cyy+(petit?3.9:4.6),c.z-z*B);const mn=m0.alt(C.position.x,C.position.z)+1.4;if(C.position.y<mn&&c.P===M&&!c.air)C.position.y=mn;C.lookAt(c.x+s*7,c.cyy+1.1,c.z+z*7);st.view(...v);
       if(c.mT>0&&(c.mT-=dt)<=0)put(c.h.ms,'');put(c.h.po,nt>1&&(run||c.fi)?['1r','2n','3r'][ord.indexOf(c)]:'');put(c.h.vo,c.fi?temps(c.fi):PR0?'Prova':`Volta ${clamp(Math.floor((c.u-KZ.START)/M.N)+1,1,VOL)}/${VOL}`);put(c.h.ob,c.ru>0?Object.values(OB)[Math.floor(tt*12)%3]:OB[c.it]||'');c.h.ob.style.opacity=c.it?1:.45});
     if(petit){R.setScissor(st.W/2,0,st.W/2,st.H/2)}R.setScissorTest(false);mapa()},tick=dt=>{mou(dt);pinta(dt)};
-  A.listen((p,d)=>{const c=of.get(p);if(!c||c.fi)return;if(p===c.dr){if(d.a==='mv'&&Array.isArray(d.v)){const x=clamp(+d.v[0]||0,-1,1);c.jx=Math.sign(x)*Math.pow(Math.abs(x),1.5)}if(d.a==='dr')c.db=d.v?.7:0}else if(d.a==='obj')usa(c,d.v>0?1:-1)});
+  A.listen((p,d)=>{const c=of.get(p);if(!c||c.fi)return;if(p===c.dr){if(d.a==='mv'&&Array.isArray(d.v)){const x=clamp(+d.v[0]||0,-1,1);c.jx=Math.sign(x)*Math.pow(Math.abs(x),1.3)}if(d.a==='dr')c.db=d.v?.7:0}else if(d.a==='obj')usa(c,d.v>0?1:-1)});
   /* graella de sortida: els equips davant, tots a la mateixa alçada; els ogres, darrere */
   eq.forEach((c,i)=>{const u=KZ.START-3,d=(i-(nt-1)/2)*4.2,p=M.pos(u,d);Object.assign(c,{x:p.x,y:p.y,z:p.z,yaw:p.yaw,cy:p.yaw,ty:p.yaw,i:Math.round(u),u,d,lane:d,laT:1.5})});cs.filter(c=>c.ogre).forEach((c,i)=>{const u=KZ.START-7,d=i?3:-3,p=M.pos(u,d);Object.assign(c,{x:p.x,y:p.y,z:p.z,yaw:p.yaw,ty:p.yaw,i:Math.round(u),u,d,lane:d,laT:2})});
   cs.forEach(c=>c.w=()=>c.P===M?W:c.P.sh.w);eq.forEach(rols);
