@@ -70,7 +70,7 @@ function css(){
 .simon i.on{opacity:1;transform:scale(1.06);box-shadow:0 0 40px currentColor}
 .zoomBox{width:min(380px,52vh);aspect-ratio:1;border-radius:30px;overflow:hidden;background:#fff3d1;border:6px solid #fff;box-shadow:0 10px 0 rgba(0,0,0,.3)}
 .zoomBox img{width:100%;height:100%;object-fit:contain;transition:transform 9s linear}
-.qopts{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:min(900px,100%)}
+.qopts{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:min(900px,100%)}.qopts.gr{grid-template-columns:1fr;gap:16px;width:600px;flex:none}#mg .qopts.gr>div{font-size:36px;line-height:1.05;min-height:62px}#mg .qopts.gr b{width:52px;height:52px;font-size:30px}
 #mgi{position:absolute;inset:0;z-index:39;display:grid;place-items:center;font-family:Nunito,sans-serif;background:repeating-conic-gradient(from 0deg at 50% 45%,rgba(255,255,255,.08) 0 10deg,transparent 10deg 20deg),radial-gradient(circle at 50% 40%,#5fd0ff,#1c6fd6)}
 #mgi .icard{position:relative;box-sizing:border-box;width:96vw;background:#fff8e8;border:4px solid #1f2d3d;border-radius:26px;box-shadow:0 8px 0 rgba(31,45,61,.35);padding:52px 24px 18px;color:#1f2d3d;display:grid;gap:26px;margin-top:34px}
 #mgi .iban{position:absolute;left:50%;top:-40px;transform:translateX(-50%);white-space:nowrap;font:400 clamp(36px,4.4vw,64px) "Titols",sans-serif;color:#1f2d3d;background:#fff;border-radius:20px;padding:4px 40px;box-shadow:0 4px 0 rgba(0,0,0,.12),0 10px 24px rgba(0,0,0,.14)}
@@ -84,8 +84,8 @@ function css(){
 @keyframes llest{50%{transform:scale(1.05)}}
 #ibadge{position:absolute;z-index:41;transform:translate(-50%,-32%);background:#ff5a5f;color:#fff;border:4px solid #1f2d3d;border-radius:99px;padding:1px 22px;font:400 clamp(17px,1.6vw,26px) "Titols",sans-serif;box-shadow:0 4px 0 rgba(31,45,61,.35);white-space:nowrap}
 #mg.prac{overflow:hidden;transform-origin:0 0}#board:has(#mgi) #mgSkip{top:8px;bottom:auto!important}
-#mgi .irule{flex:1;background:#fff;border:4px solid #1f2d3d;border-radius:18px;box-shadow:0 5px 0 rgba(31,45,61,.3);padding:8px 14px;font:800 calc(clamp(14px,min(1.6vw,2.85vh),46px)*var(--rf,1))/1.2 Nunito;text-align:left;display:flex;align-items:center;gap:12px}
-#mgi .irule b{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:#ff5a5f;color:#fff;border:3px solid #1f2d3d;font:400 22px "Titols";flex:none}
+#mgi .irule{flex:1;background:#fff;border:4px solid #1f2d3d;border-radius:18px;box-shadow:0 5px 0 rgba(31,45,61,.3);padding:8px 14px;font:800 calc(clamp(14px,min(1.75vw,3.1vh),46px)*var(--rf,1))/1.2 Nunito;text-align:left;display:flex;align-items:center;gap:12px}
+#mgi .irule b{display:grid;place-items:center;width:48px;height:48px;border-radius:12px;background:#ff5a5f;color:#fff;border:3px solid #1f2d3d;font:400 30px "Titols";flex:none}
 #mgi .iplayers{display:flex;gap:18px;flex-wrap:wrap;justify-content:center}
 #mgi .ipl{display:grid;justify-items:center;gap:6px}
 #mgi .ihd{width:70px;height:70px;border-radius:50%;border:4px solid #1f2d3d;overflow:hidden;}
@@ -163,8 +163,10 @@ async function iris(close,title,sobre){
     ll.animate({transform:['translateX(-60%)','translateX(60%)'],opacity:[0,.8,0]},{duration:1100,delay:w.length*130});
     await new Promise(r=>rawT(r,1300+w.length*130));if(el._n===id)B.tapat=false} /* rawT: si un joc s'atura mentrestant (halt), la transició no s'ha de quedar esperant per sempre */
 }
-/* al plató 3D el text ha de cabre dins la pantalla gegant: si és massa gros, s'encongeix */
-const body=h=>{const b=$('#mgBody');b.innerHTML=h;const e=b.firstElementChild;if(!MG3D.P3||!e)return;const k=Math.min(1,(b.clientHeight-40)/e.offsetHeight,(b.clientWidth-40)/e.offsetWidth);if(k<1)e.style.zoom=k};
+/* al plató 3D el text ha d'omplir la pantalla gegant sense sortir-ne: creix (fins a 1,9) o s'encongeix. A baix es guarda lloc per al temps, menys si el joc ja en deixa per a la resposta (mmRes). El que ja ocupa tota l'alçada (galeria, llenç) no creix */
+const body=h=>{const b=$('#mgBody');b.innerHTML=h;const e=b.firstElementChild;if(!MG3D.P3||!e)return;const s=e.style,W=b.clientWidth,H=b.clientHeight,cap=(h,w)=>Math.min(h/e.offsetHeight,w/e.offsetWidth);let k=0;
+  if(!s.height){s.width='max-content';s.maxWidth=W*.8+'px';k=Math.min(1.9,cap(H-(e.querySelector('#mmRes')?40:110),W-60))}
+  k=Math.max(k,Math.min(1,cap(H-40,W-40)));if(k!==1)s.zoom=k};
 /* el ninot prem el botó del faristol */
 const hit=p=>{if(MG3D.P3)MG3D.P3.hit(p)};
 const info=t=>{$('#mgInfo').textContent=t};
@@ -241,11 +243,11 @@ async function banderes(list){
   /* una de fàcil, dues de mitjanes, una de difícil i una d'impossible; a la prova, només la fàcil */
   const pts=new Map(list.map(p=>[p,0])),tm=new Map(pts),qs=(PRAC?[[1,1]]:[[1,1],[2,2],[3,1],[4,1]]).flatMap(([l,k])=>fresh('flags'+l,FLAGS.filter(f=>f[2]===l),k)),LV=['Fàcil','Mitjana','Difícil','Impossible'],L=['A','B','C','D'],LC=['#ff5a5f','#ffb400','#2ec4b6','#3a86ff'];let n=0;
   /* les imatges, a punt abans de començar: el temps no pot córrer sense que es vegi la bandera */
-  const src=c=>'flags/'+c+'.webp',ims=qs.map(q=>{const i=new Image();i.src=src(q[0]);return i.decode().catch(e=>console.warn('bandera',q[0],e.message))});await Promise.race([Promise.all(ims),sleep(5000)]);
+  const src=c=>'flags/'+c+'.webp',ims=qs.map(q=>{const i=new Image();i.src=src(q[0]);return i});await Promise.race([Promise.all(ims.map((i,j)=>i.decode().catch(e=>console.warn('bandera',qs[j][0],e.message)))),sleep(5000)]);
   for(const [cc,right,lv,like] of qs){
     n++;const opts=shuffle([right,...like]);
-    info('Bandera '+n+' de '+qs.length+' · '+LV[lv-1]);foot(list,null,p=>nPts(pts.get(p)));
-    body(`<div style="display:grid;gap:14px;justify-items:center;width:100%"><div class="big" style="font-size:clamp(26px,3vw,40px)"><small style="font-size:.6em;opacity:.85">${LV[lv-1]} · </small>De quin país és aquesta bandera?</div><img src="${src(cc)}" alt="" style="height:min(32vh,360px);border-radius:12px;border:5px solid #fff;box-shadow:0 10px 0 rgba(0,0,0,.25)"><div class="qopts" style="margin-top:8px">${opts.map((x,i)=>`<div id="qo${i}"><b style="background:${LC[i]}">${L[i]}</b>${esc(x)}<span class="who"></span></div>`).join('')}</div></div>`);
+    const im=ims[n-1],bh=Math.round(Math.min(420,680*(im.naturalHeight||2)/(im.naturalWidth||3)));info('Bandera '+n+' de '+qs.length+' · '+LV[lv-1]);foot(list,null,p=>nPts(pts.get(p)));
+    body(`<div style="display:grid;gap:14px;justify-items:center;width:100%"><div class="big" style="font-size:clamp(26px,3vw,40px)"><small style="font-size:.6em;opacity:.85">${LV[lv-1]} · </small>De quin país és aquesta bandera?</div><div style="display:flex;gap:44px;align-items:center;margin-top:8px"><img src="${src(cc)}" alt="" style="height:${bh}px;flex:none;border-radius:12px;border:5px solid #fff;box-shadow:0 10px 0 rgba(0,0,0,.25)"><div class="qopts gr">${opts.map((x,i)=>`<div id="qo${i}"><b style="background:${LC[i]}">${L[i]}</b>${esc(x)}<span class="who"></span></div>`).join('')}</div></div></div>`);
     const ans=new Map(),t0=Date.now();
     mgAll(list,{g:'quiz',title:'De quin país és la bandera?',opts:opts.map((x,i)=>({id:String(i),name:x}))});
     listen((p,d)=>{if(d.a==='choice'&&!ans.has(p)){ans.set(p,{v:+d.v,t:Date.now()});mg(p,{g:'msg',msg:'Resposta enviada!'})}});
@@ -421,20 +423,20 @@ async function dibuixa(list){
     if(dr.bot){botDraw=pickOne(DRAW.filter(d=>!used.has(norm(d.w[0]))));word=botDraw.w[0]}
     else{ /* el dibuixant tria entre una de fàcil, una de mitjana i una de difícil (10 s; si no tria, la fàcil) */
       const ops=[0,1,2].map(nova);let ch=-1;if(MG3D.P3)MG3D.P3.painter(dr);info('Ronda '+n+' de '+order.length);
-      body(`<div class="big" style="font-size:clamp(34px,4vw,56px)">${esc(dr.name)} tria què dibuixarà... ✏️</div>`);
+      body(`<div class="big" style="font-size:clamp(34px,4vw,56px);padding-left:2.2em">${esc(dr.name)}<br>tria què dibuixarà... ✏️</div>`);
       list.filter(p=>p!==dr).forEach(p=>mg(p,{g:'msg',msg:dr.name+' està triant què dibuixarà ✏️'}));
       mg(dr,{g:'choice',title:'Tria què vols dibuixar',opts:ops.map((w,i)=>({id:String(i),name:w+['  · fàcil','  · mitjana','  · difícil, +1 punt'][i]}))});
       listen((p,d)=>{if(p===dr&&d.a==='choice'&&ops[+d.v]&&ch<0)ch=+d.v});
       const tc=Date.now();while(ch<0&&Date.now()-tc<10000)await sleep(150);stop();lvl=Math.max(0,ch);word=ops[lvl]}
     used.add(norm(word));
     if(MG3D.P3)MG3D.P3.painter(dr);info('Ronda '+n+' de '+order.length+' · dibuixa '+dr.name+'! Els altres, endevineu');foot(list,p=>p===dr?'ok':'',p=>nPts(pts.get(p)));
-    body(`<div style="display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:10px;width:100%"><canvas id="dc" width="900" height="600" style="width:min(720px,100%);aspect-ratio:3/2;background:${PAPER};border-radius:24px;box-shadow:0 10px 0 rgba(0,0,0,.3)"></canvas></div>`);
+    body(`<div style="display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:10px;width:100%"><canvas id="dc" width="900" height="600" style="width:720px;aspect-ratio:3/2;background:${PAPER};border-radius:24px;box-shadow:0 10px 0 rgba(0,0,0,.3)"></canvas></div>`);
     const c=$('#dc'),g=c.getContext('2d');g.lineCap='round';g.lineJoin='round';
     let S=[],live=true,full=null; /* S: els traços, per poder-los desfer */
     const got=new Map(),t0=Date.now(),D=PRAC?20000:list.length>=6?30000:40000,k=Math.floor(Math.random()*1e9),of=list.length-1,secs=()=>Math.max(1,Math.ceil((D-(Date.now()-t0))/1000));
     /* pista: quantes lletres té, i cada 10 s se'n destapa una */
-    const lletra=ch=>/[ -]/.test(ch),shown=new Set();const hintEl=document.createElement('div');hintEl.style.cssText="position:fixed;right:7.5vw;top:9vh;z-index:5;background:#fff;border-radius:16px;padding:10px 14px;box-shadow:0 5px 0 rgba(0,0,0,.2);font:400 22px 'Titols',sans-serif;letter-spacing:.25em;color:#1f2d3d;white-space:nowrap";
-    const tapada=()=>[...word].map((ch,i)=>ch===' '?'\u00a0':lletra(ch)||shown.has(i)?ch.toUpperCase():'_').join(''),drawHint=()=>{hintEl.textContent=tapada()};drawHint();$('#mg').appendChild(hintEl);
+    const lletra=ch=>/[ -]/.test(ch),shown=new Set();const hintEl=document.createElement('div');hintEl.style.cssText="position:fixed;right:6.6vw;top:8vh;z-index:5;background:#fff;border-radius:16px;padding:.7vw .8vw;box-shadow:0 5px 0 rgba(0,0,0,.2);font:400 "+Math.max(1.1,Math.min(2.4,15.5/(.85*Math.max(...word.split(' ').map(x=>x.length))))).toFixed(2)+"vw/1.2 'Titols',sans-serif;letter-spacing:.25em;color:#1f2d3d;text-align:center;max-width:17.5vw;box-sizing:border-box";
+    const tapada=()=>[...word].map((ch,i)=>ch===' '?'\u00a0':lletra(ch)||shown.has(i)?ch.toUpperCase():'_').join(''),drawHint=()=>{hintEl.textContent=tapada().replace(/\u00a0/g,' ')};drawHint();$('#mg').appendChild(hintEl);
     const hintIv=setInterval(()=>{const left=[...word].map((ch,i)=>i).filter(i=>!shown.has(i)&&!lletra(word[i]));if(left.length>2){shown.add(left[Math.floor(Math.random()*left.length)]);drawHint();X.sfx('tick')}},10000);
     const llapis=()=>mg(dr,{g:'drawer',word,k,secs:secs(),fet:got.size,of}); /* amb la mateixa k, el mòbil només canvia el recompte: no toca el dibuix */
     const bo=p=>{got.set(p,Date.now());X.sfx('good');foot(list,q=>q===dr||got.has(q)?'ok':'',q=>nPts(pts.get(q)));if(!dr.bot)llapis()};
@@ -461,6 +463,7 @@ async function dibuixa(list){
     const gua=new Map(list.map(p=>[p,0]));[...got.keys()].forEach((p,i)=>gua.set(p,Math.max(1,3-i)));if(got.size)gua.set(dr,Math.max(1,Math.round(3*got.size/of))+(lvl===2?1:0));
     list.forEach(p=>pts.set(p,pts.get(p)+gua.get(p)));
     {const o=document.createElement('canvas');o.width=600;o.height=400;const h=o.getContext('2d');h.fillStyle=PAPER;h.fillRect(0,0,600,400);h.drawImage(c,0,0,600,400);gal.push({p:dr,word,src:o.toDataURL('image/png')})}
+    $('#dc').parentNode.style.zoom=1; /* el dibuix torna a la mida d'abans: a dalt hi va la paraula i a baix els punts */
     /* la paraula es destapa lletra a lletra, i després els punts */
     $('#mgBody').insertAdjacentHTML('beforeend',`<div class="big" id="dEra" style="position:absolute;top:8px;background:#ffc93c;color:#1f2d3d;border-radius:20px;padding:4px 30px;font-size:44px;letter-spacing:.08em;white-space:nowrap"></div>`);
     const era=()=>{const e=$('#dEra');if(e)e.textContent=tapada()};era();await sleep(350);
@@ -530,7 +533,7 @@ async function mentider(list){
     /* pistes d'una en una: l'impostor mai no és el primer, així sempre té alguna cosa per agafar-se (a la prova, primer els que tenen mòbil) */
     const ord=shuffle(list);if(PRAC)ord.sort((a,b)=>!!a.bot-!!b.bot);if(ord[0]===liar)[ord[0],ord[1]]=[ord[1],ord[0]];
     const secret=p=>p===liar?'Ets l\'IMPOSTOR! Pista: '+(HINT[w]||'?').toUpperCase():'La paraula és: '+w.toUpperCase();
-    const cards=cur=>`<div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:center">${ord.map((p,i)=>`<div style="background:${p===cur?'#ffd166':'rgba(255,255,255,.16)'};color:${p===cur?'#1f2d3d':'#fff'};${cur&&p!==cur&&!clue.has(p)?'opacity:.55;':''}border-radius:18px;padding:10px 18px;display:flex;align-items:center;gap:12px;font:400 42px 'Titols'">${headHTML(p,72)}<span><small style="font:800 20px Nunito;opacity:.8">${i+1}. ${esc(p.name)}</small><br>${esc(clue.get(p)||(p===cur?'...':'—'))}</span></div>`).join('')}</div>`;
+    const cards=cur=>`<div style="display:grid;grid-template-columns:repeat(${ord.length>4?3:ord.length},auto);gap:12px;justify-content:center">${ord.map((p,i)=>`<div style="background:${p===cur?'#ffd166':'rgba(255,255,255,.16)'};color:${p===cur?'#1f2d3d':'#fff'};${cur&&p!==cur&&!clue.has(p)?'opacity:.55;':''}border-radius:18px;padding:10px 18px;display:flex;align-items:center;gap:12px;font:400 42px 'Titols'">${headHTML(p,72)}<span><small style="font:800 20px Nunito;opacity:.8">${i+1}. ${esc(p.name)}</small><br>${esc(clue.get(p)||(p===cur?'...':'—'))}</span></div>`).join('')}</div>`;
     const rt=PRAC?'':`<div class="big" style="font-size:28px;color:#ffd166">Ronda ${r+1} de ${rounds}</div>`;
     info('Ronda '+(r+1)+' de '+rounds+' · hi ha un impostor entre vosaltres');foot(list,null,p=>nPts(pts.get(p)));
     body(`<div class="big" style="font-size:clamp(30px,3.8vw,54px)">${rt}Mireu la vostra paraula al mòbil<br><small style="font:800 22px Nunito;opacity:.85">Per torns, cadascú dirà UNA pista. L'impostor no sap la paraula... i ha de dissimular!</small></div>`);
@@ -690,7 +693,7 @@ function cdiu(a,b){const g=[0,1,2].map(i=>{const c=[...a];c[i]=b[i];return cscor
 const CMEM=3; /* aquesta ronda és de memòria */
 async function color(list){
   const pts=new Map(list.map(p=>[p,0])),rec=new Map(),tot=p=>nPts(pts.get(p)),R=PRAC?1:3,H0=Math.random()*360,ttl=r=>PRAC?'':`<div class="big" style="font-size:30px;color:#ffd166">Color ${r} de ${R}${r===CMEM?' · de memòria':''}</div>`;
-  const show=(r,box,txt)=>body(`<div style="display:grid;gap:14px;justify-items:center">${ttl(r)}<div style="width:min(420px,46vh);aspect-ratio:1;border-radius:40px;${box}</div><div class="big" style="font-size:34px">${txt}</div></div>`);
+  const show=(r,box,txt)=>body(`<div style="display:grid;gap:14px;justify-items:center">${ttl(r)}<div style="width:min(860px,92vh);aspect-ratio:2;border-radius:40px;${box}</div><div class="big" style="font-size:34px">${txt}</div></div>`);
   for(let r=1;r<=R;r++){
     /* colors ben diferents entre rondes: tons separats 120° */
     const tg=PRAC?[200,75,50]:[Math.floor((H0+r*120+(Math.random()-.5)*30)%360),45+Math.floor(Math.random()*45),35+Math.floor(Math.random()*35)],mem=r===CMEM,ple=`background:${hslS(tg)};border:8px solid #fff;box-shadow:0 12px 0 rgba(0,0,0,.3)">`;
@@ -810,15 +813,15 @@ function findTies(ranked){
 }
 /* =============== instruccions i exemples animats =============== */
 const HOW={
-  memory:{d:'choice',t:['Per torns. Al mòbil tens les cartes a la mateixa posició que a la tele: toca\'n 2. Tens 7 s per a cada una.','Si fan parella te les quedes i tornes a tirar, fins a 2 parelles seguides. Si no, passa el torn.','Cada parella val 1 punt, i la d\'or 👑 en val 2. Guanya qui en tingui més. Si hi ha empat, es tira el dau.']},
-  banderes:{d:'choice',t:['5 banderes: una de fàcil, dues de mitjanes, una de difícil i una d\'impossible. Tens 12 segons (l\'última, 10).','Tria el país al mòbil.','1 punt per encert. Si hi ha empat, guanya qui ha respost més ràpid.']},
-  calcula:{d:'type',t:['5 preguntes amb resposta numèrica, cada cop més difícils. Tens 18 segons.','Escriu el número al mòbil. El pots canviar mentre falti algú.','A cada pregunta: 3 punts per a qui s\'hi acosta més, 2 per al segon i 1 per al tercer. Si l\'encertes exacte, 1 punt més.']},
-  dibuixa:{d:'draw',t:['Cadascú dibuixa una vegada una paraula secreta al mòbil, i es veu a la tele.','Tries entre 3 paraules: la difícil et dona 1 punt més si algú l\'encerta. Els altres escriuen què creuen que és: 40 segons (30 si sou 6 o més).','3 punts per al primer que ho endevina, 2 per al segon i 1 per als altres. Qui dibuixa en guanya fins a 3, segons quanta gent ho encerti.']},
-  mentider:{d:'type',t:['Tothom rep la mateixa paraula menys l\'impostor, que només té una pista difícil.','Per torns, cadascú escriu una paraula-pista (20 s) i surt a la tele. No es poden repetir. Després voteu qui és l\'impostor (25 s).','2 punts si votes bé l\'impostor. L\'impostor en guanya 3 si s\'escapa, o 1 si l\'enxampeu però endevina la paraula. Són 3 rondes.']},
-  mesmenys:{d:'choice',t:['Surten dues coses del mateix tema, i una amb el número tapat. El tema canvia cada 3 rondes.','Tria si en té MÉS o MENYS, o si va ser ABANS o DESPRÉS (10 segons). Tens 2 vides: cada errada en treu una. Si falleu tots, ningú en perd cap.','Guanya l\'últim que queda. Com a molt són 10 rondes: si en queden uns quants, guanya qui té més vides i, si empaten, qui ha trigat més a fallar.']},
-  color:{d:'slider',t:['3 colors, 22 segons cadascun. L\'últim només el veureu 4 segons: s\'ha de fer de memòria!','Mou les 3 barres del mòbil (to, intensitat, llum) fins que sigui igual i prem Enviar. Encara el pots canviar mentre falti algú.','Cada color et dona un percentatge d\'encert, i cada 1 % és un punt. Guanya qui en suma més. Si no envies, val el que tinguis al final.']},
-  atura:{d:'stop',t:['Són 3 rondes. La tele et demana un temps, entre 5 i 10 segons. A l\'última, amb decimals!','Als 3 segons baixa el teló i tapa el cronòmetre: compta mentalment i prem PARA! quan creguis que hi ets.','Guanya qui s\'equivoca de menys segons sumant les 3 rondes (3 per ronda com a màxim). Si no prems, comptes 3.']},
-  mapa:{d:'map',t:['3 ciutats del món (fàcil, mitjana i difícil), 25 segons cadascuna. Fes zoom al mapa del mòbil, toca on creguis que és i confirma. Si no confirmes, val l\'últim punt que hagis posat.','Cada ciutat val fins a 100 punts: en perds 1 per cada 50 km que fallis. A 5.000 km o més, zero.','Guanya qui suma més punts amb les 3 ciutats. Si hi ha empat, es tira el dau.']}
+  memory:{d:'choice',t:['Quan et toqui, toca 2 cartes al mòbil. Són al mateix lloc que a la tele.','Si fan parella, tornes a tirar (màxim 2 seguides).','1 punt per parella; la d\'or 👑 en val 2. Guanya qui en té més.']},
+  banderes:{d:'choice',t:['Surt una bandera a la tele. Cada cop són més difícils!','Tria el país al mòbil abans que s\'acabi el temps.','1 punt per encert. Si empateu, guanya el més ràpid.']},
+  calcula:{d:'type',t:['Llegeix la pregunta: la resposta sempre és un número.','Escriu-lo al mòbil. Tens 18 segons.','Punts per als 3 que s\'hi acosten més, i 1 de regal si el claves.']},
+  dibuixa:{d:'draw',t:['Un tria una paraula i la dibuixa al mòbil.','Els altres escriuen què és. Com més ràpid, més punts!','Si t\'ho endevinen, qui dibuixa també guanya punts.']},
+  mentider:{d:'type',t:['Tots teniu la mateixa paraula, menys l\'impostor.','Per torns, escriviu una pista. Després, voteu qui és l\'impostor.','2 punts si l\'enxampes. Si s\'escapa, l\'impostor en guanya 3.']},
+  mesmenys:{d:'choice',t:['Surten dues coses, i una té el número tapat.','Tria si en té MÉS o MENYS. Tens 10 segons.','Cada errada et treu una vida, i en tens 2. Guanya l\'últim que queda!']},
+  color:{d:'slider',t:['Mira bé el color de la tele. L\'últim, de memòria!','Mou les 3 barres del mòbil fins que sigui igual i envia\'l.','Com més s\'assembla, més punts.']},
+  atura:{d:'stop',t:['La tele et diu un temps, i als 3 segons es tapa el cronòmetre.','Compta mentalment i prem PARA!','Són 3 rondes. Guanya qui s\'equivoca de menys.']},
+  mapa:{d:'map',t:['La tele diu una ciutat. Tens 25 segons.','Fes zoom al mapa del mòbil, toca on és i confirma.','Com més a prop, més punts. Són 3 ciutats.']}
 };
 
 /* què es toca al mòbil a cada joc: surt abans de provar-lo. Una o dues coses, molt curtes */
