@@ -868,7 +868,7 @@ async function readyScreen(g,list){
   const I=document.createElement('div');I.id='mgi';
   /* sota la prova hi ha el vídeo del joc (o l'exemple animat): es veu mentre carrega, o si la prova fallés */
   I.innerHTML=`<div class="icard"><div class="iban">${esc(g.name)}</div>
-    <div class="irow"><div class="ivid"><div class="demo">${demoHTML(h.d)}</div>${['golf','cadires','pica','talla','corda','castellers','cec','kart','volei','tira'].includes(g.id)?'':`<video src="mgv/${g.id}.mp4?v=1" autoplay muted loop playsinline></video>`}</div><div class="irules">${h.t.map((x,i)=>`<div class="irule"><b>${i+1}</b><span>${esc(x)}</span></div>`).join('')}</div></div>
+    <div class="irow"><div class="ivid"><div class="demo">${demoHTML(h.d)}</div>${['golf','cadires','pica','talla','corda','castellers','cec','kart','volei','tira','comba'].includes(g.id)?'':`<video src="mgv/${g.id}.mp4?v=1" autoplay muted loop playsinline></video>`}</div><div class="irules">${h.t.map((x,i)=>`<div class="irule"><b>${i+1}</b><span>${esc(x)}</span></div>`).join('')}</div></div>
     <div class="ifoot"><div class="iplayers">${pl()}</div><div class="ihint">Proveu-lo amb el mòbil!<small>Quan ho tingueu clar, premeu «Estic llest!»</small></div><button id="rdGo" class="ibtn">Començar ja</button></div></div>`;
   B.appendChild(I);const v=I.querySelector('video');if(v)v.onerror=()=>v.remove();
   const bd=document.createElement('div');bd.id='ibadge';bd.textContent='🎮 PROVA · no compta';B.appendChild(bd);
@@ -965,7 +965,8 @@ const GAMES=[
   {id:'cec',icon:'🔦',name:'El cec i el guia',desc:'Un corre a les fosques i l\'altre el guia cridant amb el mapa al mòbil',color:'#4b3f9e',run:J3.cec},
   {id:'kart',icon:'🏎️',name:'Cotxe boig',desc:'Per parelles: un condueix i l\'altre llança plàtans i cocos',color:'#ff7a3d',run:J3.kart},
   {id:'volei',icon:'🏐',name:'Vòlei platja',desc:'Per equips: rebeu i remateu just quan es tanqui l\'anella',color:'#f2b134',run:J3.volei,proves:1},
-  {id:'tira',icon:'🎯',name:'Tiraxines',desc:'Per equips: surts volant i has de caure en picat a una diana de dards gegant que gira',color:'#2ba9cd',run:J3.tira,proves:1}
+  {id:'tira',icon:'🎯',name:'Tiraxines',desc:'Per equips: surts volant i has de caure en picat a una diana de dards gegant que gira',color:'#2ba9cd',run:J3.tira,proves:1},
+  {id:'comba',icon:'🤸',name:'Comba gegant',desc:'Per equips: salteu la corda que fan girar els ogres i aguanteu més que els altres',color:'#ff8a2b',run:J3.comba,proves:1}
 ];
 /* =============== MÉS REPERTORI (desembre 2026) =============== */
 /* Més o menys: temes nous, sense empats dins de cada tema */
@@ -1100,7 +1101,7 @@ let last=[],timers=new Set();
 /* quins minijocs tenen gràcia amb n jugadors: amb 5 o 6, Salta amunt parteix massa la pantalla; amb 2, els de grup no funcionen */
 /* Castellers, fins a 4 */
 /* Estirar la corda va per equips: només amb 4 o 6 */
-const fits=(g,n)=>!g.proves&&!(['cec','kart','volei','tira'].includes(g.id)&&n!==4&&n!==6)&&!(n>4&&['salta','castellers'].includes(g.id))&&!(g.id==='corda'&&n!==4&&n!==6)&&!(n<3&&['mentider','dibuixa'].includes(g.id))&&!(n<4&&g.id==='cadires');
+const fits=(g,n)=>!g.proves&&!(['cec','kart','volei','tira','comba'].includes(g.id)&&n!==4&&n!==6)&&!(n>4&&['salta','castellers'].includes(g.id))&&!(g.id==='corda'&&n!==4&&n!==6)&&!(n<3&&['mentider','dibuixa'].includes(g.id))&&!(n<4&&g.id==='cadires');
 /* desa els rècords de la partida i, si algú ha batut el millor de tots, ho anuncia a la tele i al seu mòbil */
 async function newRecord(g,list){
   let r=null;try{r=await Records.add(g.id,list,charOf)}catch(e){console.error('rècords',e)}if(!r)return;
@@ -1126,7 +1127,7 @@ window.Minigames={irisWarm,
     const g=forced?GAMES.find(x=>x.id===forced)||GAMES[0]:pool[Math.floor(Math.random()*pool.length)];
     list.forEach(p=>{delete p.mgTie;delete p.mgRes;delete p.mgRec;delete p.mgEq;if(!ctx.duel)delete p.mgDau});/* duel per equips: els equips ja vénen triats */if(ctx.equips)ctx.equips.forEach((t,e)=>t.forEach(p=>p.mgEq=e));played.delete(g.id);played.add(g.id); /* al final de la llista: l'últim jugat */
     last=[g.id,...last].slice(0,2);
-    X.sfx('zone');if(window.Board3D)Board3D.covered=true; /* l'illa queda quieta des que es comença a tapar: si no, es continuava dibuixant a sota i la transició anava a batzegades */await iris(true,g.name);screen(g.name,g.desc,g.color);const eqs=['corda','volei','tira'].includes(g.id);if(!eqs)await iris(false);
+    X.sfx('zone');if(window.Board3D)Board3D.covered=true; /* l'illa queda quieta des que es comença a tapar: si no, es continuava dibuixant a sota i la transició anava a batzegades */await iris(true,g.name);screen(g.name,g.desc,g.color);const eqs=['corda','volei','tira','comba'].includes(g.id);if(!eqs)await iris(false);
     let skipRes;const skipP=new Promise(r=>skipRes=r);
     const doSkip=()=>{halt();skipRes('skip')};
     const quit=()=>{if(!ctx.practice)return;const o=$('#mgSkip');if(o)o.remove();const b=document.createElement('button');b.textContent='✖ Sortir del joc';b.id='mgSkip';b.style.cssText='position:absolute;bottom:14px;left:18px;z-index:42;min-height:44px;padding:0 18px;font-size:18px;background:#1f2d3d';b.onclick=doSkip;$('#board').appendChild(b)};quit();

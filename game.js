@@ -18,7 +18,7 @@ const pose=(p,k,ms=2800)=>{if(window.Board3D&&Board3D.pose)Board3D.pose(p,k,ms)}
    el duel de la muntanya on s'hi cau de veritat (després de la cova tothom tira des del mateix lloc) */
 const LAYOUT='SNNANZNRNINTNNDNNJNN'+'NNYLNJNTNHNWNDNINENN'+'ANINXNNDNENRNNQNNIKF'; /* abans del cim: OVNI i −6 */
 /* el primer duel (platja) és d'1 contra 1; els altres, per equips si sou 4 o més */
-const DUEL1=LAYOUT.indexOf('D'),EQUIP=['corda','cec','kart','volei','tira'];
+const DUEL1=LAYOUT.indexOf('D'),EQUIP=['corda','cec','kart','volei','tira','comba'];
 const N=LAYOUT.length, LAST=N-1, NEED=6;
 const TYPE={
   S:{fill:'#ffffff',side:'#c9d6dc',txt:''},N:{fill:'#fff3d1',side:'#d9b46a',txt:''},
@@ -644,7 +644,7 @@ async function duelEquips(p,others){
   say('Duel per equips!',p.name+' tria joc i companys');
   center(`<div class="toy" style="padding:24px 30px;text-align:center;pointer-events:auto"><div class="ttl" style="font-size:42px">Duel per equips!</div><div style="font-weight:800;margin:6px 0 16px">${esc(p.name)} tria el joc. Si guanya el seu equip: +5 per a ells i −5 per als rivals</div>${gameCards(opts)}</div>`);
   const g=await tria('Tria el joc del duel',opts);center('');
-  let R=[...others];const A=[p],treu=x=>{R=R.filter(y=>y!==x);return x},mida=R.length===5&&['corda','volei','tira'].includes(g.id)?3:2;
+  let R=[...others];const A=[p],treu=x=>{R=R.filter(y=>y!==x);return x},mida=R.length===5&&['corda','volei','tira','comba'].includes(g.id)?3:2;
   while(A.length<mida)A.push(treu(await tria(A.length>1?'I qui més?':'Amb qui fas equip?',R)));
   if(others.length===4)treu(await tria('Qui descansa?',R));
   R.sort(()=>Math.random()-.5);
