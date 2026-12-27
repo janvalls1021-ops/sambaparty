@@ -5,7 +5,7 @@
 const T=()=>window.THREE,TAU=Math.PI*2,$=s=>document.querySelector(s);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,k)=>a+(b-a)*k,ease=k=>k*k*(3-2*k),rnd=(a,b)=>a+Math.random()*(b-a),int=(a,b)=>Math.floor(rnd(a,b+1));
 const pick=a=>a[Math.floor(Math.random()*a.length)],dec=v=>v.toFixed(1).replace('.',',');
-let A=null,R=null,CUR=null;const PR=()=>window.Board3D?Board3D.pr('m-'+(MG3D.id||'')):Math.min(2,devicePixelRatio||1),SPR=()=>PR()*(window.MG3D&&MG3D.q||1); /* MG3D.q: la prova en petit, a menys resolució */
+let A=null,R=null,CUR=null,GM=null; /* GM: rellotge de la gràfica (lod.js) */const PR=()=>window.Board3D?Board3D.pr('m-'+(MG3D.id||'')):Math.min(2,devicePixelRatio||1),SPR=()=>PR()*(window.MG3D&&MG3D.q||1); /* MG3D.q: la prova en petit, a menys resolució */
 
 /* ---------- escenari: un sol motor per a tots els jocs ---------- */
 function css(){if($('#s3css'))return;const st=document.createElement('style');st.id='s3css';st.textContent=`
@@ -28,11 +28,12 @@ function css(){if($('#s3css'))return;const st=document.createElement('style');st
 /* textures que han pujat a la gràfica durant aquest joc: també s'han d'alliberar les que ja no són a l'escena (rètols canviats a mitja partida) */
 const PUJA=new Set();{const P=window.THREE.Texture.prototype,add=P.addEventListener;P.addEventListener=function(t,f){if(t==='dispose'&&CUR&&!this.isDepthTexture&&!this.isRenderTargetTexture)PUJA.add(this);return add.call(this,t,f)}}
 const VIST=new WeakMap();let NJ=0;function frees(m){for(const k in m){const t=m[k];if(!t||!t.isTexture)continue;const v=VIST.get(t);if(v===undefined){VIST.set(t,NJ);t.dispose()}else if(v!==NJ)VIST.set(t,-1)}}
-function end(){if(!CUR)return;NJ++;const c=CUR;CUR=null;P3=null;if(c.sh)c.sh.off();c.sun.shadow.dispose();const M=$('#mg');if(M)M.classList.remove('p3');c.ro.disconnect();c.S.traverse(o=>{if(o.isBatchedMesh)o.dispose();else if(o.isMesh&&!o.userData.keep)o.geometry.dispose();if(o.isInstancedMesh)o.dispose();if(o.isSkinnedMesh)o.skeleton.dispose();if(o.material)for(const m of[].concat(o.material))frees(m)});frees([...PUJA]);PUJA.clear();if(window.Board3D)Board3D.paused=false}
+/* la prova es dibuixa a menys resolució (MG3D.q): el que hi triga la gràfica diu quina nitidesa aguantarà la partida de debò */
+function end(){if(!CUR)return;if(GM&&(MG3D.q||1)<1&&window.Board3D)Board3D.fit('m-'+(MG3D.id||''),GM.ms(),SPR());NJ++;const c=CUR;CUR=null;P3=null;if(c.sh)c.sh.off();c.sun.shadow.dispose();const M=$('#mg');if(M)M.classList.remove('p3');c.ro.disconnect();c.S.traverse(o=>{if(o.isBatchedMesh)o.dispose();else if(o.isMesh&&!o.userData.keep)o.geometry.dispose();if(o.isInstancedMesh)o.dispose();if(o.isSkinnedMesh)o.skeleton.dispose();if(o.material)for(const m of[].concat(o.material))frees(m)});frees([...PUJA]);PUJA.clear();if(window.Board3D)Board3D.paused=false}
 function stage(o){
   const THREE=T(),H3='<div id="s3"><div class="hud"></div></div>';end();css();if(o.into)o.into.innerHTML=H3;else if(o.host){$('#mg').classList.add('p3');$('#mg').insertAdjacentHTML('afterbegin',H3)}else A.body(H3);const el=(o.into||document).querySelector('#s3');
-  if(!R){R=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});R.toneMapping=THREE.NeutralToneMapping;R.shadowMap.type=THREE.PCFShadowMap;R.shadowMap.autoUpdate=false;R.debug.checkShaderErrors=false}
-  R.shadowMap.enabled=!!o.shadow;R.setScissorTest(false);el.prepend(R.domElement);if(window.Board3D)Board3D.paused=true; /* el tauler no es veu: que no gasti */
+  if(!R){R=Lod.smooth(new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'}));R.toneMapping=THREE.NeutralToneMapping;R.shadowMap.type=THREE.PCFShadowMap;R.shadowMap.autoUpdate=false;R.debug.checkShaderErrors=false;GM=window.Lod?Lod.meter(R):null}
+  if(GM)GM.clear();R.shadowMap.enabled=!!o.shadow;R.setScissorTest(false);el.prepend(R.domElement);if(window.Board3D)Board3D.paused=true; /* el tauler no es veu: que no gasti */
   const S=new THREE.Scene(),C=new THREE.PerspectiveCamera(o.fov||40,1,.1,600),sky=new THREE.Color(o.sky||'#9edcf7');S.background=sky;if(o.fog)S.fog=new THREE.Fog(sky.clone().lerp(new THREE.Color('#fff'),.38),o.fog[0],o.fog[1]);const dome=o.flat?null:skyDome(sky);if(dome)S.add(dome);
   S.add(new THREE.HemisphereLight(0xdcecff,0xc2b48c,1.65));const sun=new THREE.DirectionalLight(0xffeccb,2.95);sun.position.set(...(o.sun||[14,26,18]));S.add(sun);
   if(o.shadow){const q=o.shadow;sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-q,right:q,top:q,bottom:-q,near:1,far:120});sun.shadow.bias=-.0006;sun.shadow.normalBias=.04}
@@ -46,15 +47,15 @@ function stage(o){
     warm(){if(st.ok===undefined){st.ok=false;const z=()=>{st.ok=true},m=mostres();
       /* també les peces que surten a mitja partida (espurnes, rètols, fum): si no, la primera feia una batzegada. compileAsync recull els materials a l'instant */
       S.add(m);const q=R.compileAsync(S,C);S.remove(m);q.then(z,z);setTimeout(z,4000)}return st.ok},
-    render(){if(!st.warm())return;/* l'ombra, un fotograma sí i un no: no es nota i estalvia la meitat */if(st.fr++%2===0||st.fr<6)R.shadowMap.needsUpdate=true;st.dr++;st.pinta()},
+    render(){if(!st.warm())return;GM&&GM.next();/* l'ombra, un fotograma sí i un no: no es nota i estalvia la meitat */if(st.fr++%2===0||st.fr<6)R.shadowMap.needsUpdate=true;st.dr++;st.pinta()},
     /* el primer fotograma es dibuixa tot, també el que queda fora de camera: així les peces ja són a la gràfica i no fan cap estrebada quan surten */
-    pinta(){const l=[];if(!st.tot){st.tot=1;S.traverse(o=>{if(o.isMesh&&o.frustumCulled){o.frustumCulled=false;l.push(o)}})}R.render(S,C);l.forEach(o=>o.frustumCulled=true)},
+    pinta(){const l=[];if(!st.tot){st.tot=1;S.traverse(o=>{if(o.isMesh&&o.frustumCulled){o.frustumCulled=false;l.push(o)}})}GM?GM.run(()=>R.render(S,C)):R.render(S,C);l.forEach(o=>o.frustumCulled=true)},
     /* pantalla partida: un requadre per jugador (x,y,w,h en tant per 1, des de dalt a l'esquerra) */
-    view(x,y,w,h){if(!st.warm())return;const X=x*st.W,Y=(1-y-h)*st.H;R.setScissorTest(true);R.setViewport(X,Y,w*st.W,h*st.H);R.setScissor(X,Y,w*st.W,h*st.H);C.aspect=w*st.W/(h*st.H);C.updateProjectionMatrix();st.dr+=.25;st.pinta()},
+    view(x,y,w,h){if(!st.warm())return;const X=x*st.W,Y=(1-y-h)*st.H;R.setScissorTest(true);R.setViewport(X,Y,w*st.W,h*st.H);R.setScissor(X,Y,w*st.W,h*st.H);C.aspect=w*st.W/(h*st.H);C.updateProjectionMatrix();if(!x&&!y)GM&&GM.next();st.dr+=.25;st.pinta()},
     full(){R.setScissorTest(false);R.setViewport(0,0,st.W,st.H);C.aspect=st.W/st.H;C.updateProjectionMatrix()},
     add(h){st.hud.insertAdjacentHTML('beforeend',h);return st.hud.lastElementChild}};
   CUR=st;st.size();st.ro=new ResizeObserver(()=>{if(CUR===st)st.size()});st.ro.observe(el);
-  const tk=()=>{if(CUR!==st)return;if(window.Board3D&&(MG3D.q||1)===1&&st.dr>30)Board3D.tune('m-'+(MG3D.id||''),()=>st.size());requestAnimationFrame(tk)};requestAnimationFrame(tk);return st}
+  const tk=()=>{if(CUR!==st)return;if(window.Board3D&&(MG3D.q||1)===1&&st.dr>30)Board3D.tune('m-'+(MG3D.id||''),()=>st.size(),GM&&GM.ms());requestAnimationFrame(tk)};requestAnimationFrame(tk);return st}
 const title=(st,h)=>{const e=st.add(`<div class="ttl3">${h}</div>`);return()=>e.remove()};
 const play=(ms,fn)=>A.loop(ms,fn);
 async function count(st,fn){for(const n of['3','2','1','Som-hi!']){A.sfx(n==='Som-hi!'?'go':'tick');const off=title(st,n);await play(n==='Som-hi!'?450:700,fn);off()}}
@@ -2518,7 +2519,8 @@ async function painter(){const svg=await(await fetch('world.svg')).text(),here=a
 /* es prepara ja a la sala (worldWarm): abans, pintar el món en obrir el joc aturava la pantalla uns segons */
 function loadWorld(){return WORLD||(WORLD=(async()=>{const THREE=T(),paint=await painter(),tex=im=>{const t=new THREE.Texture(im);t.colorSpace=THREE.SRGBColorSpace;t.flipY=false;t.anisotropy=8;t.needsUpdate=true;return t};
   /* retalls al voltant de la ciutat (d: graus d'ample), cada cop més nítids: així el zoom no es veu borrós */
-  return{paint,tex,all:tex(await paint(4096,2048,-180,90,4096/360)),cut:[66,27,12]}})().catch(e=>{WORLD=null;throw e}))}
+  const all=tex(await paint(4096,2048,-180,90,4096/360));VIST.set(all,-1); /* es queda a la gràfica: tornar-lo a pujar després de la prova congelava la tele fins a 0,4 s */
+  return{paint,tex,all,cut:[66,27,12]}})().catch(e=>{WORLD=null;throw e}))}
 /* quins punts del mapa (0 a 1) són terra: els bots no marquen al mar */
 async function worldLand(){const w=await loadWorld(),c=document.createElement('canvas');c.width=1440;c.height=552;const g=c.getContext('2d',{willReadFrequently:true});g.setTransform(1,0,0,-1,0,552);g.drawImage(w.all.image,0,2048*32/180,4096,2048*138/180,0,0,1440,552);const d=g.getImageData(0,0,1440,552).data;
   return(x,y)=>{const i=4*(Math.min(551,Math.floor(y*552))*1440+Math.min(1439,Math.floor(x*1440)));return d[i]>d[i+2]&&d[i+2]<235}}

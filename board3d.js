@@ -1739,23 +1739,26 @@ const KEEP={eagle:()=>eagleMesh(),tiger:()=>tigerMesh(),gorilla:()=>gorillaMesh(
 function kept(k){let e=KEPT[k];if(!e){const o=KEEP[k](),L=[];(o.g||o).traverse(n=>L.push([n,n.position.clone(),n.quaternion.clone(),n.scale.clone(),n.visible]));e=KEPT[k]={o,L}}
   else e.L.forEach(([n,p,q,z,v])=>{n.position.copy(p);n.quaternion.copy(q);n.scale.copy(z);n.visible=v});return e.o}
 /* ---------- API ---------- */
-const QL=[1,.84,.7,.58];
+const QL={'-2':1.3,'-1':1.15,0:1,1:.84,2:.7,3:.58};
 window.Board3D={
   ready:false,_tsq:TILE_SQ, /* per a proves: el bot de les caselles */
   /* resolució: la de la pantalla (fins a 2×); si l'ordinador no pot, baixa a poc a poc però mai fins a veure's borrós */
-  pr(w){const b=Math.min(2,devicePixelRatio||1);return Math.max(Math.min(b,.85),b*QL[this._quality(w||'b').lvl])},
+  pr(w){const b=Math.min(2,devicePixelRatio||1);return Math.max(Math.min(b,.85,918/innerHeight),b*QL[this._quality(w||'b').lvl])}, /* 918: en una tele 4K sense escalar, .85 encara eren 6 milions de punts */
   /* nitidesa automàtica (w: 'b' tauler, 'm-…' cada minijoc, cadascú amb el seu graó). Tornar a crear el llenç congela la imatge entre 80 i 280 ms:
      al tauler el graó es tria a la sala, mesurant-lo (_bench), i si després va lent només es canvia amb la pantalla tapada (settle).
      lvl: graó · next: el que toca posar quan no es vegi · fix: baixar la nitidesa no hi ajuda */
   _quality(w){const A=this._q||(this._q={});if(A[w])return A[w];let l=NaN;try{l=parseInt(localStorage.getItem('sp-qual3-'+w),10)}catch(e){}
-    if(!(l>=0&&l<=3)){if(w!=='b')l=this._quality('b').lvl;else{const b=Math.min(2,devicePixelRatio||1),px=innerWidth*innerHeight*b*b;l=0;while(l<2&&px*QL[l]*QL[l]>3e6)l++}}
+    if(!(l>=-2&&l<=3)){if(w!=='b')l=this._quality('b').lvl;else{const b=Math.min(2,devicePixelRatio||1),px=innerWidth*innerHeight*b*b;l=0;while(l<2&&px*QL[l]*QL[l]>3e6)l++}}
     return A[w]={n:0,t0:performance.now(),prev:0,lvl:l,bad:0}},
   _setQ(w,l){const q=this._quality(w);q.lvl=l;q.next=null;q.n=q.bad=0;q.t0=performance.now();try{localStorage.setItem('sp-qual3-'+w,l)}catch(e){}},
   /* dos trams seguits de 2 s per sota de 45 imatges per segon: un graó menys. Una batzegada sola (carregar un model, un altre programa) no compta */
-  tune(w,apply){const q=this._quality(w),now=performance.now(),gap=now-q.prev;q.prev=now;
+  tune(w,apply,ms){const q=this._quality(w),now=performance.now(),gap=now-q.prev;q.prev=now;
     if(document.hidden||gap>500){q.n=0;q.t0=now;return}if(gap>90){q.t0+=gap;return}q.n++;if(now-q.t0<2000)return;
-    const fps=q.n*1000/(now-q.t0);q.n=0;q.t0=now;if(q.fix||q.next!=null)return;q.bad=fps<45?q.bad+1:0;if(q.bad<2||q.lvl>2)return;
+    const fps=q.n*1000/(now-q.t0);q.n=0;q.t0=now;if(q.fix||q.next!=null)return;if(ms&&ms<12)return; /* la gràfica va sobrada: si va lent és pel processador, i fer-ho borrós no hi ajudaria */q.bad=fps<45?q.bad+1:0;if(q.bad<2||q.lvl>2)return;
     if(w==='b')q.next=q.lvl+1;else{this._setQ(w,q.lvl+1);if(fps<24)apply()}}, /* a un minijoc, a mitja partida només si va molt lent; si no, el proper cop que s'obri */
+  /* a partir del que ha trigat la gràfica (ms) amb una resolució (r), la nitidesa més alta que hi cap amb marge. Per sobre de la pantalla (graons negatius) els contorns i els rètols queden més fins */
+  fit(w,ms,r){if(!ms||!r)return;const q=this._quality(w),b=Math.min(2,devicePixelRatio||1),px=innerWidth*innerHeight;let l=-2;
+    while(l<3&&(ms*(b*QL[l]/r)**2>(l<0?9.5:13)||l<0&&px*(b*QL[l])**2>3.7e6))l++;if(l!==q.lvl)this._setQ(w,l)},
   /* la pantalla està tapada (cercle negre): ara es pot canviar la nitidesa del tauler sense que es noti */
   settle(){const q=this._q&&this._q.b;if(!this.ready||!q||q.next==null)return;this._setQ('b',q.next);R.setPixelRatio(this.pr())},
   /* a la sala, amb l'illa acabada: quant triga a dibuixar-se la vista general amb cada nitidesa. Es queda la més alta que va fluida */
@@ -1769,7 +1772,7 @@ window.Board3D={
   async _build(layout,typeInfo,zoneStarts,gateIdx){
     const THREE=T();let tb=performance.now();const br=async()=>{if(performance.now()-tb<(this._hurry?120:12))return;await sleep(this._hurry?0:30);tb=performance.now()};
     window.__LAYOUT=layout;this._wallI=layout.indexOf('Q')>0?layout.indexOf('Q'):0;PATH=await buildPath(layout.length,zoneStarts,gateIdx,br);await br();
-    R=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+    R=Lod.smooth(new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'}));
     R.setPixelRatio(this.pr());R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFShadowMap;R.shadowMap.autoUpdate=false;R.debug.checkShaderErrors=false; /* comprovar cada material atura el joc uns 0,4 s */
     R.toneMapping=THREE.NeutralToneMapping;R.toneMappingExposure=1; /* manté els colors vius (ACES els rentava) */
     S=new THREE.Scene();S.fog=new THREE.Fog(0x99d4ee,380,1700);sky=skyDome();S.add(sky);

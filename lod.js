@@ -3,6 +3,11 @@
    que no es pot distingir de l'original des d'on és la càmera; les ombres fan servir la que ja en té prou per la seva nitidesa. */
 (function(){
 'use strict';
+/* vores de les ombres: 4 lectures ben posades que fan un degradat net (Castaño, «Shadow Mapping Summary»). El filtre de three.js en feia 5 amb soroll i sinus a cada punt:
+   deixava gra a les vores i era més d'un terç de tot el que feia la gràfica al tauler */
+{const K=window.THREE.ShaderChunk,k='shadowmap_pars_fragment',s=K[k],a=s.indexOf('vec2 texelSize = vec2( 1.0 ) / shadowMapSize;'),b=s.indexOf(') * 0.2;',a);
+  if(a>0&&b>a)K[k]=s.slice(0,a)+`vec2 tx=1./shadowMapSize,uv=shadowCoord.xy*shadowMapSize+.5,bs=floor(uv),f=uv-bs,w0=3.-2.*f,w1=1.+2.*f,o0=(2.-f)/w0-1.,o1=f/w1+1.;bs=(bs-.5)*tx;o0*=tx;o1*=tx;float z=shadowCoord.z;
+    shadow=(w0.x*w0.y*texture(shadowMap,vec3(bs+o0,z))+w1.x*w0.y*texture(shadowMap,vec3(bs+vec2(o1.x,o0.y),z))+w0.x*w1.y*texture(shadowMap,vec3(bs+vec2(o0.x,o1.y),z))+w1.x*w1.y*texture(shadowMap,vec3(bs+o1,z)))*.0625;`+s.slice(b+8)}
 const PX=2.8; /* error permès, en píxels de pantalla: per sota d'això no es nota */
 /* ajunta els punts que cauen al mateix dau d'espai (i miren cap al mateix costat i tenen el mateix color) i treu els triangles que queden plans */
 function reduce(g,ix,cell){
@@ -101,5 +106,37 @@ async function far(list,V,k,br){const THREE=window.THREE,by=new Map(),out=[],v=n
   return out}
 /* capa 1 = la veu la càmera: fora si és massa petita (_ty) o la tapa la muntanya (_oc), o si ara surt dins d'una peça unida (_fa) */
 function seen(o){o.layers.mask=o.layers.mask&~1|(o._ty||o._oc||o._fa?0:1)}
-window.Lod={add,pack,hook,shadows,hill,seen,far};
+/* quant triga la gràfica a dibuixar un fotograma, de debò (el processador a part): se'n mesura un de cada 10. null: el navegador no ho sap dir */
+function meter(R){const gl=R.getContext(),X=gl.getExtension('EXT_disjoint_timer_query_webgl2');if(!X)return null;let n=0,cur=null,L=[],V=[];
+  const take=()=>{while(L.length&&L[0].q.length&&L[0]!==cur&&gl.getQueryParameter(L[0].q[L[0].q.length-1],gl.QUERY_RESULT_AVAILABLE)){const f=L.shift(),bad=gl.getParameter(X.GPU_DISJOINT_EXT);let t=0;for(const q of f.q){t+=gl.getQueryParameter(q,gl.QUERY_RESULT)/1e6;gl.deleteQuery(q)}if(!bad&&f.ok){V.push(t);if(V.length>24)V.shift()}}};
+  return{next(){cur=null;take();if(++n%10===0&&L.length<4&&!gl.isContextLost())L.push(cur={q:[],ok:n>30})}, /* els primers fotogrames pugen peces: no compten */
+    run(f){if(!cur||cur.q.length>11)return f();const q=gl.createQuery();gl.beginQuery(X.TIME_ELAPSED_EXT,q);try{f()}finally{gl.endQuery(X.TIME_ELAPSED_EXT);cur.q.push(q)}},
+    clear(){n=0;cur=null;for(const f of L)f.q.forEach(q=>gl.deleteQuery(q));L=[];V=[]},
+    ms(){if(V.length<8)return null;const s=[...V].sort((a,b)=>a-b);return s[Math.floor(s.length*.8)]}}}
+/* vores fines sense l'antialias de la gràfica (MSAA), que en un ordinador amb gràfics integrats costava tant com tota la resta del dibuix (13,7 -> 6,7 ms al tauler).
+   Es dibuixa l'escena tal qual, es copia i un sol repàs (FXAA) suavitza només les vores: el que no és vora queda idèntic. El temps estalviat permet dibuixar amb més resolució.
+   Amb la pantalla partida, el repàs es fa un sol cop, quan ja hi són tots els requadres */
+function smooth(R){const THREE=window.THREE,draw=R.render,sz=new THREE.Vector2(),vp=new THREE.Vector4(),S=new THREE.Scene(),C=new THREE.OrthographicCamera(-1,1,1,-1,0,1),U={t:{value:null},p:{value:new THREE.Vector2()}};let tex=null,wait=false;
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3));
+  const q=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:U,depthTest:false,depthWrite:false,toneMapped:false,fog:false,vertexShader:'void main(){gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:`uniform sampler2D t;uniform vec2 p;
+    float L(vec2 u){return dot(textureLod(t,u,0.).rgb,vec3(.299,.587,.114));}
+    void main(){vec2 u=gl_FragCoord.xy*p;vec4 c=textureLod(t,u,0.);gl_FragColor=vec4(c.rgb,1.);float m=dot(c.rgb,vec3(.299,.587,.114));
+      float n=L(u+vec2(0.,p.y)),s=L(u-vec2(0.,p.y)),e=L(u+vec2(p.x,0.)),w=L(u-vec2(p.x,0.)),hi=max(m,max(max(n,s),max(e,w))),lo=min(m,min(min(n,s),min(e,w))),r=hi-lo;
+      if(r<max(.035,hi*.11))return;
+      float nw=L(u+vec2(-p.x,p.y)),ne=L(u+p),sw=L(u-p),se=L(u+vec2(p.x,-p.y));
+      float eh=abs(nw+sw-2.*w)+2.*abs(n+s-2.*m)+abs(ne+se-2.*e),ev=abs(nw+ne-2.*n)+2.*abs(w+e-2.*m)+abs(sw+se-2.*s);bool hz=eh>=ev;
+      float a=hz?s:w,b=hz?n:e,ga=abs(a-m),gb=abs(b-m),st=hz?p.y:p.x,lm,gr;if(ga>=gb){st=-st;lm=.5*(a+m);gr=ga;}else{lm=.5*(b+m);gr=gb;}gr*=.25;
+      vec2 v=u,d=hz?vec2(p.x,0.):vec2(0.,p.y);if(hz)v.y+=st*.5;else v.x+=st*.5;
+      vec2 A=v-d,B=v+d;float da=L(A)-lm,db=L(B)-lm;bool fa=abs(da)>=gr,fb=abs(db)>=gr;float k=1.5;
+      for(int i=0;i<9;i++){if(fa&&fb)break;if(!fa){A-=d*k;da=L(A)-lm;fa=abs(da)>=gr;}if(!fb){B+=d*k;db=L(B)-lm;fb=abs(db)>=gr;}k=i<3?1.5:i<6?2.:4.;}
+      float xa=hz?u.x-A.x:u.y-A.y,xb=hz?B.x-u.x:B.y-u.y;bool na=xa<xb;float o=((na?da:db)<0.)!=(m-lm<0.)?.5-min(xa,xb)/(xa+xb):0.;
+      float f=clamp(abs((2.*(n+s+e+w)+nw+ne+sw+se)/12.-m)/r,0.,1.);f=smoothstep(0.,1.,f);o=max(o,f*f*.5);
+      if(hz)u.y+=o*st;else u.x+=o*st;gl_FragColor=vec4(textureLod(t,u,0.).rgb,1.);}`}));
+  q.frustumCulled=false;S.add(q);
+  const pass=()=>{R.getDrawingBufferSize(sz);const w=sz.x|0,h=sz.y|0;if(w<2||h<2)return;if(!tex||tex.image.width!==w||tex.image.height!==h){if(tex)tex.dispose();tex=new THREE.FramebufferTexture(w,h);tex.minFilter=tex.magFilter=THREE.LinearFilter;U.t.value=tex;U.p.value.set(1/w,1/h)}
+    R.copyFramebufferToTexture(tex);const ac=R.autoClear;R.autoClear=false;try{draw.call(R,S,C)}finally{R.autoClear=ac}};
+  R.render=function(s,c){draw.call(R,s,c);if(R.getRenderTarget())return;if(!R.getScissorTest())return pass();if(wait)return;wait=true;
+    queueMicrotask(()=>{wait=false;const on=R.getScissorTest();R.getViewport(vp);R.setScissorTest(false);R.setViewport(0,0,R.domElement.width/R.getPixelRatio(),R.domElement.height/R.getPixelRatio());pass();R.setScissorTest(on);R.setViewport(vp)})};
+  return R}
+window.Lod={add,meter,smooth,pack,hook,shadows,hill,seen,far};
 })();
