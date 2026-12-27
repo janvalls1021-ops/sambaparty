@@ -65,7 +65,7 @@ async function results(st,rows,ms,fn){st.hud.innerHTML='';st.add(`<div class="re
 /* quant s'ha desviat de l'objectiu, amb d decimals */
 const dif=(e,d)=>+Math.abs(e).toFixed(d)?` (${e>0?'+':'−'}${Math.abs(e).toFixed(d).replace('.',',')})`:' (exacte!)';
 const onlyOrder=(L,f)=>L.map(p=>({p,txt:(f?f(p):p.mgRes)||'',n:L.findIndex(q=>q.mgLabel===p.mgLabel)+1}));
-const clock=(st)=>{const e=st.add('<div class="clk"></div>');let l=-1;return s=>{s=Math.max(0,Math.ceil(s));if(s!==l){l=s;e.textContent=s;e.classList.toggle('hot',s<=5);if(s<=5&&s>0)A.sfx('tick')}}};
+const clock=(st)=>{const e=st.add('<div class="clk"></div>');let l=-1;const f=s=>{s=Math.max(0,Math.ceil(s));if(s!==l){l=s;e.textContent=s;e.classList.toggle('hot',s<=5);if(s<=5&&s>0)A.sfx('tick')}};f.fora=()=>e.remove();return f}; /* fora: treu aquest rellotge. Buscar-lo per la pantalla petava si no hi era, i el joc se saltava */
 
 /* ---------- peces compartides ---------- */
 /* caixa amb les arestes arrodonides (els mateixos 24 punts que una caixa normal) */
@@ -332,7 +332,7 @@ async function trilero(list){
     const put=(p,i)=>{if(!(i>=0&&i<N))return;if(!ans.has(p))A.sfx('ready');ans.set(p,i);hud(ans)};
     A.listen((p,d)=>{if(d.a==='got'&&pts.has(p)&&Array.isArray(d.v)&&d.v[1]===k0)put(p,Math.floor(+d.v[0]))});
     list.filter(p=>p.bot).forEach(p=>setTimeout(()=>{const s=by(p).slot;put(p,Math.random()<bot?s:(s+int(1,N-1))%N)},rnd(900,3200)));
-    const clk=clock(st);await play(12000,(dt,el)=>{toHome(dt);clk(12-el/1000);draw(dt);return ans.size<n});A.stop();$('#s3 .clk').remove();tl();hud();list.forEach(p=>A.mg(p,{g:'msg',msg:ans.has(p)?'Has triat el '+(ans.get(p)+1)+'. Mira la tele':'Temps! Mira la tele'}));await play(500,dt=>draw(dt));
+    const clk=clock(st);await play(12000,(dt,el)=>{toHome(dt);clk(12-el/1000);draw(dt);return ans.size<n});A.stop();clk.fora();tl();hud();list.forEach(p=>A.mg(p,{g:'msg',msg:ans.has(p)?'Has triat el '+(ans.get(p)+1)+'. Mira la tele':'Temps! Mira la tele'}));await play(500,dt=>draw(dt));
     /* destapa: cada cara sobre el got que ha triat */
     /* si uns quants trien el mateix got, les cares van de costat, tres per fila, sense tapar-se */
     const mk=[];for(let s=0;s<N;s++){const w=list.filter(p=>ans.get(p)===s),k=w.length;w.forEach((p,i)=>{const row=Math.floor(i/3),inR=Math.min(3,k-row*3),f=face(p,k>1?.72:.95);f.position.set(sx(s)*(1-1.6/C.position.z)+(i%3-(inR-1)/2)*.8,3.1,1.6);S.add(f);mk.push({s,f,p,row,k})})}
@@ -2386,7 +2386,7 @@ async function tren(list){
     const k0=int(1,1e9);list.forEach(p=>A.mg(p,{g:'count',title:'Quants passatgers?',secs:12,k:k0}));A.listen((p,d)=>{if(!err.has(p)||!Array.isArray(d.v)||d.v[1]!==k0)return;const v=d.v[0];
       if(d.a==='nprev'){sent.delete(p);if(Number.isFinite(v))ans.set(p,clamp(Math.round(v),0,99));else ans.delete(p)}
       if(d.a==='number'&&Number.isFinite(v)){ans.set(p,clamp(Math.round(v),0,99));if(!sent.has(p)){sent.add(p);A.sfx('ready')}}});
-    list.filter(p=>p.bot).forEach(p=>setTimeout(()=>{ans.set(p,Math.max(0,right+pick(R.bot)));sent.add(p)},rnd(1200,4500)));const clk=clock(st);await play(12000,(dt,el)=>{clk(12-el/1000);st.render();return sent.size<n});await play(350,()=>st.render());A.stop();off();off=null;$('#s3 .clk').remove();
+    list.filter(p=>p.bot).forEach(p=>setTimeout(()=>{ans.set(p,Math.max(0,right+pick(R.bot)));sent.add(p)},rnd(1200,4500)));const clk=clock(st);await play(12000,(dt,el)=>{clk(12-el/1000);st.render();return sent.size<n});await play(350,()=>st.render());A.stop();off();off=null;clk.fora();
     list.forEach(p=>A.mg(p,{g:'msg',msg:'Mira la tele: ara els comptem!'}));
     /* recompte: el tren torna a poc a poc i cada passatger rep el seu número */
     g.visible=true;g.position.y=0;let k=0;ps.forEach(a=>{a.mv=null;a.g.position.set(a.cx+a.sl*2.1,1,.35);a.g.rotation.y=0});ps.sort((a,b)=>b.g.position.x-a.g.position.x);const cnt=st.add('<div class="ttl3" style="top:14%">0</div>'),ms=2000+ps.length*150;const x1=g.len-6;
