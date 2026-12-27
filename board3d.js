@@ -150,7 +150,7 @@ function tileTex(label,fill){
     if(!label){/* casella normal: una flor de sorra ben suau, sense cap número */g.fillStyle='rgba(205,160,85,.3)';for(let k=0;k<8;k++){g.save();g.translate(128,128);g.rotate(k*Math.PI/4);g.beginPath();g.ellipse(0,-46,15,30,0,0,7);g.fill();g.restore()}g.beginPath();g.arc(128,128,13,0,7);g.fill();return}
     const n=/^([+−])(\d+)$/.exec(label),jump={LIMO:'+10',ARC:'−10'}[label],txt=n?label:jump,ic=n?(n[1]==='+'?'up':'mono'):ICON[label]?label:null;
     if(ic)drawIcon(g,ic,128,txt?100:128,txt?124:158);
-    if(txt||!ic){const s=txt||label,fs=ic?76:s.length<3?112:60;g.font=`bold ${fs}px "Lilita One", Arial Black, sans-serif`;g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=14;g.strokeStyle='#1f2d3d';const y=ic?200:136;g.strokeText(s,128,y);g.fillStyle='#fff';g.fillText(s,128,y)}
+    if(txt||!ic){const s=txt||label,fs=ic?76:s.length<3?112:60;g.font=`bold ${fs}px "Titols", Arial Black, sans-serif`;g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=14;g.strokeStyle='#1f2d3d';const y=ic?200:136;g.strokeText(s,128,y);g.fillStyle='#fff';g.fillText(s,128,y)}
   });
 }
 function blobTex(){return canvasTex(128,128,(g)=>{const r=g.createRadialGradient(64,64,4,64,64,62);r.addColorStop(0,'rgba(0,0,0,.45)');r.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=r;g.fillRect(0,0,128,128)})}
@@ -920,10 +920,10 @@ function horizon(){
 }
 /* barrera del Volcà: un mur de roca amb un tòtem que diu quin número cal treure, i una bola de pinxos al damunt */
 let WALL=null;
-function numTex(n){return canvasTex(256,256,(c,w,h)=>{c.textAlign='center';c.textBaseline='middle';c.font="900 190px 'Lilita One',sans-serif";
+function numTex(n){return canvasTex(256,256,(c,w,h)=>{c.textAlign='center';c.textBaseline='middle';c.font="900 190px 'Titols',sans-serif";
   c.fillStyle='rgba(40,30,20,.55)';c.fillText(n,118,146); /* el solc gravat */
   const g=c.createLinearGradient(0,40,0,220);g.addColorStop(0,'#fff1a8');g.addColorStop(.45,'#ffc93c');g.addColorStop(1,'#c27a12');c.fillStyle=g;c.lineWidth=8;c.strokeStyle='#5a3a10';c.strokeText(n,112,138);c.fillText(n,112,138);
-  c.font="900 90px 'Lilita One',sans-serif";c.strokeText('+',196,82);c.fillText('+',196,82)})}
+  c.font="900 90px 'Titols',sans-serif";c.strokeText('+',196,82);c.fillText('+',196,82)})}
 /* L'OGRE: plantat al mig del camí amb el garrot d'or. Cal treure el número del cartell. Al costat té el seu tron de pedra. */
 let OGRE=null,CAVE=null;
 const angd=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -1171,7 +1171,7 @@ function wayside(){const THREE=T(),g=new THREE.Group(),{Part,loft,tube,ball,ring
   const sign=(i,off,txt)=>{const q=at(i,off),P=Part(),w=8.6,h=2.5,o=new THREE.Group();P.add(loft([[0,.42,.42],[8.4,.32,.32]],{seg:8,sub:2}),'#7a5230');P.add(ball(8,6),'#7a5230',[0,8.4,0],{s:[.34,.25,.34]});
     const arrow=(k,z)=>{const e=w/2,a=h/2+k,sh=new THREE.Shape();sh.moveTo(-e-k,-a);sh.lineTo(e-1,-a);sh.lineTo(e+.7+k,0);sh.lineTo(e-1,a);sh.lineTo(-e-k,a);sh.lineTo(-e+.7-k,0);const G=new THREE.ExtrudeGeometry(sh,{depth:.3,bevelEnabled:false});G.translate(0,0,z);return G};
     P.add(arrow(.22,.3),'#7a5230',[0,6.4,0],{r:[0,0,q.dir>0?0:Math.PI]});P.add(arrow(0,.42),'#f0d9a8',[0,6.4,0],{r:[0,0,q.dir>0?0:Math.PI]});o.add(P.mesh());
-    const tx=canvasTex(512,150,(c,W,H2)=>{c.clearRect(0,0,W,H2);c.font="700 92px 'Lilita One',sans-serif";c.textAlign='center';c.textBaseline='middle';c.fillStyle='#5a371f';c.fillText(txt,W/2,H2/2+4,W*.94)}),pl=new THREE.Mesh(new THREE.PlaneGeometry(6.8,2),new THREE.MeshStandardMaterial({map:tx,transparent:true,roughness:.9}));pl.position.set(0,6.4,.76);o.add(pl);
+    const tx=canvasTex(512,150,(c,W,H2)=>{c.clearRect(0,0,W,H2);c.font="700 92px 'Titols',sans-serif";c.textAlign='center';c.textBaseline='middle';c.fillStyle='#5a371f';c.fillText(txt,W/2,H2/2+4,W*.94)}),pl=new THREE.Mesh(new THREE.PlaneGeometry(6.8,2),new THREE.MeshStandardMaterial({map:tx,transparent:true,roughness:.9}));pl.position.set(0,6.4,.76);o.add(pl);
     o.position.set(q.x,q.y,q.z);o.rotation.y=q.ry;o.scale.setScalar(1.3);g.add(o)};
   bunting([.4,1.4,2.3],11);sign(2.75,10,'La Platja');pots(3.5,9.5,0);lamp(4.4,10,0);crates(6.5,10.5);bunting([7.4,8.5],11);pots(9.5,9.5,1);lamp(10.5,10,3);crates(12.5,10.5);bunting([13.4,14.55],11);pots(15.5,9.5,2);lamp(18.7,10,1);sign(17.6,10,'La Jungla');
   pots(1.5,-9.5,2);pots(5.5,9.5,1);pots(7.5,-9.5,1);crates(10,11);pots(11.5,-9.5,2);pots(13,-9.5,0);pots(16,-9.5,1);
@@ -1573,7 +1573,7 @@ const VEXIT=i=>i===3||i===8; /* les dues sortides del volcà: la 4 i la 9 */
 /* només el número (o la fletxa de sortida), clar i gros, pintat damunt la roca */
 function vTileTex(i){return canvasTex(256,256,g=>{g.lineCap=g.lineJoin='round';
   if(VEXIT(i)){g.beginPath();g.moveTo(66,128);g.lineTo(128,66);g.lineTo(190,128);g.moveTo(128,76);g.lineTo(128,196);g.strokeStyle='#0f5c33';g.lineWidth=48;g.stroke();g.strokeStyle='#fff';g.lineWidth=30;g.stroke()}
-  else{g.font='190px "Lilita One", Arial Black, sans-serif';g.textAlign='center';g.textBaseline='middle';g.strokeStyle='#d9480f';g.lineWidth=20;g.strokeText(String(i+1),128,138);g.fillStyle='#ffedc2';g.fillText(String(i+1),128,138)}})}
+  else{g.font='190px "Titols", Arial Black, sans-serif';g.textAlign='center';g.textBaseline='middle';g.strokeStyle='#d9480f';g.lineWidth=20;g.strokeText(String(i+1),128,138);g.fillStyle='#ffedc2';g.fillText(String(i+1),128,138)}})}
 /* roca volcànica de cares planes i vora irregular, amb la part de dalt plana; R = files [y, radi], n = llavor */
 function lavaRock(R,n,seg){const q=Fig.kit.loft(R.map(([y,a])=>[y,a,a]),{seg,sub:1,mod:(a,k)=>{const j=Math.round(a/(Math.PI*2)*seg)%seg,w=Math.round(k*(R.length-1));return(.9+.2*hash2(j+n*31,7))*(1+(hash2(j+n*17,w+40)-.5)*(w>R.length-4?.04:.16))}}).toNonIndexed();q.computeVertexNormals();return q}
 /* el cíclope que es dutxa dret sobre una roca, molt content, sota un xorro de lava: es frega amb l'esponja, agafa el sabó, s'ensabona i s'esbandeix, i torna a començar.
@@ -1833,7 +1833,7 @@ window.Board3D={
       if(!this._hurry)for(const q of['pilot','pantalla']){s.shot(q);s.frame(.001,16/9);await br()}s.shot('pilot');if(mii)s.st.remove(mii)}catch(e){console.warn(e);this._show=null}
   },
   async init(container,list,layout,typeInfo,zoneStarts,gateIdx){
-    const THREE=T(),ld=document.createElement('div');ld.style.cssText='position:absolute;inset:0;display:grid;place-content:center;background:#35a9d8;color:#fff;font:400 44px "Lilita One",sans-serif;text-shadow:0 4px 0 #1f2d3d;z-index:3';ld.textContent='Preparant l\'illa…';container.appendChild(ld);await sleep(60); /* que es vegi l'avís abans de posar-se a treballar */
+    const THREE=T(),ld=document.createElement('div');ld.style.cssText='position:absolute;inset:0;display:grid;place-content:center;background:#35a9d8;color:#fff;font:400 44px "Titols",sans-serif;text-shadow:0 4px 0 #1f2d3d;z-index:3';ld.textContent='Preparant l\'illa…';container.appendChild(ld);await sleep(60); /* que es vegi l'avís abans de posar-se a treballar */
     this._hurry=true;await this.prepare(layout,typeInfo,zoneStarts,gateIdx);const sun=this._sun;this._c=container;
     container.prepend(R.domElement);R.domElement.style.cssText='position:absolute;inset:0;width:100%;height:100%';
     const fd=document.createElement('div');fd.style.cssText='position:absolute;inset:0;background:#000;opacity:0;transition:opacity .5s ease-in-out;pointer-events:none;z-index:2';container.querySelector('canvas').after(fd);this._fade=fd;
@@ -1902,7 +1902,9 @@ window.Board3D={
   _tiny(){const THREE=T();if(!this._tn){const L=[],b=new THREE.Vector3();root.updateMatrixWorld(true);root.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh||!o.frustumCulled)return;if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();
         const r=o.geometry.boundingSphere.radius*o.matrixWorld.getMaxScaleOnAxis();if(r<4)L.push([o,r])});this._tn=L;this._tv=b}
     const k=C.projectionMatrix.elements[5]*R.domElement.height*.5,v=this._tv,lim=this._farOn?4:this._lite?2.6:1.7;for(const[o,r]of this._tn){v.setFromMatrixPosition(o.matrixWorld);const y=r*k/v.distanceTo(C.position)<lim;if(y!==!!o._ty){o._ty=y;Lod.seen(o)}}},
-  _frame(now){if(this.paused||this.covered){this._ft=0;return}
+  /* el que es veu ara mateix, per a la transició (vegeu iris a minigames.js). tapat: la transició ja l'ensenya en foto i no cal dibuixar a sota */
+  foto(){if(!this.ready||(SHOW&&SHOW.on))return null;R.render(S,C);return R.domElement},
+  _frame(now){if(this.paused||this.covered||this.tapat){this._ft=0;return}
     const dt=Math.min(.05,Math.max(0,(now-(this._ft||now))/1000)),t=this._t=(this._t||0)+dt;this._ft=now;
     if(SHOW&&SHOW.on){SHOW.frame(dt,C.aspect);return}
     OCEAN_T.value=t;this._fr=(this._fr||0)+1; /* les onades les mou la targeta gràfica (oceanWaves) */
@@ -2209,7 +2211,7 @@ window.Board3D={
   _wave(x,y,z,col,R,ms){const THREE=T(),m=new THREE.Mesh(new THREE.RingGeometry(.82,1,56),new THREE.MeshBasicMaterial({color:col,transparent:true,side:THREE.DoubleSide,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.set(x,y,z);m.userData.noRay=1;root.add(m);
     anim(ms||500,k=>{const e=1-Math.pow(1-k,3);m.scale.setScalar(1+e*(R-1));m.material.opacity=1-k}).then(()=>{root.remove(m);m.geometry.dispose();m.material.dispose()})},
   /* text de còmic que surt amb molla, puja i s'esvaeix (no s'espera) */
-  _pop(txt,x,y,z,o){o=o||{};const THREE=T(),tx=canvasTex(512,256,(q,w,h)=>{q.font='150px "Lilita One",sans-serif';q.textAlign='center';q.textBaseline='middle';q.lineJoin='round';q.lineWidth=30;q.strokeStyle='#1f2d3d';q.strokeText(txt,w/2,h/2+8);q.fillStyle=o.col||'#fff';q.fillText(txt,w/2,h/2+8);q.lineWidth=6;q.strokeStyle='rgba(255,255,255,.75)';q.strokeText(txt,w/2,h/2+2)}),
+  _pop(txt,x,y,z,o){o=o||{};const THREE=T(),tx=canvasTex(512,256,(q,w,h)=>{q.font='150px "Titols",sans-serif';q.textAlign='center';q.textBaseline='middle';q.lineJoin='round';q.lineWidth=30;q.strokeStyle='#1f2d3d';q.strokeText(txt,w/2,h/2+8);q.fillStyle=o.col||'#fff';q.fillText(txt,w/2,h/2+8);q.lineWidth=6;q.strokeStyle='rgba(255,255,255,.75)';q.strokeText(txt,w/2,h/2+2)}),
     m=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,transparent:true,depthTest:false,depthWrite:false}));m.renderOrder=999;m.userData.noRay=1;m.position.set(x,y,z);root.add(m);const S=o.size||6,ms=o.ms||900;
     anim(ms,k=>{const e=k<.3?elastic(k/.3):1;m.scale.set(S*2*e,S*e,1);m.position.y=y+k*6;m.material.opacity=k<.7?1:1-(k-.7)/.3}).then(()=>{root.remove(m);tx.dispose();m.material.dispose()})},
   /* BRUIXA, uns 5 s: els vilatans de Samba envolten el jugador, quatre l'agafen i se l'enduen a pes de braços, el lliguen a la creu i els de les torxes hi calen foc */
@@ -2405,7 +2407,7 @@ window.Board3D={
     return this._dt[key]=new THREE.MeshStandardMaterial({map:t,roughness:.22,metalness:kind==='w'?0:.35,emissive:0xffffff,emissiveMap:t,emissiveIntensity:.5})},
   /* cares especials (OVNI i dinosaures): fons de color i la imatge al damunt */
   async faceMats(list){const THREE=T(),c={};return Promise.all(list.map(f=>c[f.img]||(c[f.img]=new Promise(r=>{const im=new Image(),mk=()=>{const map=canvasTex(512,512,(g,w,h)=>{g.scale(2,2);w=h=256;const gr=g.createRadialGradient(128,110,20,128,128,180);gr.addColorStop(0,f.color);gr.addColorStop(1,'#'+new THREE.Color(f.color).lerp(new THREE.Color(0x1a1020),.22).getHexString());g.fillStyle=gr;g.fillRect(0,0,w,h);const S=f.txt?168:212,cy=f.txt?104:128;if(im.naturalWidth){const k=Math.min(S/im.naturalWidth,S/im.naturalHeight),a=im.naturalWidth*k,b=im.naturalHeight*k;g.drawImage(im,128-a/2,cy-b/2,a,b)}
-      /* vora blanca i, si n'hi ha, el número gros a baix */g.lineWidth=12;g.strokeStyle='rgba(255,255,255,.9)';g.beginPath();g.roundRect(14,14,228,228,34);g.stroke();if(f.txt){g.font="400 76px 'Lilita One',sans-serif";g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=14;g.strokeStyle='#1f2d3d';g.strokeText(f.txt,128,206);g.fillStyle='#fff';g.fillText(f.txt,128,206)}});r(new THREE.MeshStandardMaterial({map,emissiveMap:map,emissive:0xffffff,emissiveIntensity:.5,roughness:.3}))};im.onload=mk;im.onerror=mk;im.src=f.img})))) },
+      /* vora blanca i, si n'hi ha, el número gros a baix */g.lineWidth=12;g.strokeStyle='rgba(255,255,255,.9)';g.beginPath();g.roundRect(14,14,228,228,34);g.stroke();if(f.txt){g.font="400 76px 'Titols',sans-serif";g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=14;g.strokeStyle='#1f2d3d';g.strokeText(f.txt,128,206);g.fillStyle='#fff';g.fillText(f.txt,128,206)}});r(new THREE.MeshStandardMaterial({map,emissiveMap:map,emissive:0xffffff,emissiveIntensity:.5,roughness:.3}))};im.onload=mk;im.onerror=mk;im.src=f.img})))) },
   /* dice: llista de cares (6, 3, 2) o un sol dau amb {mats:[6 materials]} */
   async diceShow(p,dice){
     const THREE=T(),L={6:[1,6,3,4,2,5],3:[1,1,2,2,3,3],2:[1,2,1,2,1,2]};
