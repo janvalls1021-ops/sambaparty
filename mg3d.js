@@ -22,6 +22,7 @@ function css(){if($('#s3css'))return;const st=document.createElement('style');st
 #s3 .pol{background:#fffdf6;border:3px solid #1f2d3d;border-radius:6px;padding:10px 10px 6px;box-shadow:0 10px 18px rgba(0,0,0,.35);font:400 22px "Titols";color:#1f2d3d;display:grid;gap:6px;animation:t3c .5s cubic-bezier(.2,1.5,.4,1) backwards}@keyframes t3c{from{transform:scale(0) rotate(40deg)}}
 #s3 .flash{position:absolute;inset:0;background:#fff;animation:fl3 .35s forwards}@keyframes fl3{from{opacity:.75}to{opacity:0}}
 #mg.p3{background:#8fd8f7!important}#mg.p3::before,#mg.p3 .mgFoot{display:none!important}#mg.p3 .mgBody{z-index:1;padding:10px 18px 26px!important;overflow:visible}#mg.p3 .timer{bottom:8px!important}#mg.p3 #mgSecs{bottom:20px!important;right:14px!important}
+#s3 .eqN,#s3 .eqV{position:absolute;font-family:"Titols",sans-serif;font-weight:400;line-height:1;color:#fff;text-shadow:var(--relleu);white-space:nowrap;translate:-50% -50%;animation:eqC .3s cubic-bezier(.5,0,.9,.6) both}#s3 .eqN{top:10%}#s3 .eqV{top:47%}@keyframes eqC{0%{opacity:0;transform:scale(2.6)}45%{opacity:1;transform:scale(1)}65%{transform:scale(1.07,.93)}to{transform:none}}
 #s3 .scb{position:absolute;left:16px;top:16px;display:grid;gap:8px}#s3 .scb .pill{position:static}`;document.head.appendChild(st)}
 /* les textures d'un joc (noms, cartells, terra) s'alliberen en acabar: si no, cada joc en deixava una trentena a la gràfica. La que surt en un segon joc és compartida i ja no es toca més */
 /* textures que han pujat a la gràfica durant aquest joc: també s'han d'alliberar les que ja no són a l'escena (rètols canviats a mitja partida) */
@@ -951,32 +952,50 @@ async function talla(list){
   if(!PR0)cs.forEach(c=>A.mg(c.p,{g:'msg',msg:c.tot===ord[0].tot?'Quin pols! Mira la tele':'Mira la tele'}));
   await results(st,onlyOrder(ord.map(c=>c.p)),PR0?2000:4200,tick);return ord.map(c=>c.p)}
 
-/* cinemàtica dels equips (uns 5 s): tots corren en rotllana damunt d'un núvol mentre els colors ballen, i d'un en un salten al núvol del seu equip */
-async function equips(list,obre){
-  const THREE=T(),CO=['#ff5a5f','#3a86ff'],NM=['Equip vermell','Equip blau'],L=teamsOf(list),n=L.length,half=Math.ceil(n/2),st=stage({shadow:15,sky:'#6fc3f7',fog:[60,190],fov:34,sun:[-8,18,14]}),{S,C}=st,fx=sparks(S),X0=4.3,CY=2.1,CZ=-4.5;
-  S.add(nuvolPla(X0-1,X0+18,-1),nuvolPla(X0-1,X0+18,1));const mid=nuvolPla(-2.9,3.4,1);mid.position.set(0,CY,CZ);S.add(mid);
-  for(let i=0;i<9;i++)cloud(S,-52+i*13,9+(i*5)%4*4,-48-(i%3)*9,2.4+i%3);for(let i=0;i<16;i++)cloud(S,-38+(i%8)*11,-11-(i%3)*2,6-(i>>3)*17,rnd(2.6,4));
-  /* salten alternats, un de cada equip, i qui va primer també és a l'atzar */
-  const cs=L.map((p,k)=>{const e=k<half?0:1,i=e?k-half:k,a=actor(S,A.charOf(p)),rg=new THREE.Mesh(new THREE.RingGeometry(.7,.94,32),new THREE.MeshBasicMaterial({color:'#ffffff'}));rg.rotation.x=-Math.PI/2;rg.position.y=.07;a.g.add(rg);
-    const nm=tag(p.name,{bg:CO[e],col:'#fff',h:.55});nm.position.y=3.15;nm.visible=false;a.g.add(nm);return{p,e,i,a,g:a.g,rg,nm,tx:(e?1:-1)*(X0+1.1+i*2.1),an:0,at:0}});
-  const o=pick([0,1]),ord=[...cs].sort((a,b)=>a.i-b.i||(a.e^o)-(b.e^o));A.shuffle(cs.map((_,k)=>k)).forEach((s,k)=>cs[k].an=s/n*TAU);ord.forEach((c,k)=>c.at=1.75+k*.26);
-  const tg=NM.map((t,e)=>{const q=tag(t,{bg:CO[e],col:'#fff',h:1.15});q.position.set((e?1:-1)*(X0+1.1+(half-1)*1.05),4.9,0);q.visible=false;S.add(q);q.w=q.scale.x;return q}),END=ord[n-1].at+.5;let tt=0,sp=0,rot=0,fl=-1,said=false;
-  const D1=Math.max(19,(X0+1.1+(half-1)*2.1+2)/Math.tan(C.fov*Math.PI/360)/C.aspect);
-  const tick=dt=>{tt+=dt;
-    /* la rotllana agafa velocitat i frena de cop just abans del primer salt */
-    const goal=tt<1.35?1+tt*3.4:0;sp+=(goal-sp)*Math.min(1,dt*(goal?6:16));rot+=sp*dt;const f=Math.floor(tt*9);if(tt<1.45&&f!==fl){fl=f;if(f%2)A.sfx('tick');cs.forEach(c=>c.rg.material.color.set(CO[Math.random()<.5?0:1]))}
-    cs.forEach((c,k)=>{const an=c.an+rot,x=Math.cos(an)*2.5,z=CZ-.3+Math.sin(an)*1.25,q=c.a.m.spr,u=(tt-c.at)/.46;let v=sp*1.9;
-      if(u<=0){const w=clamp((tt-c.at+.2)/.2,0,1);c.g.position.set(x,CY,z);c.g.rotation.y=sp>.4?Math.atan2(-Math.sin(an)*2.5,Math.cos(an)*1.25):lerp(c.g.rotation.y,0,Math.min(1,dt*14));c.g.scale.set(1+w*.1,1-w*.2,1+w*.1) /* s'ajup per agafar impuls */}
-      else{v=0;if(!c.go){c.go=true;c.fx=x;c.fz=z;A.sfx('hop')}const k=Math.min(1,u);c.g.position.set(lerp(c.fx,c.tx,k),lerp(CY,0,k*k)+Math.sin(k*Math.PI)*2.4,lerp(c.fz,-.2,k));q.air=k<1?1:0;
-        if(k<1){c.g.scale.set(.95,1.08,.95);c.g.rotation.y=(c.e?1:-1)*1.1*(1-k)}
-        else{if(!c.dn){c.dn=tt;A.sfx('boing');c.rg.material.color.set(CO[c.e]);c.nm.visible=true;fx.burst(c.tx,.2,.2,8,['#ffffff','#dff1ff','#bfe0ff'],.9);A.mg(c.p,{g:'msg',msg:NM[c.e]+'!'})}
-          const b=tt-c.dn,s=b<.3?Math.sin(b/.3*Math.PI)*.22:0;c.g.scale.set(1+s*.5,1-s,1+s*.5);c.g.rotation.y=0;if(tt>END){c.a.pose('win');c.g.position.y=Math.abs(Math.sin((tt-END)*8+c.i))*.35}}}
-      c.a.step(dt,v)});
-    if(tt>END&&!said){said=true;A.sfx('good')}tg.forEach(q=>{const u=clamp((tt-END)/.28,0,1),k=u<1?1-Math.pow(1-u,3)+Math.sin(u*Math.PI)*.25:1;q.visible=u>0;q.scale.set(q.w*k,1.15*k,1)});
-    const z=ease(clamp((tt-1.2)/.9,0,1));C.position.set(0,lerp(CY+3.2,D1*.36,z),lerp(CZ+14,D1*.95,z));C.lookAt(0,lerp(CY+1.2,1.7,z),lerp(CZ,-1,z));fx.step(dt);st.render()};
+/* cinemàtica dels equips (uns 3 s), abans de tots els jocs per equips: la pantalla es parteix en diagonal, cada equip cau de cop i tot junt al seu color, i VS.
+   par: jocs de parelles (dos o tres equips); si no, dues meitats */
+const EQC=['#ff5a5f','#3a86ff','#2eb872'],EQF=['#a3262f','#1b4fae','#157a48'],EQN=['Equip vermell','Equip blau','Equip verd'];
+async function equips(list,obre,par){
+  let TM;if(par)TM=pairsOf(list);else{const L=teamsOf(list);TM=[0,1].map(e=>L.filter(p=>p.mgEq===e))}
+  const nt=TM.length;if(nt<2||TM.some(t=>!t.length))return;
+  const THREE=T(),M=Math.max(...TM.map(t=>t.length)),SP=M>2||nt>2?1.5:1.75,GAP=nt>2?.75:1.1,st=stage({flat:1,sky:'#12324a',fov:26}),{S,C}=st,noms=t=>t.map(p=>p.name).join(', ').replace(/, ([^,]*)$/,' i $1');
+  /* el fons: un sol rectangle que pinta els colors, tallats en diagonal. k = quant ha entrat cada equip */
+  const rgb=h=>new THREE.Vector3(...[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255)),U={n:{value:nt},h:{value:.24},t:{value:0},a:{value:1.7},k:{value:new THREE.Vector3()},c:{value:EQC.map(rgb)},d:{value:EQF.map(rgb)}};
+  const fons=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({uniforms:U,depthTest:false,depthWrite:false,vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,1.,1.);}',
+    fragmentShader:`varying vec2 v;uniform float n,t,a,h;uniform vec3 k,c[3],d[3];
+void main(){float x=v.x+(v.y-.5)*.16,y=v.y;vec3 o=vec3(.07,.2,.29);
+  for(int i=0;i<3;i++){float f=float(i);if(f>=n)break;float l=f/n,r=(f+1.)/n,q=i==0?k.x:i==1?k.y:k.z;if(q<=0.)continue;
+    if(i==0){l=-1.;r*=q;if(q<1.)r-=.1*(1.-q);}else if(f>n-1.5){r=2.;l=1.-(1.-l)*q+.1*(1.-q);}
+    float in_=step(l,x)*step(x,r);if(i==1&&n>2.5)in_*=step(1.-q,y);if(in_<.5)continue;
+    float w=(v.x-(f+.5)/n)*n,g=exp(-(w*w*1.3+(y-.5)*(y-.5)*5.));
+    o=mix(d[i],c[i],.45+.55*g);o+=.05*smoothstep(.47,.5,abs(fract((x+y*.35/a)*7.-t*.35)-.5));
+    o=mix(o*.72,o,smoothstep(h-.004,h+.004,y));
+    float e=min(i==0?9.:x-l,f>n-1.5?9.:r-x);o=mix(vec3(1.),o,smoothstep(.0035,.005,e));}
+  gl_FragColor=vec4(o,1.);}`}));fons.frustumCulled=false;fons.renderOrder=-20;S.add(fons);
+  const cs=TM.flatMap((t,e)=>t.map((p,i)=>{const a=actor(S,A.charOf(p),{bare:1}),sh=blob(.95),nm=tag(p.name,{h:.42}),z=t.length>2&&i===0?.7:0,k=t.length>2?[0,-1,1][i]??i-1:i-(t.length-1)/2; /* si són tres, el primer (el capità, als duels) va al mig i davant */
+    const mx=SP*.96;if(nm.scale.x>mx)nm.scale.multiplyScalar(mx/nm.scale.x);nm.visible=false;const an=new THREE.Mesh(new THREE.RingGeometry(.82,1,40),new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,depthWrite:false}));an.rotation.x=-Math.PI/2;an.visible=false;S.add(sh,nm,an);return{p,e,i,a,g:a.g,sh,nm,an,z,k}}));
+  /* cada equip toca a terra a LA[e]; el VS cau poc després i tot queda un instant congelat */
+  const LA=TM.map((_,e)=>.62+e*.45),VS=LA[nt-1]+.42,STOP=.14,END=VS+1.45,TF=Math.tan(C.fov*Math.PI/360),dn=TM.map(()=>false);let tt=0,xoc=0,vs=false;
+
+  const tick=dt=>{tt+=dt;const gel=tt>VS&&tt<VS+STOP?0:dt;U.t.value+=gel;U.a.value=C.aspect;
+    const D=Math.max(nt*(M*SP+GAP)/2/TF/C.aspect,5.5/2/TF)*(1.05-.05*ease(clamp(tt/VS,0,1))),VW=2*D*TF*C.aspect;xoc*=Math.exp(-dt*9);
+    C.position.set(0,1.5+Math.sin(tt*70)*xoc*.13,D+.3);C.lookAt(0,1.42+Math.sin(tt*70)*xoc*.13,0);
+    TM.forEach((t,e)=>{const u=clamp((tt-LA[e]+.5)/.26,0,1);U.k.value.setComponent(e,1-Math.pow(1-u,3));
+      if(!dn[e]&&tt>=LA[e]){dn[e]=true;xoc=1;A.sfx('fall');cs.filter(c=>c.e===e).forEach(c=>{c.nm.visible=true});
+        st.add(`<div class="eqN" style="left:${((e?e/nt-.064:0)+(e<nt-1?(e+1)/nt-.064:1))*50}%;--relleu:0 .03em ${EQF[e]},0 .06em ${EQF[e]},0 .09em ${EQF[e]},0 .15em .14em rgba(9,34,52,.45);font-size:min(${nt>2?3.9:6}vw,11vh)">${EQN[e]}</div>`);
+        t.forEach(p=>A.mg(p,{g:'msg',msg:EQN[e]+'! '+(t.length>1?'Vas amb '+noms(t.filter(x=>x!==p)):'')}))}});
+    if(!vs&&tt>=VS){vs=true;xoc=1.5;A.sfx('cop');for(let i=1;i<nt;i++)st.add(`<div class="eqV" style="left:${i/nt*100-(nt>2?3:0)}%;font-size:min(${nt>2?7:11}vw,24vh)${nt>2?';top:31%':''}">VS</div>`)}
+    cs.forEach(c=>{const x=((c.e+.5)/nt-.5+.012)*VW+c.k*SP,b=tt-LA[c.e],f=clamp(-b/.42,0,1),q=c.a.m.spr;
+      const s=b>0&&b<.34?Math.sin(b/.34*Math.PI)*.26*(1-b/.5):0,w=tt-VS-STOP-c.i*.07,j=w>0?Math.abs(Math.sin(w*7.5))*.3:0;
+      c.g.visible=b>-.42;c.g.position.set(x,(1-(1-f)*(1-f))*7+j,c.z);c.g.scale.set(1+s*.55,1-s,1+s*.55);q.air=b<0?1:0;if(w>0)c.a.pose('win');
+      c.g.rotation.y=((c.e+.5)/nt-.5)*-.9;c.a.step(gel,0);
+      c.sh.position.set(x,.02,c.z);c.sh.visible=c.g.visible;c.sh.scale.setScalar(1-f*.7-j*.5);c.nm.position.set(x,-.42,c.z+.2);
+      /* l'ona del cop, arran de terra */const o=b/.4;c.an.visible=o>0&&o<1;if(c.an.visible){c.an.position.set(x,.04,c.z);c.an.scale.setScalar(.7+o*1.3);c.an.material.opacity=.8*(1-o)}});
+    C.updateMatrixWorld();U.h.value=.5+new THREE.Vector3(0,0,-2.2).project(C).y/2;
+    st.render()};
   A.mgAll(list,{g:'msg',msg:'Es fan els equips! Mira la tele'});tick(0);
   for(let i=0;i<40&&!st.warm();i++)await play(100,()=>st.render()); /* que tot estigui a punt abans d'obrir el cercle */
-  obre();await play((END+1.5)*1000+300,(dt,el)=>{if(el>300)tick(dt);else st.render()})}
+  obre();await play(END*1000+300,(dt,el)=>{if(el>300)tick(dt);else st.render()})}
 
 /* =============== ESTIRAR LA CORDA: dos equips sobre els núvols i, al mig, un drac amb la boca oberta que es menja qui cau. S'ha de tocar el mòbil a cada cop de tambor; el ritme es va accelerant i qui va a destemps rellisca. Al millor de tres =============== */
 /* cada parella: [al començament de la ronda, al màxim]; totes les rondes són iguals. PER = ritme inicial, MIN = el més ràpid, OK/BE = marge (ms) per a «Perfecte!» i «Bé!»,
