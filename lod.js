@@ -4,7 +4,7 @@
 (function(){
 'use strict';
 /* vores de les ombres: 4 lectures ben posades que fan un degradat net (Castaño, «Shadow Mapping Summary»). El filtre de three.js en feia 5 amb soroll i sinus a cada punt:
-   deixava gra a les vores i era més d'un terç de tot el que feia la gràfica al tauler */
+   costava el mateix i deixava gra a les vores */
 {const K=window.THREE.ShaderChunk,k='shadowmap_pars_fragment',s=K[k],a=s.indexOf('vec2 texelSize = vec2( 1.0 ) / shadowMapSize;'),b=s.indexOf(') * 0.2;',a);
   if(a>0&&b>a)K[k]=s.slice(0,a)+`vec2 tx=1./shadowMapSize,uv=shadowCoord.xy*shadowMapSize+.5,bs=floor(uv),f=uv-bs,w0=3.-2.*f,w1=1.+2.*f,o0=(2.-f)/w0-1.,o1=f/w1+1.;bs=(bs-.5)*tx;o0*=tx;o1*=tx;float z=shadowCoord.z;
     shadow=(w0.x*w0.y*texture(shadowMap,vec3(bs+o0,z))+w1.x*w0.y*texture(shadowMap,vec3(bs+vec2(o1.x,o0.y),z))+w0.x*w1.y*texture(shadowMap,vec3(bs+vec2(o0.x,o1.y),z))+w1.x*w1.y*texture(shadowMap,vec3(bs+o1,z)))*.0625;`+s.slice(b+8)}
