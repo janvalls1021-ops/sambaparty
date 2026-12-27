@@ -842,37 +842,37 @@ function quip(kind){
 /* la veu i el vídeo de la intro es baixen sencers mentre la gent entra a la sala: si arribessin a mitja intro, tot es desquadraria */
 let INTRO=null;
 function preIntro(){if(INTRO)return INTRO;const get=u=>(async()=>{for(let i=0;i<4;i++){try{const r=await fetch(u);if(r.ok)return URL.createObjectURL(await r.blob())}catch(e){}await new Promise(r=>setTimeout(r,1500))}return''})();
-  const o={a:'',v:''};o.fet=get('audio/gala.mp3?v=2').then(u=>{o.a=u;return get('jocs.mp4?v=6')}).then(u=>o.v=u);return INTRO=o}
+  const o={a:'',v:''};o.fet=get('audio/gala.mp3?v=3').then(u=>{o.a=u;return get('jocs.mp4?v=6')}).then(u=>o.v=u);return INTRO=o}
 async function presenterIntro(){
   const PRE=preIntro();await Promise.race([PRE.fet,sleep(6000)]);
   {const th=document.getElementById('tapHint');if(th)th.remove()} /* l'avís de la sala, a la partida ja sobra */
   Sfx.track(null); /* calla la música del menú: ara parla el presentador */
   /* guió: [segon de l'àudio, text (amb + s'afegeix a la frase), imatge]. Els temps són els de audio/gala.mp3, mesurats */
-  const B=Board3D,TALL=19.5,GUIO=[
+  const B=Board3D,TALL=14.98,VID=.75/* el vídeo comença aquí: 1,75 s de Minigolf i 1,75 de Cops de puny */,GUIO=[
     [0,'Benvinguts a…',()=>{B.showDins('pilot');B.showTalk(1)}],
     [1.04,'+ SAMBAPARTY!',()=>Sfx.play('teló')],
-    [2.6,'L\'objectiu és ben fàcil:',()=>{B.showFora('illa',2450);Sfx.play('whoosh')}],
-    [4.97,'+ arribar el primer a dalt de tot de l\'illa.',()=>{B.showFora('cim',3250);Sfx.play('whoosh')}],
-    [8.13,'Abans de cada tirada,',()=>{B.showDau();setTimeout(()=>Sfx.play('roll'),330)}], /* el Tronc tira el dau a l'illa */
-    [10.05,'+ juguem un minijoc…',()=>{if(vid.readyState<2){B.showDins('pantalla');return}/* si el vídeo no ha pogut baixar, la pantalla de l'avió en lloc d'un forat */vid.currentTime=0;vid.play().catch(()=>{});vid.classList.add('on');setTimeout(()=>{if(vid.classList.contains('on'))B.paused=true},400)}], /* el 3D de darrere es para: si no, el vídeo va a batzegades */ /* Minigolf, Cops de puny i Pingüins al gel, a pantalla completa */
-    [11.58,'i segons com quedeu,',()=>{}],
-    [12.96,'+ us tocaran millors o pitjors daus.',()=>{}],
-    [15.4,'Molta sort a tothom!',()=>{B.showDins('pilot')}], /* el vídeo (7,4 s) es queda fins al salt */
-    [16.89,'Amor,',()=>{vid.classList.remove('on');B.paused=false;salt=B.showSalt()}], /* salten de l'avió */
-    [17.5,'+ pau i llibertat.',()=>{}],
-    [18.87,'Som-hi!',()=>{}]];
+    [2.2,'L\'objectiu és ben fàcil:',()=>{B.showFora('puja',3750);Sfx.play('whoosh')}], /* un sol vol, de l'illa sencera fins al castell */
+    [3.78,'+ arribar el primer a dalt de tot de l\'illa.',()=>{}],
+    [5.85,'Abans de cada tirada,',()=>{if(vid.readyState<2){B.showDins('pantalla');return}/* si el vídeo no ha pogut baixar, la pantalla de l'avió en lloc d'un forat */vid.play().catch(()=>{});vid.classList.add('on');setTimeout(()=>{if(vid.classList.contains('on'))B.paused=true},400)}], /* el 3D de darrere es para: si no, el vídeo va a batzegades */
+    [6.99,'+ juguem un minijoc…',()=>{}],
+    [8.16,'i segons com quedeu,',()=>{}],
+    [9.3,'+ us tocaran millors o pitjors daus.',()=>{treuVid();B.showDau();setTimeout(()=>Sfx.play('roll'),330)}], /* el Tronc tira el dau a l'illa */
+    [11.38,'Molta sort a tothom!',()=>{B.showDins('pilot')}],
+    [12.6,'Amor,',()=>{treuVid();salt=B.showSalt()}], /* salten de l'avió */
+    [13.14,'+ pau i llibertat.',()=>{}],
+    [14.39,'Som-hi!',()=>{}]];
   const ov=document.createElement('div');ov.id='pIntro';ov.className='hud';ov.style.pointerEvents='auto';
   ov.innerHTML=`<video muted playsinline preload="auto"></video><i class="fos"></i><div class="sub"></div><button id="skipIntro">Saltar</button>`;board().appendChild(ov);
-  if(PRE.v)ov.querySelector('video').src=PRE.v;
+  if(PRE.v){const v=ov.querySelector('video');v.src=PRE.v;v.currentTime=VID}
   ov.querySelector('video').onended=e=>{e.target.classList.remove('on');Board3D.paused=false}; /* en acabar, torna l'avió just abans del salt */
-  const fos=ov.querySelector('.fos'),vid=ov.querySelector('video'),sub=ov.querySelector('.sub'),negre=async(on,ms)=>{fos.style.transition=`opacity ${ms}ms`;fos.style.opacity=on?1:0;await sleep(ms)};
+  const fos=ov.querySelector('.fos'),vid=ov.querySelector('video'),sub=ov.querySelector('.sub'),treuVid=()=>{vid.classList.remove('on');B.paused=false;setTimeout(()=>vid.pause(),400)},negre=async(on,ms)=>{fos.style.transition=`opacity ${ms}ms`;fos.style.opacity=on?1:0;await sleep(ms)};
   $('#hMsg').style.visibility='hidden';const hud=['#hRank','#hRoundW','#hZoneW'].map(q=>$(q)).filter(Boolean);
   let done=false,res,salt=null;const fin=new Promise(r=>res=r);
-  const au=new Audio(PRE.a||'audio/gala.mp3?v=2');au.preload='auto';
+  const au=new Audio(PRE.a||'audio/gala.mp3?v=3');au.preload='auto';
   const end=()=>{if(done)return;done=true;B.paused=false;try{au.pause()}catch(e){}ov.remove();$('#hMsg').style.visibility='';if(!salt){Board3D.showOff();overview();hud.forEach(e=>e.style.opacity=1)}res()}; /* amb el salt en marxa, el marcador torna quan acaba */
   $('#skipIntro').onclick=end;window.__skipIntro=end;
   await sleep(60);await document.fonts.load('60px "Titols"').catch(()=>{});if(done)return;
-  B.showOn(vid);B.showFora('nom',4200);Sfx.play('whoosh');await negre(0,600);await sleep(2200);if(done)return; /* primer, l'avió per fora */
+  B.showOn(vid);B.showFora('nom',4200);Sfx.play('whoosh');await negre(0,600);await sleep(900);if(done)return; /* primer, l'avió per fora */
   /* tot segueix el rellotge de l'àudio; esperem que soni de veritat (a GitHub Pages triga a carregar) */
   let t0=null,live=false,li=0;
   au.addEventListener('playing',()=>{if(t0)au.currentTime=Math.min(TALL-.2,(performance.now()-t0)/1000);else t0=performance.now();live=true},{once:true}); /* si la veu arrenca tard, s'enganxa on toca */
