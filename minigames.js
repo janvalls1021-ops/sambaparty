@@ -1175,7 +1175,11 @@ window.Minigames={irisWarm,
     }finally{window.setTimeout=oT;window.setInterval=oI;SEEN={};const b=$('#mgSkip');if(b)b.remove()}
     if(ranked==='skip'){EPOCH++;timers.forEach(t=>{clearTimeout(t);clearInterval(t)});ranked=shuffle(list);ranked.forEach(p=>{p.mgLabel='—';delete p.mgRes});ranked.ties=[];mgAll(list,{g:'msg',msg:'Joc saltat'})}
     else{ranked.forEach(p=>{if(!p.mgRes&&/^(\d+ (punts?|vid(a|es))|Fora a la ronda \d+)$/.test(p.mgLabel||''))p.mgRes=p.mgLabel}); /* als jocs de punts, al podi hi surten els punts */ranked.ties=findTies(ranked);if(ctx.records)await newRecord(g,list)}
-    stop();await iris(true);closeScreen();MG3D.end();if(window.Board3D)Board3D.covered=false;iris(false);
+    stop();
+    /* del joc a la classificació s'hi va directe, sense transició: podiumRow surt tot seguit. L'illa es dibuixa un cop aquí perquè ja hi sigui, ben posada, al darrere */
+    const B=window.Board3D,direct=podi()&&!(X.practice&&ranked.every(p=>p.mgLabel==='—'));if(!direct)await iris(true);
+    if(B)B.covered=false;if(direct&&B){if(B.settle)B.settle();if(B.foto)B.foto()}
+    closeScreen();MG3D.end();if(!direct)iris(false);
     return ranked;
   },
   onAct(p,d){if(['choice','number','color','map','text'].includes(d.a))hit(p);

@@ -1530,7 +1530,7 @@ async function kart(list){
    Una anella es tanca al lloc on cau la pilota: com més just es prem, millor surt. No es pot tocar dues vegades seguides i la pilota no surt mai fora: s'entén de seguida =============== */
 /* L, W: mitja pista (m) amb 4 i amb 6; NET: alçada de la xarxa; OK, BE: marge (s) de «Perfecte!» i «Bé!»; MOLT: com d'aviat es pot prémer; TOCA, CAP: a quina distància s'hi arriba dret i capbussant-se;
    ACC: cada toc va una mica més de pressa, fins a MIN; T: segons de vol de cada cop */
-const VOLEI={L:[10.5,11.7],W:[5.5,6.1],NET:2.9,PUNTS:5,SECS:200,VEL:8,OK:.09,BE:.23,MOLT:.5,TOCA:1.6,CAP:2.7,ACC:.967,MIN:.62,T:{treu:1.65,rep:1.36,passa:1.36,globus:1.55,remat:1,foc:.77}};
+const VOLEI={L:[12,13.4],W:[6.3,7],NET:2.9,PUNTS:5,SECS:200,VEL:9,OK:.09,BE:.23,MOLT:.5,TOCA:1.6,CAP:2.7,ACC:.967,MIN:.62,T:{treu:1.65,rep:1.36,passa:1.36,globus:1.55,remat:1,foc:.77}};
 async function volei(list){
   const THREE=T(),kit=K(),PR0=MG3D.q<1,CO=['#ff5a5f','#3a86ff'],NM=['Equip vermell','Equip blau'],mixed=teamsOf(list),half=Math.ceil(list.length/2),q6=half>2?1:0,L=VOLEI.L[q6],W=VOLEI.W[q6],NET=VOLEI.NET,PT=PR0?2:VOLEI.PUNTS,
     st=stage({shadow:21,sky:'#86d3f7',fog:[70,230],fov:32,sun:[-9,24,13]}),{S,C}=st,fx=sparks(S),SORRA=['#f7e2ab','#e9c98a','#fff3d0'],FOC=['#ffd23c','#ff9a2b','#ff5a2b'],SUC=['#ff4d6a','#ff7d90','#e8304f','#2f9a4a'];
@@ -1554,7 +1554,7 @@ async function volei(list){
   /* la diana i els punts que hi porten */
   const dia=new THREE.Mesh(new THREE.PlaneGeometry(3,3),new THREE.MeshBasicMaterial({map:ringTex(),transparent:true,depthWrite:false}));dia.rotation.x=-Math.PI/2;dia.position.y=.1;S.add(dia);const PTS=Array.from({length:9},()=>{const m=new THREE.Mesh(kit.ball(10,8),new THREE.MeshBasicMaterial({color:'#ffffff'}));m.scale.setScalar(.13);S.add(m);return m});
   /* ---- jugadors ---- */
-  const HOME=half>2?[[3.9,0],[8.4,-3.2],[8.4,3.2]]:[[4.9,-2.5],[7.7,2.2]];
+  const HOME=half>2?[[4.5,0],[9.6,-3.7],[9.6,3.7]]:[[5.6,-2.9],[8.8,2.5]];
   const cs=mixed.map((p,k)=>{const e=k<half?0:1,i=e?k-half:k,s=e?1:-1,a=actor(S,A.charOf(p)),g=a.g,h=HOME[i]||[5,0];
     const rg=new THREE.Mesh(new THREE.RingGeometry(.62,.82,32),new THREE.MeshBasicMaterial({color:CO[e]}));rg.rotation.x=-Math.PI/2;rg.position.y=.06;g.add(rg);
     const nm=tag(p.name,{bg:CO[e],col:'#fff',h:.55});nm.position.y=3.15;g.add(nm);const say=[['Perfecte!','#a5ec8f'],['Bé!','#ffe27a'],['Torta!','#ffb08a'],['Remat de foc!','#ff7a45']].map(([t,bg])=>{const q=tag(t,{bg,h:.62});q.position.y=3.85;q.visible=false;g.add(q);return q});
@@ -2262,8 +2262,8 @@ async function hole(list,map,num,of3){
   let run=false,fi=false/* s'ha acabat el temps: només roden les que ja anaven */,tt=0,rt=0,placed=0,ht=0,cheer=0,end=SEC,intro=1,offG=null;
   const goal=c=>{c.done=true;c.place=++placed;c.time=rt;c.sink=.35;c.aim=c.q=null;cheer=3;A.sfx(placed===1?'fanfare':'good');puff(GX,.6,GZ,c.col,12,5);
     A.mg(c.p,{g:'buzz'});A.mg(c.p,{g:'msg',msg:'Al forat! Mira la tele'});hud();
-    /* quan arriba el primer, als altres els queden 20 segons com a molt */
-    if(offG)offG();const more=placed===1&&n>2&&!fi;if(more)end=Math.min(end,rt+20);const o=title(st,`<small>${A.esc(c.p.name)}, al forat!${more?' Queden '+Math.ceil(end-rt)+' segons':''}</small>`);$('#s3 .ttl3:last-of-type').style.top='14%';offG=o;setTimeout(o,1900)};
+    /* quan arriba el primer, als altres els queden 40 segons, encara que passi del temps del camp (Jan volia més temps) */
+    if(offG)offG();const more=placed===1&&n>2&&!fi;if(more)end=rt+40;const o=title(st,`<small>${A.esc(c.p.name)}, al forat!${more?' Queden '+Math.ceil(end-rt)+' segons':''}</small>`);$('#s3 .ttl3:last-of-type').style.top='14%';offG=o;setTimeout(o,1900)};
   /* ---- bots: miren fins on poden xutar recte pel camí, amb una mica d'error ---- */
   const way=(b,x,z)=>clear(b.x,b.z,x,z,BR*.95,dry);
   const think=(c,dt)=>{if(c.done||c.q||!still(c)&&!(c.sw>6&&!c.b.via&&!(c.b.wet>0)))return;if((c.bt-=dt)>0)return;
@@ -2337,7 +2337,7 @@ async function hole(list,map,num,of3){
   A.mgAll(list,{g:'msg',msg:'Mira la tele i busca la teva bola'});
   {const off=title(st,`${of3>1?`<small>Ronda ${num} de ${of3}</small>`:''}${A.esc(map.n)}${map.t?`<small>${A.esc(map.t)}</small>`:''}`);$('#s3 .ttl3:last-of-type').style.top=map.t?'74%':'80%';A.sfx('ready');await play(5400,(dt,el)=>{intro=clamp(el/5200,0,1);tick(dt)});intro=1;off()}
   cs.forEach(c=>A.mg(c.p,{g:'putt',c:c.col}));await count(st,tick);
-  const falten=()=>cs.filter(c=>!c.done).length>(n>1?1:0);run=true;await play(SEC*1000,dt=>{tick(dt);clk(end-rt);return rt<end&&falten()});
+  const falten=()=>cs.filter(c=>!c.done).length>(n>1?1:0);run=true;await play((SEC+40)*1000,dt=>{tick(dt);clk(end-rt);return rt<end&&falten()});
   /* les boles que ja roden quan s'acaba el temps acaben el seu camí (3 s com a molt), però ja no es pot xutar */
   if(falten()){fi=true;cs.forEach(c=>{c.aim=c.q=null;if(!c.done)A.mg(c.p,{g:'msg',msg:'Temps! Mira la tele'})});await play(3000,dt=>{tick(dt);clk(0);return falten()&&cs.some(c=>!c.done&&!(c.b.wet>0)&&(c.b.via||spd(c)>.3))})}run=false;
   A.stop();cs.forEach(c=>c.aim=c.q=null);hud();
@@ -2994,6 +2994,6 @@ window.MG3D={foto(){if(!CUR||!(CUR.dr>0))return null;if(!R.getScissorTest())R.re
     kart:{d:'joy',t:['Aneu per parelles en un cotxe que accelera sol. El conductor gira amb el joystick i manté premut DERRAPA als revolts: quan el deixa anar, turbo!','El copilot llança el que surt de les caixes: el plàtan fa relliscar, el coco surt disparat i el bolet és un turbo. Endavant o enrere, com vulguis.','Són 2 voltes i a la segona us canvieu els papers. On hi diu TURBO! s\'hi va molt lent, però amb turbo hi retalles un bon tros. Guanya l\'equip que arriba primer!']},
     castellers:{d:'tap',t:['Toca el mòbil quan el casteller que penja sigui just a sobre de la torre. Els dos primers els pots fallar; després, si no toca les espatlles, s\'ensorra tot.','Si cau cap a un costat, la torre s\'hi inclina, i cada cop més! Compensa-ho tirant el següent una mica cap a l\'altra banda. Un gros la mou molt; un prim, gairebé gens.','Teniu 60 segons i dues torres: si la primera cau, en comences una altra. Compta la més alta, encara que s\'hagi ensorrat!']},
     talla:{d:'talla',t:['Al mòbil hi surt la mateixa figura que a la tele. Fes-hi una ratlla amb el dit perquè quedi partida en dues meitats iguals.','Tens 10 segons. La ratlla compta sola, sense confirmar res, i la pots repetir tantes vegades com vulguis.','Tres rondes, cada cop més difícils, i a l\'última només tens una ratlla! Guanya qui suma menys error. Si no talles, és un 50 %.']},
-    golf:{d:'sling',t:['Posa el dit al mòbil, estira\'l enrere i deixa\'l anar: la pilota surt cap a l\'altra banda. Com més estires, més fort.','Tots jugueu alhora i en 3 camps diferents, de 60 segons com a molt. Cada camp té un pas estret amb un obstacle. Si caus a l\'aigua, tornes on eres.','Punts a cada camp: 5 per al primer que arriba al forat, 4 per al segon... Si no hi arribes, compta qui és més a prop. Quan arriba el primer, als altres els queden 20 segons (si sou 2, s\'acaba la ronda).']},
+    golf:{d:'sling',t:['Posa el dit al mòbil, estira\'l enrere i deixa\'l anar: la pilota surt cap a l\'altra banda. Com més estires, més fort.','Tots jugueu alhora i en 3 camps diferents, d\'uns 60 segons. Cada camp té un pas estret amb un obstacle. Si caus a l\'aigua, tornes on eres.','Punts a cada camp: 5 per al primer que arriba al forat, 4 per al segon... Si no hi arribes, compta qui és més a prop. Quan arriba el primer, als altres els queden 40 segons (si sou 2, s\'acaba la ronda).']},
     tren:{d:'tap',t:['Passen 3 trens plens de personatges, cada cop més de pressa. Compta\'ls! Als dos últims, alguns canvien de finestra.','Després de cada tren tens 12 segons per posar el número al mòbil. Si no l\'envies, val l\'últim que hagis posat; si no en poses cap, són 10 errors.','Guanya qui s\'equivoca de menys persones sumant els 3 trens. Si hi ha empat, es tira el dau.']}}};
 })();
