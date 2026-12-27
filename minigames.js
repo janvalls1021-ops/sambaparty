@@ -43,11 +43,13 @@ function css(){
 /* el joc ocupa tota la pantalla: ni títol a dalt ni peu a baix (als concursos hi ha els concursants) */
 #mg>h2{display:none!important}#mg:not(.show) .mgFoot{display:none!important}#mg.show .mgBody{padding:24px 20px 8px}#mg.show .mgFoot{padding:0 14px 10px}
 #iris{position:absolute;inset:0;z-index:50;pointer-events:none;overflow:hidden;visibility:hidden}#iris>*{position:absolute;inset:0}#iris canvas{inset:-50%;width:200%;height:200%;will-change:transform,opacity}
-#iris .il{background:#2a9fc0 center/cover;will-change:transform,opacity}#iris .vl{background:radial-gradient(ellipse 75% 65% at 50% 50%,rgba(9,34,52,.5),rgba(9,34,52,.16));will-change:opacity}
-#iris .it{display:grid;place-items:center;text-align:center;color:#fff;padding:0 6vw;transition:opacity .2s;text-shadow:0 .02em .05em rgba(9,34,52,.35),0 .06em .35em rgba(9,34,52,.4)}#iris .it.out{opacity:0}
-#iris .it>div{animation:irT .42s cubic-bezier(.2,.8,.3,1)}@keyframes irT{from{opacity:0;transform:translateY(2.2vh)}}
-#iris b{display:block;font:400 clamp(48px,9.4vw,190px)/1.05 "Titols",sans-serif;letter-spacing:-.03em}
-#mg h2{margin:0;font:400 clamp(28px,3.4vw,44px) "Titols",sans-serif;text-shadow:0 .02em .06em rgba(9,34,52,.45),0 .06em .4em rgba(9,34,52,.55);display:flex;justify-content:space-between;align-items:center;gap:12px}
+#iris .il{background:center/cover;will-change:transform,opacity}#iris .vl{background:radial-gradient(ellipse 58% 62% at 50% 48%,rgba(40,62,70,.42),rgba(6,22,40,.94));will-change:opacity}
+#iris .ll{inset:-30%;opacity:0;background:linear-gradient(105deg,transparent 42%,rgba(255,255,255,.5) 50%,transparent 58%)}
+#iris .it{display:grid;place-items:center;text-align:center;color:#fff;padding:0 6vw;transition:opacity .2s,transform .2s}#iris .it.out{opacity:0;transform:scale(1.12)}
+#iris b{display:block;font:400 var(--m,14vw)/1.08 "Titols",sans-serif;text-shadow:var(--relleu)}
+/* cada paraula cau de prop al seu lloc (190 ms), s'aixafa en picar i es posa bé */
+#iris u{display:inline-block;text-decoration:none;animation:irC .45s both;will-change:transform}@keyframes irC{0%{opacity:0;transform:scale(2.5);animation-timing-function:cubic-bezier(.5,0,.9,.6)}17%{opacity:1}42%{transform:scale(1)}56%{transform:scale(1.06,.93)}76%{transform:scale(.98,1.025)}to{transform:none}}
+#mg h2{margin:0;font:400 clamp(28px,3.4vw,44px) "Titols",sans-serif;text-shadow:var(--relleu);display:flex;justify-content:space-between;align-items:center;gap:12px}
 #mg h2 small{font:800 16px Nunito,sans-serif;opacity:.8}
 #mg .mgBody{min-height:0;display:grid;place-items:center;position:relative}
 #mg .mgFoot{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
@@ -129,20 +131,27 @@ function irisFoto(cv){
   for(const x of[-1,0,1])for(const y of[-1,0,1])if(x||y){g.save();g.beginPath();g.rect(w/2+x*w,h/2+y*h,w,h);g.clip();g.translate(x?w*(x+2):0,y?h*(y+2):0);g.scale(x?-1:1,y?-1:1);g.drawImage(c,w/2,h/2,w,h);g.restore()}
   g.save();g.globalCompositeOperation='copy';g.filter='blur(2px)';g.drawImage(cv,0,0);g.restore(); /* al final i tot junt: si no, es marca la junta del mirall */
   return true}
+function irisEl(){css();let el=$('#iris');if(!el){el=document.createElement('div');el.id='iris';el.innerHTML='<canvas></canvas><div class="il"></div><div class="vl"></div><div class="ll"></div><div class="it"></div>';el.children[1].style.backgroundImage=`url(mgv/illa.webp),url(${ILLA})`;$('#board').appendChild(el)}return el}
+/* la imatge de l'illa es carrega a la sala: fer-ho a la primera ronda aturava la transició */
+let illa;function irisWarm(){illa=new Image();illa.src='mgv/illa.webp';illa.decode().catch(()=>{})}
 async function iris(close,title){
-  css();let el=$('#iris');if(!el){el=document.createElement('div');el.id='iris';el.innerHTML='<canvas></canvas><div class="il"></div><div class="vl"></div><div class="it"></div>';el.children[1].style.backgroundImage=`url(${ILLA})`;$('#board').appendChild(el)}
-  const [ft,il,vl,it]=el.children,id=el._n=(el._n||0)+1,ms=750,cl=k=>Math.max(0,Math.min(1,k)),B=window.Board3D||{};let t0=performance.now(),hi=false;
+  const el=irisEl();
+  const [ft,il,vl,ll,it]=el.children,id=el._n=(el._n||0)+1,ms=750,cl=k=>Math.max(0,Math.min(1,k)),B=window.Board3D||{};let t0=performance.now(),hi=false;
   const set=k=>{const e=k<.5?4*k*k*k:1-(2-2*k)**3/2,x=cl((e-.25)/.5);el.style.visibility=e>0?'visible':'hidden';
-    ft.style.opacity=hi&&x<1?cl(e/.12):0;ft.style.transform=`scale(${1-e*.5})`;il.style.opacity=x;il.style.transform=`scale(${1+(1-e)*1.3})`;vl.style.opacity=e;if(!close&&e<.12)B.tapat=false};
+    ft.style.opacity=hi&&x<1?cl(e/.12):0;ft.style.transform=`scale(${1-e*.5}) rotate(${(close?-7:7)*e}deg)`;il.style.opacity=x;il.style.transform=`scale(${1.15+(1-e)*1.5}) rotate(${(close?9:-9)*(1-e)}deg)`;vl.style.opacity=e;if(!close&&e<.12)B.tapat=false};
   /* abans d'obrir, espera (0,8 s com a molt, o 2,5 si encara no s'ha dibuixat res) que l'escena estigui preparada i la imatge vagi fina: si no, el muntatge es menjava l'animació. El títol s'hi queda mentrestant */
   if(!close){const m=t0;let p=t0,ok=0;while(ok<2&&p-m<(window.MG3D&&MG3D.busy()?2500:800)){await new Promise(requestAnimationFrame);const n=performance.now();ok=n-p<40&&!(window.MG3D&&MG3D.busy())?ok+1:0;p=n}if(el._n!==id)return}
+  if(close){if(el._v)el._v.cancel();el._v=il.animate({rotate:['-2deg','2deg']},{duration:7000,fill:'both'})} /* l'illa no para mai de moure's a poc a poc */
   hi=irisFoto(ft);B.tapat=true;it.classList.add('out');await new Promise(requestAnimationFrame);t0=performance.now();
   await new Promise(res=>{const f=now=>{if(el._n!==id)return res();const k=cl((now-t0)/ms);set(close?k:1-k);if(k<1)requestAnimationFrame(f);else res()};requestAnimationFrame(f)});
   if(el._n!==id)return;
-  B.tapat=false; /* tancada, el tauler torna a anar per sota: la càmera s'hi col·loca mentre es llegeix el títol */
+  if(!title)B.tapat=false; /* amb títol, el tauler no es dibuixa fins que s'ha llegit: l'illa el tapa i les lletres anaven a batzegades */
   if(!close){it.innerHTML='';return}
   if(B.settle)B.settle();
-  if(title){it.innerHTML=`<div><b>${esc(title)}</b></div>`;it.classList.remove('out');await new Promise(r=>rawT(r,1300))} /* rawT: si un joc s'atura mentrestant (halt), la transició no s'ha de quedar esperant per sempre */
+  if(title){const w=esc(title).split(' '),L=title.length;it.innerHTML=`<div><b style="--m:${L<14?14:L<20?11.5:9.5}vw">${w.map((x,i)=>`<u style="animation-delay:${i*130}ms">${x}</u>`).join(' ')}</b></div>`;it.classList.remove('out');
+    /* l'illa nota cada cop, i un raig de llum travessa el títol */w.forEach((x,i)=>il.animate({translate:['0 0','0 .9%','0 -.6%','0 .3%','0 0']},{duration:260,delay:i*130+190,composite:'add'}));
+    ll.animate({transform:['translateX(-60%)','translateX(60%)'],opacity:[0,.8,0]},{duration:1100,delay:w.length*130});
+    await new Promise(r=>rawT(r,1300+w.length*130));if(el._n===id)B.tapat=false} /* rawT: si un joc s'atura mentrestant (halt), la transició no s'ha de quedar esperant per sempre */
 }
 /* al plató 3D el text ha de cabre dins la pantalla gegant: si és massa gros, s'encongeix */
 const body=h=>{const b=$('#mgBody');b.innerHTML=h;const e=b.firstElementChild;if(!MG3D.P3||!e)return;const k=Math.min(1,(b.clientHeight-40)/e.offsetHeight,(b.clientWidth-40)/e.offsetWidth);if(k<1)e.style.zoom=k};
@@ -743,7 +752,7 @@ async function mapa(list){
   const pts=new Map(list.map(p=>[p,0])),err=new Map(list.map(p=>[p,0])),cs=PRAC?fresh('wcity2E',CITY_E,1):[...fresh('wcity2E',CITY_E,1),...fresh('wcity2M',CITY_M,1),...fresh('wcity2H',CITY_H,1)],LV=['Fàcil','Mitjana','Difícil'],miss=new Set();let n=0;
   const tot=p=>nPts(pts.get(p)),land=list.some(p=>p.bot)?await MG3D.worldLand().catch(()=>()=>true):null;
   /* a la tele, una bola del món en 3D (globe, a mg3d.js) */
-  const G=await MG3D.globe(list),say=(a,b)=>G.title(`<div>${a}</div><div class="big" style="font-size:clamp(34px,4.2vw,64px);line-height:1;color:#fff;text-shadow:0 .02em .06em rgba(9,34,52,.45),0 .06em .4em rgba(9,34,52,.55);text-align:center">${b}</div>`),yel=t=>`<span style="color:#ffd166">${esc(t)}</span>`;
+  const G=await MG3D.globe(list),say=(a,b)=>G.title(`<div>${a}</div><div class="big" style="font-size:clamp(34px,4.2vw,64px);line-height:1;color:#fff;text-shadow:var(--relleu);text-align:center">${b}</div>`),yel=t=>`<span style="color:#ffd166">${esc(t)}</span>`;
   for(const [name,lat,lon] of cs){
     n++;const cap=`Ciutat ${n} de ${cs.length} · ${LV[n-1]}`;G.ask(lat,lon);foot(list,null,n>1?tot:null);
     say(cap+' · marqueu-la al mapa del mòbil',`On és ${yel(name)}?`);
@@ -1103,7 +1112,7 @@ async function newRecord(g,list){
     <div class="nrV">${esc(Records.txt(g.id,r.rec))}</div><small>${esc(g.name)}${r.old?' · abans: '+esc(r.old.n)+', '+esc(Records.txt(g.id,r.old)):''}</small>`;
   $('#board').appendChild(o);X.sfx('fanfare');r.win.forEach(p=>mg(p,{g:'msg',msg:'Nou rècord! '+Records.txt(g.id,r.rec)}));
   await new Promise(f=>rawT(f,4200));o.style.opacity=0;await new Promise(f=>rawT(f,300));o.remove()}
-window.Minigames={
+window.Minigames={irisWarm,
   GAMES,fits,
   iris,
   async play(...a){try{return await this._play(...a)}finally{if(window.Board3D)Board3D.covered=false}},

@@ -12,7 +12,7 @@
 /* VOICE: festiu, de sobretaula amb amics, com un joc de consola
    IDEA: l'illa d'un party game, la tele és el tauler i el mòbil el comandament
    PICTURE: illa amb palmera sobre mar turquesa; targetes de jugadors com fitxes
-   COLOUR and TYPE: mar turquesa, sorra, corall d'accent; Titols (Poppins, vegeu @font-face) + Nunito; el logotip, Lilita One
+   COLOUR and TYPE: mar turquesa, sorra, corall d'accent; Titols (Lilita One, vegeu @font-face) + Nunito
    LAYOUT: tele en dues columnes (entrar / jugadors); mòbil en una columna */
 :root{color-scheme:light dark;--sky:light-dark(#7fd6f5,#0d2a4a);--sea:light-dark(#19b5c9,#0b5f7a);--sand:#ffd98a;--ink:#0b3c5d;--coral:#ff5a5f;--card:#fffdf6}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -23,8 +23,10 @@ body{margin:0;min-height:100vh;color:var(--ink);font:17px/1.5 Nunito,system-ui,s
 #phone{touch-action:pan-y}
 #rotTip{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:16px;overflow:auto;background:rgba(11,40,70,.82);touch-action:pan-y}#rotTip .card{max-width:420px;text-align:center}#rotTip svg{display:block;margin:0 auto 10px}#rotTip h2{font-size:28px}#rotTip p{margin:10px 0;font-weight:800}#rotTip ol{text-align:left;font-size:18px;padding-left:24px;margin:10px 0 18px}#rotTip button{width:100%;min-height:68px;font-size:22px;background:#2ec4b6;box-shadow:0 5px 0 #1d8f85}
 #rotTip .ls{display:none;font-size:20px}@media(orientation:landscape){#rotTip .pt{display:none}#rotTip .ls{display:block}}
-/* la lletra dels títols, botons i rètols: Poppins, encongida perquè ocupi el mateix que la d'abans (Lilita One) i res no se surti de lloc */
-@font-face{font-family:"Titols";font-weight:100 900;font-display:swap;src:url(https://fonts.gstatic.com/s/poppins/v24/pxiByp8kv8JHgFVrLCz7Z1xlFQ.woff2) format("woff2");size-adjust:84%;ascent-override:109%;descent-override:26%;line-gap-override:0%}
+/* la lletra dels títols, botons i rètols: la mateixa del logotip */
+@font-face{font-family:"Titols";font-weight:100 900;font-display:swap;src:url(https://fonts.gstatic.com/s/lilitaone/v17/i7dPIFZ9Zz-WBtRtedDbYEF8RQ.woff2) format("woff2")}
+/* gruix vermell com el del logotip. Va en em: si un text de dins té una altra mida, se li ha de tornar a posar */
+:root{--relleu:0 .02em #ff5a5f,0 .04em #ff5a5f,0 .06em #ff5a5f,0 .08em #ff5a5f,0 .16em .14em rgba(9,34,52,.5),0 0 .04em rgba(9,34,52,.75),0 0 .16em rgba(9,34,52,.5)}
 .logo{font-family:"Lilita One",system-ui,sans-serif!important}
 h1,h2,.big{font-family:"Titols",system-ui,sans-serif;font-weight:400;line-height:1.05;margin:0}
 button{font:800 18px Nunito,system-ui,sans-serif;min-height:52px;padding:0 26px;border:0;border-radius:16px;background:var(--coral);color:#fff;cursor:pointer;box-shadow:0 5px 0 #c23b40}
@@ -252,24 +254,24 @@ body:has(#phone.pick:not([hidden])){padding-bottom:0!important}body:has(#phone.p
 addEventListener('error',e=>{const s=e.target&&e.target.tagName==='SCRIPT'?e.target.src.split('/').pop().split('?')[0]:null;if(s)box('No s\'ha pogut carregar el joc ('+s+'). Revisa la connexió.');else if(e.message)box('El joc ha fallat en aquest mòbil: '+e.message+' <small>('+String(e.filename||'').split('/').pop()+':'+e.lineno+':'+e.colno+')</small>')},true);
 setTimeout(()=>{if(!window.__ok)box('El joc està tardant molt a carregar. Si no avança, torna-ho a provar.')},25000)})();</script>
 <script src="lib/mqtt.min.js"></script>
-<script src="net.js?v=1653"></script>
+<script src="net.js?v=1654"></script>
 <script src="lib/qrcode.min.js"></script>
-<script src="chars.js?v=1653"></script>
+<script src="chars.js?v=1654"></script>
 <script src="lib/three.min.js"></script>
-<script src="audio.js?v=1653"></script>
-<script src="lod.js?v=1653"></script>
-<script src="figures.js?v=1653"></script>
-<script src="persona.js?v=1653"></script>
-<script src="scan.js?v=1653"></script>
-<script src="gestos.js?v=1653"></script>
-<script src="mii3d.js?v=1653"></script>
-<script src="show.js?v=1653"></script>
-<script src="board3d.js?v=1653"></script>
-<script src="figs.js?v=1653"></script>
-<script src="mg3d.js?v=1653"></script>
-<script src="records.js?v=1653"></script>
-<script src="minigames.js?v=1653"></script>
-<script src="game.js?v=1653"></script>
+<script src="audio.js?v=1654"></script>
+<script src="lod.js?v=1654"></script>
+<script src="figures.js?v=1654"></script>
+<script src="persona.js?v=1654"></script>
+<script src="scan.js?v=1654"></script>
+<script src="gestos.js?v=1654"></script>
+<script src="mii3d.js?v=1654"></script>
+<script src="show.js?v=1654"></script>
+<script src="board3d.js?v=1654"></script>
+<script src="figs.js?v=1654"></script>
+<script src="mg3d.js?v=1654"></script>
+<script src="records.js?v=1654"></script>
+<script src="minigames.js?v=1654"></script>
+<script src="game.js?v=1654"></script>
 <script>
 /* GitHub Pages deixa la pàgina guardada uns minuts: si n'hi ha una de més nova, la baixem i recarreguem (un sol cop) */
 (function(){const cur=(document.querySelector('script[src*="game.js"]').src.match(/v=(\d+)/)||[])[1];

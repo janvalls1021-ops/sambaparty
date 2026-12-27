@@ -189,7 +189,7 @@ function css(){
 #hZone{color:#fff}
 :root{--navy:#1f2d3d;--cream:#fff8e8}
 .toy{background:var(--cream);border:4px solid var(--navy);border-radius:20px;box-shadow:0 6px 0 rgba(31,45,61,.35);color:var(--navy)}
-.ttl{font-family:"Titols",sans-serif;color:#fff;text-shadow:0 .02em .06em rgba(9,34,52,.45),0 .06em .4em rgba(9,34,52,.55)}
+.ttl{font-family:"Titols",sans-serif;color:#fff;text-shadow:var(--relleu)}
 #hTop{top:14px;left:300px;right:14px;justify-content:center}
 #hRoundW{position:absolute;right:14px;top:76px;display:flex;align-items:flex-start}
 #hRoundW i{display:none;width:36px;height:50px;background:#c2185b;border:4px solid var(--navy);margin-top:14px}#hRoundW i:first-child{border-right:0;border-radius:10px 0 0 10px}#hRoundW i:last-child{border-left:0;border-radius:0 10px 10px 0}
@@ -263,7 +263,7 @@ body.ingame .card{background:var(--cream,#fff8e8);border:4px solid #1f2d3d;borde
 #pHdr b{font:400 26px "Titols",sans-serif;color:#1f2d3d}
 body.ingame button{border:4px solid #1f2d3d;box-shadow:inset 0 -7px 0 rgba(0,0,0,.18),inset 0 4px 0 rgba(255,255,255,.35),0 6px 0 #1f2d3d;font-family:"Titols",sans-serif;font-weight:400;transition:transform .06s}
 body.ingame button:active{transform:translateY(4px);box-shadow:inset 0 -5px 0 rgba(0,0,0,.18),0 2px 0 #1f2d3d}
-.ttl{font-family:"Titols",sans-serif;color:#fff;text-shadow:0 .02em .06em rgba(9,34,52,.45),0 .06em .4em rgba(9,34,52,.55)}
+.ttl{font-family:"Titols",sans-serif;color:#fff;text-shadow:var(--relleu)}
 /* tele: estil clar minimalista (targetes blanques, sense vores gruixudes, color només als detalls) */
 #hRank .rk,#hRound,#hMute,#hMsg,.pr,.bdg,#quip .qb,#hCenter .toy:not(button),.card2,.dtot-x{background:#fff!important;border:0!important;box-shadow:0 4px 0 rgba(0,0,0,.12),0 10px 24px rgba(0,0,0,.1)!important;color:#1f2d3d}
 #hRank .rk.now{box-shadow:0 0 0 3px #ff5a5f,0 4px 0 rgba(0,0,0,.12)!important}
@@ -273,12 +273,12 @@ body.ingame button:active{transform:translateY(4px);box-shadow:inset 0 -5px 0 rg
 #hRound{color:#1f2d3d}#hRound::before{content:'';display:inline-block;width:10px;height:10px;border-radius:50%;background:#ff5a5f;margin-right:8px;vertical-align:2px}
 #hMute{border-radius:99px}
 #hMsg:empty{display:none}/* abans del primer missatge hi sortia una píndola blanca buida */#hMsg{border-radius:99px!important;padding-left:96px!important}#hMsg .hm{width:72px;height:72px;top:-16px}#hMsg b{color:#1f2d3d!important}#hMsg span{color:#8a96a3!important;opacity:1}
-#hCenter .ban{background:transparent!important;border:0;box-shadow:none;-webkit-text-stroke:0;color:#fff;text-shadow:0 .02em .06em rgba(9,34,52,.45),0 .06em .4em rgba(9,34,52,.55);padding:0 20px 22px;position:relative;text-align:center}
+#hCenter .ban{background:transparent!important;border:0;box-shadow:none;-webkit-text-stroke:0;color:#fff;text-shadow:var(--relleu);padding:0 20px 22px;position:relative;text-align:center}
 #hCenter .ban::after{content:'';position:absolute;left:50%;bottom:0;width:90px;height:8px;margin-left:-45px;border-radius:9px;background:var(--c,#ffd166)}
 #hCenter .ban small{opacity:1;margin-top:4px;text-shadow:0 2px 8px rgba(0,0,0,.6)}
-#hCenter .dtot{text-shadow:0 4px 0 rgba(0,0,0,.25),0 8px 24px rgba(0,0,0,.3)}
-.hSteps{text-shadow:0 4px 0 rgba(0,0,0,.25),0 8px 24px rgba(0,0,0,.3)}.hSteps.pop{animation:stepPop .22s}@keyframes stepPop{from{transform:translateX(-50%) scale(1.3)}to{transform:translateX(-50%)}}
-#hCenter .ttl,.vs b,.hnd em{text-shadow:0 .02em .06em rgba(9,34,52,.45),0 .06em .4em rgba(9,34,52,.55)}
+#hCenter .dtot{text-shadow:var(--relleu)}
+.hSteps{text-shadow:var(--relleu)}.hSteps.pop{animation:stepPop .22s}@keyframes stepPop{from{transform:translateX(-50%) scale(1.3)}to{transform:translateX(-50%)}}
+#hCenter .ttl,.vs b,.hnd em{text-shadow:var(--relleu)}
 #hCenter .toy .ttl,#pGame .ttl{color:#1f2d3d;text-shadow:none}.pnum{display:grid;justify-items:center}.pnum div{display:grid;justify-items:center;align-content:start;gap:8px}.pnum b{font:400 24px 'Titols';color:#1f2d3d;background:#fff8e8;border:3px solid #1f2d3d;border-radius:99px;padding:2px 12px;white-space:nowrap}.pnum span{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;font:400 32px 'Titols';color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.25);box-shadow:0 4px 0 rgba(0,0,0,.15),0 8px 18px rgba(0,0,0,.2)}#bdg.cols{display:grid;gap:8px;align-items:start}#bdg.cols>div{display:grid;gap:6px;padding:0 4px}#bdg.cols .bdg{gap:8px;padding:6px 10px 6px 6px}#bdg.cols .med{width:44px;height:44px;font-size:24px;flex:none}#bdg.cols b{font-size:15px;line-height:1.1}#bdg.cols small{font-size:12px}#hCenter .toy .toy>div:first-child{border-bottom:0!important}.hnd span{border-color:#fff!important}
 .bdg .med{border:0;box-shadow:inset 0 -6px 0 rgba(0,0,0,.15),0 4px 10px rgba(0,0,0,.2)}/* mentre es juga, el mòbil és un comandament: la capçalera és una tira fina i els botons omplen la pantalla */
 html:has(body.playing){overflow:hidden;overscroll-behavior:none}
@@ -960,7 +960,7 @@ function phoneInit(box){if(box._fit)return;
 const tileInfo=()=>{const TI={};for(const k in TYPE)TI[k]={fill:TYPE[k].fill,side:TYPE[k].side,label:k==='N'?undefined:k==='S'?'GO':TYPE[k].txt};return TI};
 window.Game={preIntro,
   /* l'illa es va fent mentre la gent entra a la sala */
-  prepare(){Board3D.prepare(LAYOUT,tileInfo(),ZSTART,[]).then(()=>MG3D.lineupWarm([])).then(()=>MG3D.worldWarm()).catch(()=>{})}, /* si falla, l'error surt a start */
+  prepare(){Minigames.irisWarm();Board3D.prepare(LAYOUT,tileInfo(),ZSTART,[]).then(()=>MG3D.lineupWarm([])).then(()=>MG3D.worldWarm()).catch(()=>{})}, /* si falla, l'error surt a start */
   _G:()=>G,offline,
   /* la pantalla que tenia un mòbil que torna; si tenia compte enrere, amb els segons que queden de debò */
   back(p){const m=p.lastUI;if(m&&m.g==='stopwatch')return Object.assign({},m,{ago:Date.now()-p.uiAt});return m&&m.secs>1?Object.assign({},m,{secs:Math.max(1,Math.round(m.secs-(Date.now()-p.uiAt)/1000))}):m},
