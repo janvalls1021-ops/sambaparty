@@ -1754,11 +1754,11 @@ window.Board3D={
   /* dos trams seguits de 2 s per sota de 45 imatges per segon: un graó menys. Una batzegada sola (carregar un model, un altre programa) no compta */
   tune(w,apply,ms){const q=this._quality(w),now=performance.now(),gap=now-q.prev;q.prev=now;
     if(document.hidden||gap>500){q.n=0;q.t0=now;return}if(gap>90){q.t0+=gap;return}q.n++;if(now-q.t0<2000)return;
-    const fps=q.n*1000/(now-q.t0);q.n=0;q.t0=now;if(q.fix||q.next!=null)return;if(ms&&ms<12)return; /* la gràfica va sobrada: si va lent és pel processador, i fer-ho borrós no hi ajudaria */q.bad=fps<45?q.bad+1:0;if(q.bad<2||q.lvl>2)return;
+    const fps=q.n*1000/(now-q.t0);q.n=0;q.t0=now;if(q.fix||q.next!=null)return;/* si dibuixar per sobre de la pantalla no va fi, es deixa de fer de seguida i no s'hi torna */if(w!=='b'&&q.lvl<0&&fps<57){q.top=0;this._setQ(w,0);apply();return}if(ms&&ms<12)return; /* la gràfica va sobrada: si va lent és pel processador, i fer-ho borrós no hi ajudaria */q.bad=fps<45?q.bad+1:0;if(q.bad<2||q.lvl>2)return;
     if(w==='b')q.next=q.lvl+1;else{this._setQ(w,q.lvl+1);if(fps<24)apply()}}, /* a un minijoc, a mitja partida només si va molt lent; si no, el proper cop que s'obri */
   /* a partir del que ha trigat la gràfica (ms) amb una resolució (r), la nitidesa més alta que hi cap amb marge. Per sobre de la pantalla (graons negatius) els contorns i els rètols queden més fins */
-  fit(w,ms,r){if(!ms||!r)return;const q=this._quality(w),b=Math.min(2,devicePixelRatio||1),px=innerWidth*innerHeight;let l=-2;
-    while(l<3&&(ms*(b*QL[l]/r)**2>(l<0?9.5:13)||l<0&&px*(b*QL[l])**2>3.7e6))l++;if(l!==q.lvl)this._setQ(w,l)},
+  fit(w,ms,r){if(!ms||!r)return;const q=this._quality(w),b=Math.min(2,devicePixelRatio||1),px=innerWidth*innerHeight;let l=q.top||(q.top===0?0:-2);
+    while(l<3&&(ms*(b*QL[l]/r)**2>(l<0?8:13)||l<0&&px*(b*QL[l])**2>3.7e6))l++;if(l!==q.lvl)this._setQ(w,l)},
   /* la pantalla està tapada (cercle negre): ara es pot canviar la nitidesa del tauler sense que es noti */
   settle(){const q=this._q&&this._q.b;if(!this.ready||!q||q.next==null)return;this._setQ('b',q.next);R.setPixelRatio(this.pr())},
   /* a la sala, amb l'illa acabada: quant triga a dibuixar-se la vista general amb cada nitidesa. Es queda la més alta que va fluida */
