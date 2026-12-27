@@ -301,11 +301,11 @@ body.playing #pHdr .hc{width:34px;height:34px;border-width:3px}body.playing #pHd
 #pGame>*{flex:none}
 /* .sd: dues columnes, el comandament i el text al costat */
 #pGame .sd{flex:1 1 0;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:14px;align-items:center}#pGame .sd>.col{display:flex;flex-direction:column;justify-content:center;gap:6px;min-height:0;max-height:100%}#pGame .sd>.fill{height:100%;min-height:0}
-/* escriure amb el teclat del mòbil, de costat (vegeu girEscriu). Només si el mòbil no deixa girar la pantalla (iPhone amb el gir bloquejat) surt dret, i la pantalla també.
-   Tot a dalt, que el teclat tapa la part de baix */
-body.playing.escriu #phone>div{left:0;width:100vw;height:var(--P,var(--H,100dvh));transform:none}body.playing.escriu #hostBar{left:0!important;top:auto;bottom:0!important;width:100vw;transform:none}
+/* els jocs on s'escriu (Pinturillo i L'impostor) van sencers amb el mòbil dret: així el teclat del mòbil surt com sempre. body.dret el posa phone() */
+body.playing.dret #phone>div{left:0;width:100vw;height:var(--P,var(--H,100dvh));transform:none}body.playing.dret #hostBar{left:0!important;top:auto;bottom:0!important;width:100vw;transform:none}body.playing.dret #pGame,body.playing.dret #pGame button{touch-action:pan-y}
+/* escrivint, tot a dalt: el teclat tapa la part de baix */
 body.escriu #pGame{justify-content:flex-start}body.escriu #pGame #txv{box-sizing:border-box;width:100%;min-height:58px;height:58px;border:4px solid #1f2d3d;border-radius:16px;background:#fff;color:#1f2d3d;font:400 26px "Titols",sans-serif;padding:0 12px;-webkit-user-select:text;user-select:text;touch-action:manipulation}
-body.escriu #pGame #tb{min-height:58px;font-size:26px;background:#2ec4b6}@media(orientation:landscape){#pGame .dret{display:none}body.playing.escriu #pGame{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:4px 10px;align-content:start}body.escriu #pGame #txh{grid-column:1/-1;font-size:20px!important}body.escriu #pGame #txv,body.escriu #pGame #tb{height:48px;min-height:48px;padding:0 10px}body.escriu #pbar{height:42px}}
+body.escriu #pGame #tb{min-height:58px;font-size:26px;background:#2ec4b6}@media(orientation:landscape){body.playing.escriu #pGame{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:4px 10px;align-content:start}body.escriu #pGame #txh{grid-column:1/-1;font-size:20px!important}body.escriu #pGame #txv,body.escriu #pGame #tb{height:48px;min-height:48px;padding:0 10px}body.escriu #pbar{height:42px}/* amb el teclat obert queden uns 120 px */body.escriu:has(#txv:focus) #pbar{display:none}}
 #pGame h2{font-size:clamp(24px,7vmin,34px);margin:0;overflow-wrap:anywhere}
 #pGame p{margin:0;font-size:17px;line-height:1.3}
 #pGame input:not([type=range]){min-height:72px;font-size:28px;text-align:center}
@@ -929,7 +929,7 @@ function confetti(){
 /* ajustos del comandament, un sol cop */
 function phoneInit(box){if(box._fit)return;
   /* amb la pantalla girada pel CSS, el navegador no sap lliscar la llista: es mou aquí amb el dit, i segueix una mica en deixar-la anar. Si s'ha lliscat, no es prem cap botó */
-  {let x=null,v=0,far=0,run=0,slid=0;const can=e=>e.touches.length===1&&innerHeight>innerWidth&&box.scrollHeight>box.clientHeight+1&&!e.target.closest('.lnd');
+  {let x=null,v=0,far=0,run=0,slid=0;const can=e=>e.touches.length===1&&innerHeight>innerWidth&&!document.body.classList.contains('dret')&&box.scrollHeight>box.clientHeight+1&&!e.target.closest('.lnd');
   box.addEventListener('touchstart',e=>{run++;x=can(e)?e.touches[0].clientX:null;v=far=0},{passive:true});
   box.addEventListener('touchmove',e=>{if(x===null)return;const n=e.touches[0].clientX,d=n-x;far+=Math.abs(d);if(far<8)return;x=n;v=v*.4+d*.6;box.scrollTop+=d},{passive:true});
   box.addEventListener('touchend',e=>{if(x===null||far<8)return;x=null;slid=e.timeStamp;e.preventDefault();const k=++run,f=()=>{if(k!==run||Math.abs(v)<.5)return;box.scrollTop+=v;v*=.94;requestAnimationFrame(f)};f()},{passive:false});
@@ -942,9 +942,6 @@ function phoneInit(box){if(box._fit)return;
   box.addEventListener('click',e=>{if(e.isTrusted&&dn&&dn.contains(e.target)&&Date.now()-dt<400){dn=null;e.preventDefault();e.stopImmediatePropagation();return}ck=null},true);
   box.addEventListener('pointerup',e=>{const t=b;if(e.pointerType==='mouse'||!t||e.pointerId!==id)return;b=null;const o=document.elementFromPoint(e.clientX,e.clientY);
     if((Math.hypot(e.clientX-x,e.clientY-y)>60&&!(o&&t.contains(o)))||t.disabled||!t.onclick)return;ck=t;setTimeout(()=>{if(ck===t&&document.body.contains(t)){dn=t;dt=Date.now();t.click()}ck=null},60)},true)}
-
-/* el teclat del mòbil surt segons com té la pantalla el sistema, i a l'Android la tenim bloquejada dreta: mentre s'escriu es bloqueja de costat, cap al mateix cantó que el comandament girat */
-function girEscriu(on){if(!window.LOCKED||!document.fullscreenElement)return;try{screen.orientation.lock(on?'landscape-primary':'portrait').catch(()=>{})}catch(e){}}
 
 /* ================= API ================= */
 const tileInfo=()=>{const TI={};for(const k in TYPE)TI[k]={fill:TYPE[k].fill,side:TYPE[k].side,label:k==='N'?undefined:k==='S'?'GO':TYPE[k].txt};return TI};
@@ -1021,7 +1018,7 @@ window.Game={preIntro,
     css();
     const box=$('#pGame');if(!box)return;
     for(const q of['#pIn','#pJoin','#pPick'])$(q).hidden=true; /* si el mòbil s'ha recarregat a mitja partida, la pantalla d'entrar no s'ha de quedar a sobre del comandament */box.hidden=false;box.classList.remove('mgp');document.body.classList.add('playing');scrollTo(0,0);
-    const esc1=d.mode==='mg'&&(d.g==='text'||d.g==='word');if(esc1!==document.body.classList.contains('escriu')){document.body.classList.toggle('escriu',esc1);girEscriu(esc1)}
+    const esc1=d.mode==='mg'&&(d.g==='text'||d.g==='word');document.body.classList.toggle('escriu',esc1);document.body.classList.toggle('dret',esc1||d.mode==='mg'&&Minigames.DRETS.includes(d.gi));
     {const a=document.activeElement;if(a&&a.tagName==='INPUT'&&!(esc1&&a.id==='txv'))a.blur()} /* tanca bé el teclat abans de treure el camp: si no, a l'iPhone la pantalla pot quedar desplaçada */
     /* capçalera amb la teva cara i el teu nom */
     const me=window.ME_INFO;if(me&&!$('#pHdr')){const c=charOf(me);box.insertAdjacentHTML('beforebegin',`<div id="pHdr" class="card"><span class="hc" style="background:${me.color}">${c?`<img src="${c.round}" alt="">`:''}</span><b>${esc(me.name)}</b><button type="button" id="rfPh" aria-label="Refrescar">↻</button></div>`);$('#rfPh').onclick=()=>location.reload()}

@@ -2699,7 +2699,7 @@ let PONG=null;const buzz=v=>{try{navigator.vibrate(v)}catch(e){}};
 /* dits sobre un requadre. A cada avís, el mòbil diu quins dits hi ha de debò a la pantalla: així cap dit es queda enganxat ni es perd.
    down/move(p) amb p={id,x,y}; up(p,ok): ok és fals si el sistema ha tallat el toc. Torna els dits que hi ha ara, de més vell a més nou */
 /* amb la pantalla dreta, el CSS (game.js) gira tot el comandament 90°. El dit i els requadres es donen sempre com es veuen amb el mòbil de costat */
-const turned=()=>document.body.classList.contains('playing')&&matchMedia('(orientation:portrait)').matches,
+const turned=()=>document.body.classList.contains('playing')&&!document.body.classList.contains('dret')&&matchMedia('(orientation:portrait)').matches,
   rect=el=>{const r=el.getBoundingClientRect();return turned()?{left:r.top,right:r.bottom,top:innerWidth-r.right,bottom:innerWidth-r.left,width:r.height,height:r.width}:r};
 function fingers(el,on){const F=new Map(),
   /* posició des del document i no des de la finestra: a l'iPhone, després del teclat, la finestra pot quedar desplaçada i el toc sortia més amunt del dit */

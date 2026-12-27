@@ -33,7 +33,9 @@ let X=null; /* context de game.js: {ui, players, sfx, listen} */
 let handler=null;
 function listen(fn){handler=fn}
 function stop(){handler=null}
-function mg(p,data){X.ui(p,'mg',PRAC?Object.assign({},data,{prac:1,rd:PRAC.ready.has(p),gi:PRAC.id,pk:PRAC.t}):data)}
+/* CURG: el joc que s'està jugant. Als de DRETS el mòbil va dret, perquè s'hi escriu; a la resta, de costat */
+let CURG=null;const DRETS=['dibuixa','mentider'];
+function mg(p,data){X.ui(p,'mg',Object.assign({},data,CURG&&{gi:CURG},PRAC&&{prac:1,rd:PRAC.ready.has(p),gi:PRAC.id,pk:PRAC.t}))}
 function mgAll(list,data){list.forEach(p=>mg(p,data))}
 
 /* ---------- pantalla de la prova a la tele ---------- */
@@ -117,7 +119,7 @@ body.prac #pHdr{display:none!important}
 #pini h2{margin:0;font:400 clamp(26px,9vmin,40px)/1 "Titols",sans-serif;color:#1f2d3d}#pini.ok h2{font-size:clamp(44px,18vmin,84px)}#pini p{margin:0;font:800 clamp(17px,5.5vmin,24px)/1.2 Nunito,sans-serif}
 #pini .ctl{display:flex;gap:10px;flex:0 1 auto;min-height:0}#pini .ctl>div{flex:1;display:flex;align-items:center;gap:12px;text-align:left;background:#fff;border:4px solid #1f2d3d;border-radius:18px;padding:8px 12px;font:800 clamp(16px,5vmin,22px)/1.15 Nunito,sans-serif}#pini i{font-style:normal;font-size:clamp(30px,11vmin,48px);line-height:1;flex:none}
 #pini .bt{display:flex;gap:12px}#pini button{min-height:0;border:4px solid #1f2d3d;border-radius:22px;box-shadow:0 5px 0 #1f2d3d;color:#1f2d3d;touch-action:manipulation}#pini .bt button{flex:1;padding:12px 6px;font:400 clamp(22px,7.6vmin,34px)/1.05 "Titols",sans-serif}#pini .bt small{display:block;font:800 clamp(13px,4vmin,17px)/1.2 Nunito,sans-serif;margin-top:4px}
-#pini .prv{background:#fff}#pini .ll{background:#ffc93c}#pini .no{background:#fff;font:400 clamp(17px,5.4vmin,24px)/1 "Titols",sans-serif;padding:14px 24px}@media(orientation:portrait){body.escriu #pini .ctl,body.escriu #pini .bt{flex-direction:column}}
+#pini .prv{background:#fff}#pini .ll{background:#ffc93c}#pini .no{background:#fff;font:400 clamp(17px,5.4vmin,24px)/1 "Titols",sans-serif;padding:14px 24px}@media(orientation:portrait){body.dret #pini .ctl,body.dret #pini .bt{flex-direction:column}}
 #pbar.l{position:fixed;z-index:16;left:8px;top:8px;width:calc(100% - 16px)}body.prac .lnd{padding-top:70px}
 .mgp .grid4{display:grid;grid-template-columns:1fr 1fr;gap:12px}.mgp .grid4 button{min-height:0;border-radius:26px}
 `;document.head.appendChild(st)}
@@ -888,7 +890,7 @@ async function readyScreen(g,list){
   /* sota la prova hi ha el vídeo del joc (o l'exemple animat): es veu mentre carrega, o si la prova fallés */
   I.innerHTML=`<div class="icard"><div class="iban">${esc(g.name)}</div>
     <div class="irow"><div class="ivid"><div class="demo">${demoHTML(h.d)}</div>${['golf','cadires','pica','talla','corda','castellers','cec','kart','volei','tira','comba'].includes(g.id)?'':`<video src="mgv/${g.id}.mp4?v=1" autoplay muted loop playsinline></video>`}</div><div class="irules">${h.t.map((x,i)=>`<div class="irule"><b>${i+1}</b><span>${esc(x)}</span></div>`).join('')}</div></div>
-    <div class="ifoot"><div class="iplayers">${pl()}</div><div class="ihint">Al mòbil: 🎮 Provar-ho i, quan ho tingueu clar,<span class="illest">👍 Estic llest!</span><small id="iquants"></small></div><button id="rdGo" class="ibtn">Començar ja</button></div></div>`;
+    <div class="ifoot"><div class="iplayers">${pl()}</div><div class="ihint">${DRETS.includes(g.id)?'📱 Poseu el mòbil dret. ':'Al mòbil: '} 🎮 Provar-ho i, quan ho tingueu clar,<span class="illest">👍 Estic llest!</span><small id="iquants"></small></div><button id="rdGo" class="ibtn">Començar ja</button></div></div>`;
   B.appendChild(I);const v=I.querySelector('video');if(v)v.onerror=()=>v.remove();
   const bd=document.createElement('div');bd.id='ibadge';bd.textContent='🎮 PROVA · no compta';B.appendChild(bd);
   /* el joc es dibuixa a mida de pantalla i s'encongeix sencer fins a encaixar al requadre */
@@ -1135,9 +1137,9 @@ async function newRecord(g,list){
   $('#board').appendChild(o);X.sfx('fanfare');r.win.forEach(p=>mg(p,{g:'msg',msg:'Nou rècord! '+Records.txt(g.id,r.rec)}));
   await new Promise(f=>rawT(f,4200));o.style.opacity=0;await new Promise(f=>rawT(f,300));o.remove()}
 window.Minigames={irisWarm,
-  GAMES,fits,
+  GAMES,fits,DRETS,
   iris,
-  async play(...a){try{return await this._play(...a)}finally{if(window.Board3D)Board3D.covered=false}},
+  async play(...a){try{return await this._play(...a)}finally{CURG=null;if(window.Board3D)Board3D.covered=false}},
   async _play(list,ctx,forced){
     X=ctx;
     /* a l'atzar entre els jocs que encara no han sortit en aquesta partida; quan s'han jugat tots, torna a començar */
@@ -1146,7 +1148,7 @@ window.Minigames={irisWarm,
     let pool=GAMES.filter(g=>ok(g)&&!played.has(g.id));if(!pool.length){played.clear();pool=GAMES.filter(g=>ok(g)&&!last.includes(g.id))}
     const g=forced?GAMES.find(x=>x.id===forced)||GAMES[0]:pool[Math.floor(Math.random()*pool.length)];
     list.forEach(p=>{delete p.mgTie;delete p.mgRes;delete p.mgRec;delete p.mgEq;if(!ctx.duel)delete p.mgDau});/* duel per equips: els equips ja vénen triats */if(ctx.equips)ctx.equips.forEach((t,e)=>t.forEach(p=>p.mgEq=e));played.delete(g.id);played.add(g.id); /* al final de la llista: l'últim jugat */
-    last=[g.id,...last].slice(0,2);
+    last=[g.id,...last].slice(0,2);CURG=g.id;
     X.sfx('zone');if(window.Board3D)Board3D.covered=true; /* l'illa queda quieta des que es comença a tapar: si no, es continuava dibuixant a sota i la transició anava a batzegades */await iris(true,g.name,ctx.sobre);if(ctx.tapat)ctx.tapat();screen(g.name,g.desc,g.color);const parelles=['cec','kart'].includes(g.id),eqs=['corda','volei','tira','comba'].includes(g.id)||parelles&&list.length>3;if(!eqs)await iris(false);
     let skipRes;const skipP=new Promise(r=>skipRes=r);
     const doSkip=()=>{halt();skipRes('skip')};
@@ -1200,7 +1202,7 @@ window.Minigames={irisWarm,
       llest=v=>{s._r=v;s.hidden=false;const t=document.activeElement;if(t&&t.id==='txv')t.blur();draw();send('ready',v?1:0)},
       draw=()=>{s.classList.toggle('ok',!!s._r);
         s.innerHTML=s._r?`<h2>✓ Llest!</h2><p>Esperant els altres… Mira la tele</p><button type="button" class="no">Encara no, vull provar-ho</button>`
-          :`<h2>${esc(g.name)}</h2><div class="ctl">${(CTL[d.gi]||[]).map(([a,t])=>`<div><i>${a}</i><span>${esc(t)}</span></div>`).join('')}</div><div class="bt"><button type="button" class="prv">🎮 Provar-ho<small>no compta</small></button><button type="button" class="ll">👍 Estic llest!<small>comencem</small></button></div>`;
+          :`<h2>${esc(g.name)}</h2>${DRETS.includes(d.gi)?'<p>📱 Posa el mòbil dret</p>':''}<div class="ctl">${(CTL[d.gi]||[]).map(([a,t])=>`<div><i>${a}</i><span>${esc(t)}</span></div>`).join('')}</div><div class="bt"><button type="button" class="prv">🎮 Provar-ho<small>no compta</small></button><button type="button" class="ll">👍 Estic llest!<small>comencem</small></button></div>`;
         if(s._r)tap(s.querySelector('.no'),()=>{llest(0);prova()});else{tap(s.querySelector(".prv"),prova);tap(s.querySelector('.ll'),()=>llest(1))}};
     if(s._r===undefined||!!s._r!==!!d.rd||!s.firstChild){s._r=!!d.rd;if(s._r)s.hidden=false;draw()}
     tap(e.querySelector('.ct'),()=>{s.hidden=false});tap(e.querySelector('.ll'),()=>llest(1))},
@@ -1231,10 +1233,10 @@ window.Minigames={irisWarm,
       box._dk=d.k;
       const cols=['#1f2d3d','#8a99a8','#ff5a5f','#ff8fab','#ff7a1a','#ffc93c','#3cb35c','#5bc0eb','#3a5bff','#8a5a2b'],LW=[4,8,16];
       let col=cols[0],goma=false,lw=8,buf=[],nw=true,S=[];const tinta=()=>goma?PAPER:col,gruix=()=>goma?30:lw;
-      box.innerHTML=`<div class="sd" style="grid-template-columns:minmax(0,1fr) 184px"><div style="height:100%;container-type:size;display:grid;place-items:center"><div style="position:relative;width:100%;width:min(100cqw,150cqh)"><canvas id="pc" width="600" height="400" style="display:block;box-sizing:border-box;width:100%;aspect-ratio:3/2;background:${PAPER};border-radius:18px;border:3px solid #1f2d3d;touch-action:none"></canvas><canvas id="pt" width="600" height="400" style="position:absolute;inset:0;box-sizing:border-box;width:100%;height:100%;border:3px solid transparent;pointer-events:none"></canvas></div></div>
-        <div class="col" style="height:100%;gap:4px"><h2 style="font-size:${d.word.length>12?17:22}px;line-height:1.1;margin:0">${esc(d.word.toUpperCase())} <b id="tsec" style="white-space:nowrap"></b></h2><p id="dgot" style="font-size:13px;line-height:1.2;margin:0;font-weight:800">${quants()}</p>
-        <div id="eines" style="flex:1 1 0;min-height:0;max-height:220px;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(4,minmax(0,1fr));gap:5px">${cols.map(c=>`<button data-c="${c}" aria-label="Color" style="background:${c}"></button>`).join('')}${LW.map(w=>`<button data-w="${w}" class="alt" aria-label="Gruix"><i style="display:block;width:${w+2}px;height:${w+2}px;border-radius:50%;background:#1f2d3d"></i></button>`).join('')}<button id="pgom" class="alt" aria-label="Goma"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M9 20L3 14L14 3L21 10L11 20Z" fill="#ff8fab" stroke="#1f2d3d" stroke-width="2" stroke-linejoin="round"/><path d="M8 9L15 16" stroke="#1f2d3d" stroke-width="2"/></svg></button><button id="pund" class="alt" aria-label="Desfer">↶</button><button id="pclr" class="alt" aria-label="Esborra-ho tot">🗑️</button></div></div></div>`;
-      if(!$('#einCss')){const st=document.createElement('style');st.id='einCss';st.textContent='#pGame #eines button{min-height:0;height:100%;padding:0;font-size:20px;line-height:1;display:grid;place-items:center;border-radius:10px;box-shadow:none}#pGame #eines .sel{outline:4px solid #1f2d3d;outline-offset:-1px;transform:scale(.86)}';document.head.appendChild(st)}
+      box.innerHTML=`<div class="sd dib"><div class="llenc"><div style="position:relative;width:100%;width:min(100cqw,150cqh)"><canvas id="pc" width="600" height="400" style="display:block;box-sizing:border-box;width:100%;aspect-ratio:3/2;background:${PAPER};border-radius:18px;border:3px solid #1f2d3d;touch-action:none"></canvas><canvas id="pt" width="600" height="400" style="position:absolute;inset:0;box-sizing:border-box;width:100%;height:100%;border:3px solid transparent;pointer-events:none"></canvas></div></div>
+        <div class="col"><h2 style="font-size:${d.word.length>12?17:22}px;line-height:1.1;margin:0">${esc(d.word.toUpperCase())} <b id="tsec" style="white-space:nowrap"></b></h2><p id="dgot" style="font-size:13px;line-height:1.2;margin:0;font-weight:800">${quants()}</p>
+        <div id="eines" style="flex:1 1 0;min-height:0;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(4,minmax(0,1fr));gap:5px">${cols.map(c=>`<button data-c="${c}" aria-label="Color" style="background:${c}"></button>`).join('')}${LW.map(w=>`<button data-w="${w}" class="alt" aria-label="Gruix"><i style="display:block;width:${w+2}px;height:${w+2}px;border-radius:50%;background:#1f2d3d"></i></button>`).join('')}<button id="pgom" class="alt" aria-label="Goma"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M9 20L3 14L14 3L21 10L11 20Z" fill="#ff8fab" stroke="#1f2d3d" stroke-width="2" stroke-linejoin="round"/><path d="M8 9L15 16" stroke="#1f2d3d" stroke-width="2"/></svg></button><button id="pund" class="alt" aria-label="Desfer">↶</button><button id="pclr" class="alt" aria-label="Esborra-ho tot">🗑️</button></div></div></div>`;
+      if(!$('#einCss')){const st=document.createElement('style');st.id='einCss';st.textContent='#pGame .dib{grid-template-columns:minmax(0,1fr) 184px}#pGame .dib>.llenc{height:100%;container-type:size;display:grid;place-items:center}#pGame .dib>.col{height:100%;gap:4px}#eines{max-height:220px}@media(orientation:portrait){#pGame .dib{display:flex;flex-direction:column;gap:8px}#pGame .dib>.col{display:contents}.dib h2,.dib #dgot{order:-1}.dib h2{font-size:26px!important}.dib #dgot{font-size:16px!important}#pGame .dib>.llenc{width:100%;height:auto;aspect-ratio:3/2;flex:none}#eines{width:100%;max-height:300px}}#pGame #eines button{min-height:0;height:100%;padding:0;font-size:20px;line-height:1;display:grid;place-items:center;border-radius:10px;box-shadow:none}#pGame #eines .sel{outline:4px solid #1f2d3d;outline-offset:-1px;transform:scale(.86)}';document.head.appendChild(st)}
       if(d.secs)enrere($('#tsec'),d.secs);
       const c=$('#pc'),g=c.getContext('2d');g.lineCap='round';g.lineJoin='round';let last=null;
       /* tros final de la línia, fins on hi ha el dit ara mateix: la corba sempre va mig pas enrere i semblava que el toc sortís desplaçat */
@@ -1347,12 +1349,12 @@ window.Minigames={irisWarm,
       if(window.ResizeObserver)new ResizeObserver(()=>{if(mb.clientHeight){size();apply()}}).observe(mb);
       return;
     }
-    /* s'escriu amb el teclat del mòbil (body.escriu i girEscriu, a game.js) */
+    /* s'escriu amb el teclat del mòbil (body.escriu i body.dret, a game.js) */
     if(d.g==='word'||d.g==='text'){
       const one=d.g==='word',h=`${esc(d.title)}${d.sub?` <small style="font:800 15px Nunito,sans-serif">${esc(d.sub)}</small>`:''}${d.secs?' <b id="tsec" style="white-space:nowrap"></b>':''}`,old=$('#txv');
       /* un altre intent: només canvia el títol; refer el camp tancaria el teclat */
       if(old&&old._g===d.g){$('#txh').innerHTML=h;if(d.secs)enrere($('#tsec'),d.secs);return}
-      box.innerHTML=`<h2 id="txh" style="font-size:24px">${h}</h2><input id="txv" type="text" enterkeyhint="send" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="30" placeholder="Toca aquí i escriu"><button id="tb" class="big">Enviar</button><p class="dret">📱 Posa el mòbil dret per escriure</p>`;
+      box.innerHTML=`<h2 id="txh" style="font-size:24px">${h}</h2><input id="txv" type="text" enterkeyhint="send" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="30" placeholder="Toca aquí i escriu"><button id="tb" class="big">Enviar</button>`;
       if(d.secs)enrere($('#tsec'),d.secs);const e=$('#txv');e._g=d.g;
       const go=()=>{const t=e.value.trim();if(!t)return;send('text',t);if(one)e.blur();else{e.value='';e.focus({preventScroll:true})}};
       if(one)e.oninput=()=>{if(/\s/.test(e.value))e.value=e.value.replace(/\s+/g,'')};
