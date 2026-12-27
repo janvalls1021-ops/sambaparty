@@ -78,18 +78,18 @@ function css(){
 /* el requadre té la mateixa forma que la pantalla: el joc de debò hi cap sencer, només que més petit */
 #mgi .ivid{position:relative;box-sizing:content-box;width:60vw;height:60vh;border:5px solid #1f2d3d;border-radius:20px;overflow:hidden;background:#1c6fd6;box-shadow:0 6px 0 rgba(31,45,61,.3);display:grid;place-items:center}#mgi .ivid video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #mgi .irules{display:flex;flex-direction:column;gap:12px}
-#mgi .ifoot{display:flex;align-items:center;justify-content:space-between;gap:20px}#mgi .ihint{flex:1;text-align:center;font:400 clamp(18px,1.9vw,30px)/1.15 "Titols",sans-serif}#mgi .ihint small{display:block;font:800 clamp(13px,1.15vw,18px) Nunito,sans-serif;opacity:.75}
+#mgi .ifoot{display:flex;align-items:center;justify-content:space-between;gap:20px}#mgi .ihint{flex:1;text-align:center;font:400 clamp(18px,1.9vw,30px)/1.15 "Titols",sans-serif}#mgi .ihint small{display:block;font:800 clamp(13px,1.35vw,34px) Nunito,sans-serif;opacity:.75}
 #mgi .illest{display:inline-block;margin-left:14px;background:#ffc93c;border:4px solid #1f2d3d;border-radius:16px;padding:4px 20px;box-shadow:0 5px 0 #1f2d3d;animation:llest 1.1s ease-in-out infinite}
 #iquants{margin-top:10px}
 @keyframes llest{50%{transform:scale(1.05)}}
 #ibadge{position:absolute;z-index:41;transform:translate(-50%,-32%);background:#ff5a5f;color:#fff;border:4px solid #1f2d3d;border-radius:99px;padding:1px 22px;font:400 clamp(17px,1.6vw,26px) "Titols",sans-serif;box-shadow:0 4px 0 rgba(31,45,61,.35);white-space:nowrap}
 #mg.prac{overflow:hidden;transform-origin:0 0}#board:has(#mgi) #mgSkip{top:8px;bottom:auto!important}
-#mgi .irule{flex:1;background:#fff;border:4px solid #1f2d3d;border-radius:18px;box-shadow:0 5px 0 rgba(31,45,61,.3);padding:8px 14px;font:800 clamp(14px,1.3vw,22px)/1.25 Nunito;text-align:left;display:flex;align-items:center;gap:12px}
+#mgi .irule{flex:1;background:#fff;border:4px solid #1f2d3d;border-radius:18px;box-shadow:0 5px 0 rgba(31,45,61,.3);padding:8px 14px;font:800 calc(clamp(14px,min(1.6vw,2.85vh),46px)*var(--rf,1))/1.2 Nunito;text-align:left;display:flex;align-items:center;gap:12px}
 #mgi .irule b{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:#ff5a5f;color:#fff;border:3px solid #1f2d3d;font:400 22px "Titols";flex:none}
 #mgi .iplayers{display:flex;gap:18px;flex-wrap:wrap;justify-content:center}
 #mgi .ipl{display:grid;justify-items:center;gap:6px}
 #mgi .ihd{width:70px;height:70px;border-radius:50%;border:4px solid #1f2d3d;overflow:hidden;}
-#mgi .itag{font:800 13px Nunito;background:#d9dde6;border:3px solid #1f2d3d;border-radius:9px;padding:1px 8px}#mgi .itag.ok{background:#6fd34e}
+#mgi .itag{font:800 clamp(13px,1.1vw,28px) Nunito;max-width:8.5em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#d9dde6;border:3px solid #1f2d3d;border-radius:9px;padding:1px 8px}#mgi .itag.ok{background:#6fd34e}
 #mgi .ibtn{font:400 22px "Titols",sans-serif;background:#ff5a5f;color:#fff;border:4px solid #1f2d3d;border-radius:18px;box-shadow:inset 0 -6px 0 rgba(0,0,0,.18),0 6px 0 #1f2d3d;min-height:52px;padding:0 26px}
 #mg.show{background:radial-gradient(ellipse 30% 70% at 18% 0%,rgba(255,230,150,.28),transparent 70%),radial-gradient(ellipse 30% 70% at 82% 0%,rgba(150,200,255,.28),transparent 70%),radial-gradient(ellipse 60% 25% at 50% 100%,rgba(255,90,140,.35),transparent 70%),linear-gradient(180deg,#2a1450 0%,#1a0d38 60%,#12082a 100%)!important}
 #mg.show::before{content:'';position:absolute;left:0;right:0;top:0;height:14px;background:radial-gradient(circle,#ffe38a 0 4px,rgba(255,227,138,.25) 5px,transparent 7px) 0 0/28px 14px;animation:bulbs 1.2s steps(2) infinite;pointer-events:none}
@@ -894,7 +894,10 @@ async function readyScreen(g,list){
   B.appendChild(I);const v=I.querySelector('video');if(v)v.onerror=()=>v.remove();
   const bd=document.createElement('div');bd.id='ibadge';bd.textContent='🎮 PROVA · no compta';B.appendChild(bd);
   /* el joc es dibuixa a mida de pantalla i s'encongeix sencer fins a encaixar al requadre */
-  const place=()=>{const q=I.querySelector('.ivid'),r=q.getBoundingClientRect(),b=B.getBoundingClientRect(),x=r.left+q.clientLeft,y=r.top+q.clientTop,k=q.clientWidth/innerWidth;
+  const place=()=>{const q=I.querySelector('.ivid'),R=I.querySelector('.irules');
+    /* les regles, tan grosses com es pugui sense passar de l'alçada del requadre */
+    for(let f=1;R.style.setProperty('--rf',f),f>.6&&R.offsetHeight>q.offsetHeight+1;f-=.04);
+    const r=q.getBoundingClientRect(),b=B.getBoundingClientRect(),x=r.left+q.clientLeft,y=r.top+q.clientTop,k=q.clientWidth/innerWidth;
     M.style.transform=`translate(${x}px,${y}px) scale(${k},${q.clientHeight/innerHeight})`;M.style.borderRadius=15/k+'px';bd.style.left=x-b.left+q.clientWidth/2+'px';bd.style.top=r.bottom-b.top+'px'};
   M.classList.add('prac');place();addEventListener('resize',place);
   PRAC={ready,id:g.id,t:Date.now()};SEEN={};MG3D.q=.7;
@@ -911,7 +914,7 @@ async function readyScreen(g,list){
     try{mgAll(list,{g:'msg',msg:'Ara el pots provar! Mira la tele'});setStage(g,list);await g.run(list)}
     catch(e){if(over||e===SKIP)return;console.warn('prova',g.id,e);halt();MG3D.end();M.style.visibility='hidden';bd.remove();mgAll(list,{g:'msg',msg:'Mira la tele: aviat comencem'});return}
     if(over)return;halt();MG3D.end();screen(g.name,g.desc,g.color)}})();
-  upd();
+  upd();place(); /* amb el recompte escrit la targeta creix una mica: es torna a encaixar la prova */
   return{done,
     /* treu la prova i deixa la pantalla neta per a la partida */
     close(){over=true;clearInterval(iv);clearTimeout(tm);removeEventListener('resize',place);halt();MG3D.end();PRAC=onReady=null;MG3D.q=1;I.remove();bd.remove();

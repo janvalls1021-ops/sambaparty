@@ -254,24 +254,24 @@ body:has(#phone.pick:not([hidden])){padding-bottom:0!important}body:has(#phone.p
 addEventListener('error',e=>{const s=e.target&&e.target.tagName==='SCRIPT'?e.target.src.split('/').pop().split('?')[0]:null;if(s)box('No s\'ha pogut carregar el joc ('+s+'). Revisa la connexió.');else if(e.message)box('El joc ha fallat en aquest mòbil: '+e.message+' <small>('+String(e.filename||'').split('/').pop()+':'+e.lineno+':'+e.colno+')</small>')},true);
 setTimeout(()=>{if(!window.__ok)box('El joc està tardant molt a carregar. Si no avança, torna-ho a provar.')},25000)})();</script>
 <script src="lib/mqtt.min.js"></script>
-<script src="net.js?v=1679"></script>
+<script src="net.js?v=1680"></script>
 <script src="lib/qrcode.min.js"></script>
-<script src="chars.js?v=1679"></script>
+<script src="chars.js?v=1680"></script>
 <script src="lib/three.min.js"></script>
-<script src="audio.js?v=1679"></script>
-<script src="lod.js?v=1679"></script>
-<script src="figures.js?v=1679"></script>
-<script src="persona.js?v=1679"></script>
-<script src="scan.js?v=1679"></script>
-<script src="gestos.js?v=1679"></script>
-<script src="mii3d.js?v=1679"></script>
-<script src="show.js?v=1679"></script>
-<script src="board3d.js?v=1679"></script>
-<script src="figs.js?v=1679"></script>
-<script src="mg3d.js?v=1679"></script>
-<script src="records.js?v=1679"></script>
-<script src="minigames.js?v=1679"></script>
-<script src="game.js?v=1679"></script>
+<script src="audio.js?v=1680"></script>
+<script src="lod.js?v=1680"></script>
+<script src="figures.js?v=1680"></script>
+<script src="persona.js?v=1680"></script>
+<script src="scan.js?v=1680"></script>
+<script src="gestos.js?v=1680"></script>
+<script src="mii3d.js?v=1680"></script>
+<script src="show.js?v=1680"></script>
+<script src="board3d.js?v=1680"></script>
+<script src="figs.js?v=1680"></script>
+<script src="mg3d.js?v=1680"></script>
+<script src="records.js?v=1680"></script>
+<script src="minigames.js?v=1680"></script>
+<script src="game.js?v=1680"></script>
 <script>
 /* GitHub Pages deixa la pàgina guardada uns minuts: si n'hi ha una de més nova, la baixem i recarreguem (un sol cop) */
 (function(){const cur=(document.querySelector('script[src*="game.js"]').src.match(/v=(\d+)/)||[])[1];
@@ -675,7 +675,9 @@ document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault
 document.addEventListener('contextmenu',e=>{if(document.body.classList.contains('playing'))e.preventDefault()});
 /* mòbil bloquejat: en entrar es demana pantalla completa dreta i que no s'apagui */
 {let wl=null;const wake=()=>{if(navigator.wakeLock&&(!wl||wl.released))navigator.wakeLock.request('screen').then(w=>wl=w,()=>{})};
-document.addEventListener('visibilitychange',()=>{if(wl&&!document.hidden)wake()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(wl||!$('#tv').hidden||document.body.classList.contains('playing')))wake()});
+/* la tele tampoc: durant la partida ningú no toca l'ordinador i la pantalla s'apagaria sola */
+new MutationObserver(()=>{if(!$('#tv').hidden)wake()}).observe($('#tv'),{attributes:true,attributeFilter:['hidden']});
 document.addEventListener('click',e=>{if($('#phone').hidden||!$('#pJoin').hidden||(!$('#pPick').hidden&&!e.target.closest('#bNext')))return;
   wake();const d=document.documentElement;
   /* dins d'un joc no: la pantalla saltaria just després del primer toc i el dit cauria a un altre lloc (mapa, barres, teclat) */

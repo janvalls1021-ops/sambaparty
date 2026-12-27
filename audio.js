@@ -95,7 +95,9 @@ function scheduleBarWrap(t){const g=mus;return scheduleBar(t)}
 const FILE={roll:['dau',.9],compte:['compte',.5],whoosh:['whoosh',.5],fall:['aterra',.8],crash:['cop',.6],cop:['cop',.6],foto:['foto',1]},MGF={good:['encert',.9],bad:['error',.6]},FF={};
 function ffGet(f){return FF[f]||(FF[f]=Object.assign(new Audio('audio/fx/'+f+'.mp3?v=2'),{preload:'auto'}))}
 ['dau','compte','encert','error','whoosh','aterra','cop','foto'].forEach(ffGet);
-function ff(e){if(!on)return;const a=ffGet(e[0]);a.currentTime=0;a.volume=e[1];a.play().catch(()=>{})}
+/* els cops es repeteixen molt: cada vegada una mica més greu o més agut, perquè no sonin tots iguals */
+const VARIA=new Set(['cop','aterra','whoosh']);
+function ff(e){if(!on)return;const a=ffGet(e[0]);if(VARIA.has(e[0])){a.preservesPitch=false;a.playbackRate=.93+Math.random()*.14}a.currentTime=0;a.volume=e[1];a.play().catch(()=>{})}
 window.Sfx={
   /* música de fons a l'illa: la cançó, fluixeta i en bucle */
   start(){ac();track('tauler')},
