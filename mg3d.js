@@ -1227,11 +1227,15 @@ async function cec(list){
 /* =============== EL COTXE BOIG: curses per parelles amb pantalla partida. Un condueix (el cotxe accelera sol) i l'altre llança objectes; a mitja cursa es canvien els papers.
    Dos cotxes d'ogres fan nosa, però no compten. El circuit fa la volta a l'illa: platja, moll, jungla (amb una drecera per un pont estret), volcà i salt per sobre del riu de lava =============== */
 /* velocitats en metres per segon. W: mitja amplada de la pista; WD: de la drecera; VORA: metres d'herba fins al límit; GIR/DER: gir normal i derrapant (rad/s) */
-const KART={VOLTES:2,W:6.5,WD:2.7,VORA:4,VMAX:25,TURBO:35,HERBA:12,GIR:1.6,DER:1.35,G:24,SECS:170};
+const KART={VOLTES:2,W:6.5,WD:3.3,VORA:4,VMAX:25,TURBO:35,HERBA:12,GIR:1.1,DER:.25,G:24,SECS:210};
 /* punts [x,z,alçada]. Si es toquen, s'han de repassar els trams de KZ, que van per número de mostra (una cada 2,5 m) */
-const PISTA=[[-70,96,2],[-10,100,2],[50,98,2],[104,84,2.6],[136,46,3.4],[130,4,3.6],[100,-18,4.5],[66,-4,6],[50,24,6],[22,42,6.5],[-6,36,7.5],[-20,10,9],[-4,-20,11.5],[30,-40,15],[42,-70,18.5],[20,-98,23],[-24,-104,27],[-68,-78,24.5],[-96,-32,19],[-124,8,12],[-130,54,5],[-110,86,2.6]],
-  DRECERA=[[72,-7,5.9],[48,-10,6.5],[26,-6,7.3],[8,0,8.4],[-4,-3,9.6],[-13,-8,10.4]],
-  KZ={START:14,MOLL:[79,113],JUNGLA:[113,212],VOLCA:[212,316],SALT:[271,278],TRONC:[151,163],BOCA:217,TURBO:[93,263],CAIXES:[36,104,208,248,322],ENTRA:[130,150],SURT:[190,206]},VC=[-30,-44];
+const PISTA=[[-70,96,2],[-10,100,2],[50,98,2],[104,84,2.6],[134,50,3.4],[146,16,3.8],[163,-7,4.6],[190,-15,5.4],[211,-36,6.4],[206,-65,7.2],[182,-82,7.6],[154,-75,7.6],[130,-54,7],[102,-28,6],[66,-4,6],[50,24,6],[22,42,6.5],[-6,36,7.5],[-20,10,9],[-4,-20,11.5],[30,-40,15],[42,-70,18.5],[20,-98,23],[-24,-104,27],[-66,-100,25.5],[-94,-84,22.5],[-103,-56,18.8],[-104.5,-34,16],[-114,-14,13.4],[-133,-5,11.6],[-152,1,10],[-166,14,8.8],[-168,32,7.8],[-156,46,6.6],[-136,51,5.4],[-118,65,4],[-102,85,2.8]],
+  /* dreceres. w: mitja amplada; e: tram de pista per on s'hi entra; a i b: mostres de la pista on comença i on acaba.
+     El pont (aigua) és estret i s'hi pot caure. A les altres dues s'hi va a pas de tortuga (v) si no portes turbo: la de l'ogre és la forta (cal un bolet) i la del blat de moro, la suau (n'hi ha prou amb un bon derrapatge) */
+  DRECERES=[{id:'pont',w:3.3,aigua:1,e:[212,234],a:206,b:278,tx:'DRECERA',c:'#2eb872',pts:[[96,-22,6],[78,-11,6],[60,-6,6.1],[43,-1,6.6],[27,6,7.2],[11,9,8],[-3,4,9.2],[-11,-5,10.3],[-14,-13,11]]},
+    {id:'ogre',w:5,v:4.5,e:[103,124],a:99,b:211,pan:19,tx:'TURBO!',c:'#e8303a',pts:[[143,26,3.7],[147,6,4.3],[146,-8,4.8],[139,-21,5.3],[126,-28,5.7],[110,-27,6],[92,-20,6],[78,-12,6]]},
+    {id:'blat',w:5,v:8.5,e:[400,424],a:392,b:464,tx:'TURBO!',c:'#ff8a2b',pts:[[-103,-46,17.6],[-104,-28,15.4],[-109,-8,12.8],[-116,12,10.2],[-121,30,7.8],[-120,46,5.7],[-114,66,3.9]]}],
+  KZ={START:14,MOLL:[74,104],COVA:[104,206],JUNGLA:[206,291],VOLCA:[291,399],CAMP:[399,459],SALT:[350,357],TRONC:[230,242],TUNEL:[154,170],BOCA:296,TURBO:[70,146,342],CAIXES:[36,82,182,262,322,362]},VC=[-30,-44];
 const ang=a=>Math.atan2(Math.sin(a),Math.cos(a)),sm=(a,b,v)=>ease(clamp((v-a)/(b-a),0,1));
 /* un camí: mostres amb la posició, la direcció (tx,tz) i la dreta (nx,nz) */
 function cami(pts,tanca){const THREE=T(),cv=new THREE.CatmullRomCurve3(pts.map(q=>new THREE.Vector3(q[0],q[2],q[1])),tanca,'centripetal');cv.arcLengthDivisions=1200;
@@ -1247,22 +1251,26 @@ function cami(pts,tanca){const THREE=T(),cv=new THREE.CatmullRomCurve3(pts.map(q
 /* tot el món del cotxe boig (terreny, pista i decorat). Es fa un cop i serveix per a la prova i per a la partida */
 let KM=null;
 function mon(){
-  if(KM)return KM;const THREE=T(),kit=K(),M=cami(PISTA,true),D=cami(DRECERA,false),{W,WD}=KART,G=new THREE.Group(),[GA,GB]=KZ.SALT,r0=A.rng(77),R=(a,b)=>a+r0()*(b-a);
+  if(KM)return KM;const THREE=T(),kit=K(),M=cami(PISTA,true),SH=DRECERES.map(q=>Object.assign(cami(q.pts,false),{sh:q})),D=SH[0],{W,WD}=KART,G=new THREE.Group(),[GA,GB]=KZ.SALT,r0=A.rng(77),R=(a,b)=>a+r0()*(b-a);
   /* la rampa del salt */for(let k=0;k<5;k++)M.at(GA-k).y+=1.9*(1-k/5)**1.3;
+  /* les dreceres amples surten i arriben a l'alçada de la pista; la de l'ogre puja per la panxa (13 m de llarg a cada banda del melic) */
+  for(const P of SH)for(const q of P.s){let b=1e9,y=0;for(const o of M.s){const e=(o.x-q.x)**2+(o.z-q.z)**2;if(e<b){b=e;y=o.y}}q.m=Math.sqrt(b);if(P!==D)q.y=lerp(y,q.y,sm(W,W+12,q.m))}
+  const OG=SH[1],BH=4.8,panxa=t=>Math.abs(t)<13?BH*.5*(1+Math.cos(Math.PI*t/13)):0,oc=OG.at(OG.sh.pan),ob=oc.y;OG.s.forEach((q,i)=>{const h=panxa((i-OG.sh.pan)*OG.ds);q.h=h;if(h)q.y=lerp(q.y,ob,h/BH);q.y0=q.y});for(const q of SH[2].s)q.y0=q.y;
   const aire=i=>i>=KZ.MOLL[0]&&i<=KZ.MOLL[1]||i>GA&&i<GB,con=r=>50*Math.pow(Math.max(0,1-r/46),1.25);
   /* riu de lava: del cràter al mar, passant per sota del salt */
   const gp=M.pos((GA+GB)/2,0),lx=gp.x-VC[0],lz=gp.z-VC[1],ll=Math.hypot(lx,lz),dx=lx/ll,dz=lz/ll,LV=r=>Math.max(con(r)-.3,lerp(13,-1.6,clamp((r-30)/62,0,1)));
-  const pont=D.s.filter((_,j)=>j>4&&j<D.N-5);
-  function terra(x,z){const q=Math.hypot(x/160,z/128)*(1+.035*Math.sin(Math.atan2(z,x)*5+1)),bay=sm(.82,1.16,Math.hypot((x-156)/50,(z-34)/54)),land=sm(1.03,.86,q)*bay,rv=Math.hypot(x-VC[0],z-VC[1]);
+  const pont=D.s.filter(q=>q.m>W+5);
+  function terra(x,z){const q=Math.hypot((x-20)/228,z/134)*(1+.035*Math.sin(Math.atan2(z,x)*5+1)),bay=sm(.82,1.16,Math.hypot((x-160)/56,(z-62)/50)),land=sm(1.03,.86,q)*bay,rv=Math.hypot(x-VC[0],z-VC[1]);
     let h=-3+land*(4.6+3.4*sm(.75,.35,q)+.7*Math.sin(x*.07+z*.03)*Math.cos(z*.06)),v=con(rv);if(rv<8)v=36.5;h=Math.max(h,0)+(h<0?h:0)+v;
     let b=1e9,sw=0,sy=0;for(let i=0;i<M.N;i++){if(aire(i))continue;const p=M.s[i],e=(p.x-x)**2+(p.z-z)**2;if(e<b)b=e;if(e<1600){const w=1/(e+2)**4;sw+=w;sy+=w*p.y}}
+    for(let k=1;k<3;k++)for(const p of SH[k].s){const e=(p.x-x)**2+(p.z-z)**2;if(e<b)b=e;if(e<1600){const w=1/(e+2)**4;sw+=w;sy+=w*p.y0}}
     b=Math.sqrt(b);if(sw)h=lerp(h,sy/sw-.32,1-sm(W+5,W+20,b));
     /* la llacuna de sota el pont */
     let l=1e9;for(const p of pont)l=Math.min(l,(p.x-x)**2+(p.z-z)**2);l=Math.sqrt(l);h=lerp(Math.min(h,1.8),h,Math.max(sm(8,15,l),1-sm(W+3,W+9,b)));
     const a=(x-VC[0])*dx+(z-VC[1])*dz,c=Math.abs((x-VC[0])*dz-(z-VC[1])*dx);if(a>7)h=lerp(Math.min(h,LV(a)-.7),h,sm(4,8.5,c));
     return{h,b,rv,l}}
   /* ---- terreny ---- */
-  const X0=-186,Z0=-150,CS=3,NX=125,NZ=101,H=new Float32Array(NX*NZ);
+  const X0=-216,Z0=-150,CS=3,NX=157,NZ=101,H=new Float32Array(NX*NZ);
   {const p=[],c=[],uv=[],ix=[],INF=[];for(let j=0;j<NZ;j++)for(let i=0;i<NX;i++){const x=X0+i*CS,z=Z0+j*CS,t=terra(x,z);H[j*NX+i]=t.h;INF.push(t);p.push(x,t.h,z);uv.push(x/5.5,z/5.5);if(i&&j){const a=j*NX+i;ix.push(a-NX-1,a-1,a-NX,a-NX,a-1,a)}}
     const g=geoOf(p,null,ix),n=g.attributes.normal,q=new THREE.Color(),C=s=>new THREE.Color(s),sor=C('#f3dca2'),mol=C('#d9b77c'),gA=C('#6fb84c'),gB=C('#97cf62'),ter=C('#8d6a45'),ro=C('#5b5262'),roB=C('#79697a');
     for(let k=0;k<INF.length;k++){const{h,rv}=INF[k],x=p[k*3],z=p[k*3+2],w=.5+.3*Math.sin(x*.13+Math.sin(z*.1)*2)+.2*Math.sin(z*.21);q.copy(gA).lerp(gB,w);q.lerp(ter,sm(.86,.66,n.getY(k)));q.lerp(sor,sm(3.6,2.5,h));q.lerp(mol,sm(.7,-.4,h));
@@ -1272,15 +1280,17 @@ function mon(){
   /* ---- pista: tires de color, amb vorada de ratlles ---- */
   const TI=()=>{const p=[],c=[],ix=[];return{q(a,b,d,e,col){const k=p.length/3,C=new THREE.Color(col);p.push(...a,...b,...d,...e);for(let i=0;i<4;i++)c.push(C.r,C.g,C.b);ix.push(k,k+1,k+2,k+2,k+1,k+3)},
     mesh(basic){const g=geoOf(p,p.map((_,i)=>i%3===1?1:0),ix);g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));return new THREE.Mesh(g,basic?new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,toneMapped:false}):new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}))}}};
-  const zona=i=>i>=KZ.MOLL[0]&&i<KZ.MOLL[1]?1:i>=KZ.JUNGLA[0]&&i<KZ.JUNGLA[1]?2:i>=KZ.VOLCA[0]&&i<KZ.VOLCA[1]?3:0;
-  {const t=TI(),COL=[['#e3c184','#dcb878'],['#b98552','#a87443'],['#a8764c','#a06f46'],['#514a5a','#4a4453']],CB=[['#ff5a5f','#fff6e6'],['#7d5231','#7d5231'],['#ffd166','#3f8f45'],['#ff8a2b','#2a2530']];
+  const zona=i=>i>=KZ.MOLL[0]&&i<KZ.MOLL[1]?1:i>=KZ.JUNGLA[0]&&i<KZ.JUNGLA[1]?2:i>=KZ.VOLCA[0]&&i<KZ.VOLCA[1]?3:i>=KZ.CAMP[0]&&i<KZ.CAMP[1]?2:i>=KZ.COVA[0]&&i<KZ.COVA[1]?4:0;
+  {const t=TI(),COL=[['#e3c184','#dcb878'],['#b98552','#a87443'],['#a8764c','#a06f46'],['#514a5a','#4a4453'],['#7c8f9e','#748795']],CB=[['#ff5a5f','#fff6e6'],['#7d5231','#7d5231'],['#ffd166','#3f8f45'],['#ff8a2b','#2a2530'],['#49d6e0','#fff6e6']];
     for(let i=0;i<M.N;i++){if(i>=GA&&i<GB)continue;const z=zona(i),a=M.at(i),b=M.at(i+1),V=(s,d,y)=>[s.x+s.nx*d,s.y+(y||0),s.z+s.nz*d],mid=(d,f)=>{const u=V(a,d),v=V(b,d);return u.map((q,k)=>lerp(q,v[k],f))},E=W+.8;
       if(z===1)for(let k=0;k<3;k++)t.q(mid(-W,k/3),mid(W,k/3),mid(-W,(k+.93)/3),mid(W,(k+.93)/3),COL[1][(i+k)&1]);else t.q(V(a,-W),V(a,W),V(b,-W),V(b,W),COL[z][i&1]);
       for(const s of[-1,1]){t.q(V(a,s*W,.03),V(a,s*E,.1),V(b,s*W,.03),V(b,s*E,.1),CB[z][i&1]);t.q(V(a,s*E,.1),V(a,s*E,-1.1),V(b,s*E,.1),V(b,s*E,-1.1),kit.tone(CB[z][i&1],-.35))}
       if(z!==1&&i%4<2)t.q(V(a,-.16,.03),V(a,.16,.03),V(b,-.16,.03),V(b,.16,.03),z===3?'#ffb347':'#fff3d6')}
     /* els dos llavis del salt */for(const i of[GA,GB]){const a=M.at(i);t.q([a.x-a.nx*W,a.y,a.z-a.nz*W],[a.x+a.nx*W,a.y,a.z+a.nz*W],[a.x-a.nx*W,a.y-6,a.z-a.nz*W],[a.x+a.nx*W,a.y-6,a.z+a.nz*W],'#3a3441')}
     /* la drecera: taulons separats */
-    for(let j=0;j<D.N-1;j++)for(let k=0;k<3;k++){const o=D.pos(j+k/3,0);if(M.s.some(p=>(p.x-o.x)**2+(p.z-o.z)**2<(W+.6)**2))continue;/* damunt de la pista, sense taulons */const a=D.pos(j+k/3,-WD),b=D.pos(j+k/3,WD),c=D.pos(j+(k+.8)/3,-WD),e=D.pos(j+(k+.8)/3,WD),y=j<3||j>D.N-4?-.12:.04;t.q([a.x,a.y+y,a.z],[b.x,b.y+y,b.z],[c.x,c.y+y,c.z],[e.x,e.y+y,e.z],['#c99559','#b98348','#d6a468'][(j+k)%3])}
+    for(let j=0;j<D.N-1;j++)for(let k=0;k<3;k++){const o=D.pos(j+k/3,0);if(M.s.some(p=>(p.x-o.x)**2+(p.z-o.z)**2<(W+.6)**2))continue;/* damunt de la pista, sense taulons */const a=D.pos(j+k/3,-WD),b=D.pos(j+k/3,WD),c=D.pos(j+(k+.8)/3,-WD),e=D.pos(j+(k+.8)/3,WD),y=D.at(j).m<W+2?-.12:.04;t.q([a.x,a.y+y,a.z],[b.x,b.y+y,b.z],[c.x,c.y+y,c.z],[e.x,e.y+y,e.z],['#c99559','#b98348','#d6a468'][(j+k)%3])}
+    /* les dreceres amples: herba alta fins a la panxa i terra llaurada al blat de moro */
+    for(let k=1;k<3;k++){const P=SH[k],w=P.sh.w;for(let j=0;j<P.N-1;j++){const a=P.at(j),b=P.at(j+1);if(a.m<W-1||a.h||b.h)continue;for(let n=0;n<6;n++){const y=a.m<W+6?-.16:.02,d=-w+n*w/3,V=(q,d)=>[q.x+q.nx*d,q.y0+y,q.z+q.nz*d];t.q(V(a,d),V(a,d+w/3),V(b,d),V(b,d+w/3),k===1?['#4f9a3d','#5fae49'][(n+j)&1]:['#8a5f3a','#a87647'][n&1])}}}
     G.add(t.mesh());
     /* fletxes de turbo i línia de sortida */
     const f=TI();for(const u of KZ.TURBO)for(let k=0;k<3;k++)for(const s of[-1,1]){const a=M.pos(u+k*.9+.8,0),b=M.pos(u+k*.9,s*3.6),c=M.pos(u+k*.9+1.3,0),e=M.pos(u+k*.9+.5,s*3.6);f.q(...[a,b,c,e].map(q=>[q.x,q.y+.09,q.z]),k%2?'#ffe45c':'#37e0ff')}
@@ -1291,29 +1301,48 @@ function mon(){
   {const p=[],uv=[],ix=[];for(let i=0;i<=40;i++){const r=6+i*2.2,y=LV(r)+.35;for(const s of[-1,1])p.push(VC[0]+dx*r+dz*s*5.6,y,VC[1]+dz*r-dx*s*5.6),uv.push(s*.5+.5,i*.16);if(i){const k=i*2;ix.push(k-2,k-1,k,k,k-1,k+1)}}const g=geoOf(p,null,ix);g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));lava.side=THREE.DoubleSide;G.add(new THREE.Mesh(g,lava));
     const c=new THREE.Mesh(new THREE.CircleGeometry(9.5,28),lava);c.rotation.x=-Math.PI/2;c.position.set(VC[0],37.6,VC[1]);G.add(c)}
   const wv=waves();wv.repeat.set(70,70);const sea=new THREE.Mesh(new THREE.PlaneGeometry(1300,1300),new THREE.MeshStandardMaterial({color:'#35b4d6',roughness:.3,normalMap:wv,normalScale:new THREE.Vector2(.35,.35)}));sea.rotation.x=-Math.PI/2;G.add(sea);
-  {const l=new THREE.Mesh(new THREE.PlaneGeometry(74,34),new THREE.MeshStandardMaterial({color:'#3fc7c0',roughness:.25}));l.rotation.x=-Math.PI/2;l.position.set(28,3.3,-5);G.add(l)}
+  {const l=new THREE.Mesh(new THREE.PlaneGeometry(84,42),new THREE.MeshStandardMaterial({color:'#3fc7c0',roughness:.25}));l.rotation.x=-Math.PI/2;l.position.set(24,3.3,1);G.add(l)}
   /* ---- decorat, a trossos: cada finestra només dibuixa els que té al davant ---- */
   const TR=new Map(),B=(x,z)=>{const k=Math.floor(x/62)+','+Math.floor(z/62);if(!TR.has(k))TR.set(k,kit.Part());return TR.get(k)};
-  const lliure=(x,z,m)=>{for(const p of M.s)if((p.x-x)**2+(p.z-z)**2<m*m)return false;for(const p of D.s)if((p.x-x)**2+(p.z-z)**2<(m-3)**2)return false;return Math.abs((x-VC[0])*dz-(z-VC[1])*dx)>9||(x-VC[0])*dx+(z-VC[1])*dz<0};
+  const lliure=(x,z,m)=>{for(const p of M.s)if((p.x-x)**2+(p.z-z)**2<m*m)return false;for(const P of SH)for(const p of P.s)if((p.x-x)**2+(p.z-z)**2<(m-3)**2)return false;{const n=clamp((x-oc.x)*oc.nx+(z-oc.z)*oc.nz,-24,30);if(Math.hypot(x-oc.x-oc.nx*n,z-oc.z-oc.nz*n)<15)return false}return Math.abs((x-VC[0])*dz-(z-VC[1])*dx)>9||(x-VC[0])*dx+(z-VC[1])*dz<0};
   const FR=ramp('#256f41','#3f9d47','#8fce58'),palmera=(x,z,h,q)=>{const P=B(x,z),y=alt(x,z),a=R(0,6),cx=Math.cos(a)*q,cz=Math.sin(a)*q;P.add(kit.tube([[0,-.6,0,.55],[cx*.1,.5,cz*.1,.38],[cx*.35,h*.5,cz*.35,.29],[cx,h,cz,.22]],{seg:8,sub:6}),(u,b)=>Math.sin(b*7)>.35?'#7d5231':at(ramp('#96653b','#c29560'),b/h),[x,y,z]);
     for(let k=0;k<9;k++)P.add(frondG(),(u,b)=>at(FR,(k<3?.55:.12)+u*.14),[x+cx,y+h+(k<3?.12:-.05),z+cz],{r:[0,k*(k<3?2.1:1.05)+a,k<3?.42:.02],s:1.15});for(let k=0;k<3;k++)P.add(kit.ball(8,6),'#7a4a28',[x+cx+Math.cos(k*2.1)*.36,y+h-.35,z+cz+Math.sin(k*2.1)*.36],{s:.3})};
   const roca=(P,x,y,z,s,c)=>P.add(new THREE.DodecahedronGeometry(1,0),(u,v)=>at(ramp(kit.tone(c,-.2),c,kit.tone(c,.25)),.5+v*.5),[x,y,z],{s:[s,s*.75,s*.9],r:[R(0,3),R(0,3),0],flat:1});
-  for(let k=0,n=0;k<900&&n<62;k++){const x=R(-165,150),z=R(-128,128),h=alt(x,z);if(h>.7&&h<3.6&&lliure(x,z,W+7)){palmera(x,z,R(6.5,10),R(.6,2.6));n++}}
-  for(let k=0,n=0;k<1600&&n<150;k++){const x=R(-150,118),z=R(-60,84),h=alt(x,z);if(h>4&&h<16&&Math.hypot(x-VC[0],z-VC[1])>52&&lliure(x,z,W+7.5)){tree(B(x,z),x,h-.2,z,R(1.15,2.1),k,lliure(x,z,W+14)?1:0);n++}}
+  for(let k=0,n=0;k<1300&&n<84;k++){const x=R(-200,240),z=R(-128,128),h=alt(x,z);if(h>.7&&h<3.6&&lliure(x,z,W+7)){palmera(x,z,R(6.5,10),R(.6,2.6));n++}}
+  for(let k=0,n=0;k<2400&&n<185;k++){const x=R(-185,215),z=R(-90,84),h=alt(x,z);if(h>4&&h<16&&Math.hypot(x-VC[0],z-VC[1])>52&&lliure(x,z,W+7.5)){tree(B(x,z),x,h-.2,z,R(1.15,2.1),k,lliure(x,z,W+14)?1:0);n++}}
   /* la vora de la pista es veu: mates a la jungla, pedres a la platja, basalt i cristalls al volcà */
   for(let i=0;i<M.N;i+=2){const z=zona(i);if(z===1||i>GA-2&&i<GB+2)continue;for(const s of[-1,1]){const p=M.pos(i+R(-.4,.4),s*(W+KART.VORA+R(1.4,2.6))),P=B(p.x,p.z);if(!lliure(p.x,p.z,W+KART.VORA+.5))continue;const y=alt(p.x,p.z);
       if(z===2){if(i%6)P.add(puffG(i&3,1),(u,v,w)=>at(ramp(...TREE[(i>>1)&3]),.35+.3*v+clamp((u*u+v*v+w*w-1)*.6,-.08,.26)),[p.x,y+.5,p.z],{s:[R(1.1,1.7),R(.9,1.3),R(1.1,1.7)]});else{const q=R(.8,1.4);P.add(kit.loft([[0,.3,.3],[.8,.24,.24],[1,.26,.26]],{seg:9,sub:2}),'#fff3df',[p.x,y,p.z],{s:q});P.add(kit.loft([[.8,.4,.4],[.85,1,1],[1.2,.85,.85],[1.55,.4,.4],[1.6,.02,.02]],{seg:14,sub:2}),(u,v,w)=>Math.sin(u*7)*Math.sin(w*7)>.45?'#fff':'#ff4d5e',[p.x,y,p.z],{s:q})}}
+      else if(z===4){if(i%4)roca(P,p.x,y+.3,p.z,R(.9,1.6),'#8796a3');else for(let k=0;k<3;k++)P.add(cone(.38,R(1.4,2.8),6),['#5fe3ee','#ff8fd0','#b79bff'][k],[p.x+R(-.7,.7),y+.7,p.z+R(-.7,.7)],{r:[R(-.4,.4),0,R(-.4,.4)],flat:1})}
       else if(z===3){if(i%6)roca(P,p.x,y+.3,p.z,R(1,1.7),'#5d5466');else for(let k=0;k<3;k++)P.add(cone(.36,R(1.4,2.6),5),k%2?'#ff7a3d':'#ffb347',[p.x+R(-.6,.6),y+.7,p.z+R(-.6,.6)],{r:[R(-.35,.35),0,R(-.35,.35)],flat:1})}
       else roca(P,p.x,y+.2,p.z,R(.7,1.2),i%4?'#d8bd8c':'#c9a877')}}
   /* moll: pilons, corda i fanals */
   for(let i=KZ.MOLL[0];i<=KZ.MOLL[1];i+=2)for(const s of[-1,1]){const p=M.pos(i,s*(W+.9)),n=M.pos(i+2,s*(W+.9)),P=B(p.x,p.z);P.add(cyl(.3,.34,p.y+5.4,9),'#7d5231',[p.x,(p.y+1.4-4)/2,p.z]);P.add(kit.ball(9,7),'#fff3df',[p.x,p.y+1.45,p.z],{s:.36});if(i<KZ.MOLL[1]-1)P.add(kit.tube([[p.x,p.y+1.1,p.z,.09],[(p.x+n.x)/2,(p.y+n.y)/2+.65,(p.z+n.z)/2,.09],[n.x,n.y+1.1,n.z,.09]],{seg:6,sub:3}),'#e9d3a0')}
   /* pont de la drecera: pals i corda baixa */
-  for(let j=4;j<D.N-4;j+=3)for(const s of[-1,1]){const p=D.pos(j,s*(WD+.15)),P=B(p.x,p.z);P.add(cyl(.13,.16,p.y+1,7),'#6b4426',[p.x,(p.y+.6)/2,p.z])}
+  for(let j=4;j<D.N-4;j+=3)for(const s of[-1,1]){if(D.at(j).m<W+3)continue;const p=D.pos(j,s*(WD+.15)),P=B(p.x,p.z);P.add(cyl(.13,.16,p.y+1,7),'#6b4426',[p.x,(p.y+.6)/2,p.z])}
   /* tronc gegant buit, per on es passa per dins */
-  {const[a,b]=KZ.TRONC,P=B(M.at(a).x,M.at(a).z),SG=22,mk=(r,inn)=>{const p=[],ix=[];for(let i=a;i<=b;i++){const o=M.at(i);for(let k=0;k<=SG;k++){const t=-.32+k/SG*(Math.PI+.64),q=r*(1+.03*Math.sin(t*9+i)+(inn?0:.05*Math.sin(t*3+i*.7)));p.push(o.x+o.nx*Math.cos(t)*q,o.y+Math.sin(t)*q*.92,o.z+o.nz*Math.cos(t)*q);if(i>a&&k){const w=(i-a)*(SG+1)+k,v=w-SG-1;inn?ix.push(v-1,w-1,v,v,w-1,w):ix.push(v-1,v,w-1,w-1,v,w)}}}return geoOf(p,null,ix)};
+  {const[a,b]=KZ.TRONC,P=B(M.at(a).x,M.at(a).z),SG=22,mk=(r,inn)=>{const p=[],ix=[];for(let i=a;i<=b;i++){const o=M.at(i);for(let k=0;k<=SG;k++){const t=-.32+k/SG*(Math.PI+.64),q=r*(1+.03*Math.sin(t*9+i)+(inn?0:.05*Math.sin(t*3+i*.7)));p.push(o.x+o.nx*Math.cos(t)*q,o.y+Math.sin(t)*q*.92,o.z+o.nz*Math.cos(t)*q);if(i>a&&k){const w=(i-a)*(SG+1)+k,v=w-SG-1;inn?ix.push(v-1,v,w-1,w-1,v,w):ix.push(v-1,w-1,v,v,w-1,w)}}}return geoOf(p,null,ix)};
     P.add(mk(W+4.2),(x,y,z)=>at(ramp('#4f3521','#7d5735','#a67c4e'),.5+.4*Math.sin(x*1.7+z*1.3+Math.sin(y)*.8)));P.add(mk(W+3,1),(x,y,z)=>at(ramp('#6b4527','#94663c'),.5+.5*Math.sin(y*2.1+x*.3)),undefined,{flat:1});
     for(const i of[a,b]){const o=M.at(i),p=[];for(let k=0;k<=14;k++){const t=-.3+k/14*(Math.PI+.6),r=W+3.6;p.push([o.x+o.nx*Math.cos(t)*r,o.y+Math.sin(t)*r*.92,o.z+o.nz*Math.cos(t)*r,.72])}P.add(kit.tube(p,{seg:8,sub:2}),'#e2b57c')}
     for(let k=0;k<9;k++){const o=M.at(a+1+k*(b-a-2)/8|0),t=R(.7,2.4),r=W+4.3;P.add(puffG(k&3,1),(u,v)=>at(ramp(...TREE[k&3]),.45+.3*v),[o.x+o.nx*Math.cos(t)*r,o.y+Math.sin(t)*r*.92,o.z+o.nz*Math.cos(t)*r],{s:[2,1,2]})}}
+  /* cova de cristalls: s'hi entra i se'n surt travessant una cascada */
+  const aigua=new THREE.MeshBasicMaterial({transparent:true,opacity:.8,depthWrite:false,side:THREE.DoubleSide,toneMapped:false,map:canvasTex(128,128,(g,w,h)=>{g.fillStyle='#7fdcf2';g.fillRect(0,0,w,h);for(let i=0;i<46;i++){const x=R(0,w),y=R(0,h),l=R(20,60);g.fillStyle=i%3?'#ffffff':'#4fc0e2';for(const o of[-h,0,h])g.fillRect(x,y+o,R(1.5,5),l)}})});aigua.map.wrapS=aigua.map.wrapT=THREE.RepeatWrapping;aigua.map.repeat.set(2,1);
+  {const[a,b]=KZ.TUNEL,o0=M.at((a+b)>>1),P=B(o0.x,o0.z),SG=20,CR=['#5fe3ee','#ff8fd0','#b79bff','#fff0a8'],mk=(r,inn)=>{const p=[],ix=[];for(let i=a;i<=b;i++){const o=M.at(i);for(let k=0;k<=SG;k++){const t=-.3+k/SG*(Math.PI+.6),q=r*(1+(inn?.05:.13)*Math.sin(t*7+i*1.7)*Math.cos(i*.9+t*2));p.push(o.x+o.nx*Math.cos(t)*q,o.y+Math.sin(t)*q*.95,o.z+o.nz*Math.cos(t)*q);if(i>a&&k){const w=(i-a)*(SG+1)+k,v=w-SG-1;inn?ix.push(v-1,v,w-1,w-1,v,w):ix.push(v-1,w-1,v,v,w-1,w)}}}return geoOf(p,null,ix)};
+    P.add(mk(W+5.6),(x,y,z)=>at(ramp('#6d7c89','#8fa0ad','#7cc06a'),clamp((y-o0.y-3)/11,0,1)),undefined,{flat:1});P.add(mk(W+3.2,1),(x,y,z)=>at(ramp('#4a4f7a','#7a6fb0'),.5+.5*Math.sin(y*1.3+x*.4)),undefined,{flat:1});
+    for(let i=a+1;i<b;i++)for(let k=0;k<4;k++){const o=M.at(i),t=[.12,.75,2.4,3.02][k]+R(-.15,.15),q=W+2.9,l=R(1.2,2.5);P.add(cone(R(.3,.55),l,6),CR[(i+k)&3],[o.x+o.nx*Math.cos(t)*q,o.y+Math.sin(t)*q*.95,o.z+o.nz*Math.cos(t)*q],{r:[R(-.5,.5)+(Math.sin(t)>.5?Math.PI:0),0,R(-.5,.5)],flat:1})}
+    for(const i of[a,b]){const o=M.at(i),w=new THREE.Mesh(new THREE.PlaneGeometry(2*W+4,10.4),aigua);w.position.set(o.x,o.y+4.6,o.z);w.rotation.y=Math.atan2(-o.tx,-o.tz);w.renderOrder=3;G.add(w);for(let k=0;k<=12;k++){const t=-.15+k/12*(Math.PI+.3),q=W+4.6;roca(P,o.x+o.nx*Math.cos(t)*q,o.y+Math.sin(t)*q*.95,o.z+o.nz*Math.cos(t)*q,R(1.5,2.3),k%3?'#8796a3':'#74916c')}}}
+  /* l'ogre gegant que dorm al mig del revolt: la drecera li passa per sobre de la panxa. Si algú hi passa, obre els ulls */
+  const og=Fig.ogre(),dorm={t:0};{const E=1.5,g=og.g,p=[],ix=[],n=26;if(og.club)og.club.visible=false;g.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=false});g.scale.setScalar(E);g.matrixAutoUpdate=true;const Y=new THREE.Vector3(oc.nx,0,oc.nz),Z=new THREE.Vector3(0,1,0),X=new THREE.Vector3().crossVectors(Y,Z);g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X,Y,Z));g.position.set(oc.x-oc.nx*12.8*E,ob+BH-7.7*E,oc.z-oc.nz*12.8*E);
+    og.arms.forEach((a,i)=>{a.rotation.set(-.25,0,(i?1:-1)*2.45)});og.legs.forEach((l,i)=>l.rotation.set(-.12,0,(i?1:-1)*.22));og.buckle.visible=false;for(const o of[og.head,...og.arms,...og.legs])o.position.z+=4.6;og.head.rotation.set(.15,.55,0);G.add(g);
+    for(let i=0;i<=n;i++)for(let j=0;j<=n;j++){const t=-13+i,d=-13+j,h=panxa(t)*(1-sm(6,13,Math.abs(d)));p.push(oc.x+oc.tx*t+oc.nx*d,h-.12,oc.z+oc.tz*t+oc.nz*d);if(i&&j){const a=i*(n+1)+j;ix.push(a-n-2,a-n-1,a-1,a-1,a-n-1,a)}}
+    const P=kit.Part();P.add(geoOf(p,null,ix),(x,y,z)=>{const t=(x-oc.x)*oc.tx+(z-oc.z)*oc.tz,d=(x-oc.x)*oc.nx+(z-oc.z)*oc.nz,m=Math.hypot(t,d);return m<1.1?'#7f9a45':kit.mix('#86b84a','#c3d67c',1-sm(4,11,m))});dorm.b=P.mesh();dorm.b.material=dorm.b.material.clone();dorm.b.material.side=THREE.DoubleSide;dorm.b.castShadow=false;dorm.b.position.y=ob;G.add(dorm.b);
+    dorm.z=[0,1,2].map(()=>{const z=new THREE.Sprite(new THREE.SpriteMaterial({transparent:true,depthWrite:false,map:canvasTex(96,96,(q,w)=>{q.font='900 84px "Titols",sans-serif';q.textAlign='center';q.textBaseline='middle';q.lineWidth=12;q.strokeStyle='#1f2d3d';q.strokeText('Z',w/2,w/2+4);q.fillStyle='#fff';q.fillText('Z',w/2,w/2+4)})}));G.add(z);return z})}
+  /* camp de blat de moro: les plantes s'ajeuen quan hi passa un cotxe */
+  const bl=(()=>{const P=kit.Part(),C=SH[2],l=[];P.add(kit.tube([[0,-.3,0,.07],[.03,1.2,0,.06],[0,2.3,0,.03]],{seg:5,sub:2}),'#6fa83a');for(let k=0;k<5;k++){const a=k*2.4,c=Math.cos(a),q=Math.sin(a),y=.4+k*.32;P.add(kit.tube([[0,y,0,.05],[c*.4,y+.45,q*.4,.11],[c*.85,y+.25,q*.85,.02]],{seg:4,sub:2,flat:.3}),k%2?'#7fbf45':'#5f9f38')}P.add(kit.ball(7,6),'#ffd23f',[.16,1.35,.05],{s:[.13,.32,.13]});P.add(cone(.12,.5,5),'#e8c777',[0,2.45,0]);
+    for(let i=4;i<C.N-3;i++)for(let k=0;k<11;k++){const q=C.pos(i+R(-.35,.35),-9+k*1.8+R(-.4,.4));if(M.s.some(o=>(o.x-q.x)**2+(o.z-q.z)**2<(W+2)**2))continue;l.push({x:q.x,y:alt(q.x,q.z),z:q.z,a:R(0,6),s:R(.85,1.2),f:0,yaw:0})}
+    const g=P.mesh(),m=new THREE.InstancedMesh(g.geometry,g.material,l.length),e=new THREE.Matrix4(),q1=new THREE.Quaternion(),q2=new THREE.Quaternion(),ax=new THREE.Vector3(),up=new THREE.Vector3(0,1,0),v=new THREE.Vector3(),sc=new THREE.Vector3(),
+      put=(o,i)=>{const k=clamp(o.f/.5,0,1);q1.setFromAxisAngle(up,o.a);q2.setFromAxisAngle(ax.set(Math.cos(o.yaw),0,-Math.sin(o.yaw)),k*1.4);m.setMatrixAt(i,e.compose(v.set(o.x,o.y,o.z),q2.multiply(q1),sc.setScalar(o.s)))};l.forEach(put);m.computeBoundingSphere();G.add(m);
+    return(cs,dt,fx)=>{const c2=cs.filter(c=>c.P===C&&!c.air);let ch=0;l.forEach((o,i)=>{let h=0;for(const c of c2)if((c.x-o.x)**2+(c.z-o.z)**2<3){h=1;if(o.f<=0&&i%3===0)fx.burst(o.x,o.y+1.4,o.z,3,['#7fbf45','#ffd23f'],.7);o.yaw=c.yaw}if(h)o.f=5;else if(o.f>0)o.f=Math.max(0,o.f-dt);else return;put(o,i);ch=1});if(ch)m.instanceMatrix.needsUpdate=true}})();
   /* cap d'ogre de pedra: s'hi entra per la boca, cap al volcà */
   {const o=M.at(KZ.BOCA),g=new THREE.Group(),P=kit.Part(),V='#7f9a58',Vd='#647d45',E=W+1.6;for(const s of[-1,1]){P.add(kit.loft([[-2,2.4,2.6],[2,2.6,2.8],[6,2.3,2.6],[9,2.9,2.8],[11,1.6,2]],{seg:14,sub:3}),(x,y)=>kit.mix(Vd,V,clamp(y/9,0,1)),[s*(E+1.6),0,0]);P.add(kit.ball(14,10),V,[s*(E+4.4),11.5,0],{s:[2.6,1.5,.9],r:[0,0,s*.45]});
       P.add(kit.ball(16,12),'#ffe9a8',[s*3.3,13,2.7],{s:[1.75,1.5,.9]});P.add(kit.ball(12,9),'#1f1a22',[s*3,12.9,3.5],{s:[.7,.85,.4]});P.add(kit.tube([[s*1.2,14.2,3.2,.35],[s*3.2,15.1,3.2,.6],[s*5.4,14.6,2.8,.3]],{seg:8}),'#3f4f2b');P.add(cone(.75,2.6,10),'#fff3df',[s*(W-1.2),8.4,1.6],{r:[Math.PI,0,0]})}
@@ -1324,14 +1353,19 @@ function mon(){
     g.add(P.mesh());const t=new THREE.Mesh(new THREE.PlaneGeometry(2*W+1.4,2.7),new THREE.MeshBasicMaterial({toneMapped:false,side:THREE.DoubleSide,map:canvasTex(1024,200,(q,w,h)=>{q.fillStyle='#1f2d3d';q.fillRect(0,0,w,h);for(let i=0;i<32;i++)for(let j=0;j<2;j++){q.fillStyle=(i+j)&1?'#fff':'#1f2d3d';q.fillRect(i*32,j?h-22:0,32,22)}q.font='400 118px "Titols",sans-serif';q.textAlign='center';q.textBaseline='middle';q.fillStyle='#ffd166';q.fillText('SAMBA CUP',w/2,h/2+6)})}));t.position.y=7.9;g.add(t);g.position.set(o.x,o.y,o.z);g.rotation.y=Math.atan2(-o.tx,-o.tz);G.add(g)}
   /* cartells: fletxes als revolts forts i la drecera */
   const cart=(p,yaw,tx,bg)=>{const g=new THREE.Group(),P=kit.Part();for(const s of[-1,1])P.add(cyl(.14,.17,3.2,7),'#6b4426',[s*1.5,1.2,0]);g.add(P.mesh());const m=new THREE.Mesh(new THREE.PlaneGeometry(4.4,1.7),new THREE.MeshBasicMaterial({toneMapped:false,side:THREE.DoubleSide,map:canvasTex(352,136,(q,w,h)=>{q.fillStyle='#1f2d3d';q.fillRect(0,0,w,h);q.fillStyle=bg;q.fillRect(8,8,w-16,h-16);q.fillStyle='#fff';q.font=`400 ${tx.length>4?66:100}px "Titols",sans-serif`;q.textAlign='center';q.textBaseline='middle';q.fillText(tx,w/2,h/2+4)})}));m.position.y=2.7;g.add(m);g.position.set(p.x,alt(p.x,p.z),p.z);g.rotation.y=yaw;G.add(g)};
-  for(let i=6;i<M.N;i+=9){const a=M.at(i-4),b=M.at(i+4),t=ang(Math.atan2(b.tx,b.tz)-Math.atan2(a.tx,a.tz));if(Math.abs(t)<.72||zona(i)===1||i>KZ.ENTRA[0]-4&&i<KZ.ENTRA[1]||i>GA-8&&i<GB+8)continue;const s=t>0?1:-1,p=M.pos(i+2,s*(W+KART.VORA+1)),q=M.at(i-5);cart(p,Math.atan2(q.x-p.x,q.z-p.z),t>0?'‹‹‹':'›››','#ff5a5f')}
-  {const p=D.pos(5,-WD-3.2),q=M.at(KZ.ENTRA[0]-6);cart(p,Math.atan2(q.x-p.x,q.z-p.z),'DRECERA','#2eb872')}
+  for(let i=6;i<M.N;i+=9){const a=M.at(i-4),b=M.at(i+4),t=ang(Math.atan2(b.tx,b.tz)-Math.atan2(a.tx,a.tz));if(Math.abs(t)<.72||zona(i)===1||DRECERES.some(q=>i>q.e[0]-4&&i<q.e[1])||i>KZ.TUNEL[0]-3&&i<KZ.TUNEL[1]+1||i>GA-8&&i<GB+8)continue;const s=t>0?1:-1,p=M.pos(i+2,s*(W+KART.VORA+1)),q=M.at(i-5);cart(p,Math.atan2(q.x-p.x,q.z-p.z),t>0?'‹‹‹':'›››','#ff5a5f')}
+  /* a l'entrada de cada drecera, al costat de fora. TURBO! vol dir que sense turbo no surt a compte */
+  for(const P of SH){const h=P.sh,k=P.s.findIndex((o,i)=>i>3&&M.s.every(m=>(m.x-o.x)**2+(m.z-o.z)**2>(W+3)**2)),o=P.at(k),m=M.at(M.lloc(o.x,o.z,h.a+k).i),l=Math.sign((m.x-o.x)*o.nx+(m.z-o.z)*o.nz)||1,p=P.pos(k+1,-l*(h.w+2.6)),q=M.at(h.e[0]-6);cart(p,Math.atan2(q.x-p.x,q.z-p.z),h.tx,h.c)}
   /* para-sols i tovalloles a la platja */
   for(let k=0;k<11;k++){const p=M.pos(R(4,66),(k%2?1:-1)*R(W+8,W+15)),h=alt(p.x,p.z);if(h<.5||h>4||!lliure(p.x,p.z,W+6))continue;const P=B(p.x,p.z),c=pick(['#ff5a5f','#3a86ff','#ffd166','#ff8fd0']);P.add(cyl(.08,.08,3.4,6),'#fff3df',[p.x,h+1.6,p.z],{r:[.12,0,0]});P.add(cone(2.1,1,12),(x,y,z)=>Math.floor((Math.atan2(z,x)/TAU+1)*12)%2?c:'#fffaf0',[p.x,h+3.4,p.z+.2],{r:[.12,0,0]});P.add(box(1.1,.08,2.4),kit.tone(c,.3),[p.x+1.9,h+.06,p.z])}
   TR.forEach(P=>{const m=P.mesh();m.castShadow=m.receiveShadow=false;G.add(m)});
   const fum=[];for(let k=0;k<6;k++){const c=cloud(G,VC[0],44,VC[1],3);c.k=k/6;fum.push(c)}for(let i=0;i<16;i++){const a=i/16*TAU;cloud(G,Math.cos(a)*R(210,270),R(48,85),Math.sin(a)*R(190,250),R(6,10))}
-  let tt=0;G.traverse(o=>{if(o.isMesh)o.userData.keep=1;o.updateMatrix();if(!fum.includes(o))o.matrixAutoUpdate=false});
-  return KM={M,D,G,alt,step(dt){tt+=dt;lava.map.offset.y=-tt*.22;wv.offset.set(tt*.01,tt*.016);fum.forEach(c=>{c.k=(c.k+dt*.09)%1;c.position.set(VC[0]+c.k*9,40+c.k*32,VC[1]);c.scale.setScalar(2.2+c.k*5)})}}}
+  let tt=0;const viu=new Set([...fum,...dorm.z,dorm.b]);og.g.traverse(o=>viu.add(o));G.traverse(o=>{if(o.isMesh)o.userData.keep=1;o.updateMatrix();if(!viu.has(o))o.matrixAutoUpdate=false});
+  return KM={M,D,SH,G,alt,bl,desperta(){dorm.t=2.6},step(dt){tt+=dt;
+    /* l'ogre respira: la panxa (i la drecera) puja i baixa, la boca s'obre i surten les Z */
+    {const re=Math.sin(tt*1.5),d=dorm.t=Math.max(0,dorm.t-dt),k=1+re*.05;dorm.b.scale.y=k;OG.s.forEach(q=>{if(q.h)q.y=q.y0+q.h*k});og.pain.visible=d<=0;og.jaw.rotation.x=d>0?.45:.12+.12*re;og.brows.forEach(b=>b.position.y=2.15+(d>0?.6:0));og.head.rotation.z=d>0?Math.sin(d*14)*.05:0;
+      dorm.z.forEach((z,i)=>{const f=(tt*.33+i/3)%1;z.visible=d<=0;z.position.set(oc.x+oc.nx*(20+f*4),ob+7+f*9,oc.z+oc.nz*(20+f*4));z.scale.setScalar(1.5+f*2.6);z.material.opacity=Math.min(1,(1-f)*2.5)})}
+    aigua.map.offset.y=tt*.9;lava.map.offset.y=-tt*.22;wv.offset.set(tt*.01,tt*.016);fum.forEach(c=>{c.k=(c.k+dt*.09)%1;c.position.set(VC[0]+c.k*9,40+c.k*32,VC[1]);c.scale.setScalar(2.2+c.k*5)})}}}
 /* el cotxe: una bestiola amb rodes, ulls saltons i una plataforma al darrere per al copilot */
 function cotxe(col){const THREE=T(),kit=K(),g=new THREE.Group(),P=kit.Part(),dk=kit.tone(col,-.3),lt=kit.tone(col,.35),sq=a=>1/Math.pow(Math.pow(Math.abs(Math.cos(a)),5)+Math.pow(Math.abs(Math.sin(a)),5),.2),wheel=(Q,x,y,z,r,w)=>{Q.add(cyl(r,r,w,18),'#2a2d38',[x,y,z],{r:[0,0,Math.PI/2]});Q.add(cyl(r*.55,r*.55,w+.06,12),'#ffd166',[x,y,z],{r:[0,0,Math.PI/2]})};
   P.add(kit.loft([[.34,.72,1.5,.1],[.46,.92,1.85,.1],[.8,.98,1.95,.12],[1,.9,1.8,.1],[1.06,.7,1.5,.1]],{seg:36,sub:3,mod:sq}),(x,y)=>y<.55?dk:col);P.add(kit.ball(20,14),col,[0,.82,1.75],{s:[.86,.5,.75]});P.add(kit.ball(16,10),dk,[0,1.05,.25],{s:[.62,.12,.8]});
@@ -1345,7 +1379,7 @@ function cotxe(col){const THREE=T(),kit=K(),g=new THREE.Group(),P=kit.Part(),dk=
   return{g,rd,fl}}
 async function kart(list){
   const THREE=T(),kit=K(),PR0=MG3D.q<1,CO=['#ff5a5f','#3a86ff','#2eb872'],NM=['Equip vermell','Equip blau','Equip verd'],TM=pairsOf(list),nt=TM.length,OB={platan:'🍌',coco:'🥥',bolet:'🍄'},{W,WD}=KART,esc=A.esc;
-  const st=stage({sky:'#7fd0f5',fog:[120,430],fov:58}),{S,C}=st,m0=mon(),{M,D}=m0,fx=sparks(S),[GA,GB]=KZ.SALT;S.add(m0.G);
+  const st=stage({sky:'#7fd0f5',fog:[120,430],fov:58}),{S,C}=st,m0=mon(),{M,D,SH}=m0,fx=sparks(S),[GA,GB]=KZ.SALT;S.add(m0.G);
   /* a la partida de debò, en acabar el món es llença; a la prova es guarda */if(!PR0){m0.G.traverse(o=>{if(o.isMesh)o.userData.keep=0});KM=null}
   const VOL=PR0?1:KART.VOLTES,FI=KZ.START+M.N*VOL,CANVI=PR0?KZ.START+M.N*.5:KZ.START+M.N;
   const raw=(p,m)=>{if(!p.bot&&p.conn&&p.conn.open)try{p.conn.send(Object.assign({t:'gps'},m))}catch(e){}};
@@ -1357,8 +1391,8 @@ async function kart(list){
       <div class="qu" style="position:absolute;${e===1&&nt===2?'right':'left'}:14px;bottom:${e===(nt===2?0:2)?74:14}px;display:grid;gap:6px;justify-items:${e===1&&nt===2?'end':'start'}"></div>
       <div class="ms" style="position:absolute;left:0;right:0;top:24%;text-align:center;font-size:clamp(28px,${petit?3:3.6}vw,66px);line-height:1.05;text-shadow:0 0 .09em rgba(9,34,52,.6),0 .03em .2em rgba(9,34,52,.6),0 .05em .5em rgba(9,34,52,.6)"></div></div>`),q=s=>d.querySelector(s);return{d,po:q('.po'),vo:q('.vo'),ob:q('.ob'),qu:q('.qu'),ms:q('.ms')}});
   const put=(el,t)=>{if(el._t!==t){el._t=t;el.innerHTML=t}},diu=(c,t,s)=>{if(!c.h)return;put(c.h.ms,t);c.mT=s||1.4;c.h.ms.animate([{transform:'scale(.4)'},{transform:'scale(1)'}],{duration:240,easing:'cubic-bezier(.2,1.6,.4,1)'})};
-  const mapa=(()=>{const s=petit?'right:0;bottom:0;width:50%;height:50%;background:#7fd0f5':nt===2?'left:50%;bottom:12px;width:19vw;height:15vw;transform:translateX(-50%)':'right:14px;bottom:14px;width:19vw;height:15vw',cv=st.add(`<canvas width="620" height="${petit?349:490}" style="inset:auto;${s}"></canvas>`),g=cv.getContext('2d'),w=cv.width,h=cv.height,k=Math.min((w-60)/290,(h-50)/226),X=x=>w/2+(x-3)*k,Y=z=>h/2+(z+2)*k,bg=document.createElement('canvas');bg.width=w;bg.height=h;const b=bg.getContext('2d');
-    const via=(P,l,c)=>{b.beginPath();P.s.forEach((p,i)=>i?b.lineTo(X(p.x),Y(p.z)):b.moveTo(X(p.x),Y(p.z)));if(P.tanca)b.closePath();b.lineWidth=l;b.strokeStyle=c;b.stroke()};b.lineJoin=b.lineCap='round';via(D,12,'#1f2d3d');via(M,26,'#1f2d3d');via(D,5,'#d6a468');via(M,15,'#fff8e8');b.fillStyle='#ff5a14';b.beginPath();b.arc(X(VC[0]),Y(VC[1]),15,0,7);b.fill();const o=M.at(KZ.START);b.fillStyle='#ff5a5f';b.fillRect(X(o.x)-4,Y(o.z)-14,8,28);
+  const mapa=(()=>{const s=petit?'right:0;bottom:0;width:50%;height:50%;background:#7fd0f5':nt===2?'left:50%;bottom:12px;width:21vw;height:13.55vw;transform:translateX(-50%)':'right:14px;bottom:14px;width:21vw;height:13.55vw',cv=st.add(`<canvas width="620" height="${petit?349:400}" style="inset:auto;${s}"></canvas>`),g=cv.getContext('2d'),w=cv.width,h=cv.height,k=Math.min((w-50)/392,(h-50)/226),X=x=>w/2+(x-23)*k,Y=z=>h/2+(z+2)*k,bg=document.createElement('canvas');bg.width=w;bg.height=h;const b=bg.getContext('2d');
+    const via=(P,l,c)=>{b.beginPath();P.s.forEach((p,i)=>i?b.lineTo(X(p.x),Y(p.z)):b.moveTo(X(p.x),Y(p.z)));if(P.tanca)b.closePath();b.lineWidth=l;b.strokeStyle=c;b.stroke()};b.lineJoin=b.lineCap='round';SH.forEach(P=>via(P,12,'#1f2d3d'));via(M,24,'#1f2d3d');SH.forEach(P=>via(P,6,P.sh.c));via(M,14,'#fff8e8');b.fillStyle='#ff5a14';b.beginPath();b.arc(X(VC[0]),Y(VC[1]),15,0,7);b.fill();const o=M.at(KZ.START);b.fillStyle='#ff5a5f';b.fillRect(X(o.x)-4,Y(o.z)-14,8,28);
     return()=>{g.clearRect(0,0,w,h);g.drawImage(bg,0,0);[...cs].reverse().forEach(c=>{g.beginPath();g.arc(X(c.x),Y(c.z),c.ogre?11:17,0,7);g.fillStyle=c.ogre?'#6f9a44':CO[c.e];g.fill();g.lineWidth=5;g.strokeStyle='#1f2d3d';g.stroke()})}})();
   /* ---- cotxes ---- */
   const SEU=[[0,.72,.35],[0,.95,-1.75],[.62,.95,-1.75]],cs=[];
@@ -1381,37 +1415,47 @@ async function kart(list){
   function cop(c,qui){if(c.inv>0||c.spin>0||c.fall>0||c.fi)return false;c.spin=1.1;c.inv=2.8;c.v*=.35;c.boost=0;c.der=c.car=0;A.sfx('cop');fx.burst(c.x,c.y+1.4,c.z,12,['#ffd166','#ffffff','#ff5a5f'],1);if(c.mem.length){diu(c,qui,1.2);c.mem.forEach(p=>raw(p,{b:1}))}return true}
   function usa(c,s){const it=c.it;if(!it||c.ru>0||c.fall>0||c.fi||!run)return;c.it=null;objecte(c);if(c.A)c.cp.forEach(p=>c.A.get(p).thr=.5);
     if(it==='bolet'){c.boost=Math.max(c.boost,1.7);A.sfx('whoosh');diu(c,'Turbo!',.8);return}
-    const d=clamp(c.d,-c.w()+.5,c.w()-.5);A.sfx('hop');if(it==='coco')posa('coco',{c,P:c.P,u:c.u+s*1.6,d,s,v:s>0?46:30});
-    else{const u=s>0?c.u+11:c.u-1.7,q=c.P.pos(c.P.tanca?u:clamp(u,0,c.P.N-1),d);posa('platan',{c,x:q.x,y:q.y,z:q.z,x0:c.x,y0:c.y+2,z0:c.z,vol:s>0?.65:.16})}}
+    const d=clamp(c.d,-c.w()+.5,c.w()-.5),cu=c.P.tanca?c.u:c.i;A.sfx('hop');if(it==='coco')posa('coco',{c,P:c.P,u:cu+s*1.6,d,s,v:s>0?46:30});
+    else{const u=s>0?cu+11:cu-1.7,q=c.P.pos(c.P.tanca?u:clamp(u,0,c.P.N-1),d);posa('platan',{c,x:q.x,y:q.y,z:q.z,x0:c.x,y0:c.y+2,z0:c.z,vol:s>0?.65:.16})}}
   function cau(c,on){c.fall=1.7;c.fo=on;c.v=0;c.boost=0;c.der=c.car=0;c.air=false;A.sfx(on==='lava'?'crash':'splash');fx.burst(c.x,c.y+1,c.z,16,on==='lava'?['#ff8a1f','#ffd84a','#ff4a14']:['#ffffff','#8fe9ff'],1.1);diu(c,on==='lava'?'A la lava!':'A l\'aigua!',1.5);c.mem.forEach(p=>raw(p,{b:1}))}
-  const torna=c=>{const u=c.fo==='lava'?GB+3:146,b=Math.floor((c.fo==='lava'?c.u:c.mu)/M.N)*M.N+u,p=M.pos(u,0);Object.assign(c,{P:M,i:b,u:b,d:0,x:p.x,y:p.y+3,z:p.z,yaw:p.yaw,cy:p.yaw,v:11,vy:0,air:true,inv:2,fall:0})};
+  const torna=c=>{const u=c.fo==='lava'?GB+3:D.sh.a+8,b=Math.floor((c.fo==='lava'?c.u:c.mu)/M.N)*M.N+u,p=M.pos(u,0);Object.assign(c,{P:M,i:b,u:b,d:0,x:p.x,y:p.y+3,z:p.z,yaw:p.yaw,cy:p.yaw,v:11,vy:0,air:true,inv:2,fall:0})};
   /* conductor automàtic: bots, ogres, i uns segons quan es canvien els papers */
   function pilot(c,dt){if((c.laT-=dt)<=0){c.laT=rnd(1.2,3);c.lane=rnd(-4.2,4.2)}let l=c.lane;for(const q of TERRA)if(q.tp==='platan'&&!q.vol&&Math.hypot(q.x-c.x,q.z-c.z)<20){const a=c.P.lloc(q.x,q.z,Math.round(c.u));if(a.u>c.u&&Math.abs(a.d-l)<2)l=a.d+(a.d>0?-3:3)}
-    if(c.P===D)l=0;const g=M.I(Math.round(c.u));if(c.P===M&&g>GA-16&&g<GB+4)l*=.3;const u=c.u+3.4+c.v*.11,p=c.P.pos(c.P.tanca?u:Math.min(u,c.P.N-1),l);return clamp(-ang(Math.atan2(p.x-c.x,p.z-c.z)-c.yaw)*2.6,-1,1)}
+    if(c.P!==M)l=0;const g=M.I(Math.round(c.u));if(c.P===M&&g>GA-16&&g<GB+4)l*=.3;const u=(c.P===M?c.u:c.i)+3.4+c.v*.11,p=c.P.pos(c.P.tanca?u:Math.min(u,c.P.N-1),l);return clamp(-ang(Math.atan2(p.x-c.x,p.z-c.z)-c.yaw)*2.6,-1,1)}
+  /* metres de vora: gairebé cap al moll (hi ha barana) i pocs dins dels túnels */const dins=(g,z,m)=>g>=z[0]-m&&g<=z[1]+m,marge=g=>dins(g,KZ.MOLL,0)?.3:dins(g,KZ.TUNEL,1)||dins(g,KZ.TRONC,1)?1.4:KART.VORA;
   const step=(c,dt)=>{
     c.inv=Math.max(0,c.inv-dt);c.auto=Math.max(0,c.auto-dt);c.boost=Math.max(0,c.boost-dt);if(c.ru>0&&(c.ru-=dt)<=0){objecte(c);A.sfx('tick');c.bT=rnd(1,3.2)}
     if(c.fall>0){c.fall-=dt;c.y-=dt*(c.fo==='lava'?5:3);if(c.fall<=0)torna(c);return}
     if(!run&&!c.fi){c.v=0;return}
-    const bot=c.ogre||c.fi||c.auto>0||c.dr.bot;if(c.db>0)c.db-=dt;let s=bot?pilot(c,dt):c.jx,b=!bot&&c.db>0;c.st=(c.st||0)+(s-(c.st||0))*Math.min(1,dt*14);s=c.st;
+    const bot=c.ogre||c.fi||c.auto>0||c.dr.bot;if(c.db>0)c.db-=dt;let s=bot?pilot(c,dt):c.jx,b=!bot&&c.db>0;/* el volant va cap on és el dit a poc a poc, i torna al centre una mica més ràpid: es pot aguantar el joystick tot el revolt sense anar a tocs */{const o=c.st||0;c.st=o+(s-o)*Math.min(1,dt*(bot?12:s*o<0||Math.abs(s)<Math.abs(o)?9:5))}s=c.st;
     /* copilot bot */
     if(c.it&&c.ru<=0&&!c.ogre&&c.cp.length&&c.cp.every(p=>p.bot)&&(c.bT-=dt)<=0){const pr=cs.some(o=>o!==c&&o.u-c.u>1&&o.u-c.u<14);usa(c,c.it==='platan'?-1:pr?1:-1)}
-    c.w=c.w||(()=>c.P===D?WD:W);const fora=Math.abs(c.d)>c.w()+.4&&!c.air;
-    let tg=c.boost>0?KART.TURBO:fora?KART.HERBA:KART.VMAX*(bot?c.sk:1);if(c.ogre){/* els ogres no s'escapen mai gaire */const f=avui()[0];tg*=clamp(1+(f.u-c.u)*.004,.8,1.08)}if(c.fi)tg=c.ogre?tg:9;if(c.spin>0){c.spin-=dt;tg=5;s=0;b=false}
+    const camp=c.P!==M&&!c.P.sh.aigua,fora=!c.air&&(camp||Math.abs(c.d)>c.w()+.4);
+    let tg=c.boost>0?KART.TURBO:fora?(camp?c.P.sh.v:KART.HERBA):KART.VMAX*(bot?c.sk:1);if(c.ogre){/* els ogres no s'escapen mai gaire */const f=avui()[0];tg*=clamp(1+(f.u-c.u)*.004,.8,1.08)}if(c.fi)tg=c.ogre?tg:9;if(c.spin>0){c.spin-=dt;tg=5;s=0;b=false}
     c.v+=(tg-c.v)*Math.min(1,dt*(c.boost>0?5:tg>c.v?1.35:fora?3.2:1.6));
     /* derrapatge: mantens el botó i gires. Com més estona, més turbo quan el deixes anar */
     if(b&&!c.der&&Math.abs(s)>.25&&c.v>13&&!c.air){c.der=s>0?1:-1;c.car=0;c.hop=.28;A.sfx('hop')}
-    if(c.der&&(!b||c.v<10)){if(c.car>=.75&&c.spin<=0){c.boost=c.car>=1.6?1.4:.75;A.sfx('whoosh')}c.der=c.car=0}
+    if(c.der&&(!b||c.v<10)){if(c.car>=.75&&c.spin<=0){c.boost=c.car>=1.6?1.6:1;A.sfx('whoosh')}c.der=c.car=0}
     if(c.der)c.car+=dt*(.65+.45*Math.max(0,s*c.der));
-    let w=c.der?c.der*(KART.DER+s*c.der*.95):s*KART.GIR*Math.min(1,c.v/8);if(c.air)w*=.45;c.yaw-=w*dt;
-    /* ajuda: amb el joystick quiet, el cotxe segueix la pista tot sol */
-    const dy=ang(c.ty-c.yaw)||0;if(!bot&&Math.abs(s)<.12&&!c.der&&Math.abs(dy)<1.2)c.yaw+=dy*Math.min(1,dt*1.8);if(Math.abs(dy)>1.9){if((c.rev+=dt)>1)c.auto=.9}else c.rev=0;
+    /* com més apartat vas ja de la direcció del camí, menys gira: mantenint el joystick a fons no fas mai la volta sencera. I una part del revolt la fa el cotxe sol */
+    c.dk=c.der?Math.min(1,(c.dk||0)+dt*3):0;/* rP, rI: el camí que guia l'ajuda. Si t'acostes a l'entrada d'una drecera, ja és el de la drecera */let rP=c.P,rI=c.i;if(c.P===M){const g=M.I(c.i);for(const P of SH){const h=P.sh;if(g<h.e[0]-3||g>h.e[1]||Math.abs(c.d)<3)continue;const a=P.lloc(c.x,c.z,Math.max(3,g-h.a));if(Math.abs(a.d)<h.w+(h.aigua?2.4:4)){rP=P;rI=a.i;break}}}
+    const rA=rP.at(rI),dy=ang(Math.atan2(rA.tx,rA.tz)-c.yaw)||0,cap=(w,a,b)=>w*(1-sm(a,b,dy*Math.sign(w)));
+    let w=bot?s*1.7*Math.min(1,c.v/8):c.der?cap(c.der*(KART.DER+s*c.der*.65)*c.dk+s*KART.GIR*(1-c.dk),.6,1.25):cap(s*KART.GIR*Math.min(1,c.v/8),.4,1.15);
+    if(!bot&&!c.spin&&Math.abs(dy)<1){const o=rP.at(rI-1),n=rP.at(rI+2);w-=(c.der?.8:.4)*ang(Math.atan2(n.tx,n.tz)-Math.atan2(o.tx,o.tz))/(3*c.P.ds)*c.v}
+    if(c.air)w*=.45;c.yaw-=w*dt;
+    /* ajuda: com menys gires, més es posa el cotxe en la direcció de la pista */
+    if(!bot&&!c.der&&Math.abs(dy)<1.2)c.yaw+=dy*Math.min(1,dt*1.6)*Math.max(0,1-Math.abs(s)/.3);if(Math.abs(dy)>1.9){if((c.rev+=dt)>1)c.auto=.9}else c.rev=0;
     c.x+=Math.sin(c.yaw)*c.v*dt;c.z+=Math.cos(c.yaw)*c.v*dt;
     let q=c.P.lloc(c.x,c.z,c.i),lim=c.P===D?0:W+KART.VORA;
-    if(c.P===M){const g=M.I(q.i);if(g>=KZ.ENTRA[0]&&g<=KZ.ENTRA[1]&&Math.abs(q.d)>W-1){const a=D.lloc(c.x,c.z,5);if(a.i>2&&a.i<16&&Math.abs(a.d)<WD+1.2){c.mu=q.u;c.P=D;q=a}}}
-    else{if(q.i<2){const a=M.lloc(c.x,c.z,Math.floor(c.mu/M.N)*M.N+138);c.P=M;q=a;lim=W+KART.VORA}else if(q.i>D.N-12){const a=M.lloc(c.x,c.z,Math.floor(c.mu/M.N)*M.N+198);if(Math.abs(a.d)<W+.5){c.P=M;q=a;lim=W+KART.VORA}}}
-    if(c.P===D&&Math.abs(q.d)>WD+.45){if(q.i>5&&q.i<D.N-6){cau(c,'aigua');return}lim=WD+.45}
+    /* entrar a una drecera i tornar-ne */
+    if(c.P===M){const g=M.I(q.i);for(const P of SH){const h=P.sh;if(g<h.e[0]||g>h.e[1]||Math.abs(q.d)<(h.aigua?W-1:W+.4))continue;const a=P.lloc(c.x,c.z,Math.max(5,g-h.a));if(a.i>2&&a.i<26&&Math.abs(a.d)<h.w+(h.aigua?2.4:4)){c.mu=q.u;c.P=P;c.lx=Math.abs(a.d);q=a;break}}}
+    else{const h=c.P.sh,B=Math.floor(c.mu/M.N)*M.N,ini=q.i<c.P.N/2,a=M.lloc(c.x,c.z,B+(ini?h.a+q.i:h.b-(c.P.N-1-q.i)));if(Math.abs(a.d)<(ini?h.aigua?W-1.6:W:W+.4)&&a.i-B<h.b+12&&a.i-B>h.a-6){c.P=M;q=a}}
+    /* l'entrada és un embut: qui hi arriba una mica desviat s'hi va encarrilant */lim=c.P===M?W+marge(M.I(q.i)):Math.max(c.P.sh.w+.45,c.lx=(c.lx||0)-dt*4);
+    /* la panxa de l'ogre fa de trampolí */
+    if(c.P.sh&&c.P.sh.pan&&!c.air&&c.i<c.P.sh.pan&&q.i>=c.P.sh.pan){m0.desperta();if(c.v>17){c.air=true;c.vy=7;c.y=q.y;A.sfx('hop');diu(c,'Boing!',.9)}}
+    if(c.P===D&&Math.abs(q.d)>lim&&D.at(q.i).m>W+7){cau(c,'aigua');return}
     if(lim&&Math.abs(q.d)>lim){const k=q.d-Math.sign(q.d)*lim,p=c.P.at(q.i);c.x-=p.nx*k;c.z-=p.nz*k;q.d-=k;c.v-=c.v*Math.min(1,dt*1.6);c.yaw+=ang(q.yaw-c.yaw)*Math.min(1,dt*5)}
-    c.i=q.i;c.d=q.d;c.ty=q.yaw;c.u=c.P===M?q.u:Math.floor(c.mu/M.N)*M.N+lerp(138,198,q.u/(D.N-1));
+    c.i=q.i;c.d=q.d;c.ty=q.yaw;c.u=c.P===M?q.u:Math.floor(c.mu/M.N)*M.N+lerp(c.P.sh.a,c.P.sh.b,q.u/(c.P.N-1));
     /* salt */
     const g=c.P===M?((q.u%M.N)+M.N)%M.N:-1,buit=g>GA&&g<GB;
     if(!c.air){if(buit){c.air=true;c.vy=c.v>14?7.5:2;if(c.v>14){A.sfx('whoosh');diu(c,'Uooo!',.8)}}else{const k=q.y-c.y;c.y=k<-.9?(c.air=true,c.vy=0,c.y):q.y}}
@@ -1423,7 +1467,7 @@ async function kart(list){
     if(!c.ogre&&!c.fi){if(!c.can&&c.u>CANVI-24&&c.mem.length>1){const n=Math.ceil((CANVI-c.u)/9);if(n>0&&n!==c.cn){c.cn=n;diu(c,`Canvi d'aquí a ${n}`,1)}if(n<=0){c.can=true;c.ord.push(c.ord.shift());c.auto=2.2;diu(c,'Canvi de conductor!',1.8);A.sfx('swap');rols(c);c.mem.forEach(p=>raw(p,{b:1}))}}
       if(c.u>=FI){c.fi=rt;c.n0=eq.filter(o=>o.fi).length;A.sfx('fanfare');fx.burst(c.x,c.y+2,c.z,20,['#ffd166','#ffffff',CO[c.e]],1.1);diu(c,c.n0===1?'Heu arribat primers!':'Meta!',99);c.it=null;c.mem.forEach(p=>A.mg(p,{g:'msg',msg:c.n0===1?'Heu guanyat! Mira la tele':'Heu arribat! Mira la tele'}))}}};
   const temps=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')},${Math.floor(t*10%10)}`;
-  const mou=dt=>{tt+=dt;if(run)rt+=dt;m0.step(dt);cs.forEach(c=>step(c,dt));
+  const mou=dt=>{tt+=dt;if(run)rt+=dt;m0.step(dt);cs.forEach(c=>step(c,dt));m0.bl(cs,dt,fx);
     /* els cotxes s'empenyen */
     for(let i=0;i<cs.length;i++)for(let j=0;j<i;j++){const a=cs[i],b=cs[j];if(a.fall>0||b.fall>0||a.P!==b.P||Math.abs(a.y-b.y)>2)continue;const x=a.x-b.x,z=a.z-b.z,q=Math.hypot(x,z);if(q<2.7&&q>.01){const k=(2.7-q)/2/q;a.x+=x*k;a.z+=z*k;b.x-=x*k;b.z-=z*k}}
     for(const q of[...TERRA]){q.t+=dt;
@@ -1443,15 +1487,15 @@ async function kart(list){
       if(c.A)c.ord.forEach((p,i)=>{const a=c.A.get(p),q=SEU[Math.min(i,2)];if(!a.o)a.o=q.slice();const d=Math.hypot(q[0]-a.o[0],q[2]-a.o[2]);for(let j=0;j<3;j++)a.o[j]+=clamp(q[j]-a.o[j],-dt*3.2,dt*3.2);a.g.position.set(a.o[0]+(d>.1?Math.sin(clamp(d/2.1,0,1)*Math.PI)*(i?.9:-.9):0),a.o[1]+(d>.1?Math.sin(clamp(d/2.1,0,1)*Math.PI)*1.5:0),a.o[2]);
         a.thr=Math.max(0,(a.thr||0)-dt);a.m.spr.bum=i===0&&d<.2?1:0;a.m.spr.air=c.air?1:0;a.pose(c.spin>0||c.fall>0?'tied':c.fi||a.thr>0?'win':'');a.step(dt,0);a.g.rotation.z=i?(c.st||0)*.12:0});
       /* càmera */
-      if(c.h){c.cy+=ang(c.yaw-(c.der?c.der*.12:0)-c.cy)*Math.min(1,dt*(c.fall>0?1:5.5));c.cyy=c.cyy===undefined?c.y:c.cyy+(c.y-c.cyy)*Math.min(1,dt*(c.fall>0?1:c.air?5:11));c.fv=(c.fv||0)+((c.boost>0?1:0)-(c.fv||0))*Math.min(1,dt*5)}});
+      if(c.h){c.cy+=ang(c.yaw-(c.der?c.der*.12:0)-c.cy)*Math.min(1,dt*(c.fall>0?1:4.5));c.cyy=c.cyy===undefined?c.y:c.cyy+(c.y-c.cyy)*Math.min(1,dt*(c.fall>0?1:c.air?5:11));c.fv=(c.fv||0)+((c.boost>0?1:0)-(c.fv||0))*Math.min(1,dt*5)}});
     fx.step(dt);if(!st.warm())return;const f0=nt===2?64:54,B=petit?7.6:8.8,ord=avui();
     eq.forEach((c,i)=>{const s=Math.sin(c.cy),z=Math.cos(c.cy),v=VW[i];C.fov=f0+c.fv*9;C.position.set(c.x-s*B,c.cyy+(petit?3.9:4.6),c.z-z*B);const mn=m0.alt(C.position.x,C.position.z)+1.4;if(C.position.y<mn&&c.P===M&&!c.air)C.position.y=mn;C.lookAt(c.x+s*7,c.cyy+1.1,c.z+z*7);st.view(...v);
       if(c.mT>0&&(c.mT-=dt)<=0)put(c.h.ms,'');put(c.h.po,nt>1&&(run||c.fi)?['1r','2n','3r'][ord.indexOf(c)]:'');put(c.h.vo,c.fi?temps(c.fi):PR0?'Prova':`Volta ${clamp(Math.floor((c.u-KZ.START)/M.N)+1,1,VOL)}/${VOL}`);put(c.h.ob,c.ru>0?Object.values(OB)[Math.floor(tt*12)%3]:OB[c.it]||'');c.h.ob.style.opacity=c.it?1:.45});
     if(petit){R.setScissor(st.W/2,0,st.W/2,st.H/2)}R.setScissorTest(false);mapa()},tick=dt=>{mou(dt);pinta(dt)};
-  A.listen((p,d)=>{const c=of.get(p);if(!c||c.fi)return;if(p===c.dr){if(d.a==='mv'&&Array.isArray(d.v)){const x=clamp(+d.v[0]||0,-1,1);c.jx=Math.sign(x)*Math.pow(Math.abs(x),1.25)}if(d.a==='dr')c.db=d.v?.7:0}else if(d.a==='obj')usa(c,d.v>0?1:-1)});
+  A.listen((p,d)=>{const c=of.get(p);if(!c||c.fi)return;if(p===c.dr){if(d.a==='mv'&&Array.isArray(d.v)){const x=clamp(+d.v[0]||0,-1,1);c.jx=Math.sign(x)*Math.pow(Math.abs(x),1.5)}if(d.a==='dr')c.db=d.v?.7:0}else if(d.a==='obj')usa(c,d.v>0?1:-1)});
   /* graella de sortida: els equips davant, tots a la mateixa alçada; els ogres, darrere */
   eq.forEach((c,i)=>{const u=KZ.START-3,d=(i-(nt-1)/2)*4.2,p=M.pos(u,d);Object.assign(c,{x:p.x,y:p.y,z:p.z,yaw:p.yaw,cy:p.yaw,ty:p.yaw,i:Math.round(u),u,d,lane:d,laT:1.5})});cs.filter(c=>c.ogre).forEach((c,i)=>{const u=KZ.START-7,d=i?3:-3,p=M.pos(u,d);Object.assign(c,{x:p.x,y:p.y,z:p.z,yaw:p.yaw,ty:p.yaw,i:Math.round(u),u,d,lane:d,laT:2})});
-  cs.forEach(c=>c.w=()=>c.P===D?WD:W);eq.forEach(rols);
+  cs.forEach(c=>c.w=()=>c.P===M?W:c.P.sh.w);eq.forEach(rols);
   const off=title(st,`${PR0?'Proveu el cotxe!':'Cotxe boig!'}<small>${PR0?'A mitja volta us canvieu':'2 voltes: a la segona us canvieu els papers'}</small>`);await play(PR0?1600:3200,tick);off();await count(st,tick);
   run=true;let left=null,o2=null;await play(KART.SECS*1000,dt=>{tick(dt);const k=eq.filter(c=>c.fi).length;if(k===nt)return false;/* quan arriba el primer, els altres tenen 15 segons */if(k&&left===null){left=15;o2=clock(st);$('#s3 .clk').style.cssText+=`left:${petit?75:50}%;right:auto;top:${petit?'54%':'16px'};transform:translateX(-50%)`}if(left!==null){left-=dt;o2(left);if(left<=0)return false}});
   await play(PR0?700:1600,tick);run=false;$('#s3 .clk')?.remove();
@@ -2292,8 +2336,8 @@ function fingers(el,on){const F=new Map(),
   const ms=g=>e=>{if(e.pointerType==='mouse'&&mine(e))g(e)};el.addEventListener('pointerdown',ms(e=>{e.preventDefault();try{el.setPointerCapture(e.pointerId)}catch(_){}put('m',e.clientX,e.clientY)}));el.addEventListener('pointermove',ms(e=>{if(F.has('m'))put('m',e.clientX,e.clientY)}));
   el.addEventListener('pointerup',ms(()=>drop('m',true)));el.addEventListener('pointercancel',ms(()=>drop('m',false)));return F}
 /* joystick flotant: el centre és allà on poses el dit. cb(x,y) de -1 a 1, i es repeteix per si se'n perd cap */
-function joy(pad,cb,hx){hx=hx||.5; /* hx: on descansa el joystick, d'esquerra (0) a dreta (1); tocant, surt on hi ha el dit */
-  const ll=pad.closest('.lnd'),R=Math.min(innerWidth,innerHeight)*.16;Object.assign(pad.style,{position:'relative',borderRadius:'26px',border:'4px solid #1f2d3d',background:'radial-gradient(circle,#fff,#dbe7ee)',touchAction:'none',overflow:'hidden'});
+function joy(pad,cb,hx,gr){hx=hx||.5; /* gr: mida del joystick; més gran vol dir més recorregut i, per tant, més suau */ /* hx: on descansa el joystick, d'esquerra (0) a dreta (1); tocant, surt on hi ha el dit */
+  const ll=pad.closest('.lnd'),R=Math.min(innerWidth,innerHeight)*.16*(gr||1);Object.assign(pad.style,{position:'relative',borderRadius:'26px',border:'4px solid #1f2d3d',background:'radial-gradient(circle,#fff,#dbe7ee)',touchAction:'none',overflow:'hidden'});
   const c=(s,css)=>`<i style="position:absolute;width:${s*2}px;height:${s*2}px;margin:-${s}px 0 0 -${s}px;border-radius:50%;left:50%;top:50%;pointer-events:none;${css}"></i>`;pad.innerHTML=c(R,'background:#c4d3dd;border:4px solid #1f2d3d;box-sizing:border-box')+c(R*.5,'background:#ff5a5f;border:5px solid #fff;box-shadow:0 4px 0 rgba(0,0,0,.3);box-sizing:border-box');
   const[b,k]=pad.children;let x=0,y=0,id=null,ox=0,oy=0,lx=0,ly=0,lt=0,tm=null;
   const show=()=>{if(id===null){for(const e of[b,k]){e.style.left=hx*100+'%';e.style.top='50%'}return} /* en tant per cent: segueix al seu lloc si es gira el mòbil */const r=rect(pad),w=pad.clientLeft,X=ox-r.left-w,Y=oy-r.top-w;b.style.left=X+'px';b.style.top=Y+'px';k.style.left=X+x*R+'px';k.style.top=Y+y*R+'px'};
@@ -2376,7 +2420,7 @@ function phone(d,send,box){GPS=null;if(d.g==='msg'&&FIGS[d.fig])figure(d.fig); /
   if(d.g==='kart'&&d.r==='c'){
     /* conductor: joystick a l'esquerra i DERRAPA a la dreta, que s'ha de mantenir premut */
     box.innerHTML=`<div class="lnd" style="grid-template-rows:auto minmax(0,1fr)"><h2 style="grid-column:1/-1;background:${d.col};color:#fff;border-radius:18px;padding:6px;margin:0">Condueixes! Accelera sol</h2><div id="rj"></div><button id="rf">DERRAPA!<small style="display:block;font:800 clamp(12px,4vmin,18px) Nunito,sans-serif;margin-top:6px">Mantén i gira. Deixa anar: turbo!</small></button></div>`;
-    joy(q('#rj'),(x,y)=>send('mv',[x,y]));const b=q('#rf');let on=0;const set=v=>{if(v===on)return;on=v;b.style.filter=v?'brightness(.8)':'';b.style.transform=v?'scale(.97)':'';send('dr',v);if(v)buzz(20)};
+    joy(q('#rj'),(x,y)=>send('mv',[x,y]),.5,1.4);const b=q('#rf');let on=0;const set=v=>{if(v===on)return;on=v;b.style.filter=v?'brightness(.8)':'';b.style.transform=v?'scale(.97)':'';send('dr',v);if(v)buzz(20)};
     b.addEventListener('pointerdown',e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){}set(1)});for(const k of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(k,()=>set(0));
     /* es repeteix mentre es manté: si es perd la connexió, el cotxe deixa de derrapar */
     const iv=setInterval(()=>{if(!live(b))return clearInterval(iv);if(on)send('dr',1)},200);return true}
@@ -2548,7 +2592,7 @@ window.MG3D={foto(){if(!CUR||!(CUR.dr>0))return null;if(!R.getScissorTest())R.re
     pica:{d:'run',t:['Mantén premut el botó per córrer cap a la paret i deixa\'l anar per parar. Compte: trigues una mica a frenar!','Mentre l\'ogre pica, corre. Quan es gira, quiet! Si et veu moure\'t, et llança un tronc: toca SALTA just abans que t\'arribi o tornes a la sortida.','L\'ogre enganya! Es queda amb la porra enlaire, fa veure que es gira o es torna a girar de cop. Com més a prop sou, més trampes fa. Guanya qui toca la paret primer; als 60 segons, qui hi és més a prop.']},
     corda:{d:'tap',t:['Dos equips sobre els núvols i un drac afamat al mig. Escolta el tambor i toca el mòbil just a cada cop.','Com més a temps aneu tots, més estireu. Si toques a destemps, rellisques i el teu equip perd terreny.','Toca quan l\'anella arribi al tambor. Cada ronda comença fàcil i es va complicant! Guanya qui tira l\'altre al drac dues vegades: tot l\'equip s\'endú els millors daus.']},
     cec:{d:'joy',t:['Aneu per parelles i el laberint és a les fosques. Un corre amb el joystick, però a la tele només veu el tros que té al voltant.','L\'altre fa de guia: té el mapa sencer al mòbil i li ha de cridar per on anar. Compte amb els forats, que només els veu el guia: si hi caus, tornes 8 caselles enrere!','Teniu 60 segons! Guanya l\'equip que troba abans el tresor del mig, i s\'acaba. Si sou 3 equips, se segueix fins que n\'arriba un altre. Si no hi arriba ningú, guanya el que s\'hi ha acostat més.']},
-    kart:{d:'joy',t:['Aneu per parelles en un cotxe que accelera sol. El conductor gira amb el joystick i manté premut DERRAPA als revolts: quan el deixa anar, turbo!','El copilot llança el que surt de les caixes: el plàtan fa relliscar, el coco surt disparat i el bolet és un turbo. Endavant o enrere, com vulguis.','Són 2 voltes i a la segona us canvieu els papers. La drecera del pont és més curta, però si caus a l\'aigua perds temps. Guanya l\'equip que arriba primer!']},
+    kart:{d:'joy',t:['Aneu per parelles en un cotxe que accelera sol. El conductor gira amb el joystick i manté premut DERRAPA als revolts: quan el deixa anar, turbo!','El copilot llança el que surt de les caixes: el plàtan fa relliscar, el coco surt disparat i el bolet és un turbo. Endavant o enrere, com vulguis.','Són 2 voltes i a la segona us canvieu els papers. On hi diu TURBO! s\'hi va molt lent, però amb turbo hi retalles un bon tros. Guanya l\'equip que arriba primer!']},
     castellers:{d:'tap',t:['Toca el mòbil quan el casteller que penja sigui just a sobre de la torre. Els dos primers els pots fallar; després, si no toca les espatlles, s\'ensorra tot.','Si cau cap a un costat, la torre s\'hi inclina, i cada cop més! Compensa-ho tirant el següent una mica cap a l\'altra banda. Un gros la mou molt; un prim, gairebé gens.','Teniu 60 segons i dues torres: si la primera cau, en comences una altra. Compta la més alta, encara que s\'hagi ensorrat!']},
     talla:{d:'talla',t:['Al mòbil hi surt la mateixa figura que a la tele. Fes-hi una ratlla amb el dit perquè quedi partida en dues meitats iguals.','Tens 10 segons. La ratlla compta sola, sense confirmar res, i la pots repetir tantes vegades com vulguis.','Tres rondes, cada cop més difícils, i a l\'última només tens una ratlla! Guanya qui suma menys error. Si no talles, és un 50 %.']},
     golf:{d:'sling',t:['Posa el dit al mòbil, estira\'l enrere i deixa\'l anar: la pilota surt cap a l\'altra banda. Com més estires, més fort.','Tots jugueu alhora i en 3 camps diferents, de 60 segons com a molt. Cada camp té un pas estret amb un obstacle. Si caus a l\'aigua, tornes on eres.','Punts a cada camp: 5 per al primer que arriba al forat, 4 per al segon... Si no hi arribes, compta qui és més a prop. Quan arriba el primer, als altres els queden 20 segons (si sou 2, s\'acaba la ronda).']},
