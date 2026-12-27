@@ -17,7 +17,7 @@ const pose=(p,k,ms=2800)=>{if(window.Board3D&&Board3D.pose)Board3D.pose(p,k,ms)}
 /* sense cofre. Cada zona amb bons i dolents equilibrats; res de dolent just després de l'ogre;
    el duel de la muntanya on s'hi cau de veritat (després de la cova tothom tira des del mateix lloc) */
 const LAYOUT='SNNANZNRNINTNNDNNJNN'+'NNYLNJNTNHNWNDNINENN'+'ANINXNNDNENRNNQNNIKF'; /* abans del cim: OVNI i −6 */
-/* el primer duel (platja) és d'1 contra 1; els altres, per equips si sou 4 o més */
+/* duels: si sou 3 o menys, sempre d'1 contra 1; si sou 4 o 5, el primer (platja) d'1 contra 1 i els altres per equips; si sou 6, tots per equips */
 const DUEL1=LAYOUT.indexOf('D'),EQUIP=['corda','cec','kart','volei','tira','comba'];
 const N=LAYOUT.length, LAST=N-1, NEED=6;
 const TYPE={
@@ -607,7 +607,7 @@ async function resolveTile(p,rank){
   }
   else if(t==='D'){
     const others=G.players.filter(x=>x!==p);if(!others.length)return;
-    if(others.length>2&&p.pos!==DUEL1)return duelEquips(p,others);
+    if(others.length>4||others.length>2&&p.pos!==DUEL1)return duelEquips(p,others);
     say(p.name+' repta a duel!','Tria al mòbil el teu rival');
     ui(p,'pick',{title:'Contra qui fas el duel?',opts:others.map(c=>({id:c.id,name:c.name}))});
     const v=await waitAct(p,'pick',()=>pickR(others).id);ui(p,'watch',{msg:'Mira la tele!'});
