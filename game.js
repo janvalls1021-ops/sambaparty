@@ -17,6 +17,8 @@ const pose=(p,k,ms=2800)=>{if(window.Board3D&&Board3D.pose)Board3D.pose(p,k,ms)}
 /* sense cofre. Cada zona amb bons i dolents equilibrats; res de dolent just després de l'ogre;
    el duel de la muntanya on s'hi cau de veritat (després de la cova tothom tira des del mateix lloc) */
 const LAYOUT='SNNANZNRNINTNNDNNJNN'+'NNYLNJNTNHNWNDNINENN'+'ANINXNNDNENRNNQNNIKF'; /* abans del cim: OVNI i −6 */
+/* el primer duel (platja) és d'1 contra 1; els altres, per equips si sou 4 o més */
+const DUEL1=LAYOUT.indexOf('D'),EQUIP=['corda','cec','kart'];
 const N=LAYOUT.length, LAST=N-1, NEED=6;
 const TYPE={
   S:{fill:'#ffffff',side:'#c9d6dc',txt:''},N:{fill:'#fff3d1',side:'#d9b46a',txt:''},
@@ -232,7 +234,7 @@ function css(){
 #quip{right:16px;bottom:110px;display:flex;align-items:flex-end;gap:6px;transform:translateX(130%);transition:transform .35s cubic-bezier(.2,1.4,.4,1);z-index:6}
 #quip.on{transform:none}#quip .qfig img{height:250px;width:auto;display:block}#quip .qb{padding:10px 16px;font:400 24px "Titols";max-width:260px;margin-bottom:120px}
 .jump{animation:jump .6s ease-in-out infinite alternate}@keyframes jump{to{transform:translateY(-18px)}}
-.vs{display:flex;align-items:center;gap:30px}.vs .fig{height:280px;width:auto}
+.vs{display:flex;align-items:center;gap:30px}.vs .fig{height:280px;width:auto}.vs6{gap:12px}.vs6 .fig{height:200px}.vs6 b{font-size:80px}
 .vs b{font:400 110px "Titols",sans-serif;color:#ffd166;-webkit-text-stroke:5px #1f2d3d}
 .lights{position:absolute;inset:0;display:grid;place-items:center}
 .reflex{width:100%;height:100%;display:grid;place-items:center;transition:background .1s}
@@ -601,6 +603,7 @@ async function resolveTile(p,rank){
   }
   else if(t==='D'){
     const others=G.players.filter(x=>x!==p);if(!others.length)return;
+    if(others.length>2&&p.pos!==DUEL1)return duelEquips(p,others);
     say(p.name+' repta a duel!','Tria al mòbil el teu rival');
     ui(p,'pick',{title:'Contra qui fas el duel?',opts:others.map(c=>({id:c.id,name:c.name}))});
     const v=await waitAct(p,'pick',()=>pickR(others).id);ui(p,'watch',{msg:'Mira la tele!'});
@@ -631,6 +634,36 @@ async function resolveTile(p,rank){
     await Board3D.witchHunt(p);p.burn=G.round+1;Sfx.play('bad');
     await banner(p.name+' a la foguera!','Al proper torn, amb dobles s\'escapa i avança; si no, perd el torn','#5b2a86',2600);
   }
+}
+
+/* duel per equips, amb tothom: 2 contra 2 si sou 4; 3 contra 3 (corda) o 2 contra 2 contra 2 (els altres) si sou 6; si sou 5, 2 contra 2 i un descansa.
+   Qui hi cau tria joc i company. Si guanya el seu equip, +5 per a ells i −5 per als rivals */
+async function duelEquips(p,others){
+  const tria=async(title,L)=>{ui(p,'pick',{title,opts:L.map(c=>({id:c.id,name:c.name}))});const v=await waitAct(p,'pick',()=>pickR(L).id,25000);ui(p,'watch',{msg:'Mira la tele!'});return L.find(c=>c.id===v)||L[0]};
+  const opts=Minigames.GAMES.filter(g=>EQUIP.includes(g.id));
+  say('Duel per equips!',p.name+' tria joc i companys');
+  center(`<div class="toy" style="padding:24px 30px;text-align:center;pointer-events:auto"><div class="ttl" style="font-size:42px">Duel per equips!</div><div style="font-weight:800;margin:6px 0 16px">${esc(p.name)} tria el joc. Si guanya el seu equip: +5 per a ells i −5 per als rivals</div>${gameCards(opts)}</div>`);
+  const g=await tria('Tria el joc del duel',opts);center('');
+  let R=[...others];const A=[p],treu=x=>{R=R.filter(y=>y!==x);return x},mida=R.length===5&&g.id==='corda'?3:2;
+  while(A.length<mida)A.push(treu(await tria(A.length>1?'I qui més?':'Amb qui fas equip?',R)));
+  if(others.length===4)treu(await tria('Qui descansa?',R));
+  R.sort(()=>Math.random()-.5);
+  const E=[A];while(R.length)E.push(R.splice(0,mida));
+  const T=E.flat(),noms=t=>t.map(x=>x.name).join(', ').replace(/, ([^,]*)$/,' i $1');
+  center(`<div class="vs${T.length>4?' vs6':''}" style="animation:banIn .5s">${E.map(t=>t.map(x=>figOf(x)).join('')).join('<b>VS</b>')}</div>`);await sleep(2600);center('');
+  /* els jocs d'equip apunten els daus a p.mgDau: es guarden els de la ronda i es tornen a posar en acabar */
+  const daus=T.map(x=>x.mgDau);T.forEach(x=>delete x.mgDau);let pt=[];
+  Sfx.music(false);
+  try{await Minigames.play(T,{ui,sfx:(n,k)=>Sfx.mgPlay(n,k),duel:true,equips:E,played:G.played,records:KEEPS},g.id);
+    pt=E.map(t=>(t[0].mgDau||[]).reduce((m,n)=>m+n,0))}
+  finally{T.forEach((x,i)=>{if(daus[i])x.mgDau=daus[i];else delete x.mgDau});Sfx.music(true)}
+  const top=Math.max(...pt),W=E.filter((t,i)=>pt[i]===top);
+  if(W.length>1){await banner('Empat!','El duel no té premi: ningú es mou','#8a99a8',1800);return}
+  W[0].forEach(x=>{if(x.st)x.st.duel++});
+  if(W[0]!==A){await banner(noms(W[0])+' guanyen!','El duel no té premi: ningú es mou','#8a99a8',2200);return}
+  const V=T.filter(x=>!A.includes(x));await banner(noms(A)+' guanyen el duel!','+5 per a ells · −5 per a '+noms(V),'#2ec4b6',2400);
+  for(const x of A)if(x.pos<LAST)await moveBy(x,Math.min(5,LAST-1-x.pos));
+  for(const x of V)if(x.pos>0&&x.pos<LAST&&!x.inV)await moveBy(x,-Math.min(5,x.pos));
 }
 
 /* ================= PRESENTACIÓ ================= */

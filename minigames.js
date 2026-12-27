@@ -954,7 +954,7 @@ const GAMES=[
   {id:'corda',icon:'🪢',name:'Estirar la corda',desc:'Toqueu tots a cada cop de tambor i tireu l\'altre equip a la boca del drac',color:'#d9483b',run:J3.corda},
   {id:'castellers',icon:'🧍',name:'Castellers',desc:'Deixa caure els castellers, compensa la torre i aixeca el castell més alt',color:'#c2303c',run:J3.castellers},
   {id:'cec',icon:'🔦',name:'El cec i el guia',desc:'Un corre a les fosques i l\'altre el guia cridant amb el mapa al mòbil',color:'#4b3f9e',run:J3.cec},
-  {id:'kart',icon:'🏎️',name:'Cotxe boig',desc:'Per parelles: un condueix i l\'altre llança plàtans i cocos',color:'#ff7a3d',run:J3.kart,proves:1}
+  {id:'kart',icon:'🏎️',name:'Cotxe boig',desc:'Per parelles: un condueix i l\'altre llança plàtans i cocos',color:'#ff7a3d',run:J3.kart}
 ];
 /* =============== MÉS REPERTORI (desembre 2026) =============== */
 /* Més o menys: temes nous, sense empats dins de cada tema */
@@ -1113,7 +1113,7 @@ window.Minigames={
     const ok=g=>fits(g,list.length);
     let pool=GAMES.filter(g=>ok(g)&&!played.has(g.id));if(!pool.length){played.clear();pool=GAMES.filter(g=>ok(g)&&!last.includes(g.id))}
     const g=forced?GAMES.find(x=>x.id===forced)||GAMES[0]:pool[Math.floor(Math.random()*pool.length)];
-    list.forEach(p=>{delete p.mgTie;delete p.mgRes;delete p.mgRec;delete p.mgEq;if(!ctx.duel)delete p.mgDau});played.delete(g.id);played.add(g.id); /* al final de la llista: l'últim jugat */
+    list.forEach(p=>{delete p.mgTie;delete p.mgRes;delete p.mgRec;delete p.mgEq;if(!ctx.duel)delete p.mgDau});/* duel per equips: els equips ja vénen triats */if(ctx.equips)ctx.equips.forEach((t,e)=>t.forEach(p=>p.mgEq=e));played.delete(g.id);played.add(g.id); /* al final de la llista: l'últim jugat */
     last=[g.id,...last].slice(0,2);
     X.sfx('zone');if(window.Board3D)Board3D.covered=true; /* l'illa queda quieta des que es comença a tapar: si no, es continuava dibuixant a sota i la transició anava a batzegades */await iris(true,g.name,g.desc);screen(g.name,g.desc,g.color);if(g.id!=='corda')await iris(false);
     let skipRes;const skipP=new Promise(r=>skipRes=r);
