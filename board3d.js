@@ -2893,7 +2893,8 @@ window.Board3D={
     const d=cam.pos.distanceTo(cam.tpos);if(d<4)return sleep(400); /* ja hi som */
     await this._fly(1000+400*Math.min(1,d/300),Math.min(45,d*.14))},
   focusTile(i,zoom){const P=PATH[i];this.focusAt(P.x,P.y,P.z,zoom)},
-  overview(){if(this._world('main')){cam.pos.set(Math.cos(cam.orbit)*560,340,Math.sin(cam.orbit)*470);cam.look.set(0,10,0)}cam.mode='over'},
+  /* cop: hi salta de cop, sense viatge (amb la pantalla tapada) */
+  overview(cop){if(this._world('main')||cop){cam.pos.set(Math.cos(cam.orbit)*560,340,Math.sin(cam.orbit)*470);cam.look.set(0,10,0);if(cop){C.position.copy(cam.pos);C.lookAt(cam.look)}}cam.mode='over'},
   setActive(p){if(active===p)return;active=p;if(!this.ready)return;
     /* canvi de torn: a les caselles compartides, qui juga passa al davant */
     this._walk(players.filter(q=>q.g).map(q=>[q,q.inV?this.vslot(q):this.slot(q)]).filter(([q,s])=>{const d=q.g.position.distanceTo(s);return d>.05&&d<30}),300)},

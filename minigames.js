@@ -33,7 +33,7 @@ let X=null; /* context de game.js: {ui, players, sfx, listen} */
 let handler=null;
 function listen(fn){handler=fn}
 function stop(){handler=null}
-function mg(p,data){X.ui(p,'mg',PRAC?Object.assign({},data,{prac:1,rd:PRAC.ready.has(p)}):data)}
+function mg(p,data){X.ui(p,'mg',PRAC?Object.assign({},data,{prac:1,rd:PRAC.ready.has(p),gi:PRAC.id,pk:PRAC.t}):data)}
 function mgAll(list,data){list.forEach(p=>mg(p,data))}
 
 /* ---------- pantalla de la prova a la tele ---------- */
@@ -46,6 +46,7 @@ function css(){
 #iris .il{background:center/cover;will-change:transform,opacity}#iris .vl{background:radial-gradient(ellipse 58% 62% at 50% 48%,rgba(40,62,70,.42),rgba(6,22,40,.94));will-change:opacity}
 #iris .ll{inset:-30%;opacity:0;background:linear-gradient(105deg,transparent 42%,rgba(255,255,255,.5) 50%,transparent 58%)}
 #iris .it{display:grid;place-items:center;text-align:center;color:#fff;padding:0 6vw;transition:opacity .2s,transform .2s}#iris .it.out{opacity:0;transform:scale(1.12)}
+#iris small{display:block;font:400 4.6vw/1.2 "Titols",sans-serif;text-shadow:var(--relleu);animation:irC .45s both}
 #iris b{display:block;font:400 var(--m,14vw)/1.08 "Titols",sans-serif;text-shadow:var(--relleu)}
 /* cada paraula cau de prop al seu lloc (190 ms), s'aixafa en picar i es posa bé */
 #iris u{display:inline-block;text-decoration:none;animation:irC .45s both;will-change:transform}@keyframes irC{0%{opacity:0;transform:scale(2.5);animation-timing-function:cubic-bezier(.5,0,.9,.6)}17%{opacity:1}42%{transform:scale(1)}56%{transform:scale(1.06,.93)}76%{transform:scale(.98,1.025)}to{transform:none}}
@@ -76,6 +77,9 @@ function css(){
 #mgi .ivid{position:relative;box-sizing:content-box;width:60vw;height:60vh;border:5px solid #1f2d3d;border-radius:20px;overflow:hidden;background:#1c6fd6;box-shadow:0 6px 0 rgba(31,45,61,.3);display:grid;place-items:center}#mgi .ivid video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #mgi .irules{display:flex;flex-direction:column;gap:12px}
 #mgi .ifoot{display:flex;align-items:center;justify-content:space-between;gap:20px}#mgi .ihint{flex:1;text-align:center;font:400 clamp(18px,1.9vw,30px)/1.15 "Titols",sans-serif}#mgi .ihint small{display:block;font:800 clamp(13px,1.15vw,18px) Nunito,sans-serif;opacity:.75}
+#mgi .illest{display:inline-block;margin-left:14px;background:#ffc93c;border:4px solid #1f2d3d;border-radius:16px;padding:4px 20px;box-shadow:0 5px 0 #1f2d3d;animation:llest 1.1s ease-in-out infinite}
+#iquants{margin-top:10px}
+@keyframes llest{50%{transform:scale(1.05)}}
 #ibadge{position:absolute;z-index:41;transform:translate(-50%,-32%);background:#ff5a5f;color:#fff;border:4px solid #1f2d3d;border-radius:99px;padding:1px 22px;font:400 clamp(17px,1.6vw,26px) "Titols",sans-serif;box-shadow:0 4px 0 rgba(31,45,61,.35);white-space:nowrap}
 #mg.prac{overflow:hidden;transform-origin:0 0}#board:has(#mgi) #mgSkip{top:8px;bottom:auto!important}
 #mgi .irule{flex:1;background:#fff;border:4px solid #1f2d3d;border-radius:18px;box-shadow:0 5px 0 rgba(31,45,61,.3);padding:8px 14px;font:800 clamp(14px,1.3vw,22px)/1.25 Nunito;text-align:left;display:flex;align-items:center;gap:12px}
@@ -107,10 +111,14 @@ function css(){
 /* mòbil */
 /* mentre es prova un joc, la tira de dalt té el botó «Estic llest!» */
 body.prac #pHdr{display:none!important}
-#pbar{flex:none;display:flex;align-items:center;gap:10px;box-sizing:border-box;height:50px;padding:4px 5px 4px 14px;border-radius:18px;background:#1f2d3d;color:#fff;font:400 18px/1.05 "Titols",sans-serif;-webkit-user-select:none;user-select:none}
-#pbar b{flex:1;font-weight:400;text-align:left}#pbar small{display:block;font:800 12px Nunito,sans-serif;opacity:.8}
-#pbar button{flex:1.25;height:42px;min-height:0;padding:0 8px;border-radius:14px;background:#2ec4b6;box-shadow:none;font:400 20px "Titols",sans-serif;touch-action:manipulation}#pbar button.ok{background:#6fd34e;color:#1f2d3d}
-#pbar.l{position:fixed;z-index:16;left:8px;top:8px;width:calc(100% - 16px)}body.prac .lnd{padding-top:68px}
+#pbar{flex:none;display:flex;align-items:stretch;gap:8px;box-sizing:border-box;height:54px;-webkit-user-select:none;user-select:none}
+#pbar button{flex:1;min-width:0;min-height:0;padding:0 8px;border:4px solid #1f2d3d;border-radius:16px;box-shadow:none;background:#fff;color:#1f2d3d;font:400 clamp(17px,5.6vmin,24px)/1 "Titols",sans-serif;touch-action:manipulation}#pbar .ll{flex:1.8;background:#ffc93c}
+#pini{position:absolute;inset:0;z-index:17;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;gap:clamp(8px,3vmin,16px);padding:12px 16px;background:#fff8e8;color:#1f2d3d;text-align:center;-webkit-user-select:none;user-select:none}#pini[hidden]{display:none}#pini.ok{background:#6fd34e;align-items:center}
+#pini h2{margin:0;font:400 clamp(26px,9vmin,40px)/1 "Titols",sans-serif;color:#1f2d3d}#pini.ok h2{font-size:clamp(44px,18vmin,84px)}#pini p{margin:0;font:800 clamp(17px,5.5vmin,24px)/1.2 Nunito,sans-serif}
+#pini .ctl{display:flex;gap:10px;flex:0 1 auto;min-height:0}#pini .ctl>div{flex:1;display:flex;align-items:center;gap:12px;text-align:left;background:#fff;border:4px solid #1f2d3d;border-radius:18px;padding:8px 12px;font:800 clamp(16px,5vmin,22px)/1.15 Nunito,sans-serif}#pini i{font-style:normal;font-size:clamp(30px,11vmin,48px);line-height:1;flex:none}
+#pini .bt{display:flex;gap:12px}#pini button{min-height:0;border:4px solid #1f2d3d;border-radius:22px;box-shadow:0 5px 0 #1f2d3d;color:#1f2d3d;touch-action:manipulation}#pini .bt button{flex:1;padding:12px 6px;font:400 clamp(22px,7.6vmin,34px)/1.05 "Titols",sans-serif}#pini .bt small{display:block;font:800 clamp(13px,4vmin,17px)/1.2 Nunito,sans-serif;margin-top:4px}
+#pini .prv{background:#fff}#pini .ll{background:#ffc93c}#pini .no{background:#fff;font:400 clamp(17px,5.4vmin,24px)/1 "Titols",sans-serif;padding:14px 24px}@media(orientation:portrait){body.escriu #pini .ctl,body.escriu #pini .bt{flex-direction:column}}
+#pbar.l{position:fixed;z-index:16;left:8px;top:8px;width:calc(100% - 16px)}body.prac .lnd{padding-top:70px}
 .mgp .grid4{display:grid;grid-template-columns:1fr 1fr;gap:12px}.mgp .grid4 button{min-height:0;border-radius:26px}
 `;document.head.appendChild(st)}
 function screen(title,sub,color){
@@ -134,7 +142,7 @@ function irisFoto(cv){
 function irisEl(){css();let el=$('#iris');if(!el){el=document.createElement('div');el.id='iris';el.innerHTML='<canvas></canvas><div class="il"></div><div class="vl"></div><div class="ll"></div><div class="it"></div>';el.children[1].style.backgroundImage=`url(mgv/illa.webp),url(${ILLA})`;$('#board').appendChild(el)}return el}
 /* la imatge de l'illa es carrega a la sala: fer-ho a la primera ronda aturava la transició */
 let illa;function irisWarm(){illa=new Image();illa.src='mgv/illa.webp';illa.decode().catch(()=>{})}
-async function iris(close,title){
+async function iris(close,title,sobre){
   const el=irisEl();
   const [ft,il,vl,ll,it]=el.children,id=el._n=(el._n||0)+1,ms=750,cl=k=>Math.max(0,Math.min(1,k)),B=window.Board3D||{};let t0=performance.now(),hi=false;
   const set=k=>{const e=k<.5?4*k*k*k:1-(2-2*k)**3/2,x=cl((e-.25)/.5);el.style.visibility=e>0?'visible':'hidden';
@@ -148,7 +156,7 @@ async function iris(close,title){
   if(!title)B.tapat=false; /* amb títol, el tauler no es dibuixa fins que s'ha llegit: l'illa el tapa i les lletres anaven a batzegades */
   if(!close){it.innerHTML='';return}
   if(B.settle)B.settle();
-  if(title){const w=esc(title).split(' '),L=title.length;it.innerHTML=`<div><b style="--m:${L<14?14:L<20?11.5:9.5}vw">${w.map((x,i)=>`<u style="animation-delay:${i*130}ms">${x}</u>`).join(' ')}</b></div>`;it.classList.remove('out');
+  if(title){const w=esc(title).split(' '),L=title.length;it.innerHTML=`<div>${sobre?`<small>${esc(sobre)}</small>`:''}<b style="--m:${L<14?14:L<20?11.5:9.5}vw">${w.map((x,i)=>`<u style="animation-delay:${i*130}ms">${x}</u>`).join(' ')}</b></div>`;it.classList.remove('out');
     /* l'illa nota cada cop, i un raig de llum travessa el títol */w.forEach((x,i)=>il.animate({translate:['0 0','0 .9%','0 -.6%','0 .3%','0 0']},{duration:260,delay:i*130+190,composite:'add'}));
     ll.animate({transform:['translateX(-60%)','translateX(60%)'],opacity:[0,.8,0]},{duration:1100,delay:w.length*130});
     await new Promise(r=>rawT(r,1300+w.length*130));if(el._n===id)B.tapat=false} /* rawT: si un joc s'atura mentrestant (halt), la transició no s'ha de quedar esperant per sempre */
@@ -660,7 +668,7 @@ async function mesmenys(list){
   const ranked=rankBy(list,key);
   ranked.forEach(p=>{const q=st.get(p);p.mgTie='k'+key(p);p.mgLabel=q.v?(alive.size===1?'Guanyador':q.v+(q.v===1?' vida':' vides')):'Fora a la ronda '+q.out});
   const rows=ranked.map(p=>({p,txt:p.mgLabel,n:ranked.findIndex(q=>q.mgTie===p.mgTie)+1}));
-  await table(rows,'Més o menys',3200);
+  if(!podi())await table(rows,'Més o menys',3200);
   return ranked;
 }
 
@@ -811,7 +819,18 @@ const HOW={
   mapa:{d:'map',t:['3 ciutats del món (fàcil, mitjana i difícil), 25 segons cadascuna. Fes zoom al mapa del mòbil, toca on creguis que és i confirma. Si no confirmes, val l\'últim punt que hagis posat.','Cada ciutat val fins a 100 punts: en perds 1 per cada 50 km que fallis. A 5.000 km o més, zero.','Guanya qui suma més punts amb les 3 ciutats. Si hi ha empat, es tira el dau.']}
 };
 
-const J3=MG3D.init({body,loop,sleep,mg,mgAll,listen,stop,shuffle,esc,headHTML,charOf,rng,sfx:(n,k)=>X&&X.sfx(n,k)});Object.assign(HOW,MG3D.HOW);
+/* què es toca al mòbil a cada joc: surt abans de provar-lo. Una o dues coses, molt curtes */
+const CTL={memory:[['👆','Quan et toqui, toca 2 cartes']],banderes:[['👆','Toca el país de la bandera']],calcula:[['🔢','Escriu el número i prem Enviar']],
+  dibuixa:[['✏️','Si et toca, dibuixa amb el dit'],['⌨️','Si no, escriu què és']],mentider:[['⌨️','Escriu una paraula-pista'],['👆','Vota qui és l\'impostor']],mesmenys:[['👆','Toca més o menys']],
+  color:[['🎚️','Mou les 3 barres fins a clavar el color']],atura:[['✋','Prem PARA! quan creguis que és l\'hora']],mapa:[['🔍','Fes zoom amb dos dits'],['📍','Toca la ciutat i confirma']],
+  cegues:[['🕹️','Joystick a la dreta: avances'],['✋','Mantén premut JA HI SÓC!']],salta:[['◀▶','Mantén premuda una fletxa. Saltes sol!']],trilero:[['👆','Toca el número del teu got']],drac:[['📷','Prem quan el drac sigui al mig']],
+  punys:[['🕹️','Esquerra: et mous'],['🥊','Dreta: piques cap on mires']],gel:[['🕹️','Esquerra: camines'],['🦘','Dreta: saltes']],cadires:[['✋','Amb música, no toquis res'],['🕹️','Quan pari, corre cap a una cadira']],
+  pica:[['🏃','Mantén premut per córrer, deixa\'l per parar'],['🦘','SALTA si et tiren un tronc']],corda:[['🥁','Toca la pantalla a cada cop de tambor']],comba:[['🦘','Prem SALTA! quan arribi la corda']],
+  tira:[['1️⃣','Primer toc: la direcció'],['2️⃣','Segon toc: on caus']],volei:[['🕹️','Ves fins a la rodona'],['🏐','Prem quan es tanqui l\'anella']],cec:[['🕹️','Qui corre: el joystick'],['🗺️','El guia: mira el mapa i crida']],
+  kart:[['🕹️','Conductor: gira i mantén DERRAPA'],['🍌','Copilot: llança objectes']],castellers:[['👆','Toca quan sigui sobre la torre']],talla:[['✂️','Fes una ratlla amb el dit']],golf:[['👇','Estira el dit enrere i deixa\'l anar']],tren:[['👀','Compta els passatgers a la tele'],['🔢','Posa el número al mòbil']]};
+/* després ve el podi, que ja és la classificació: la taula del final del joc no cal (a la prova i als duels, sí) */
+const podi=()=>!PRAC&&!!X&&!X.duel;
+const J3=MG3D.init({podi,body,loop,sleep,mg,mgAll,listen,stop,shuffle,esc,headHTML,charOf,rng,sfx:(n,k)=>X&&X.sfx(n,k)});Object.assign(HOW,MG3D.HOW);
 const DEMO_CSS=`.demo{position:relative;width:300px;height:300px;border-radius:28px;background:rgba(0,0,0,.25);overflow:hidden;flex:none}
 .demo .ph{position:absolute;left:50%;top:50%;width:150px;height:250px;margin:-125px 0 0 -75px;border-radius:24px;background:#1f2d3d;border:6px solid #0b1a26;box-shadow:0 8px 0 rgba(0,0,0,.25)}
 .demo .sc{position:absolute;inset:10px;border-radius:14px;background:#f7f3ea;overflow:hidden}
@@ -869,16 +888,17 @@ async function readyScreen(g,list){
   /* sota la prova hi ha el vídeo del joc (o l'exemple animat): es veu mentre carrega, o si la prova fallés */
   I.innerHTML=`<div class="icard"><div class="iban">${esc(g.name)}</div>
     <div class="irow"><div class="ivid"><div class="demo">${demoHTML(h.d)}</div>${['golf','cadires','pica','talla','corda','castellers','cec','kart','volei','tira','comba'].includes(g.id)?'':`<video src="mgv/${g.id}.mp4?v=1" autoplay muted loop playsinline></video>`}</div><div class="irules">${h.t.map((x,i)=>`<div class="irule"><b>${i+1}</b><span>${esc(x)}</span></div>`).join('')}</div></div>
-    <div class="ifoot"><div class="iplayers">${pl()}</div><div class="ihint">Proveu-lo amb el mòbil!<small>Quan ho tingueu clar, premeu «Estic llest!»</small></div><button id="rdGo" class="ibtn">Començar ja</button></div></div>`;
+    <div class="ifoot"><div class="iplayers">${pl()}</div><div class="ihint">Al mòbil: 🎮 Provar-ho i, quan ho tingueu clar,<span class="illest">👍 Estic llest!</span><small id="iquants"></small></div><button id="rdGo" class="ibtn">Començar ja</button></div></div>`;
   B.appendChild(I);const v=I.querySelector('video');if(v)v.onerror=()=>v.remove();
   const bd=document.createElement('div');bd.id='ibadge';bd.textContent='🎮 PROVA · no compta';B.appendChild(bd);
   /* el joc es dibuixa a mida de pantalla i s'encongeix sencer fins a encaixar al requadre */
   const place=()=>{const q=I.querySelector('.ivid'),r=q.getBoundingClientRect(),b=B.getBoundingClientRect(),x=r.left+q.clientLeft,y=r.top+q.clientTop,k=q.clientWidth/innerWidth;
     M.style.transform=`translate(${x}px,${y}px) scale(${k},${q.clientHeight/innerHeight})`;M.style.borderRadius=15/k+'px';bd.style.left=x-b.left+q.clientWidth/2+'px';bd.style.top=r.bottom-b.top+'px'};
   M.classList.add('prac');place();addEventListener('resize',place);
-  PRAC={ready};SEEN={};MG3D.q=.7;
+  PRAC={ready,id:g.id,t:Date.now()};SEEN={};MG3D.q=.7;
   let go,over=false,tm=0;const done=new Promise(r=>go=()=>{over=true;r()}); /* un cop tothom està llest, la prova ja no torna a començar sota el cercle */
   let was='';const upd=()=>{if(over)return;const q=list.map(p=>+ready.has(p)).join();if(q!==was){was=q;I.querySelectorAll('.itag').forEach((e,i)=>{const p=list[i],on=ready.has(p);e.classList.toggle('ok',on);e.textContent=on?'LLEST ✓':p.name})} /* només el que canvia: refer les cares cada segon donava estrebades a la prova */
+    const hu=list.filter(p=>ready.has(p)||p.bot||p.online);I.querySelector('#iquants').textContent=`${ready.size} de ${hu.length} a punt`;
     const all=list.every(p=>ready.has(p)||(!p.bot&&!p.online));if(all&&!tm)tm=rawT(go,900);else if(!all&&tm){clearTimeout(tm);tm=0}};
   /* qui prem «Estic llest!» pot continuar provant mentre espera, i desdir-se'n */
   onReady=(p,on)=>{if(over||!list.includes(p)||ready.has(p)===on)return;if(on){ready.add(p);X.sfx('ready')}else ready.delete(p);if(p.lastUI)p.lastUI.rd=on;upd()};
@@ -950,8 +970,8 @@ const GAMES=[
   {id:'cegues',icon:'🙈',name:'Cursa a cegues',desc:'Corre i atura\'t just als metres que et diuen',color:'#2e9e4f',run:J3.cegues},
   {id:'salta',icon:'🦘',name:'Salta amunt',desc:'Salta de plataforma en plataforma fins al cel',color:'#3a86ff',run:J3.salta},
   {id:'trilero',icon:'🥤',name:'Triler scam',desc:'Segueix la teva bola sota els gots',color:'#d92f45',run:J3.trilero},
-  {id:'drac',icon:'🐉',name:'Cul calent',desc:'Fes la foto just quan passi el drac',color:'#2fae8f',run:J3.drac},
-  {id:'punys',icon:'🥊',name:'Cops de puny',desc:'Pica\'ls per darrere i fes-los caure del cel',color:'#e8484f',run:J3.punys},
+  {id:'drac',icon:'🐉',name:'Foto al drac',desc:'Fes la foto just quan passi el drac',color:'#2fae8f',run:J3.drac},
+  {id:'punys',icon:'🥊',name:'Cul calent',desc:'Pica\'ls per darrere i fes-los caure del cel',color:'#e8484f',run:J3.punys},
   {id:'gel',icon:'🐧',name:'Pingüins al gel',desc:'El gel es trenca on trepitges: sigues l\'últim dret',color:'#4cc9f0',run:J3.gel},
   {id:'tren',icon:'🚂',name:'El tren ple',desc:'Compta quants passatgers hi van',color:'#e8484f',run:J3.tren},
   {id:'banderes',icon:'🏳️',name:'Banderes',desc:'Endevina de quin país és la bandera',color:'#3a86ff',run:banderes},
@@ -1127,7 +1147,7 @@ window.Minigames={irisWarm,
     const g=forced?GAMES.find(x=>x.id===forced)||GAMES[0]:pool[Math.floor(Math.random()*pool.length)];
     list.forEach(p=>{delete p.mgTie;delete p.mgRes;delete p.mgRec;delete p.mgEq;if(!ctx.duel)delete p.mgDau});/* duel per equips: els equips ja vénen triats */if(ctx.equips)ctx.equips.forEach((t,e)=>t.forEach(p=>p.mgEq=e));played.delete(g.id);played.add(g.id); /* al final de la llista: l'últim jugat */
     last=[g.id,...last].slice(0,2);
-    X.sfx('zone');if(window.Board3D)Board3D.covered=true; /* l'illa queda quieta des que es comença a tapar: si no, es continuava dibuixant a sota i la transició anava a batzegades */await iris(true,g.name);screen(g.name,g.desc,g.color);const parelles=['cec','kart'].includes(g.id),eqs=['corda','volei','tira','comba'].includes(g.id)||parelles&&list.length>3;if(!eqs)await iris(false);
+    X.sfx('zone');if(window.Board3D)Board3D.covered=true; /* l'illa queda quieta des que es comença a tapar: si no, es continuava dibuixant a sota i la transició anava a batzegades */await iris(true,g.name,ctx.sobre);if(ctx.tapat)ctx.tapat();screen(g.name,g.desc,g.color);const parelles=['cec','kart'].includes(g.id),eqs=['corda','volei','tira','comba'].includes(g.id)||parelles&&list.length>3;if(!eqs)await iris(false);
     let skipRes;const skipP=new Promise(r=>skipRes=r);
     const doSkip=()=>{halt();skipRes('skip')};
     const quit=()=>{if(!ctx.practice)return;const o=$('#mgSkip');if(o)o.remove();const b=document.createElement('button');b.textContent='✖ Sortir del joc';b.id='mgSkip';b.style.cssText='position:absolute;bottom:14px;left:18px;z-index:42;min-height:44px;padding:0 18px;font-size:18px;background:#1f2d3d';b.onclick=doSkip;$('#board').appendChild(b)};quit();
@@ -1152,7 +1172,7 @@ window.Minigames={irisWarm,
         /* s'obre quan l'escena ja està muntada: muntar-la mentre s'obria feia una estrebada */iris(false);ranked=await Promise.race([run,skipP])}else ranked='skip';
     }finally{window.setTimeout=oT;window.setInterval=oI;SEEN={};const b=$('#mgSkip');if(b)b.remove()}
     if(ranked==='skip'){EPOCH++;timers.forEach(t=>{clearTimeout(t);clearInterval(t)});ranked=shuffle(list);ranked.forEach(p=>{p.mgLabel='—';delete p.mgRes});ranked.ties=[];mgAll(list,{g:'msg',msg:'Joc saltat'})}
-    else{ranked.forEach(p=>{if(!p.mgRes&&/^\d+ punts?$/.test(p.mgLabel||''))p.mgRes=p.mgLabel}); /* als jocs de punts, al podi hi surten els punts */ranked.ties=findTies(ranked);if(ctx.records)await newRecord(g,list)}
+    else{ranked.forEach(p=>{if(!p.mgRes&&/^(\d+ (punts?|vid(a|es))|Fora a la ronda \d+)$/.test(p.mgLabel||''))p.mgRes=p.mgLabel}); /* als jocs de punts, al podi hi surten els punts */ranked.ties=findTies(ranked);if(ctx.records)await newRecord(g,list)}
     stop();await iris(true);closeScreen();MG3D.end();if(window.Board3D)Board3D.covered=false;iris(false);
     return ranked;
   },
@@ -1167,13 +1187,23 @@ window.Minigames={irisWarm,
     const LC=['#ff5a5f','#f29d00','#1fa99b','#3a86ff','#7b61ff','#f77f00'],n=opts.length,c=n>10?'many':n>4?'three':'';
     box.innerHTML=`${title?`<h2>${esc(title)}</h2>`:''}<div class="opts ${c}">${opts.map((o,i)=>`<button data-id="${esc(o.id)}" style="background:${o.ample?'#1f2d3d;grid-column:1/-1':LC[i%6]}">${esc(o.name)}</button>`).join('')}</div>`;box.scrollTop=0;
     const L=box.querySelector('.opts');L.querySelectorAll('button').forEach(b=>b.onclick=()=>{L.classList.add('sent');L.querySelectorAll('.me').forEach(x=>x.classList.remove('me'));b.classList.add('me');try{navigator.vibrate(25)}catch(e){}pick(b.dataset.id)})},
-  /* tira de la prova: «Estic llest!» sempre a mà, sense tapar els comandaments. Fora de la prova, es treu */
+  /* la prova al mòbil. Primer, una pantalla amb els controls del joc i dos botons: provar-ho o «Estic llest!». Provant, els comandaments queden sols amb una tira a dalt per tornar-hi o dir que s'està llest */
   pracBar(d,send,box){
-    let e=$('#pbar');const on=!!(d.mode==='mg'&&d.prac);document.body.classList.toggle('prac',on);if(!on){if(e)e.remove();return}
-    css();if(!e){box.insertAdjacentHTML('beforebegin','<div id="pbar"><b>PROVA<small>no compta</small></b><button type="button"></button></div>');e=$('#pbar');
+    let e=$('#pbar'),s=$('#pini');const on=!!(d.mode==='mg'&&d.prac);document.body.classList.toggle('prac',on);if(!on){if(e)e.remove();if(s)s.remove();return}
+    css();if(!e){box.insertAdjacentHTML('beforebegin','<div id="pbar"><button type="button" class="ct">🎮 Controls</button><button type="button" class="ll">👍 Estic llest!</button></div>');e=$('#pbar');
       const turn=()=>e.classList.toggle('l',!!box.querySelector('.lnd')),ob=new MutationObserver(()=>e.isConnected?turn():ob.disconnect());ob.observe(box,{childList:true,subtree:true});turn()}
-    const b=e.querySelector('button'),set=v=>{b.className=v?'ok':'';b.textContent=v?'LLEST ✓':'Estic llest!';e.querySelector('small').textContent=v?'esperant els altres':'no compta'};
-    set(!!d.rd);b.onclick=()=>{const v=!b.className;set(v);send('ready',v?1:0);try{navigator.vibrate(30)}catch(x){}}},
+    if(!s||s._k!==d.pk){if(s)s.remove();box.insertAdjacentHTML('beforebegin','<div id="pini"></div>');s=$('#pini');s._k=d.pk;s.hidden=false}
+    const g=GAMES.find(x=>x.id===d.gi)||{name:''},buzz=()=>{try{navigator.vibrate(30)}catch(x){}};
+    /* en tocar i no en deixar anar: amb l'altre dit al joystick, el mòbil no envia cap «click» */
+    const tap=(b,f)=>{b.onpointerdown=ev=>{ev.preventDefault();buzz();f()}},
+      prova=()=>{s.hidden=true;const t=$('#txv');if(t&&t.focus)t.focus({preventScroll:true})},
+      llest=v=>{s._r=v;s.hidden=false;const t=document.activeElement;if(t&&t.id==='txv')t.blur();draw();send('ready',v?1:0)},
+      draw=()=>{s.classList.toggle('ok',!!s._r);
+        s.innerHTML=s._r?`<h2>✓ Llest!</h2><p>Esperant els altres… Mira la tele</p><button type="button" class="no">Encara no, vull provar-ho</button>`
+          :`<h2>${esc(g.name)}</h2><div class="ctl">${(CTL[d.gi]||[]).map(([a,t])=>`<div><i>${a}</i><span>${esc(t)}</span></div>`).join('')}</div><div class="bt"><button type="button" class="prv">🎮 Provar-ho<small>no compta</small></button><button type="button" class="ll">👍 Estic llest!<small>comencem</small></button></div>`;
+        if(s._r)tap(s.querySelector('.no'),()=>{llest(0);prova()});else{tap(s.querySelector(".prv"),prova);tap(s.querySelector('.ll'),()=>llest(1))}};
+    if(s._r===undefined||!!s._r!==!!d.rd||!s.firstChild){s._r=!!d.rd;if(s._r)s.hidden=false;draw()}
+    tap(e.querySelector('.ct'),()=>{s.hidden=false});tap(e.querySelector('.ll'),()=>llest(1))},
   phone(d,send,box){
     css();box.classList.add('mgp');if(MG3D.phone(d,send,box))return;
     /* el memory es juga amb el mòbil horitzontal: les cartes queden igual que a la tele */
@@ -1317,13 +1347,18 @@ window.Minigames={irisWarm,
       if(window.ResizeObserver)new ResizeObserver(()=>{if(mb.clientHeight){size();apply()}}).observe(mb);
       return;
     }
+    /* s'escriu amb el teclat del mòbil (body.escriu i girEscriu, a game.js) */
     if(d.g==='word'||d.g==='text'){
-      const one=d.g==='word';let v='';
-      box.innerHTML=`<h2 style="font-size:24px">${esc(d.title)}${d.sub?` <small style="font:800 15px Nunito,sans-serif">${esc(d.sub)}</small>`:''}${d.secs?' <b id="tsec" style="white-space:nowrap"></b>':''}</h2><div class="row"><b id="txv" data-p="${one?'Una paraula':'Escriu la resposta'}"></b><button id="tb" style="flex:0 0 150px;min-height:52px">Enviar</button></div>
-        <div class="kb">${['qwertyuiopàèé','asdfghjklçíïò',(one?'zxcvbnm⌫':'zxcvbnm ⌫')+'óúü'].map(r=>`<div>${[...r].map(k=>`<button data-k="${k}"${k===' '||k==='⌫'?` style="flex-grow:${k===' '?2.2:1.4};background:#c4d3dd"`:/[a-zç]/.test(k)?'':' style="background:#ffefc2"'}>${k===' '?'espai':k}</button>`).join('')}</div>`).join('')}</div>`;
-      if(d.secs)enrere($('#tsec'),d.secs);const show=()=>{$('#txv').textContent=v};
-      box.querySelectorAll('[data-k]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();const k=b.dataset.k;v=k==='⌫'?v.slice(0,-1):(v+k).slice(0,30);show();try{navigator.vibrate(10)}catch(x){}}));
-      $('#tb').onclick=()=>{const t=v.trim();if(!t)return;send('text',t);if(!one){v='';show()}};
+      const one=d.g==='word',h=`${esc(d.title)}${d.sub?` <small style="font:800 15px Nunito,sans-serif">${esc(d.sub)}</small>`:''}${d.secs?' <b id="tsec" style="white-space:nowrap"></b>':''}`,old=$('#txv');
+      /* un altre intent: només canvia el títol; refer el camp tancaria el teclat */
+      if(old&&old._g===d.g){$('#txh').innerHTML=h;if(d.secs)enrere($('#tsec'),d.secs);return}
+      box.innerHTML=`<h2 id="txh" style="font-size:24px">${h}</h2><input id="txv" type="text" enterkeyhint="send" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="30" placeholder="Toca aquí i escriu"><button id="tb" class="big">Enviar</button><p class="dret">📱 Posa el mòbil dret per escriure</p>`;
+      if(d.secs)enrere($('#tsec'),d.secs);const e=$('#txv');e._g=d.g;
+      const go=()=>{const t=e.value.trim();if(!t)return;send('text',t);if(one)e.blur();else{e.value='';e.focus({preventScroll:true})}};
+      if(one)e.oninput=()=>{if(/\s/.test(e.value))e.value=e.value.replace(/\s+/g,'')};
+      e.onkeydown=k=>{if(k.key==='Enter'){k.preventDefault();go()}};
+      $('#tb').onmousedown=k=>k.preventDefault(); /* el camp no perd el focus i el teclat no es tanca */$('#tb').onclick=go;
+      const pi=$('#pini');if(!pi||pi.hidden)e.focus({preventScroll:true}); /* l'iPhone només l'obre si es toca el camp */
       return;
     }
   }

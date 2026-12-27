@@ -301,9 +301,11 @@ body.playing #pHdr .hc{width:34px;height:34px;border-width:3px}body.playing #pHd
 #pGame>*{flex:none}
 /* .sd: dues columnes, el comandament i el text al costat */
 #pGame .sd{flex:1 1 0;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:14px;align-items:center}#pGame .sd>.col{display:flex;flex-direction:column;justify-content:center;gap:6px;min-height:0;max-height:100%}#pGame .sd>.fill{height:100%;min-height:0}
-/* teclat propi per als jocs d'escriure: el del mòbil sortiria dret */
-#pGame .kb{flex:1 1 0;min-height:0;display:grid;grid-auto-rows:minmax(0,1fr);gap:6px}#pGame .kb>div{display:flex;gap:6px;justify-content:center}#pGame .kb button{flex:1 1 0;min-width:0;min-height:0;padding:0;border-radius:10px;font:400 clamp(20px,6.5vmin,30px) "Titols",sans-serif;background:#fff;color:#1f2d3d;box-shadow:0 3px 0 #c7d3d9;touch-action:none}#pGame .kb button:active{background:#ffd166}
-#pGame #txv{flex:1;min-width:0;height:52px;line-height:44px;border:4px solid #1f2d3d;border-radius:16px;background:#fff;font:400 28px/44px "Titols",sans-serif;overflow:hidden;white-space:pre}#pGame #txv:empty::before{content:attr(data-p);opacity:.35}
+/* escriure amb el teclat del mòbil, de costat (vegeu girEscriu). Només si el mòbil no deixa girar la pantalla (iPhone amb el gir bloquejat) surt dret, i la pantalla també.
+   Tot a dalt, que el teclat tapa la part de baix */
+body.playing.escriu #phone>div{left:0;width:100vw;height:var(--P,var(--H,100dvh));transform:none}body.playing.escriu #hostBar{left:0!important;top:auto;bottom:0!important;width:100vw;transform:none}
+body.escriu #pGame{justify-content:flex-start}body.escriu #pGame #txv{box-sizing:border-box;width:100%;min-height:58px;height:58px;border:4px solid #1f2d3d;border-radius:16px;background:#fff;color:#1f2d3d;font:400 26px "Titols",sans-serif;padding:0 12px;-webkit-user-select:text;user-select:text;touch-action:manipulation}
+body.escriu #pGame #tb{min-height:58px;font-size:26px;background:#2ec4b6}@media(orientation:landscape){#pGame .dret{display:none}body.playing.escriu #pGame{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:4px 10px;align-content:start}body.escriu #pGame #txh{grid-column:1/-1;font-size:20px!important}body.escriu #pGame #txv,body.escriu #pGame #tb{height:48px;min-height:48px;padding:0 10px}body.escriu #pbar{height:42px}}
 #pGame h2{font-size:clamp(24px,7vmin,34px);margin:0;overflow-wrap:anywhere}
 #pGame p{margin:0;font-size:17px;line-height:1.3}
 #pGame input:not([type=range]){min-height:72px;font-size:28px;text-align:center}
@@ -344,7 +346,7 @@ async function banner(txt,sub,color,ms){center(`<div class="ban" style="backgrou
 
 /* càmera i fitxes (tauler 3D) */
 function camOn(p,z){if(window.Board3D&&Board3D.ready)Board3D.focus(p,z)}
-function overview(){if(window.Board3D&&Board3D.ready)Board3D.overview()}
+function overview(cop){if(window.Board3D&&Board3D.ready)Board3D.overview(cop)}
 function placeAll(){if(window.Board3D&&Board3D.ready)Board3D.place()}
 let ME=null;
 function setMe(p){ME=p||null;if(window.Board3D&&Board3D.ready)Board3D.setActive(p)}
@@ -422,7 +424,7 @@ function waitAct(p,a,auto,ms){
     waiters.set(key,fin);
     fin.auto=()=>fin(typeof auto==='function'?auto():auto);
     const t=((p.bot||!p.online)&&a!=='press')?900+Math.random()*900:(ms||45000);
-    const tm=setTimeout(fin.auto,t);
+    const tm=t===Infinity?0:setTimeout(fin.auto,t); /* Infinity: sense límit. Si el mòbil es desconnecta, offline() tria per ell */
   });
 }
 /* un mòbil que marxa quan li toca: si en 8 s no ha tornat, la tele juga per ell i la partida segueix */
@@ -617,7 +619,7 @@ async function resolveTile(p,rank){
     const opts=duelOpts(G.players.length,G.played);
     center(`<div class="toy" style="padding:24px 30px;text-align:center;pointer-events:auto"><div class="ttl" style="font-size:42px">${esc(p.name)} tria el duel!</div><div style="font-weight:800;margin:6px 0 16px">Si ${esc(p.name)} guanya: +5 per a ell i −5 per a ${esc(o.name)}</div>${gameCards(opts)}</div>`);
     ui(p,'pick',{title:'Tria el minijoc del duel',opts:opts.map(x=>({id:x.id,name:(x.icon||'')+' '+x.name}))});
-    const mv=await waitAct(p,'pick',()=>opts[0].id,25000);ui(p,'watch',{msg:'Mira la tele!'});center('');
+    const mv=await waitAct(p,'pick',()=>opts[0].id,Infinity);ui(p,'watch',{msg:'Mira la tele!'});center('');
     Sfx.music(false);
     let res=await Minigames.play([p,o],{ui,sfx:(n,k)=>Sfx.mgPlay(n,k),duel:true,played:G.played,records:KEEPS},(opts.find(x=>x.id===mv)||opts[0]).id);
     Sfx.music(true);if(res.ties.length)res=await podiumRow(res,true); /* empat: es tira el dau */
@@ -643,7 +645,7 @@ async function resolveTile(p,rank){
 /* duel per equips, amb tothom: 2 contra 2 si sou 4; 3 contra 3 (corda) o 2 contra 2 contra 2 (els altres) si sou 6; si sou 5, 2 contra 2 i un descansa.
    Qui hi cau tria joc i companys (o els deixa a l'atzar). Si guanya el seu equip, +5 per a ells i −5 per als rivals */
 async function duelEquips(p,others){
-  const tria=async(title,L)=>{ui(p,'pick',{title,opts:L.map(c=>({id:c.id,name:c.name}))});const v=await waitAct(p,'pick',()=>pickR(L).id,25000);ui(p,'watch',{msg:'Mira la tele!'});return L.find(c=>c.id===v)||L[0]};
+  const tria=async(title,L)=>{ui(p,'pick',{title,opts:L.map(c=>({id:c.id,name:c.name}))});const v=await waitAct(p,'pick',()=>pickR(L).id,Infinity);ui(p,'watch',{msg:'Mira la tele!'});return L.find(c=>c.id===v)||L[0]};
   const opts=Minigames.GAMES.filter(g=>EQUIP.includes(g.id)&&!g.proves);
   say('Duel per equips!',p.name+' tria joc i companys');
   center(`<div class="toy" style="padding:24px 30px;text-align:center;pointer-events:auto"><div class="ttl" style="font-size:42px">Duel per equips!</div><div style="font-weight:800;margin:6px 0 16px">${esc(p.name)} tria el joc. Si guanya el seu equip: +5 per a ells i −5 per als rivals</div>${gameCards(opts)}</div>`);
@@ -677,29 +679,6 @@ async function duelEquips(p,others){
   const V=T.filter(x=>!A.includes(x));await banner(noms(A)+' guanyen el duel!','+5 per a ells · −5 per a '+noms(V),'#2ec4b6',2400);
   for(const x of A)if(x.pos<LAST)await moveBy(x,Math.min(5,LAST-1-x.pos));
   for(const x of V)if(x.pos>0&&x.pos<LAST&&!x.inV)await moveBy(x,-Math.min(5,x.pos));
-}
-
-/* ================= PRESENTACIÓ ================= */
-async function intro(){
-  $('#hMsg').style.visibility='hidden';
-  overview();
-  const auto=new URLSearchParams(location.search).get('auto');
-  const ready=new Set();
-  /* només els ninots 3D, sense text: s'il·luminen quan premen "llest"; els botons hi són amagats perquè l'amfitrió pugui començar des del mòbil */
-  center(`<div style="pointer-events:auto;display:flex;justify-content:center;align-items:flex-end;gap:14px;flex-wrap:wrap">${G.players.map(p=>`<div id="rf-${p.id}" style="height:300px;opacity:.4;transition:opacity .3s,transform .3s">${figOf(p).replace('class="fig"','class="fig" style="height:300px;width:auto"')}</div>`).join('')}
-    <button id="goStart" disabled style="display:none"></button><a id="goAny" href="#" style="display:none"></a></div>`,true);
-  let go;const started=new Promise(r=>go=r);
-  const upd=()=>{if(!$('#goStart'))return;const n=G.players.length-ready.size;
-    if(!n){$('#goStart').disabled=false;setTimeout(go,auto==='1'?800:1200)}}; /* quan tothom és llest, comença sol */
-  G.players.forEach(p=>{ui(p,'ready',{name:p.name});waitAct(p,'ready',true,36e5).then(()=>{if(ready.has(p))return;ready.add(p);Sfx.play('ready');const f=$('#rf-'+p.id);if(f){f.style.opacity=1;f.style.transform='translateY(-14px)'}ui(p,'watch',{msg:'Llest! Mira la tele'});upd()})});
-  upd();
-  $('#goStart').onclick=()=>{if(!$('#goStart').disabled)go()};
-  $('#goAny').onclick=e=>{e.preventDefault();go()};
-  window.hostMode&&hostMode('ready'); /* l'amfitrió comença des del mòbil */
-  await started;window.hostMode&&hostMode('none');
-  waiters.forEach((f,k)=>{if(k.endsWith(':ready'))f(true)});
-  Sfx.play('fanfare');uiAll('watch',{msg:'Comença SambaParty!'});
-  center('');$('#hMsg').style.visibility='';
 }
 
 /* ================= PARTIDA GUARDADA =================
@@ -779,15 +758,11 @@ async function loop(){
   let RES=G.res;delete G.res;
   while(!G.winner){
     G.round++;
-    await Minigames.iris(true,'Ronda '+G.round);
-    $('#hRound').textContent='Ronda '+G.round;
-    overview();setMe(null);
-    await Minigames.iris(false);
+    const nova=cop=>{$('#hRound').textContent='Ronda '+G.round;overview(cop);setMe(null)};
     let ranked=null,from=0;
-    if(RES&&RES.order){ranked=RES.order.map(id=>G.players.find(p=>p.id===id));from=RES.i} /* continuem a mig repartiment de torns: el minijoc d'aquesta ronda ja s'ha jugat */
+    if(RES&&RES.order){ranked=RES.order.map(id=>G.players.find(p=>p.id===id));from=RES.i;nova()} /* continuem a mig repartiment de torns: el minijoc d'aquesta ronda ja s'ha jugat */
     RES=null;if(!ranked){
     save();
-    await sleep(1200);
     $('#hMsg').style.visibility='hidden';
     const QS=new URLSearchParams(location.search),PRACT=QS.get('jocs')||QS.get('prova');
     const forcedMg=PRACT&&(QS.get('mg')||QS.get('prova'))?(QS.get('mg')||QS.get('prova')):PRACT?Minigames.GAMES[(G.round-1+(+QS.get('des')||0))%Minigames.GAMES.length].id:QS.get('mg');
@@ -795,17 +770,16 @@ async function loop(){
     /* a partir de la ronda 5, l'últim tria el minijoc entre 3 opcions */
     let pickMg=forcedMg;
     if(!PRACT&&!forcedMg&&G.round>=5){
-      const low=Math.min(...G.players.map(p=>p.pos)),cands=G.players.filter(p=>p.pos===low),lp=pickR(cands);
+      nova();const low=Math.min(...G.players.map(p=>p.pos)),cands=G.players.filter(p=>p.pos===low),lp=pickR(cands);
       const ok=o=>Minigames.fits(o,G.players.length);
       const opts=freshOpts(Minigames.GAMES.filter(ok),G.played);
       center(`<div class="toy" style="padding:24px 30px;text-align:center;pointer-events:auto"><div class="ttl" style="font-size:44px">${esc(lp.name)} tria el minijoc!</div><div style="font-weight:800;margin:6px 0 16px">Va últim, així que escull al mòbil</div>${gameCards(opts)}</div>`);
       setMe(lp);ui(lp,'pick',{title:'Tria el minijoc!',opts:opts.map(o=>({id:o.id,name:(o.icon||'')+' '+o.name}))});
-      const v=await waitAct(lp,'pick',()=>opts[0].id,25000);ui(lp,'watch',{msg:'Mira la tele!'});
-      pickMg=(opts.find(o=>o.id===v)||opts[0]).id;Sfx.play('ready');
-      center(`<div class="ban" style="background:#ffc93c">${esc((opts.find(o=>o.id===pickMg)||opts[0]).name)}!</div>`);await sleep(1600);center('');setMe(null);
+      const v=await waitAct(lp,'pick',()=>opts[0].id,Infinity);ui(lp,'watch',{msg:'Mira la tele!'});
+      pickMg=(opts.find(o=>o.id===v)||opts[0]).id;Sfx.play('ready');center('');setMe(null); /* el nom del joc triat ja el diu la transició */
     }
     Sfx.music(false); /* la cançó només sona a l'illa */
-    ranked=await Minigames.play(G.players,{ui,sfx:(n,k)=>Sfx.mgPlay(n,k),practice:!!PRACT,played:G.played,records:KEEPS},pickMg);
+    ranked=await Minigames.play(G.players,{ui,sfx:(n,k)=>Sfx.mgPlay(n,k),practice:!!PRACT,played:G.played,records:KEEPS,sobre:'Ronda '+G.round,tapat:()=>nova(true)},pickMg); /* una sola transició: la ronda i el joc hi surten junts */;
     Sfx.music(true);
     if(PRACT){$('#hMsg').style.visibility='';await podiumRow(ranked);continue}
     $('#hMsg').style.visibility='';
@@ -969,6 +943,9 @@ function phoneInit(box){if(box._fit)return;
   box.addEventListener('pointerup',e=>{const t=b;if(e.pointerType==='mouse'||!t||e.pointerId!==id)return;b=null;const o=document.elementFromPoint(e.clientX,e.clientY);
     if((Math.hypot(e.clientX-x,e.clientY-y)>60&&!(o&&t.contains(o)))||t.disabled||!t.onclick)return;ck=t;setTimeout(()=>{if(ck===t&&document.body.contains(t)){dn=t;dt=Date.now();t.click()}ck=null},60)},true)}
 
+/* el teclat del mòbil surt segons com té la pantalla el sistema, i a l'Android la tenim bloquejada dreta: mentre s'escriu es bloqueja de costat, cap al mateix cantó que el comandament girat */
+function girEscriu(on){if(!window.LOCKED||!document.fullscreenElement)return;try{screen.orientation.lock(on?'landscape-primary':'portrait').catch(()=>{})}catch(e){}}
+
 /* ================= API ================= */
 const tileInfo=()=>{const TI={};for(const k in TYPE)TI[k]={fill:TYPE[k].fill,side:TYPE[k].side,label:k==='N'?undefined:k==='S'?'GO':TYPE[k].txt};return TI};
 window.Game={preIntro,
@@ -1010,7 +987,8 @@ window.Game={preIntro,
       for(let i=0;i<40&&players.some(p=>!p.bot&&!p.online);i++)await sleep(200); /* fins a 8 s perquè tornin els mòbils: si no, la tele jugaria per ells */
       loop();return}
     if(KEEPS){G.round=1;save();G.round=0} /* ja des de la presentació: si es refresca aquí, es comença per la ronda 1 amb els mateixos jugadors */
-    let pi=null;if(!PROVA){await intro();pi=await presenterIntro();}
+    let pi=null;if(!PROVA){overview();uiAll('watch',{msg:'Comença SambaParty! Posa el mòbil de costat i mira la tele'});pi=await presenterIntro()}
+    window.hostMode&&hostMode('none'); /* l'amfitrió ja no pot saltar la intro */
     Sfx.start();
     if(!PROVA)await((pi&&pi.salt)||Board3D.startCine()); /* també si s'ha saltat la intro: el salt amb paracaigudes obre la partida */
     say('SambaParty','Que comenci la festa!');
@@ -1035,7 +1013,7 @@ window.Game={preIntro,
   /* l'amfitrió fa des del mòbil el que caldria clicar a la tele */
   hostCmd(cmd){
     const vis=q=>{const e=document.querySelector(q);return e&&!e.disabled&&e.offsetParent!==null?e:null};
-    const list=cmd==='skip'?['#skipIntro','#mgSkip']:['#skipIntro','#goStart','#goAny','#rdGo','#goAgain'];
+    const list=cmd==='skip'?['#skipIntro','#mgSkip']:['#skipIntro','#rdGo','#goAgain'];
     for(const q of list){const e=vis(q);if(e){e.click();return}}
   },
   /* ---- mòbil ---- */
@@ -1043,12 +1021,12 @@ window.Game={preIntro,
     css();
     const box=$('#pGame');if(!box)return;
     for(const q of['#pIn','#pJoin','#pPick'])$(q).hidden=true; /* si el mòbil s'ha recarregat a mitja partida, la pantalla d'entrar no s'ha de quedar a sobre del comandament */box.hidden=false;box.classList.remove('mgp');document.body.classList.add('playing');scrollTo(0,0);
-    {const a=document.activeElement;if(a&&a.tagName==='INPUT')a.blur()} /* tanca bé el teclat abans de treure el camp: si no, a l'iPhone la pantalla pot quedar desplaçada */
+    const esc1=d.mode==='mg'&&(d.g==='text'||d.g==='word');if(esc1!==document.body.classList.contains('escriu')){document.body.classList.toggle('escriu',esc1);girEscriu(esc1)}
+    {const a=document.activeElement;if(a&&a.tagName==='INPUT'&&!(esc1&&a.id==='txv'))a.blur()} /* tanca bé el teclat abans de treure el camp: si no, a l'iPhone la pantalla pot quedar desplaçada */
     /* capçalera amb la teva cara i el teu nom */
     const me=window.ME_INFO;if(me&&!$('#pHdr')){const c=charOf(me);box.insertAdjacentHTML('beforebegin',`<div id="pHdr" class="card"><span class="hc" style="background:${me.color}">${c?`<img src="${c.round}" alt="">`:''}</span><b>${esc(me.name)}</b><button type="button" id="rfPh" aria-label="Refrescar">↻</button></div>`);$('#rfPh').onclick=()=>location.reload()}
     phoneInit(box);requestAnimationFrame(()=>box._fit());
     Minigames.pracBar(d,sendAct,box);if(d.mode==='mg'){Minigames.phone(d,sendAct,box);return}
-    if(d.mode==='ready'){box.innerHTML=`<h2>Hola, ${esc(d.name||'')}!</h2><p>📱 Posa el mòbil de costat: tota la partida es juga així. Quan estiguis a punt, prem el botó</p><button class="big fill" id="rdyB" style="background:#2ec4b6">Estic llest!</button>`;$('#rdyB').onclick=()=>{sendAct('ready',1);box.innerHTML='<h2>Llest!</h2><p>Esperant els altres...</p>'};return}
     if(d.mode==='watch'){box.innerHTML=`<h2>SambaParty</h2><p>${esc(d.msg||'Mira la tele!')}</p>${d.skip?'<button class="big fill" id="skB" style="background:#2ec4b6">Continua ▶</button>':''}`;if(d.skip)$('#skB').onclick=()=>{sendAct('skip',1);$('#skB').remove()}}
     else if(d.mode==='reflex'){
       if(d.phase==='wait'){
