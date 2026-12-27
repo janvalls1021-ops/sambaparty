@@ -176,6 +176,14 @@ window.QRIN=/[?&]sala=[^&]{4}(&|$)/.test(location.search)&&!/[?&]proves\b/.test(
 #iName{text-align:center;font:400 21px 'Titols',sans-serif;padding:0 10px;min-height:56px}#bNext{min-height:56px;font:400 22px 'Titols',sans-serif}
 #pPick:has(#s0:not([hidden]) #phBox:not([hidden]) #phCv:not([hidden])) #cBox{flex-basis:20%}
 @media(orientation:landscape) and (max-height:560px){#phone.pick:not([hidden])~#isla{height:100%}#pPick{flex-direction:row}#cBox{flex-basis:40%!important}.sheet{border-radius:26px 0 0 26px}}
+/* la pàgina del mòbil no es mou mai: si no hi cap, llisca #phone per dins (vegeu TECLA) */
+html:has(#phone:not([hidden])),body:has(#phone:not([hidden])){overflow:hidden;overscroll-behavior:none}body:not(.playing) #phone:not(.pick){height:100vh;height:var(--H,100dvh);min-height:0;overflow:hidden auto}body.hb:has(#phone:not([hidden])){padding-bottom:0!important}body.hb:not(.playing) #phone:not(.pick){padding-bottom:96px}
+/* teclat propi del nom i del codi */
+.tcl input{pointer-events:none}.tcl.on input{outline:3px solid var(--coral);outline-offset:1px}
+#tecla{display:grid;gap:6px;touch-action:none;-webkit-user-select:none;user-select:none}#pJoin #tecla{margin-top:12px}
+#tecla div{display:flex;gap:5px}#tecla button{flex:1 1 0;min-height:42px;padding:0;border-radius:10px;font:400 21px 'Titols',sans-serif;background:#fff;color:#1f2d3d;box-shadow:0 3px 0 #c7d3d9;touch-action:none}#tecla button.g{background:#c4d3dd;flex-grow:1.5}#tecla button.on,#tecla button:active{background:#ffd166}
+#pPick:has(#tecla) .pktabs,#pPick:has(#tecla) .pane{display:none}#pPick:has(#tecla) #cBox{flex:1 1 0}#pPick:has(#tecla) .sheet{flex:0 0 auto}
+@media(orientation:landscape) and (max-height:560px){#pPick:has(#tecla) #cBox{flex:0 0 30%!important}#pPick:has(#tecla) .sheet{flex:1 1 0;justify-content:center}#tecla{gap:4px}#tecla button{min-height:31px;font-size:18px}}
 /* també les fan servir els jocs (comandament del mòbil) */
 .opts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .opts button{display:grid;justify-items:center;align-content:end;gap:2px;min-height:0;padding:6px 2px 8px;background:#fff;color:var(--ink);border-radius:16px;box-shadow:inset 0 0 0 2px #d5e1e6;font:800 12.5px/1.1 Nunito,sans-serif}
@@ -254,24 +262,24 @@ body:has(#phone.pick:not([hidden])){padding-bottom:0!important}body:has(#phone.p
 addEventListener('error',e=>{const s=e.target&&e.target.tagName==='SCRIPT'?e.target.src.split('/').pop().split('?')[0]:null;if(s)box('No s\'ha pogut carregar el joc ('+s+'). Revisa la connexió.');else if(e.message)box('El joc ha fallat en aquest mòbil: '+e.message+' <small>('+String(e.filename||'').split('/').pop()+':'+e.lineno+':'+e.colno+')</small>')},true);
 setTimeout(()=>{if(!window.__ok)box('El joc està tardant molt a carregar. Si no avança, torna-ho a provar.')},25000)})();</script>
 <script src="lib/mqtt.min.js"></script>
-<script src="net.js?v=1668"></script>
+<script src="net.js?v=1670"></script>
 <script src="lib/qrcode.min.js"></script>
-<script src="chars.js?v=1668"></script>
+<script src="chars.js?v=1670"></script>
 <script src="lib/three.min.js"></script>
-<script src="audio.js?v=1668"></script>
-<script src="lod.js?v=1668"></script>
-<script src="figures.js?v=1668"></script>
-<script src="persona.js?v=1668"></script>
-<script src="scan.js?v=1668"></script>
-<script src="gestos.js?v=1668"></script>
-<script src="mii3d.js?v=1668"></script>
-<script src="show.js?v=1668"></script>
-<script src="board3d.js?v=1668"></script>
-<script src="figs.js?v=1668"></script>
-<script src="mg3d.js?v=1668"></script>
-<script src="records.js?v=1668"></script>
-<script src="minigames.js?v=1668"></script>
-<script src="game.js?v=1668"></script>
+<script src="audio.js?v=1670"></script>
+<script src="lod.js?v=1670"></script>
+<script src="figures.js?v=1670"></script>
+<script src="persona.js?v=1670"></script>
+<script src="scan.js?v=1670"></script>
+<script src="gestos.js?v=1670"></script>
+<script src="mii3d.js?v=1670"></script>
+<script src="show.js?v=1670"></script>
+<script src="board3d.js?v=1670"></script>
+<script src="figs.js?v=1670"></script>
+<script src="mg3d.js?v=1670"></script>
+<script src="records.js?v=1670"></script>
+<script src="minigames.js?v=1670"></script>
+<script src="game.js?v=1670"></script>
 <script>
 /* GitHub Pages deixa la pàgina guardada uns minuts: si n'hi ha una de més nova, la baixem i recarreguem (un sol cop) */
 (function(){const cur=(document.querySelector('script[src*="game.js"]').src.match(/v=(\d+)/)||[])[1];
@@ -464,6 +472,25 @@ if(AUTO){myId='prova-'+AUTO}
 /* el personatge que s'està creant; es guarda al mòbil per a la propera partida */
 const me=Object.assign({name:'',face:'guineu',look:'normal',color:COLORS[0]},(()=>{try{return JSON.parse(store.get('sp-me'))||{}}catch(e){return{}}})());me.photo=store.get('sp-photo')||null;if(me.photo&&me.photo.includes('#r=')){me.photo=null;if(me.face==='foto')me.face='guineu'} /* escaneig antic: cal tornar-lo a fer */
 function phView(id){for(const s of ['pJoin','pPick','pIn'])$('#'+s).hidden=s!==id;$('#phone').classList.toggle('pick',id==='pPick');if(id==='pPick')Creator.open();else Creator.close()}
+/* TECLA: teclat propi. Al mòbil NO s'ha d'obrir mai el teclat del sistema: a l'iPhone (errors 254861 i 300523 de WebKit), en tancar-lo la pantalla es veu bé però els tocs
+   queden desplaçats tota la partida (més amunt, o sigui a l'esquerra amb el mòbil de costat), i des del codi no es pot saber ni corregir.
+   Per això cap camp de text del mòbil pot agafar el focus. TECLA(camp) l'obre i TECLA() el tanca; a l'ordinador és null */
+const TECLA=matchMedia('(pointer:coarse)').matches?(()=>{let inp=null,maj=false,K=null;
+  const close=()=>{if(!inp)return;inp.parentNode.classList.remove('on');K.remove();K=inp=null},
+    caps=()=>{maj=!inp.value||inp.value.endsWith(' ');draw()},
+    draw=()=>K.querySelectorAll('[data-k]').forEach(b=>{const k=b.dataset.k;if(k==='⇧')b.classList.toggle('on',maj);else if(!' ✓⌫'.includes(k))b.textContent=maj?k.toUpperCase():k}),
+    open=i=>{if(inp===i)return;close();inp=i;const code=i.id==='iCode',L=code?['qwertyuiop','asdfghjkl','zxcvbnm⌫']:['1234567890','qwertyuiop','asdfghjklç','⇧zxcvbnm⌫','àèéíïòóúüñ',' ✓'];
+      K=document.createElement('div');K.id='tecla';K.innerHTML=L.map(r=>'<div>'+[...r].map(k=>`<button type="button" data-k="${k}"${/[⇧⌫ ✓]/.test(k)?' class="g"':''}${k===' '?' style="flex-grow:3"':''}>${k===' '?'espai':k==='✓'?'Fet':k}</button>`).join('')+'</div>').join('');
+      i.parentNode.classList.add('on');(code?i.parentNode:i.closest('.bot')).after(K);if(code){maj=true;draw()}else caps();
+      K.addEventListener('pointerdown',e=>{e.preventDefault();const b=e.target.closest('[data-k]');if(!b||b.dataset.k==='✓')return;const k=b.dataset.k;try{navigator.vibrate(10)}catch(x){}
+        if(k==='⇧'){maj=!maj;draw();return}
+        inp.value=k==='⌫'?[...inp.value].slice(0,-1).join(''):(inp.value+(maj?k.toUpperCase():k)).slice(0,inp.maxLength);inp.dispatchEvent(new Event('input',{bubbles:true}));if(!code){caps();$('#pMsg3').textContent=''}});
+      K.addEventListener('click',e=>{if(e.target.closest('[data-k="✓"]'))close()})};
+  for(const i of[$('#iCode'),$('#iName')]){const w=document.createElement('div');w.className='tcl';w.setAttribute('role','button');w.setAttribute('aria-label',i.getAttribute('aria-label')||'Codi de la sala');i.before(w);w.append(i);i.readOnly=true;i.tabIndex=-1;w.addEventListener('click',()=>open(i))}
+  $('label[for=iCode]').removeAttribute('for');
+  /* amb clic i no en posar el dit: si el teclat marxés abans, el botó es mouria i el toc es perdria */
+  document.addEventListener('click',e=>{if(inp&&!e.target.closest('#tecla,.tcl,#bNext'))close()});
+  return i=>i?open(i):close()})():null;
 /* creador de personatge: vista 3D en gran, i tres passos (cara, skin i color) amb el nom a sota */
 const Creator=(()=>{
   let on=false,step=0,st=null,mii=null,yaw=.35,spin=0,raf=0,joyT=0,photoIm=null,tok=0;
@@ -569,8 +596,8 @@ const Creator=(()=>{
   $('#pPick').addEventListener('submit',e=>{e.preventDefault();const msg=t=>$('#pMsg3').textContent=t;
     if(me.face==='foto'&&marks)return msg('Toca els ulls i la boca a la foto.');
     if(me.face==='foto'&&!photoIm)return msg('Primer fes-te una foto, o tria una altra cara.');
-    me.name=$('#iName').value.trim();if(!me.name){$('#iName').focus();return msg('Escriu el teu nom.')}
-    save();$('#iName').blur();busy(true);setTimeout(()=>busy(false),6000);
+    me.name=$('#iName').value.trim();if(!me.name){TECLA?TECLA($('#iName')):$('#iName').focus();return msg('Escriu el teu nom.')}
+    save();if(TECLA)TECLA();$('#iName').blur();busy(true);setTimeout(()=>busy(false),6000);
     conn.send({t:'join',id:myId,name:me.name,face:me.face,look:me.look,color:me.color,photo:me.face==='foto'?me.photo:undefined})});
   return{busy,
     async open(){if(on)return;on=true;$('#iName').value=me.name||'';if(me.photo&&!photoIm)photoIm=await loadPhoto(me.photo).catch(()=>null);
