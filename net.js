@@ -22,7 +22,7 @@ function mkConn(sendFn){
   };
 }
 /* obre tots els servidors alhora: si un falla o és lent, l'altre continua (abans tele i mòbil podien anar a parar a servidors diferents i no trobar-se) */
-const all=(opts,onUp)=>BROKERS.map(u=>{const c=mqtt.connect(u,Object.assign({reconnectPeriod:700,connectTimeout:6000,keepalive:20,clean:true,queueQoSZero:false},opts));c.on('connect',()=>onUp(c));c.on('error',e=>console.warn(u,e&&e.message));return c});
+const all=(opts,onUp)=>BROKERS.map(u=>{const c=mqtt.connect(u,Object.assign({reconnectPeriod:700,connectTimeout:15000 /* un dels servidors a estones triga 6-8 s a respondre: amb 6 s no s'hi entrava mai i no quedava reserva */,keepalive:20,clean:true,queueQoSZero:false},opts));c.on('connect',()=>onUp(c));c.on('error',e=>console.warn(u,e&&e.message));return c});
 
 /* drecera: si tele i mòbil es veuen a la mateixa wifi, el joystick va directe de l'un a l'altre (WebRTC), sense passar per internet. Si no es pot, tot segueix pel servidor */
 const RTC=window.RTCPeerConnection,gather=p=>new Promise(r=>{if(p.iceGatheringState==='complete')return r();const t=setTimeout(r,1500);p.addEventListener('icegatheringstatechange',()=>{if(p.iceGatheringState==='complete'){clearTimeout(t);r()}})});
