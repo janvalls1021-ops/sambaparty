@@ -449,7 +449,7 @@ async function punys(list){
   const fm={},fx=[],bg=kit.ball(10,8),puff=(x,y,z,c,k)=>{for(let i=0;i<k;i++){const m=new THREE.Mesh(bg,fm[c]||(fm[c]=new THREE.MeshBasicMaterial({color:c})));m.userData.keep=1;m.position.set(x,y,z);m.scale.setScalar(rnd(.1,.26));S.add(m);fx.push({m,v:new THREE.Vector3(rnd(-4,4),rnd(2,7),rnd(-4,4)),l:rnd(.3,.7)})}};
   st.add(`<div class="scb">${cs.map((c,i)=>`<div class="pill" id="py${i}">${A.headHTML(c.p,54)}<span></span></div>`).join('')}</div>`);
   const hud=()=>cs.forEach((c,i)=>{const e=$('#py'+i);if(e){e.lastElementChild.innerHTML=`<span style="color:#e8303a">${'♥'.repeat(c.lives)}<span style="opacity:.25">${'♥'.repeat(2-c.lives)}</span></span> 🥊${c.hits}`;e.style.fontSize='26px';e.style.opacity=c.out?.4:1}});
-  const DUR=.62,REACH=3.7,RMIN=2.4;let run=false,tt=0,shake=0,rt=0,R=RD,warned=false; /* rt: segons de joc; quan queden 20 s (als 40) el camp comença a fer-se petit */
+  const DUR=.62,REACH=3.7,RMIN=2.4;let run=false,tt=0,shake=0,stop=0,rt=0,R=RD,warned=false; /* rt: segons de joc; quan queden 20 s (als 40) el camp comença a fer-se petit */
   const ext=c=>{const k=1-c.pu/DUR;return c.pu<=0?0:k<.3?ease(k/.3):1-ease((k-.3)/.7)};
   const punch=c=>{if(!run||c.dn||c.pu>0||c.wait>0)return;c.pu=DUR;c.wait=.85;c.hit.clear();A.sfx('whoosh')};
   /* dues vides: el primer cop que et fan fora es torna al camp, protegit 2 s; el segon, eliminat. dn: ara mateix no és al camp */
@@ -458,7 +458,7 @@ async function punys(list){
     if(c.lives>0){c.away=1.9;A.mg(c.p,{g:'punys',v:1,by:b?b.p.name:''})}else{c.out=true;c.tOut=tt;A.mg(c.p,{g:'msg',msg:(b?'T\'ha fet fora '+b.p.name:'Has caigut')+'! Mira la tele'})}hud()};
   const back=c=>{const al=cs.filter(o=>o!==c&&!o.dn);let bs=-1;for(let i=0;i<16;i++){const a=i/16*TAU,x=Math.cos(a)*R*.55,z=Math.sin(a)*R*.55,d=Math.min(99,...al.map(o=>Math.hypot(o.x-x,o.z-z)))+Math.random()*.5;if(d>bs){bs=d;c.x=x;c.z=z}}
     Object.assign(c,{dn:false,away:0,fly:null,kx:0,kz:0,vy:0,y:7,by:null,wait:0,safe:2.5,yaw:Math.atan2(-c.x,-c.z)});parts(c,true);c.g.visible=true;A.sfx('ready')};
-  const eject=(c,b)=>{gone(c,b);shake=.5;A.sfx('crash');puff(c.x,1.6,c.z,'#ffd166',18);puff(c.x,1.4,c.z,'#ff5a5f',12);    const p0=c.g.position.clone(),s=c.x<0?-1:1;c.fly={k:0,s,c:new THREE.CatmullRomCurve3([p0,p0.clone().lerp(C.position,.34).add(new THREE.Vector3(0,4,-3)),p0.clone().lerp(C.position,.72).add(new THREE.Vector3(s*2,1.5,-2)),p0.clone().lerp(C.position,.86).add(new THREE.Vector3(s*5,-14,3))])}};
+  const eject=(c,b)=>{gone(c,b);shake=.5;stop=.1; /* el cop fort congela el joc una dècima abans que surti volant */A.sfx('crash');puff(c.x,1.6,c.z,'#ffd166',18);puff(c.x,1.4,c.z,'#ff5a5f',12);    const p0=c.g.position.clone(),s=c.x<0?-1:1;c.fly={k:0,s,c:new THREE.CatmullRomCurve3([p0,p0.clone().lerp(C.position,.34).add(new THREE.Vector3(0,4,-3)),p0.clone().lerp(C.position,.72).add(new THREE.Vector3(s*2,1.5,-2)),p0.clone().lerp(C.position,.86).add(new THREE.Vector3(s*5,-14,3))])}};
   const shrink=dt=>{if(!run)return;rt+=dt;R=RD-(RD-RMIN)*clamp((rt-40)/18,0,1);
     if(rt>=40&&!warned){warned=true;A.sfx('ready');const o=title(st,'<small>El camp es fa petit!</small>');setTimeout(o,1800)}
     if(arena)arena.scale.setScalar(R/RD)}; /* tota la plataforma (i l'illa de sota) es fa petita */
@@ -487,7 +487,7 @@ async function punys(list){
     for(let i=fx.length-1;i>=0;i--){const f=fx[i];f.l-=dt;f.m.position.addScaledVector(f.v,dt);if(f.g!==0)f.v.y-=16*dt;if(f.l<=0){S.remove(f.m);fx.splice(i,1)}}};
   const draw=dt=>{shake=Math.max(0,shake-dt);cl.forEach((c,i)=>c.position.x+=Math.sin(tt*.3+i)*dt*.25);cs.forEach(c=>{if(!c.dn){c.g.position.set(c.x,c.y,c.z);c.g.visible=!(c.safe>0&&run&&Math.sin(tt*26)<-.35);c.g.rotation.set(-Math.min(.35,Math.hypot(c.kx,c.kz)*.04),c.yaw,0);c.a.step(dt,c.v||0);c.a.pose(c.cheer>0?'win':'');const e=ext(c),z=.85+e*REACH;c.gl.position.set(0,1.25,z);c.gl.scale.setScalar(1+e*.35);c.sp.position.set(0,1.25,.35);c.sp.scale.z=Math.max(.05,z-.75);c.sp.visible=e>.03}else c.a.m.anim(tt,0)});
     const k=Math.tan(C.fov*Math.PI/360),D=Math.max((RD+1.5)/k/C.aspect,(RD+1)*.94/k);C.position.set(Math.sin(tt*61)*shake*.5,D*.74+Math.sin(tt*47)*shake*.5,D*.78);C.lookAt(0,0,.2);st.render()};
-  const tick=dt=>{step(dt);draw(dt)},SEC=60,clk=clock(st);list.forEach(p=>A.mg(p,{g:'punys',v:2}));hud();
+  const tick=dt=>{if(stop>0){stop-=dt;draw(0);return}step(dt);draw(dt)},SEC=60,clk=clock(st);list.forEach(p=>A.mg(p,{g:'punys',v:2}));hud();
   A.listen((p,d)=>{const c=of.get(p);if(!c)return;if(d.a==='mv'&&Array.isArray(d.v)){c.jx=clamp(+d.v[0]||0,-1,1);c.jz=clamp(+d.v[1]||0,-1,1);c.mt=tt}if(d.a==='fire')punch(c)});
   await count(st,tick);run=true;await play(SEC*1000,(dt,el)=>{tick(dt);clk(SEC-el/1000);return cs.filter(c=>!c.out).length>1});run=false;
   /* si els últims cauen alhora, compten tots dos com a drets */
