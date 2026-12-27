@@ -254,24 +254,24 @@ body:has(#phone.pick:not([hidden])){padding-bottom:0!important}body:has(#phone.p
 addEventListener('error',e=>{const s=e.target&&e.target.tagName==='SCRIPT'?e.target.src.split('/').pop().split('?')[0]:null;if(s)box('No s\'ha pogut carregar el joc ('+s+'). Revisa la connexió.');else if(e.message)box('El joc ha fallat en aquest mòbil: '+e.message+' <small>('+String(e.filename||'').split('/').pop()+':'+e.lineno+':'+e.colno+')</small>')},true);
 setTimeout(()=>{if(!window.__ok)box('El joc està tardant molt a carregar. Si no avança, torna-ho a provar.')},25000)})();</script>
 <script src="lib/mqtt.min.js"></script>
-<script src="net.js?v=1664"></script>
+<script src="net.js?v=1667"></script>
 <script src="lib/qrcode.min.js"></script>
-<script src="chars.js?v=1664"></script>
+<script src="chars.js?v=1667"></script>
 <script src="lib/three.min.js"></script>
-<script src="audio.js?v=1664"></script>
-<script src="lod.js?v=1664"></script>
-<script src="figures.js?v=1664"></script>
-<script src="persona.js?v=1664"></script>
-<script src="scan.js?v=1664"></script>
-<script src="gestos.js?v=1664"></script>
-<script src="mii3d.js?v=1664"></script>
-<script src="show.js?v=1664"></script>
-<script src="board3d.js?v=1664"></script>
-<script src="figs.js?v=1664"></script>
-<script src="mg3d.js?v=1664"></script>
-<script src="records.js?v=1664"></script>
-<script src="minigames.js?v=1664"></script>
-<script src="game.js?v=1664"></script>
+<script src="audio.js?v=1667"></script>
+<script src="lod.js?v=1667"></script>
+<script src="figures.js?v=1667"></script>
+<script src="persona.js?v=1667"></script>
+<script src="scan.js?v=1667"></script>
+<script src="gestos.js?v=1667"></script>
+<script src="mii3d.js?v=1667"></script>
+<script src="show.js?v=1667"></script>
+<script src="board3d.js?v=1667"></script>
+<script src="figs.js?v=1667"></script>
+<script src="mg3d.js?v=1667"></script>
+<script src="records.js?v=1667"></script>
+<script src="minigames.js?v=1667"></script>
+<script src="game.js?v=1667"></script>
 <script>
 /* GitHub Pages deixa la pàgina guardada uns minuts: si n'hi ha una de més nova, la baixem i recarreguem (un sol cop) */
 (function(){const cur=(document.querySelector('script[src*="game.js"]').src.match(/v=(\d+)/)||[])[1];
@@ -608,6 +608,15 @@ $('#pJoin').addEventListener('submit',e=>{
     $('#pJoin').classList.remove('auto');$('#pMsg').textContent=err.type==='peer-unavailable'?'No trobo aquesta sala. Revisa el codi i que la tele estigui oberta.':'No hi ha connexió a internet.';
   });
 });
+/* el gest de tornar enrere (lliscar des de la vora) no treu de la partida: hi ha una entrada de més a l'historial i, si se'n surt, s'hi torna.
+   En lliscar, el mòbil ensenya una foto de la pantalla que hi havia quan es va posar l'entrada (la del personatge). Per això, quan comença el joc es torna a posar i la foto passa a ser la del comandament.
+   A l'iPhone, si la pestanya és nova (QR), sense entrada no hi ha res on tornar i el gest no fa res; i durant el joc la vora no deixa començar el gest */
+const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function backGuard(){if(window.BACK||window.top!==window||(IOS&&history.length<2))return;window.BACK=1;
+  const push=()=>{try{history.pushState(1,'')}catch(e){}};push();addEventListener('popstate',push)}
+function backFresh(){if(window.BACK===1){window.BACK=2;setTimeout(()=>history.back(),600)}} /* en tornar, popstate la torna a posar */
+if(IOS)document.addEventListener('touchstart',e=>{const x=e.changedTouches[0].clientX;
+  if(e.cancelable&&document.body.classList.contains('playing')&&(x<20||x>innerWidth-20)&&!e.target.closest('#hostBar,#pHdr,#rotTip,input,textarea'))e.preventDefault()},{passive:false});
 function onPhone(d){
   if(!d||typeof d!=='object')return;
   if(d.t==='host'){const old=$('#hostBar');if(old)old.remove();document.body.style.paddingBottom='';document.body.classList.remove('hb');
@@ -618,7 +627,7 @@ function onPhone(d){
     document.body.insertAdjacentHTML('beforeend',`<div id="hostBar" style="position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;padding:10px;background:#1f2d3d;z-index:20"><span style="color:#fff;font:800 13px Nunito;align-self:center">👑 Amfitrió</span>${bs}</div>`);
     document.querySelectorAll('#hostBar button').forEach(b=>b.onclick=()=>{if(conn&&conn.open)conn.send({t:'hostcmd',cmd:b.dataset.c})});document.body.style.paddingBottom='80px';document.body.classList.add('hb');return}
   if(d.t==='gps'){if(window.MG3D)MG3D.gps(d);return} /* on és la parella, al mapa del guia */
-  if(d.t==='ui'){if(d.n&&d.n===uiN)return;uiN=d.n||0;if(window.Game)Game.phone(d,(a,v)=>{if(conn&&conn.open)conn.send({t:'act',a,v})});return}
+  if(d.t==='ui'){if(d.n&&d.n===uiN)return;uiN=d.n||0;backFresh();if(window.Game)Game.phone(d,(a,v)=>{if(conn&&conn.open)conn.send({t:'act',a,v})});return}
   if(d.t==='lobby'){
     lobby=d;
     if(d.edit){if($('#pPick').hidden)phView('pPick');Creator.lobby();return}
@@ -633,8 +642,7 @@ function onPhone(d){
   if(d.t==='ok'){
     store.set('sp-room',($('#iCode').value.trim().toUpperCase())+'|'+Date.now());
     if(uiN&&window.ME_INFO)return; /* ja s'està jugant: només ha tornat la connexió (si el mòbil s'ha recarregat, encara li falten el nom i el color) */
-    /* el gest de tornar enrere (lliscar des de la vora) no treu de la partida */
-    if(!window.BACK){window.BACK=1;try{history.pushState(1,'')}catch(e){}addEventListener('popstate',()=>{try{history.pushState(1,'')}catch(e){}})}
+    backGuard();
     new Image().src='world.svg'; /* el mapa pesa: que ja hi sigui quan toqui jugar-hi */
     if(d.face==='foto'&&!d.photo)d.photo=me.photo;
     addChar(Object.assign({},d,{id:d.char})).then(()=>{if(!uiN)phView('pIn');setAvatar($('#pAv'),d)}); /* el mòbil també veu el teu personatge */
