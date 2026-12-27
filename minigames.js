@@ -46,7 +46,7 @@ function css(){
 #iris .il{background:#2a9fc0 center/cover;will-change:transform,opacity}#iris .vl{background:radial-gradient(ellipse 75% 65% at 50% 50%,rgba(9,34,52,.5),rgba(9,34,52,.16));will-change:opacity}
 #iris .it{display:grid;place-items:center;text-align:center;color:#fff;padding:0 6vw;transition:opacity .2s;text-shadow:0 .02em .05em rgba(9,34,52,.35),0 .06em .35em rgba(9,34,52,.4)}#iris .it.out{opacity:0}
 #iris .it>div{animation:irT .42s cubic-bezier(.2,.8,.3,1)}@keyframes irT{from{opacity:0;transform:translateY(2.2vh)}}
-#iris b{display:block;font:400 clamp(48px,9.4vw,190px)/1.05 "Titols",sans-serif;letter-spacing:-.03em}#iris small{display:block;font:400 clamp(20px,3.1vw,62px)/1.3 "Titols",sans-serif;margin-top:.35em}
+#iris b{display:block;font:400 clamp(48px,9.4vw,190px)/1.05 "Titols",sans-serif;letter-spacing:-.03em}
 #mg h2{margin:0;font:400 clamp(28px,3.4vw,44px) "Titols",sans-serif;text-shadow:0 .02em .06em rgba(9,34,52,.45),0 .06em .4em rgba(9,34,52,.55);display:flex;justify-content:space-between;align-items:center;gap:12px}
 #mg h2 small{font:800 16px Nunito,sans-serif;opacity:.8}
 #mg .mgBody{min-height:0;display:grid;place-items:center;position:relative}
@@ -129,7 +129,7 @@ function irisFoto(cv){
   for(const x of[-1,0,1])for(const y of[-1,0,1])if(x||y){g.save();g.beginPath();g.rect(w/2+x*w,h/2+y*h,w,h);g.clip();g.translate(x?w*(x+2):0,y?h*(y+2):0);g.scale(x?-1:1,y?-1:1);g.drawImage(c,w/2,h/2,w,h);g.restore()}
   g.save();g.globalCompositeOperation='copy';g.filter='blur(2px)';g.drawImage(cv,0,0);g.restore(); /* al final i tot junt: si no, es marca la junta del mirall */
   return true}
-async function iris(close,title,sub){
+async function iris(close,title){
   css();let el=$('#iris');if(!el){el=document.createElement('div');el.id='iris';el.innerHTML='<canvas></canvas><div class="il"></div><div class="vl"></div><div class="it"></div>';el.children[1].style.backgroundImage=`url(${ILLA})`;$('#board').appendChild(el)}
   const [ft,il,vl,it]=el.children,id=el._n=(el._n||0)+1,ms=750,cl=k=>Math.max(0,Math.min(1,k)),B=window.Board3D||{};let t0=performance.now(),hi=false;
   const set=k=>{const e=k<.5?4*k*k*k:1-(2-2*k)**3/2,x=cl((e-.25)/.5);el.style.visibility=e>0?'visible':'hidden';
@@ -142,7 +142,7 @@ async function iris(close,title,sub){
   B.tapat=false; /* tancada, el tauler torna a anar per sota: la càmera s'hi col·loca mentre es llegeix el títol */
   if(!close){it.innerHTML='';return}
   if(B.settle)B.settle();
-  if(title){it.innerHTML=`<div><b>${esc(title)}</b>${sub?`<small>${esc(sub)}</small>`:''}</div>`;it.classList.remove('out');await new Promise(r=>rawT(r,sub?1800:1300))} /* rawT: si un joc s'atura mentrestant (halt), la transició no s'ha de quedar esperant per sempre */
+  if(title){it.innerHTML=`<div><b>${esc(title)}</b></div>`;it.classList.remove('out');await new Promise(r=>rawT(r,1300))} /* rawT: si un joc s'atura mentrestant (halt), la transició no s'ha de quedar esperant per sempre */
 }
 /* al plató 3D el text ha de cabre dins la pantalla gegant: si és massa gros, s'encongeix */
 const body=h=>{const b=$('#mgBody');b.innerHTML=h;const e=b.firstElementChild;if(!MG3D.P3||!e)return;const k=Math.min(1,(b.clientHeight-40)/e.offsetHeight,(b.clientWidth-40)/e.offsetWidth);if(k<1)e.style.zoom=k};
@@ -1116,7 +1116,7 @@ window.Minigames={
     const g=forced?GAMES.find(x=>x.id===forced)||GAMES[0]:pool[Math.floor(Math.random()*pool.length)];
     list.forEach(p=>{delete p.mgTie;delete p.mgRes;delete p.mgRec;delete p.mgEq;if(!ctx.duel)delete p.mgDau});/* duel per equips: els equips ja vénen triats */if(ctx.equips)ctx.equips.forEach((t,e)=>t.forEach(p=>p.mgEq=e));played.delete(g.id);played.add(g.id); /* al final de la llista: l'últim jugat */
     last=[g.id,...last].slice(0,2);
-    X.sfx('zone');if(window.Board3D)Board3D.covered=true; /* l'illa queda quieta des que es comença a tapar: si no, es continuava dibuixant a sota i la transició anava a batzegades */await iris(true,g.name,g.desc);screen(g.name,g.desc,g.color);const eqs=['corda','volei'].includes(g.id);if(!eqs)await iris(false);
+    X.sfx('zone');if(window.Board3D)Board3D.covered=true; /* l'illa queda quieta des que es comença a tapar: si no, es continuava dibuixant a sota i la transició anava a batzegades */await iris(true,g.name);screen(g.name,g.desc,g.color);const eqs=['corda','volei'].includes(g.id);if(!eqs)await iris(false);
     let skipRes;const skipP=new Promise(r=>skipRes=r);
     const doSkip=()=>{halt();skipRes('skip')};
     const quit=()=>{if(!ctx.practice)return;const o=$('#mgSkip');if(o)o.remove();const b=document.createElement('button');b.textContent='✖ Sortir del joc';b.id='mgSkip';b.style.cssText='position:absolute;bottom:14px;left:18px;z-index:42;min-height:44px;padding:0 18px;font-size:18px;background:#1f2d3d';b.onclick=doSkip;$('#board').appendChild(b)};quit();
@@ -1132,8 +1132,8 @@ window.Minigames={
       if(eqs){let ob=false;const obre=()=>{if(!ob){ob=true;iris(false)}};r0=await Promise.race([MG3D.equips(list,obre).catch(e=>{if(e!==SKIP)console.warn('equips',e)}),skipP]);obre();MG3D.end();screen(g.name,g.desc,g.color)}
       if(r0!=='skip'){const rs=await readyScreen(g,list);
       try{r0=await Promise.race([rs.done,skipP]);
-        /* per damunt de tot: es veu clar que la prova s'ha acabat i ara va de debò */
-        if(r0!=='skip'){await iris(true,'Ara va de debò!')}}finally{rs.close()}}
+        /* per damunt de tot: la transició, sense text, separa la prova de la partida */
+        if(r0!=='skip'){await iris(true)}}finally{rs.close()}}
       if(r0!=='skip'){mgAll(list,{g:'msg',msg:'Comença la partida! Mira la tele'})}
       if(r0!=='skip'&&window.Sfx&&Sfx.mg)Sfx.mg(g.id); /* la música del minijoc comença quan es comença a jugar */
       if(r0!=='skip')setStage(g,list);
