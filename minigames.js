@@ -783,7 +783,7 @@ async function mapa(list){
     list.forEach(p=>{if(!ans.has(p)&&prev.has(p))ans.set(p,prev.get(p))}); /* ha posat el punt però no ha premut Confirmar: també val */
     const rows=list.map(p=>{const a=ans.get(p);if(!a){miss.add(p);return{p,km:Infinity,s:0}}const km=Math.round(hav(lat,lon,...n2geo(a[0],a[1]))),s=kmPts(km);err.set(p,err.get(p)+km);return{p,a,km,s}}).sort((x,y)=>x.km-y.km),on=rows.filter(r=>r.a);
     /* tot alhora: els logos, la xinxeta i les línies, amb un sol zoom */
-    mgAll(list,{g:'msg',msg:name+': mira la tele!'});foot(list,null,ex);{const t=$('#mgTimer');if(t)t.remove()}
+    mgAll(list,{g:'msg',msg:name+': mira la tele!'});say(cap,`On és ${yel(name)}?`);foot(list,null,ex);{const t=$('#mgTimer');if(t)t.remove()}
     G.reveal(new Map(on.map(r=>[r.p,{ll:n2geo(r.a[0],r.a[1]),txt:fmt(r.km)+' km'}])),1300);X.sfx('zone');await sleep(1600);
     const best=on.filter(r=>r.s&&r.s===rows[0].s);
     rows.forEach(r=>pts.set(r.p,pts.get(r.p)+r.s)); /* se sumen ara: abans, el total ja deia qui havia guanyat */
