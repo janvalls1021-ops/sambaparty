@@ -1831,7 +1831,7 @@ window.Board3D={
      al tauler el graó es tria a la sala, mesurant-lo (_bench), i si després va lent només es canvia amb la pantalla tapada (settle).
      lvl: graó · next: el que toca posar quan no es vegi · fix: baixar la nitidesa no hi ajuda */
   _quality(w){const A=this._q||(this._q={});if(A[w])return A[w];let l=NaN;try{l=parseInt(localStorage.getItem('sp-qual4-'+w),10)}catch(e){}
-    if(!(l>=-2&&l<=3)){if(w!=='b'){l=this._quality('b').lvl;if(l<2)l=0/* els minijocs pesen molt menys que l'illa: comencen a mida plena */}else{const b=Math.min(2,devicePixelRatio||1),px=innerWidth*innerHeight*b*b;l=0;while(l<2&&px*QL[l]*QL[l]>3e6)l++}}
+    if(!(l>=-2&&l<=3)){if(w!=='b'){l=this._quality('b').lvl;if(l<2)l=/^m-(castellers|memory|cadires|gel)$/.test(w)?1:0/* els minijocs pesen molt menys que l'illa: comencen a mida plena, menys els quatre més carregats. Si la gràfica va sobrada, fit ja els puja */}else{const b=Math.min(2,devicePixelRatio||1),px=innerWidth*innerHeight*b*b;l=0;while(l<2&&px*QL[l]*QL[l]>3e6)l++}}
     let mig=0;try{mig=+localStorage.getItem('sp-mig4-'+w)||0}catch(e){}return A[w]={mig,n:0,t0:performance.now(),prev:0,lvl:l,bad:0}},
   _setQ(w,l){const q=this._quality(w);q.lvl=l;q.next=null;q.n=q.bad=0;q.t0=performance.now();try{localStorage.setItem('sp-qual4-'+w,l)}catch(e){}},
   /* dos trams seguits de 2 s per sota de 45 imatges per segon: un graó menys. Una batzegada sola (carregar un model, un altre programa) no compta */
