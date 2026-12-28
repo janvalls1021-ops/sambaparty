@@ -49,18 +49,23 @@ function add(m,cells){const g=m.geometry;
    Capes: 2 = quieta, 4 = es mou (la càmera d'ombres té les seves pròpies capes i no li afecta el que s'amaga a la vista) */
 function shadows(R0,light,scene,cull,redone){const THREE=window.THREE,sm=R0.shadowMap,gl=R0.getContext(),base=sm.render,cam0=light.shadow.camera;let still=null,dirty=true,pass=0,stat=[],zn=null;
   const fb=rt=>R0.properties.get(rt).__webglFramebuffer;
-  const copy=(from,to,q)=>{const w=light.shadow.mapSize.x,h=light.shadow.mapSize.y,[a,b,c,d]=q||[0,0,w,h];gl.bindFramebuffer(gl.READ_FRAMEBUFFER,fb(from));gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,fb(to));if(c>a&&d>b)gl.blitFramebuffer(a,b,c,d,a,b,c,d,gl.DEPTH_BUFFER_BIT,gl.NEAREST);gl.bindFramebuffer(gl.READ_FRAMEBUFFER,fb(to))};
+  const copy=(from,to,q)=>{const w=light.shadow.mapSize.x,h=light.shadow.mapSize.y,Q=q||[[0,0,w,h]];gl.bindFramebuffer(gl.READ_FRAMEBUFFER,fb(from));gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,fb(to));for(const[a,b,c,d]of Q)if(c>a&&d>b)gl.blitFramebuffer(a,b,c,d,a,b,c,d,gl.DEPTH_BUFFER_BIT,gl.NEAREST);gl.bindFramebuffer(gl.READ_FRAMEBUFFER,fb(to))};
   const ver=o=>(o.geometry.attributes.position.version||0)+(o.isInstancedMesh?o.instanceMatrix.version+o.count*1e4:0);
   /* el dibuix d'un material no canvia l'ombra (cap no és retallat): sense, la gràfica no n'ha de preparar una variant a mitja partida */
   const plain=(r,o,c,sc,g,d)=>{if(!d.alphaTest)d.map=null};
   /* tros del mapa on fan ombra les peces que es mouen (userData.zona: esfera que la conté, si la peça canvia de forma): només cal restaurar aquest i el de l'última vegada, no tot el mapa */
   const M4=new THREE.Matrix4(),V=new THREE.Vector3();let was=null;
-  function zone(){const w=light.shadow.mapSize.x,h=light.shadow.mapSize.y,R=[w,h,0,0];M4.multiplyMatrices(cam0.projectionMatrix,cam0.matrixWorldInverse);let all=false;
-    scene.traverseVisible(o=>{if(all||!o.isMesh||!o.castShadow||!(o.layers.mask&4))return;if(!o.userData.zona&&(o.isInstancedMesh||!o.frustumCulled)){all=true;return}
-      const s=o.userData.zona||o.boundingSphere||o.geometry.boundingSphere||(o.geometry.computeBoundingSphere(),o.geometry.boundingSphere),r=s.radius*o.matrixWorld.getMaxScaleOnAxis()*1.15;V.copy(s.center).applyMatrix4(o.matrixWorld).applyMatrix4(M4);
-      const x=(V.x*.5+.5)*w,y=(V.y*.5+.5)*h,a=r/(cam0.right-cam0.left)*w+4,b=r/(cam0.top-cam0.bottom)*h+4;R[0]=Math.min(R[0],x-a);R[1]=Math.min(R[1],y-b);R[2]=Math.max(R[2],x+a);R[3]=Math.max(R[3],y+b)});
-    return all?null:[Math.max(0,Math.floor(R[0])),Math.max(0,Math.floor(R[1])),Math.min(w,Math.ceil(R[2])),Math.min(h,Math.ceil(R[3]))]}
-  const join=(a,b)=>!a||!b?null:a[2]<=a[0]||a[3]<=a[1]?b:b[2]<=b[0]||b[3]<=b[1]?a:[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[2],b[2]),Math.max(a[3],b[3])];
+  /* peça que sempre es dibuixa (frustumCulled=false) però que no canvia de forma: la seva esfera també val. Si els seus punts es mouen (més de 3 cops), no */
+  const fixa=o=>{const g=o.geometry,p=g.attributes.position,q=g._zf||(g._zf={v:-1,n:0,s:null});if(g.morphAttributes.position||q.n>3)return null;if(q.v!==(p.version||0)){q.v=p.version||0;q.n++;const r=g.boundingSphere;g.computeBoundingSphere();q.s=g.boundingSphere;g.boundingSphere=r}return q.s};
+  /* trossos separats: dos només s'ajunten si el rectangle que els conté a tots dos no és gaire més gran que ells (o si ja n'hi ha massa) */
+  const ar=c=>(c[2]-c[0])*(c[3]-c[1]),uni=(a,b)=>[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[2],b[2]),Math.max(a[3],b[3])];
+  function posa(R,c){for(;;){let k=-1,m=1e18;for(let i=0;i<R.length;i++){const u=uni(R[i],c),d=ar(u)-ar(R[i])-ar(c);if(d<m){m=d;k=i}}if(k<0||m>2e4&&R.length<8)break;c=uni(R[k],c);R.splice(k,1)}R.push(c)}
+  function zone(){const w=light.shadow.mapSize.x,h=light.shadow.mapSize.y,R=[];M4.multiplyMatrices(cam0.projectionMatrix,cam0.matrixWorldInverse);let all=false;
+    scene.traverseVisible(o=>{if(all||!o.isMesh||!o.castShadow||!(o.layers.mask&4))return;const f=!o.userData.zona&&!o.isInstancedMesh&&!o.frustumCulled&&!o.isSkinnedMesh?fixa(o):null;if(!o.userData.zona&&!f&&(o.isInstancedMesh||!o.frustumCulled)){all=true;return}
+      const s=o.userData.zona||f||o.boundingSphere||o.geometry.boundingSphere||(o.geometry.computeBoundingSphere(),o.geometry.boundingSphere),r=s.radius*o.matrixWorld.getMaxScaleOnAxis()*1.15;V.copy(s.center).applyMatrix4(o.matrixWorld).applyMatrix4(M4);
+      const x=(V.x*.5+.5)*w,y=(V.y*.5+.5)*h,a=r/(cam0.right-cam0.left)*w+4,b=r/(cam0.top-cam0.bottom)*h+4;const c=[Math.max(0,Math.floor(x-a)),Math.max(0,Math.floor(y-b)),Math.min(w,Math.ceil(x+a)),Math.min(h,Math.ceil(y+b))];if(c[2]>c[0]&&c[3]>c[1])posa(R,c)});
+    return all?null:R}
+  const join=(a,b)=>{if(!a||!b)return null;const R=a.slice();for(const c of b)posa(R,c);return R};
   function sort(cam){pass++;let nw=0;scene.traverseVisible(o=>{if(!o.isMesh||!o.castShadow)return;let q=o._om;
       if(!q){q=o._om={m:o.matrixWorld.clone(),v:ver(o),k:o.isSkinnedMesh?2:pass===1?0:1,n:0,p:0,r:0,b:0,on:false};if(!Object.hasOwn(o,'onBeforeShadow'))o.onBeforeShadow=plain;if(!q.k)dirty=true}
       else if(q.k<2&&(!q.m.equals(o.matrixWorld)||q.v!==ver(o))){if(q.on)dirty=true;q.k=2}
