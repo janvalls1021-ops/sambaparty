@@ -115,7 +115,7 @@ function css(){
 body.prac #pHdr{display:none!important}
 #pbar{flex:none;display:flex;align-items:stretch;gap:8px;box-sizing:border-box;height:54px;-webkit-user-select:none;user-select:none}
 #pbar button{flex:1;min-width:0;min-height:0;padding:0 8px;border:4px solid #1f2d3d;border-radius:16px;box-shadow:none;background:#fff;color:#1f2d3d;font:400 clamp(17px,5.6vmin,24px)/1 "Titols",sans-serif;touch-action:manipulation}#pbar .ll{background:#ffc93c}
-#pini{position:absolute;inset:0;z-index:17;box-sizing:border-box;display:flex;gap:14px;padding:16px;background:#fff8e8;-webkit-user-select:none;user-select:none}#pini[hidden]{display:none}
+#pini{position:absolute;inset:0;z-index:17;box-sizing:border-box;display:flex;gap:14px;padding:16px;background:#fff8e8;-webkit-user-select:none;user-select:none}#pini[hidden]{display:none}.hb #pini{bottom:58px} /* que la barra de l'amfitrió no talli els botons */
 #pini button{flex:1;min-width:0;min-height:0;padding:12px 6px;border:4px solid #1f2d3d;border-radius:26px;box-shadow:0 5px 0 #1f2d3d;background:#fff;color:#1f2d3d;font:400 clamp(26px,9vmin,44px)/1.05 "Titols",sans-serif;touch-action:manipulation}
 #pini .ll{background:#ffc93c}#pini .ll[aria-pressed=true]{background:#6fd34e}@media(orientation:portrait){body.dret #pini{flex-direction:column}}
 #pbar.l{position:fixed;z-index:16;left:8px;top:8px;width:calc(100% - 16px)}body.prac .lnd{padding-top:70px}

@@ -294,10 +294,10 @@ body.playing #phone>div{position:fixed;left:0;top:0;box-sizing:border-box;width:
 body.playing.hb #phone>div{padding-bottom:66px}body.playing #phone h1{display:none}body.playing:has(#phone:not([hidden])){background:#19b5c9}
 body.playing #hostBar{box-sizing:border-box;height:58px;padding:6px 10px!important}body.playing #hostBar button{min-height:0!important}
 @media(orientation:portrait){body.playing #phone>div{left:100%;width:100vh;width:var(--H,100dvh);height:100vw;transform:rotate(90deg);transform-origin:0 0}body.playing #hostBar{left:58px!important;top:0;right:auto!important;bottom:auto!important;width:100vh;width:var(--H,100dvh);transform:rotate(90deg);transform-origin:0 0}}
-body.playing #phone>div:has(>.mgp) #pHdr{display:none}body.playing #pGame.mgp{padding:4px 8px}
+body.playing #phone>div:has(>.mgp) #pHdr{display:none}body.playing #pGame.mgp{padding:6px 8px 10px}
 body.playing #pHdr{flex:none;margin:0;padding:4px 10px;border-radius:16px;box-shadow:0 4px 0 rgba(31,45,61,.35)}
 body.playing #pHdr .hc{width:34px;height:34px;border-width:3px}body.playing #pHdr b{font-size:20px}
-#pGame{text-align:center;flex:1;min-height:0;overflow:hidden auto;display:flex;flex-direction:column;justify-content:safe center;gap:10px;padding:12px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#pGame{text-align:center;text-wrap:balance;flex:1;min-height:0;overflow:hidden auto;display:flex;flex-direction:column;justify-content:safe center;gap:10px;padding:12px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #pGame>*{flex:none}
 /* .sd: dues columnes, el comandament i el text al costat */
 #pGame .sd{flex:1 1 0;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:14px;align-items:center}#pGame .sd>.col{display:flex;flex-direction:column;justify-content:center;gap:6px;min-height:0;max-height:100%}#pGame .sd>.fill{height:100%;min-height:0}
