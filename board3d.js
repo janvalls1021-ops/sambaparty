@@ -1838,8 +1838,8 @@ window.Board3D={
   tune(w,apply,ms){const q=this._quality(w),now=performance.now(),gap=now-q.prev;q.prev=now;
     if(document.hidden||gap>500){q.n=0;q.t0=now;return}if(gap>90){q.t0+=gap;return}q.n++;if(now-q.t0<2000)return;
     const fps=q.n*1000/(now-q.t0);q.n=0;q.t0=now;if(q.fix||q.next!=null)return;/* si dibuixar per sobre de la pantalla no va fi, es deixa de fer de seguida i no s'hi torna */if(w!=='b'&&q.lvl<0&&fps<57){q.top=0;this._setQ(w,0);apply();return}
-    /* a mida plena, tres trams seguits (6 s) sense arribar a 58,5 i amb la gràfica carregada: aquest joc, i només aquest, baixa un graó i s'hi queda */
-    if(w!=='b'&&q.lvl===0&&ms){q.fl=fps<58.5&&ms>8?(q.fl||0)+1:0;if(q.fl>2){q.fl=0;/* primer, l'ombra a mitges (mg3d.js); si no n'hi ha prou, un graó menys de nitidesa */if(!q.mig){q.mig=1;try{localStorage.setItem('sp-mig4-'+w,1)}catch(e){}return}q.top=1;this._setQ(w,1);apply();return}}
+    /* a mida plena, si dos trams de 2 s no arriben a 59 (un tram bo en descompta un) i la gràfica va carregada, aquest joc, i només aquest, baixa un graó i s'hi queda */
+    if(w!=='b'&&q.lvl===0&&ms){q.fl=fps<59&&ms>8?(q.fl||0)+1:Math.max(0,(q.fl||0)-1);if(q.fl>1){q.fl=0;/* primer, l'ombra a mitges (mg3d.js); si no n'hi ha prou, un graó menys de nitidesa */if(!q.mig){q.mig=1;try{localStorage.setItem('sp-mig4-'+w,1)}catch(e){}return}q.top=1;this._setQ(w,1);apply();return}}
     if(ms&&ms<12)return; /* la gràfica va sobrada: si va lent és pel processador, i fer-ho borrós no hi ajudaria */q.bad=fps<45?q.bad+1:0;if(q.bad<2||q.lvl>2)return;
     if(w==='b')q.next=q.lvl+1;else{q.top=q.lvl+1;this._setQ(w,q.top);if(fps<24)apply()}}, /* a un minijoc, a mitja partida només si va molt lent; si no, el proper cop que s'obri */
   /* a partir del que ha trigat la gràfica (ms) amb una resolució (r), la nitidesa més alta que hi cap amb marge. Per sobre de la pantalla (graons negatius) els contorns i els rètols queden més fins */
