@@ -310,7 +310,7 @@ async function trilero(list){
   const draw=dt=>{cups.forEach(c=>{if(c.ball>=0&&!c.open){const b=balls[c.ball];b.position.x=c.m.position.x;b.position.z=c.m.position.z}});st.render()};
   const toHome=(dt)=>H.forEach((h,i)=>h.position.lerp(new THREE.Vector3(...home[i]),Math.min(1,dt*6)));
   /* marcador: punts de cadascú i qui ja ha respost */
-  st.add(`<div class="scb">${list.map((p,i)=>`<div class="pill" id="tb${i}">${A.headHTML(p,36)}<span></span></div>`).join('')}</div>`);
+  st.add(`<div class="scb">${list.map((p,i)=>`<div class="pill" id="tb${i}" style="font-size:26px">${A.headHTML(p,54)}<span></span></div>`).join('')}</div>`);
   const hud=ans=>list.forEach((p,i)=>{const e=$('#tb'+i);if(e){e.lastElementChild.textContent=pts.get(p)+(ans&&ans.has(p)?' ✔':'');e.style.background=ans&&ans.has(p)?'#a5ec8f':''}});hud();
   for(let r=0;r<(MG3D.q<1?1:3);r++){ /* a la prova en petit, una sola ronda */
     /* cada bola comença on ha acabat la ronda anterior; només la primera és a l'atzar */const pos=r?list.map((_,i)=>cups.find(c=>c.ball===i).slot):A.shuffle(cups.map((_,i)=>i)).slice(0,n);cups.forEach((c,i)=>{c.slot=i;c.ball=pos.indexOf(i);c.open=0;c.m.position.set(sx(i),6.4,0);c.m.rotation.set(0,0,0)});balls.forEach((b,i)=>{b.position.set(sx(pos[i]),.74,0);b.rotation.set(0,0,0)});nums.forEach(q=>q.visible=false);
@@ -572,7 +572,7 @@ async function gel(list){
     /* cercle al terra: on cauràs quan saltes */
     const mk=new THREE.Mesh(new THREE.RingGeometry(.5,.8,32),new THREE.MeshBasicMaterial({color:col,depthTest:false,transparent:true}));mk.rotation.x=-Math.PI/2;mk.visible=false;S.add(mk);
     return{p,a,g,rg,nm,mk,lives:2,wet:0,safe:0,fly:0,x:t0.x,z:t0.z,y:0,vy:0,jx:0,jz:0,yaw:Math.atan2(-t0.x,-t0.z),air:false,out:false,tile:t0,still:0,sk:rnd(.75,.95)}}),of=new Map(cs.map(c=>[c.p,c]));
-  st.add(`<div class="scb">${cs.map((c,i)=>`<div class="pill" id="py${i}">${A.headHTML(c.p,36)}<span></span></div>`).join('')}</div>`);
+  st.add(`<div class="scb">${cs.map((c,i)=>`<div class="pill" id="py${i}" style="font-size:26px">${A.headHTML(c.p,54)}<span></span></div>`).join('')}</div>`);
   const hud=()=>cs.forEach((c,i)=>{const e=$('#py'+i);if(e){e.lastElementChild.innerHTML=c.out?'fora':`<span style="color:#e8303a">♥${c.lives>1?'♥':'<span style="opacity:.25">♥</span>'}</span>`;e.style.opacity=c.out?.35:1}});
   const SP=3.6,G=24,JV=9;let run=false,tt=0,rt=0,warned=false,auto=0,cheer=0; /* salt: 0,75 s d'aire i sempre 3,6 m de llarg, empenyis poc o molt */
   const jump=c=>{if(!run||c.out||c.air||c.wet>0)return;c.air=true;c.vy=JV;c.fly=Math.hypot(c.jx,c.jz)>.1;A.sfx('hop')};
@@ -669,7 +669,7 @@ async function cadires(list){
     /* estrelletes de marejat: una per ensopegada */
     const sg=new THREE.Group(),sm=new THREE.MeshBasicMaterial({color:'#ffd21f'});for(let q=0;q<2;q++){const s=new THREE.Mesh(new THREE.OctahedronGeometry(.19),sm);s.position.set(q?-.75:.75,0,0);s.scale.y=1.5;sg.add(s)}sg.position.y=3;g.add(sg);
     return{p,a,g,rg,nm,sg,x:Math.cos(h)*RW(n),z:Math.sin(h)*RW(n),y:0,yaw:0,jx:0,jz:0,kx:0,kz:0,v:0,slot:h,trip:0,seat:null,out:false,wins:0,cheer:0,tr:0,sk:rnd(.82,.93),flop:0}}),of=new Map(cs.map(c=>[c.p,c]));
-  st.add(`<div class="scb">${cs.map((c,i)=>`<div class="pill" id="py${i}">${A.headHTML(c.p,36)}<span></span></div>`).join('')}</div>`);
+  st.add(`<div class="scb">${cs.map((c,i)=>`<div class="pill" id="py${i}" style="font-size:26px">${A.headHTML(c.p,54)}<span></span></div>`).join('')}</div>`);
   const hud=()=>cs.forEach((c,i)=>{const e=$('#py'+i);if(e){e.lastElementChild.textContent=c.out?'fora':n===2&&c.wins?'★'.repeat(c.wins):'';e.style.opacity=c.out?.35:1}});
   const fm={},fx=[],bg=kit.ball(10,8),puff=(x,y,z,c,k)=>{for(let i=0;i<k;i++){const m=new THREE.Mesh(bg,fm[c]||(fm[c]=new THREE.MeshBasicMaterial({color:c})));m.userData.keep=1;m.position.set(x,y,z);m.scale.setScalar(rnd(.08,.2));S.add(m);fx.push({m,v:new THREE.Vector3(rnd(-3,3),rnd(2,5),rnd(-3,3)),l:rnd(.3,.6)})}};
   /* mode: 'volta' (sona la música), 'corre' (ha parat) o '' (entre rondes) */
@@ -920,7 +920,7 @@ async function talla(list){
   const solid=(id,loops)=>{const g=new THREE.Group();loops.forEach(p=>{const m=new THREE.Mesh(new THREE.ExtrudeGeometry(new THREE.Shape(p.map(q=>new THREE.Vector2(q[0],q[1]))),{depth:DP,bevelEnabled:false}),matOf(id));m.castShadow=m.receiveShadow=true;g.add(m)});return g};
   const D=5/Math.tan(C.fov*Math.PI/360);let tt=0,parts=[];
   const cs=list.map((p,i)=>({p,i,tot:0,l:null,ok:false,g:null})),of=new Map(cs.map(c=>[c.p,c]));
-  st.add(`<div class="scb">${cs.map((c,i)=>`<div class="pill" id="ty${i}">${A.headHTML(c.p,36)}<span></span></div>`).join('')}</div>`);
+  st.add(`<div class="scb">${cs.map((c,i)=>`<div class="pill" id="ty${i}" style="font-size:26px">${A.headHTML(c.p,54)}<span></span></div>`).join('')}</div>`);
   const hud=(cut)=>cs.forEach((c,i)=>{const e=$('#ty'+i);if(e){e.lastElementChild.textContent=cut?(c.l?'✔':'…'):dec(c.tot)+' %';e.style.background=cut&&c.l?'#a5ec8f':''}});
   const big=new THREE.Group();plate(big,'#1f2d3d');S.add(big);let fig=null,pop=0,cells=[];
   const tick=dt=>{tt+=dt;pop=Math.min(1,pop+dt*2.6);const b=1+2.7*Math.pow(pop-1,3)+1.7*Math.pow(pop-1,2);big.scale.setScalar(3.05*Math.max(.001,b));
@@ -2267,7 +2267,7 @@ async function hole(list,map,num,of3){
   const shoot=(c,ux,uz,k)=>{const v=pow(k);c.b.vx=ux*v;c.b.vz=uz*v;c.sw=0;c.aim=c.q=null;A.sfx(k>.6?'cop':'hop');puff(c.b.x,.2,c.b.z,'#ffffff',4,2)};
   /* ---- marcador: metres que falten ---- */
   if(of3>1)st.add(`<div class="pill" style="left:16px;top:16px;padding:6px 20px;font-size:26px;background:#ffd166">Ronda ${num} de ${of3}</div>`);
-  st.add(`<div class="scb" style="left:50%;transform:translateX(-50%);display:flex;gap:10px">${cs.map((c,i)=>`<div class="pill" style="border-color:${c.col};border-width:4px">${A.headHTML(c.p,34)}<span id="gs${i}" style="min-width:58px;text-align:center"></span></div>`).join('')}</div>`);
+  st.add(`<div class="scb" style="left:50%;transform:translateX(-50%);display:flex;gap:10px">${cs.map((c,i)=>`<div class="pill" style="border-color:${c.col};border-width:4px;font-size:26px">${A.headHTML(c.p,46)}<span id="gs${i}" style="min-width:74px;text-align:center"></span></div>`).join('')}</div>`);
   const hud=()=>cs.forEach((c,i)=>{const e=$('#gs'+i);if(e)e.textContent=c.done?c.place+'r ⛳'.replace('r',['','r','n','r','t','è','è'][c.place]||'è'):Math.ceil(lack(c))+' m'});
   const fm={},fx=[],bg=kit.ball(8,6),puff=(x,y,z,c,k,v)=>{for(let i=0;i<k;i++){const m=new THREE.Mesh(bg,fm[c]||(fm[c]=new THREE.MeshBasicMaterial({color:c})));m.userData.keep=1;m.position.set(x,y,z);m.scale.setScalar(rnd(.07,.18));S.add(m);const u=v||3;fx.push({m,v:new THREE.Vector3(rnd(-u,u),rnd(2,7),rnd(-u,u)),l:rnd(.5,1)})}};
   let run=false,fi=false/* s'ha acabat el temps: només roden les que ja anaven */,tt=0,rt=0,placed=0,ht=0,cheer=0,end=SEC,intro=1,offG=null;
