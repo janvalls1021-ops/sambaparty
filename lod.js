@@ -29,10 +29,10 @@ function pack(g,ix,levels){
   const A=g.attributes.position.count>65535?new Uint32Array(tot):new Uint16Array(tot);A.set(ix);levels.forEach(([,L],i)=>A.set(L,R[i+1].s));
   g.setIndex(new THREE.BufferAttribute(A,1));g.setDrawRange(0,ix.length);return g.userData.lod=R}
 const at=(g,r)=>{g.drawRange.start=r.s;g.drawRange.count=r.n};
-const C=()=>new THREE.Vector3();let v=null,s=null;
+const C=()=>new THREE.Vector3();let v=null,s=null;const vw=new window.THREE.Vector4();
 function before(R0,S,cam){const g=this.geometry,L=g.userData.lod,e=this.matrixWorld.elements,k=Math.hypot(e[0],e[1],e[2]);v=v||C();
   s=this.boundingSphere||g.boundingSphere;v.copy(s.center).applyMatrix4(this.matrixWorld);
-  const d=Math.max(cam.near,v.distanceTo(cam.position)-(this.userData.lodC?0:s.radius*k)),px=cam.projectionMatrix.elements[5]*R0.domElement.height*.5/d*k;
+  const d=Math.max(cam.near,v.distanceTo(cam.position)-(this.userData.lodC?0:s.radius*k)),px=cam.projectionMatrix.elements[5]*R0.getCurrentViewport(vw).w*.5/d*k; /* alçada de la finestra on es dibuixa: amb la pantalla partida és més petita */
   let i=L.length-1;while(i>0&&L[i].cell*px>PX)i--;at(g,L[i])}
 function shade(R0,o,cam,sc,g0,dm){if(!dm.alphaTest)dm.map=null;const g=this.geometry,L=g.userData.lod,e=this.matrixWorld.elements,k=Math.hypot(e[0],e[1],e[2]),tx=(sc.right-sc.left)/3072*3.2/k;
   let i=L.length-1;while(i>0&&L[i].cell>tx)i--;at(g,L[i])}
