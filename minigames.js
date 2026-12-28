@@ -1157,7 +1157,7 @@ window.Minigames={irisWarm,
     X.sfx('zone');if(window.Board3D)Board3D.covered=true; /* l'illa queda quieta des que es comença a tapar: si no, es continuava dibuixant a sota i la transició anava a batzegades */await iris(true,g.name,ctx.sobre);if(ctx.tapat)ctx.tapat();screen(g.name,g.desc,g.color);const parelles=['cec','kart'].includes(g.id),eqs=['corda','volei','tira','comba'].includes(g.id)||parelles&&list.length>3;
     let skipRes;const skipP=new Promise(r=>skipRes=r);
     const doSkip=()=>{halt();skipRes('skip')};
-    const quit=()=>{if(!ctx.practice)return;const o=$('#mgSkip');if(o)o.remove();const b=document.createElement('button');b.textContent='✖ Sortir del joc';b.id='mgSkip';b.style.cssText='position:absolute;bottom:14px;left:18px;z-index:42;min-height:44px;padding:0 18px;font-size:18px;background:#1f2d3d';b.onclick=doSkip;$('#board').appendChild(b)};quit();
+    const quit=()=>{if(!ctx.practice)return;const o=$('#mgSkip');if(o)o.remove();const b=document.createElement('button');b.textContent='✖ Sortir del joc';b.id='mgSkip';b.style.cssText='position:absolute;'+(['mapa','castellers'].includes(g.id)?'top:16px':'bottom:14px')+';left:18px;z-index:42;min-height:44px;padding:0 18px;font-size:18px;background:#1f2d3d';b.onclick=doSkip;$('#board').appendChild(b)};quit();
     /* pantalla de preparació: instruccions, exemple animat i qui està llest */
     const oT=window.setTimeout,oI=window.setInterval;timers=new Set();
     /* els temporitzadors de la xarxa (mqtt/net.js) no s'han d'esborrar en sortir del joc, o el mòbil es queda sense connexió */
