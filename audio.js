@@ -97,7 +97,9 @@ function ffGet(f){return FF[f]||(FF[f]=Object.assign(new Audio('audio/fx/'+f+'.m
 if(!window.QRIN)['dau','compte','encert','error','whoosh','aterra','cop','foto'].forEach(ffGet); /* els fa sonar la tele: un mòbil que entra pel QR no se'ls baixa */
 /* els cops es repeteixen molt: cada vegada una mica més greu o més agut, perquè no sonin tots iguals */
 const VARIA=new Set(['cop','aterra','whoosh']);
-function ff(e){if(!on)return;const a=ffGet(e[0]);if(VARIA.has(e[0])){a.preservesPitch=false;a.playbackRate=.93+Math.random()*.14}a.currentTime=0;a.volume=e[1];a.play().catch(()=>{})}
+/* si el mateix so encara sona, en fa servir un de recanvi (3 com a molt): abans, cada cop tallava en sec l'anterior */
+const MES={};function lliure(f){const a=ffGet(f);if(!VARIA.has(f)||a.paused||a.ended)return a;const L=MES[f]||(MES[f]=[]);let b=L.find(x=>x.paused||x.ended);if(!b&&L.length<3)L.push(b=a.cloneNode());return b||a}
+function ff(e){if(!on)return;const a=lliure(e[0]);if(VARIA.has(e[0])){a.preservesPitch=false;a.playbackRate=.93+Math.random()*.14}a.currentTime=0;a.volume=e[1];a.play().catch(()=>{})}
 window.Sfx={
   /* música de fons a l'illa: la cançó, fluixeta i en bucle */
   start(){ac();track('tauler')},
