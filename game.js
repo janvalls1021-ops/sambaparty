@@ -422,14 +422,14 @@ async function dinoDice(p){
 let UIN=Date.now();
 function send(p,m){if(p.bot)return;if(m&&m.t==='ui'){m.n=++UIN;p.lastUI=m;p.uiAt=Date.now()}if(p.conn&&p.conn.open)try{p.conn.send(m)}catch(e){}}
 function ui(p,mode,data){p._mode=mode;const e=mode==='watch'&&emoSt(p);send(p,Object.assign({t:'ui',mode},e?{emo:e}:null,data||{}))}
-/* (el camp n és de la xarxa: aquí q = càrregues) balls i reaccions mentre no et toca: tres càrregues que es tornen a omplir soles (una cada 20 s), i com a molt tres ninots alhora */
-const EMO={max:3,cada:20000,alhora:3};
+/* (el camp n és de la xarxa: aquí q = càrregues) balls i reaccions mentre no et toca: tres càrregues que es tornen a omplir soles (una cada 20 s). Poden ballar tots alhora */
+const EMO={max:3,cada:20000};
 function emoSt(p){if(p.bot||!window.Ball||!window.Board3D||!Board3D.ready)return null;const now=Date.now();p.emN=p.emN===undefined?EMO.max:Math.min(EMO.max,p.emN+(now-p.emT)/EMO.cada);p.emT=now;const n=Math.floor(p.emN+1e-6);
   return{v:Board3D.veu(p)?1:0,q:n,s:n<EMO.max?Math.max(0,Math.round((1-(p.emN-n))*EMO.cada/100)/10):0,b:Ball.balla(p)?1:0}}
 function emoSend(p,e){p.emK=[e.v,e.q,e.b].join();if(p.lastUI&&p.lastUI.mode==='watch')p.lastUI.emo=e;send(p,Object.assign({t:'emoS'},e))}
 function emoTic(){if(G)G.players.forEach(p=>{if(p.bot||p._mode!=='watch')return;const e=emoSt(p);if(e&&[e.v,e.q,e.b].join()!==p.emK)emoSend(p,e)})}
-function emo(p,k){if(!G||p._mode!=='watch')return;let e=emoSt(p);if(!e)return;const ple=!e.b&&Ball.quants()>=EMO.alhora;
-  if(e.v&&!e.b&&!ple&&e.q>0&&Ball.tauler(p,k)){p.emN-=1;e=emoSt(p)}emoSend(p,Object.assign(e,ple?{x:1}:null))}
+function emo(p,k){if(!G||p._mode!=='watch')return;let e=emoSt(p);if(!e)return;
+  if(e.v&&!e.b&&e.q>0&&Ball.tauler(p,k)){p.emN-=1;e=emoSt(p)}emoSend(p,e)}
 function uiAll(mode,data,except){G.players.forEach(p=>{if(p!==except)ui(p,mode,data)})}
 function waitAct(p,a,auto,ms){
   return new Promise(res=>{
@@ -954,10 +954,9 @@ function emoFill(box){const R=box.querySelector('.emR'),L=Ball[emG];box.querySel
   R.innerHTML=Object.entries(L).map(([k,x])=>`<button type="button" data-k="${k}"><i></i>${esc(x.n)}</button>`).join('');
   R.querySelectorAll('button').forEach(b=>b.onclick=()=>!b.closest('.no')&&window.phoneSend&&phoneSend({t:'emo',k:b.dataset.k}));
   const c=window.ME_INFO&&charOf(ME_INFO);if(c)Ball.icons(c,L,(k,u)=>{const i=R.querySelector(`[data-k=${k}] i`);if(i)i.innerHTML=`<img src="${u}" alt="">`}).catch(e=>console.warn(e))}
-function emoPaint(e){const W=document.querySelector('#pGame .emoW');if(!W||!e)return;W.classList.toggle('no',!e.v||e.q<1||!!e.b||!!e.x);
+function emoPaint(e){const W=document.querySelector('#pGame .emoW');if(!W||!e)return;W.classList.toggle('no',!e.v||e.q<1||!!e.b);
   W.querySelectorAll('.emN i').forEach((i,j)=>{i.className=j<e.q?'ple':'';const b=i.firstChild;b.style.animation='none';if(j===e.q&&e.s){void b.offsetWidth;b.style.animation=`emF ${EMO.cada}ms linear ${Math.round(e.s*1000-EMO.cada)}ms both`}});
-  W.querySelector('small').textContent=e.b?'Som-hi!':!e.v?'Ara no surts a la tele':e.x?'Ara ja en ballen tres':e.q<1?'Agafa aire…':e.q===1?'Te’n queda 1':'Te’n queden '+e.q;
-  if(e.x)setTimeout(()=>emoPaint(Object.assign({},e,{x:0})),1500)}
+  W.querySelector('small').textContent=e.b?'Som-hi!':!e.v?'Ara no surts a la tele':e.q<1?'Agafa aire…':e.q===1?'Te’n queda 1':'Te’n queden '+e.q}
 function phoneInit(box){if(box._fit)return;
   /* amb la pantalla girada pel CSS, el navegador no sap lliscar la llista: es mou aquí amb el dit, i segueix una mica en deixar-la anar. Si s'ha lliscat, no es prem cap botó */
   {let x=null,v=0,far=0,run=0,slid=0;const can=e=>e.touches.length===1&&innerHeight>innerWidth&&!document.body.classList.contains('dret')&&box.scrollHeight>box.clientHeight+1&&!e.target.closest('.lnd');
