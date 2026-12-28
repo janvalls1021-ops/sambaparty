@@ -148,9 +148,9 @@ function smooth(R){const THREE=window.THREE,draw=R.render,sz=new THREE.Vector2()
     queueMicrotask(()=>{wait=false;const on=R.getScissorTest();R.getViewport(vp);R.setScissorTest(false);R.setViewport(0,0,R.domElement.width/R.getPixelRatio(),R.domElement.height/R.getPixelRatio());pass();R.setScissorTest(on);R.setViewport(vp)})};
   return R}
 /* nitidesa segons el moment (R.esc, vegeu smooth): si es perden dos fotogrames gairebé seguits, un 6 % menys; quan fa estona que va fi, torna a pujar de mica en mica.
-   Si pujar fa perdre fotogrames, triga cada cop més a tornar-ho a provar. Si ni a baix de tot (70 %) no hi ajuda, el problema no és la gràfica: mida plena i no es toca en un minut */
-function ritme(R){let last=0,m=0,ok=0,cd=0,fins=0,puja=0,espera=1500,baix=0;return now=>{const g=now-last;last=now;if(g<=0||g>90)return;const mal=g>21.5;m=m*.94+(mal?1:0);ok=mal?0:ok+1;if(cd>0)cd--;
-    if(m>1.5&&!cd&&now>fins){if(now-puja<1500)espera=Math.min(16000,espera*2);if(R.esc>.7){R.esc=Math.max(.7,R.esc-.06);m=0;cd=10;baix=0;fins=0}else if(++baix>6){R.esc=1;fins=now+60000;baix=0}else{cd=30;m=0}}
+   Si pujar fa perdre fotogrames, triga cada cop més a tornar-ho a provar. Si ni a baix de tot (70 %) no hi ajuda, el problema no és la gràfica: mida plena i no es toca en un minut (i cada cop més: una tele a 30 Hz mai no arribaria als 60) */
+function ritme(R){let last=0,m=0,ok=0,cd=0,fins=0,puja=0,espera=1500,baix=0,cau=60000;return now=>{const g=now-last;last=now;if(g<=0||g>90)return;const mal=g>21.5;m=m*.94+(mal?1:0);ok=mal?0:ok+1;if(cd>0)cd--;
+    if(m>1.5&&!cd&&now>fins){if(now-puja<1500)espera=Math.min(16000,espera*2);if(R.esc>.7){R.esc=Math.max(.7,R.esc-.06);m=0;cd=10;baix=0;fins=0}else if(++baix>6){R.esc=1;fins=now+cau;cau*=4;baix=0}else{cd=30;m=0}}
     else if(R.esc<1&&ok>45&&ok*16>espera&&!cd){R.esc=Math.min(1,R.esc+.02);puja=now;cd=20}}}
 /* pedra petita repetida centenars de cops i vista de lluny (2 o 3 píxels): amb una quarta part dels triangles es veu igual */
 function lite(g){const n=g.attributes.position.count,ix=g.index?g.index.array:Uint32Array.from({length:n},(_,i)=>i);if(ix.length<180)return g;if(!g.boundingSphere)g.computeBoundingSphere();const o=reduce(g,ix,g.boundingSphere.radius*.75);if(o.length<36||o.length>ix.length*.6)return g;
