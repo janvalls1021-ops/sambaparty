@@ -1417,7 +1417,7 @@ async function kart(list){
   /* ---- finestres: dues columnes, o quatre quadres si hi ha tres equips (al quart, el mapa) ---- */
   const VW=nt===1?[[0,0,1,1]]:nt===2?[[0,0,.5,1],[.5,0,.5,1]]:[[0,0,.5,.5],[.5,0,.5,.5],[0,.5,.5,.5]],pc=v=>v*100+'%',petit=nt===3;C.fov=nt===2?64:54;C.far=520;
   const hud=VW.slice(0,nt).map((v,e)=>{const d=st.add(`<div style="position:absolute;left:${pc(v[0])};top:${pc(v[1])};width:${pc(v[2])};height:${pc(v[3])};box-sizing:border-box;border:4px solid ${CO[e]};overflow:hidden;color:#fff;font-family:'Titols'">
-      <div class="po" style="position:absolute;left:16px;top:8px;font-size:${petit?52:78}px;line-height:1;text-shadow:var(--relleu)"></div><div class="vo" style="position:absolute;left:18px;top:${petit?66:92}px;font-size:${petit?22:28}px;text-shadow:var(--relleu)"></div>
+      <div class="po" style="position:absolute;left:16px;top:8px;font-size:${petit?52:78}px;line-height:1;text-shadow:var(--relleu)"></div><div class="vo" style="position:absolute;left:18px;top:${petit?66:92}px;font-size:${petit?30:36}px;text-shadow:var(--relleu)"></div>
       <div class="ob" style="position:absolute;right:16px;top:14px;width:${petit?70:104}px;height:${petit?70:104}px;border-radius:24px;background:#fff8e8;border:5px solid #1f2d3d;display:grid;place-items:center;font-size:${petit?42:64}px;line-height:1;box-shadow:0 5px 0 rgba(31,45,61,.4)"></div>
       <div class="qu" style="position:absolute;${e===1&&nt===2?'right':'left'}:14px;bottom:${e===(nt===2?0:2)?74:14}px;display:grid;gap:6px;justify-items:${e===1&&nt===2?'end':'start'}"></div>
       <div class="ms" style="position:absolute;left:0;right:0;top:24%;text-align:center;font-size:clamp(28px,${petit?3:3.6}vw,66px);line-height:1.05;text-shadow:var(--relleu)"></div></div>`),q=s=>d.querySelector(s);return{d,po:q('.po'),vo:q('.vo'),ob:q('.ob'),qu:q('.qu'),ms:q('.ms')}});
@@ -1433,7 +1433,7 @@ async function kart(list){
   const eq=cs.filter(c=>!c.ogre),of=new Map();eq.forEach(c=>c.mem.forEach(p=>of.set(p,c)));
   /* qui condueix primer: qui l'última vegada no ho va fer; si van iguals, a l'atzar. A la prova, cada volta comença un altre */
   const sh=PR0?(kart.k=(kart.k||0)+1):0;eq.forEach(c=>{const l=PR0?c.mem:A.shuffle([...c.mem]).sort((a,b)=>(a.kaR||0)-(b.kaR||0));c.ord=l.map((_,i)=>l[(i+sh)%l.length]);if(!PR0)c.mem.forEach(p=>p.kaR=p===c.ord[0]?1:-1)});
-  const rols=c=>{c.dr=c.ord[0];c.cp=c.ord.slice(1);c.jx=c.db=0;put(c.h.qu,[[c.dr,'🕹️'],...c.cp.map(p=>[p,'🎯'])].map(([p,i])=>`<div class="pill" style="position:static;font-size:${petit?16:20}px">${A.headHTML(p,petit?28:38)}<span>${esc(p.name)} ${i}</span></div>`).join(''));
+  const rols=c=>{c.dr=c.ord[0];c.cp=c.ord.slice(1);c.jx=c.db=0;put(c.h.qu,[[c.dr,'🕹️'],...c.cp.map(p=>[p,'🎯'])].map(([p,i])=>`<div class="pill" style="position:static;font-size:${petit?24:28}px">${A.headHTML(p,petit?40:48)}<span>${esc(p.name)} ${i}</span></div>`).join(''));
     A.mg(c.dr,{g:'kart',r:'c',nm:c.cp.map(p=>p.name).join(' i '),col:CO[c.e]});c.cp.forEach(p=>A.mg(p,{g:'kart',r:'p',nm:c.dr.name,col:CO[c.e],it:c.it}))};
   const objecte=c=>c.cp.forEach(p=>raw(p,{it:c.ru>0?'?':c.it||''}));
   /* ---- caixes, plàtans i cocos ---- */
