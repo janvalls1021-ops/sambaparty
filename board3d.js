@@ -1846,7 +1846,7 @@ window.Board3D={
   fit(w,ms,r){if(!ms||!r)return;const q=this._quality(w),b=Math.min(2,devicePixelRatio||1),px=innerWidth*innerHeight;let l=q.top||(q.top===0?0:-2);
     while(l<3&&(ms*(b*QL[l]/r)**2>(l<0?8:13)||l<0&&px*(b*QL[l])**2>3.7e6))l++;
     /* la prova es dibuixa petita i, amb poca feina, la gràfica va a mig gas: el càlcul surt massa alt. Pot fer el joc més nítid, mai més borrós; d'abaixar-la ja se n'ocupa tune, amb la partida de debò */
-    if(l>0)l=Math.min(l,q.top?q.lvl:Math.max(0,q.lvl-1)); /* si va quedar abaixada un altre dia (potser per culpa d'un altre programa), es torna a provar un graó més */if(l!==q.lvl)this._setQ(w,l)},
+    if(l>0)l=Math.min(l,q.top||q.lvl<2?q.lvl:q.lvl-1); /* si va quedar molt abaixada un altre dia (potser per culpa d'un altre programa), es torna a provar un graó més */if(l!==q.lvl)this._setQ(w,l)},
   /* la pantalla està tapada (cercle negre): ara es pot canviar la nitidesa del tauler sense que es noti */
   settle(){const q=this._q&&this._q.b;if(!this.ready||!q||q.next==null)return;this._setQ('b',q.next);R.setPixelRatio(this.pr())},
   /* a la sala, amb l'illa acabada: quant triga a dibuixar-se la vista general amb cada nitidesa. Es queda la més alta que va fluida */
