@@ -142,7 +142,7 @@ function irisFoto(cv){
 function irisEl(){css();let el=$('#iris');if(!el){el=document.createElement('div');el.id='iris';el.innerHTML='<canvas></canvas><div class="il"></div><div class="vl"></div><div class="ll"></div><div class="it"></div>';el.children[1].style.backgroundImage=`url(mgv/illa.webp),url(${ILLA})`;$('#board').appendChild(el)}return el}
 /* la imatge de l'illa es carrega a la sala: fer-ho a la primera ronda aturava la transició */
 let illa;function irisWarm(){illa=new Image();illa.src='mgv/illa.webp';illa.decode().catch(()=>{})}
-async function iris(close,title,sobre){
+async function iris(close,title,sobre,viu){ /* viu: s'obre sobre l'escena en directe, sense foto (la cinemàtica dels equips ja es mou) */
   const el=irisEl();
   const [ft,il,vl,ll,it]=el.children,id=el._n=(el._n||0)+1,ms=750,cl=k=>Math.max(0,Math.min(1,k)),B=window.Board3D||{};let t0=performance.now(),hi=false;
   const set=k=>{const e=k<.5?4*k*k*k:1-(2-2*k)**3/2,x=cl((e-.25)/.5);el.style.visibility=e>0?'visible':'hidden';
@@ -150,7 +150,7 @@ async function iris(close,title,sobre){
   /* abans d'obrir, espera (0,8 s com a molt, o 2,5 si encara no s'ha dibuixat res) que l'escena estigui preparada i la imatge vagi fina: si no, el muntatge es menjava l'animació. El títol s'hi queda mentrestant */
   if(!close){const m=t0;let p=t0,ok=0;while(ok<2&&p-m<(window.MG3D&&MG3D.busy()?2500:800)){await new Promise(requestAnimationFrame);const n=performance.now();ok=n-p<40&&!(window.MG3D&&MG3D.busy())?ok+1:0;p=n}if(el._n!==id)return}
   if(close){if(el._v)el._v.cancel();el._v=il.animate({rotate:['-2deg','2deg']},{duration:7000,fill:'both'})} /* l'illa no para mai de moure's a poc a poc */
-  hi=irisFoto(ft);B.tapat=true;it.classList.add('out');await new Promise(requestAnimationFrame);t0=performance.now();
+  hi=!viu&&irisFoto(ft);B.tapat=true;it.classList.add('out');await new Promise(requestAnimationFrame);t0=performance.now();
   await new Promise(res=>{const f=now=>{if(el._n!==id)return res();const k=cl((now-t0)/ms);set(close?k:1-k);if(k<1)requestAnimationFrame(f);else res()};requestAnimationFrame(f)});
   if(el._n!==id)return;
   if(!title)B.tapat=false; /* amb títol, el tauler no es dibuixa fins que s'ha llegit: l'illa el tapa i les lletres anaven a batzegades */
@@ -867,6 +867,12 @@ function demoHTML(type){
 }
 /* atura el joc que hi hagi en marxa: tot el que esperava queda tallat i els seus temporitzadors, esborrats */
 function halt(){EPOCH++;stop();timers.forEach(t=>{clearTimeout(t);clearInterval(t)});timers.clear()}
+/* espera (2,5 s com a molt) que l'escena del joc ja s'hagi dibuixat */
+async function aPunt(){const t=performance.now();let ok=0;while(ok<2&&performance.now()-t<2500){await new Promise(requestAnimationFrame);ok=$('#s3')&&!MG3D.busy()?ok+1:0}}
+/* deixa quieta a la pantalla l'última imatge del que es veu (amb els rètols) mentre a sota es prepara el que ve. Torna com treure-la */
+function tapaFoto(){let f=null;try{f=MG3D.foto()}catch(e){console.warn('foto',e)}if(!f)return null;
+  const o=document.createElement('div'),c=document.createElement('canvas'),h=$('#s3 .hud');o.style.cssText='position:absolute;inset:0;z-index:46;overflow:hidden';c.width=f.width;c.height=f.height;c.getContext('2d').drawImage(f,0,0);c.style.cssText='position:absolute;inset:0;width:100%;height:100%';
+  o.appendChild(c);if(h){const k=h.cloneNode(true);k.querySelectorAll('*').forEach(e=>e.style.animation='none');o.appendChild(k)}o.id='tapa';$('#board').appendChild(o);return()=>o.remove()}
 /* deixa la pantalla del joc a punt (els concursos, amb el plató) */
 function setStage(g,list){MG3D.id=g.id;
   const prop={banderes:'btn',mesmenys:'btn',calcula:'keys',color:'easel',dibuixa:'sign',mentider:'sign'}[g.id];
@@ -874,7 +880,7 @@ function setStage(g,list){MG3D.id=g.id;
 /* pantalla d'explicació. A l'esquerra corre el joc de debò, en petit, i tothom el pot provar amb el mòbil tantes vegades com vulgui;
    quan tots han premut «Estic llest!» la prova s'atura i comença la partida. No compta cap punt */
 async function readyScreen(g,list){
-  const h=HOW[g.id]||{d:'tap',t:[g.desc]};if(window.Sfx&&Sfx.jingle)Sfx.jingle('entrada');
+  const h=HOW[g.id]||{d:'tap',t:[g.desc]};aPunt().then(()=>{if(!over&&window.Sfx&&Sfx.jingle)Sfx.jingle('entrada')});
   if(!$('#demoCss')){const st=document.createElement('style');st.id='demoCss';st.textContent=DEMO_CSS;document.head.appendChild(st)}
   const ready=new Set(),M=$('#mg'),B=$('#board');
   const pl=()=>list.map(p=>`<div class="ipl"><span class="ihd" style="background:${p.color}">${charOf(p)?`<img src="${charOf(p).round}" alt="" style="width:100%;height:100%;display:block">`:esc(p.name[0])}</span><span class="itag ${ready.has(p)?'ok':''}">${ready.has(p)?'LLEST ✓':esc(p.name)}</span></div>`).join('');
@@ -914,7 +920,7 @@ async function readyScreen(g,list){
         if(f){c.width=f.width;c.height=f.height;c.getContext('2d').drawImage(f,0,0);c.style.cssText='position:absolute;inset:0;width:100%;height:100%';q.appendChild(c)}
         I.style.zIndex=45}clearInterval(iv);clearTimeout(tm);removeEventListener('resize',place);halt();MG3D.end();PRAC=onReady=null;MG3D.q=1;if(!tapa)I.remove();bd.remove();
       list.forEach(p=>{delete p.mgLabel;delete p.mgTie;delete p.mgRes;delete p.mgRec});M.classList.remove('prac','show');M.style.transform=M.style.borderRadius=M.style.visibility='';screen(g.name,g.desc,g.color)},
-    async obre(){const t=performance.now();let ok=0;while(ok<2&&performance.now()-t<2500){await new Promise(requestAnimationFrame);ok=$('#s3')&&!MG3D.busy()?ok+1:0}I.remove()}};
+    async obre(){await aPunt();I.remove()}};
 }
 /* ===== més repertori perquè no es repeteixi ===== */
 EST.push(
@@ -1148,7 +1154,7 @@ window.Minigames={irisWarm,
     const g=forced?GAMES.find(x=>x.id===forced)||GAMES[0]:pool[Math.floor(Math.random()*pool.length)];
     list.forEach(p=>{delete p.mgTie;delete p.mgRes;delete p.mgRec;delete p.mgEq;if(!ctx.duel)delete p.mgDau});/* duel per equips: els equips ja vénen triats */if(ctx.equips)ctx.equips.forEach((t,e)=>t.forEach(p=>p.mgEq=e));played.delete(g.id);played.add(g.id); /* al final de la llista: l'últim jugat */
     last=[g.id,...last].slice(0,2);CURG=g.id;
-    X.sfx('zone');if(window.Board3D)Board3D.covered=true; /* l'illa queda quieta des que es comença a tapar: si no, es continuava dibuixant a sota i la transició anava a batzegades */await iris(true,g.name,ctx.sobre);if(ctx.tapat)ctx.tapat();screen(g.name,g.desc,g.color);const parelles=['cec','kart'].includes(g.id),eqs=['corda','volei','tira','comba'].includes(g.id)||parelles&&list.length>3;if(!eqs)await iris(false);
+    X.sfx('zone');if(window.Board3D)Board3D.covered=true; /* l'illa queda quieta des que es comença a tapar: si no, es continuava dibuixant a sota i la transició anava a batzegades */await iris(true,g.name,ctx.sobre);if(ctx.tapat)ctx.tapat();screen(g.name,g.desc,g.color);const parelles=['cec','kart'].includes(g.id),eqs=['corda','volei','tira','comba'].includes(g.id)||parelles&&list.length>3;
     let skipRes;const skipP=new Promise(r=>skipRes=r);
     const doSkip=()=>{halt();skipRes('skip')};
     const quit=()=>{if(!ctx.practice)return;const o=$('#mgSkip');if(o)o.remove();const b=document.createElement('button');b.textContent='✖ Sortir del joc';b.id='mgSkip';b.style.cssText='position:absolute;bottom:14px;left:18px;z-index:42;min-height:44px;padding:0 18px;font-size:18px;background:#1f2d3d';b.onclick=doSkip;$('#board').appendChild(b)};quit();
@@ -1161,8 +1167,10 @@ window.Minigames={irisWarm,
     try{
       let r0;
       /* els equips surten abans de la prova: valen per a la prova i per a la partida */
-      if(eqs){let ob=false;const obre=()=>{if(!ob){ob=true;iris(false)}};r0=await Promise.race([MG3D.equips(list,obre,parelles).catch(e=>{if(e!==SKIP)console.warn('equips',e)}),skipP]);obre();MG3D.end();screen(g.name,g.desc,g.color)}
-      let rs;if(r0!=='skip'){rs=await readyScreen(g,list);r0=await Promise.race([rs.done,skipP]);rs.close(r0!=='skip')}
+      if(eqs){let ob=false;const obre=()=>{if(!ob){ob=true;iris(false,null,null,true)}};r0=await Promise.race([MG3D.equips(list,obre,parelles).catch(e=>{if(e!==SKIP)console.warn('equips',e)}),skipP]);obre();var fi=r0!=='skip'&&tapaFoto();MG3D.end();screen(g.name,g.desc,g.color)}
+      /* el cercle no s'obre fins que la targeta de la prova ja hi és: abans s'obria sobre una pantalla buida i la targeta hi saltava després.
+         Als jocs per equips, l'última imatge de la cinemàtica es queda fins llavors, i es passa a la targeta de cop */
+      let rs;if(r0!=='skip'){rs=await readyScreen(g,list);if(fi)aPunt().then(fi);else iris(false);r0=await Promise.race([rs.done,skipP]);rs.close(r0!=='skip')}
       if(r0!=='skip'){mgAll(list,{g:'msg',msg:'Comença la partida! Mira la tele'})}
       if(r0!=='skip'&&window.Sfx&&Sfx.mg)Sfx.mg(g.id); /* la música del minijoc comença quan es comença a jugar */
       if(r0!=='skip')setStage(g,list);
@@ -1172,10 +1180,10 @@ window.Minigames={irisWarm,
     if(ranked==='skip'){EPOCH++;timers.forEach(t=>{clearTimeout(t);clearInterval(t)});ranked=shuffle(list);ranked.forEach(p=>{p.mgLabel='—';delete p.mgRes});ranked.ties=[];mgAll(list,{g:'msg',msg:'Joc saltat'})}
     else{ranked.forEach(p=>{if(!p.mgRes&&/^(\d+ (punts?|vid(a|es))|Fora a la ronda \d+)$/.test(p.mgLabel||''))p.mgRes=p.mgLabel}); /* als jocs de punts, al podi hi surten els punts */ranked.ties=findTies(ranked);if(ctx.records)await newRecord(g,list)}
     stop();
-    /* del joc a la classificació s'hi va directe, sense transició: podiumRow surt tot seguit. L'illa es dibuixa un cop aquí perquè ja hi sigui, ben posada, al darrere */
-    const B=window.Board3D,direct=podi()&&!(X.practice&&ranked.every(p=>p.mgLabel==='—'));if(!direct)await iris(true);
-    if(B)B.covered=false;if(direct&&B){if(B.settle)B.settle();if(B.foto)B.foto()}
-    closeScreen();MG3D.end();if(!direct)iris(false);
+    /* del joc a la classificació, o a l'illa després d'un duel, s'hi va directe, sense transició. L'illa es dibuixa un cop aquí perquè ja hi sigui, ben posada, al darrere */
+    const B=window.Board3D;{const el=$('#iris');if(el){el._n=(el._n||0)+1;el.style.visibility='hidden'}} /* si s'ha saltat el joc quan el cercle encara s'obria */
+    if(B){B.covered=B.tapat=false;if(B.settle)B.settle();if(B.foto)B.foto()}
+    closeScreen();MG3D.end();
     return ranked;
   },
   onAct(p,d){if(['choice','number','color','map','text'].includes(d.a))hit(p);

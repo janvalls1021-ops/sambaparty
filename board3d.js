@@ -2075,7 +2075,7 @@ window.Board3D={
       if(u.boat){o.position.x=460*Math.cos(t*.02);o.position.z=345*Math.sin(t*.02);o.rotation.y=-t*.03;o.position.y=Math.sin(t*1.4)*.5}
     });
     smokes.forEach(s=>{s.userData.t=(s.userData.t+dt*.12)%1;const k=s.userData.t;s.position.set(VC.x+Math.sin(k*5+s.id)*4+k*10,H(VC.x,VC.z)+6+k*45,VC.z+Math.cos(k*4+s.id)*4);s.scale.setScalar(.6+k*2.4);s.material.opacity=.7*(1-k)});
-    clouds.forEach((c,i)=>{c.position.x+=dt*(2+i*.3);if(c.position.x>650)c.position.x=-650});
+    clouds.forEach((c,i)=>{c.position.x+=dt*(2+i*.3);if(c.position.x>650)c.position.x=-650;/* si la càmera hi passa a prop, el núvol s'esvaeix: si no, tapava mitja pantalla */const o=.92*Math.max(0,Math.min(1,(c.position.distanceTo(C.position)-150)/130)),m=c.children[0].material;if(m.opacity!==o){m.opacity=o;c.visible=o>.01}});
     if(POP)POP.tick(dt,t);
     if(LIANA){LIANA.tick(dt,t,this._fr<5||this._castCull(LIANA.vine,C));this._cn=-1} /* _cn: la càmera encara s'ha de moure; les ombres la tornen a mirar */
     if(window.Ball){Ball.tic(dt,this);if(this._fr%24===0&&window.Game&&Game.emoTic)Game.emoTic()}

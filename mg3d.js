@@ -10,7 +10,7 @@ let A=null,R=null,CUR=null,GM=null; /* GM: rellotge de la gràfica (lod.js) */co
 /* ---------- escenari: un sol motor per a tots els jocs ---------- */
 function css(){if($('#s3css'))return;const st=document.createElement('style');st.id='s3css';st.textContent=`
 #s3{position:absolute;inset:0;overflow:hidden;background:#8fd3f5}#s3 canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-#s3 .hud{position:absolute;inset:0;pointer-events:none;font-family:Nunito,sans-serif}
+:is(#s3,#tapa) .hud{position:absolute;inset:0;pointer-events:none;font-family:Nunito,sans-serif}
 #s3 .pill{position:absolute;display:flex;align-items:center;gap:8px;background:#fff8e8;color:#1f2d3d;border:3px solid #1f2d3d;border-radius:99px;padding:3px 14px 3px 4px;font:400 20px "Titols";box-shadow:0 4px 0 rgba(31,45,61,.35);white-space:nowrap}
 #s3 .ttl3{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);font:400 clamp(44px,7vw,104px)/1.05 "Titols";color:#fff;text-shadow:var(--relleu);text-align:center;width:90%;animation:t3 .4s cubic-bezier(.2,.8,.3,1)}
 #s3 .ttl3 small{display:block;font-size:.42em;margin-top:.25em;text-shadow:var(--relleu)}
@@ -23,7 +23,7 @@ function css(){if($('#s3css'))return;const st=document.createElement('style');st
 #s3 .pol{background:#fffdf6;border:3px solid #1f2d3d;border-radius:6px;padding:10px 10px 6px;box-shadow:0 10px 18px rgba(0,0,0,.35);font:400 22px "Titols";color:#1f2d3d;display:grid;gap:6px;animation:t3c .5s cubic-bezier(.2,1.5,.4,1) backwards}@keyframes t3c{from{transform:scale(0) rotate(40deg)}}
 #s3 .flash{position:absolute;inset:0;background:#fff;animation:fl3 .35s forwards}@keyframes fl3{from{opacity:.75}to{opacity:0}}
 #mg.p3{background:#8fd8f7!important}#mg.p3::before,#mg.p3 .mgFoot{display:none!important}#mg.p3 .mgBody{z-index:1;padding:10px 18px 26px!important;overflow:visible}#mg.p3 .timer{bottom:8px!important}#mg.p3 #mgSecs{bottom:20px!important;right:14px!important}
-#s3 .eqN,#s3 .eqV{position:absolute;font-family:"Titols",sans-serif;font-weight:400;line-height:1;color:#fff;text-shadow:var(--relleu);white-space:nowrap;translate:-50% -50%;animation:eqC .3s cubic-bezier(.5,0,.9,.6) both}#s3 .eqN{top:10%}#s3 .eqV{top:47%}@keyframes eqC{0%{opacity:0;transform:scale(2.6)}45%{opacity:1;transform:scale(1)}65%{transform:scale(1.07,.93)}to{transform:none}}
+:is(#s3,#tapa) :is(.eqN,.eqV){position:absolute;font-family:"Titols",sans-serif;font-weight:400;line-height:1;color:#fff;text-shadow:var(--relleu);white-space:nowrap;translate:-50% -50%;animation:eqC .3s cubic-bezier(.5,0,.9,.6) both}:where(#s3,#tapa) .eqN{top:10%}:where(#s3,#tapa) .eqV{top:47%}@keyframes eqC{0%{opacity:0;transform:scale(2.6)}45%{opacity:1;transform:scale(1)}65%{transform:scale(1.07,.93)}to{transform:none}}
 #s3 .scb{position:absolute;left:16px;top:16px;display:grid;gap:8px}#s3 .scb .pill{position:static}.scb .pill>span:last-child:empty{display:none}.scb .pill:has(>span:last-child:empty){padding-right:4px;justify-self:start}`;document.head.appendChild(st)}
 /* les textures d'un joc (noms, cartells, terra) s'alliberen en acabar: si no, cada joc en deixava una trentena a la gràfica. La que surt en un segon joc és compartida i ja no es toca més */
 /* textures que han pujat a la gràfica durant aquest joc: també s'han d'alliberar les que ja no són a l'escena (rètols canviats a mitja partida) */
@@ -61,7 +61,7 @@ function stage(o){
 const title=(st,h)=>{const e=st.add(`<div class="ttl3">${h}</div>`);return()=>e.remove()};
 const play=(ms,fn)=>A.loop(ms,fn);
 async function count(st,fn){for(const n of['3','2','1','Som-hi!']){A.sfx(n==='Som-hi!'?'go':'tick');const off=title(st,n);await play(n==='Som-hi!'?450:700,fn);off()}}
-async function results(st,rows,ms,fn,mig){st.hud.innerHTML='';/* mig: taula entre rondes. La del final només surt si després no ve el podi */if(!mig&&A.podi()){await play(900,fn);return}st.add(`<div class="res">${rows.map((r,i)=>`<div><span>${r.n||i+1}</span>${A.headHTML(r.p,44)}<span>${A.esc(r.p.name)}</span><span>${A.esc(r.txt)}</span></div>`).join('')}</div>`);A.sfx('good');await play(ms,fn)}
+async function results(st,rows,ms,fn,mig){if(!mig&&st.ja)return;/* el joc ja ha ensenyat el resultat: cap a la classificació */st.hud.innerHTML='';/* mig: taula entre rondes. La del final només surt si després no ve el podi */if(!mig&&A.podi()){await play(900,fn);return}st.add(`<div class="res">${rows.map((r,i)=>`<div><span>${r.n||i+1}</span>${A.headHTML(r.p,44)}<span>${A.esc(r.p.name)}</span><span>${A.esc(r.txt)}</span></div>`).join('')}</div>`);A.sfx('good');await play(ms,fn)}
 /* resultat sense punts: l'ordre i què ha fet cadascú (p.mgRes: metres, segons, alçada...; f, si a la taula hi va un text més llarg que al podi).
    Qui empata (mateix mgLabel) té el mateix número */
 /* quant s'ha desviat de l'objectiu, amb d decimals */
@@ -424,7 +424,7 @@ async function drac(list){
     rows.forEach(q=>tot.set(q.p,tot.get(q.p)+q.s));rows.sort((a,b)=>a.s-b.s);
     const c=n<=3?n:n<=8?Math.ceil(n/2):4,w=Math.min(620,(W-80)/c-24,((H-60)/Math.ceil(n/c)-96)*C.aspect);
     const pan=st.add(`<div style="position:absolute;inset:0;background:rgba(20,40,60,.35);display:grid;grid-template-columns:repeat(${c},auto);gap:18px;justify-content:center;align-content:center;padding:20px">${rows.map((q,i)=>`<div class="pol" style="width:${w}px;box-sizing:border-box;rotate:${(i%2?1:-1)*(1+i%3)*.6}deg;animation-delay:${i*.55}s">${q.u?`<img src="${q.u}" alt="" style="width:100%;display:block">`:`<div style="aspect-ratio:${C.aspect};background:#33414f"></div>`}<span style="display:flex;align-items:center;gap:8px"><span style="flex:none">${A.headHTML(q.p,48)}</span><span style="flex:1;min-width:0;line-height:1.05">${A.esc(q.p.name)}<br><small style="font-size:18px;color:${q.s>50?'#2ea84f':q.s?'#e08a00':'#e8484f'}">${q.msg}</small></span><span style="text-align:right;line-height:1"><b style="font:400 38px 'Titols';color:${q.s>50?'#2ea84f':q.s?'#e08a00':'#e8484f'}">+${q.s}</b>${r?`<br><small style="font-size:18px">Total ${tot.get(q.p)}</small>`:''}</span></span></div>`).join('')}</div>`);
-    let k=0;await play(2800+n*550,(dt,el)=>{calm(dt);st.render();while(k<n&&el>=k*550){const q=rows[k++];A.sfx(k===n&&q.s?'good':'hop');A.mg(q.p,{g:'foto',im:q.m||'',s:q.s,msg:q.msg,sum:r?tot.get(q.p):null})}});pan.remove()}
+    let k=0;await play(2800+n*550,(dt,el)=>{calm(dt);st.render();while(k<n&&el>=k*550){const q=rows[k++];A.sfx(k===n&&q.s?'good':'hop');A.mg(q.p,{g:'foto',im:q.m||'',s:q.s,msg:q.msg,sum:r?tot.get(q.p):null})}});if(r<NR-1||!A.podi())pan.remove();else st.ja=1} /* a l'última, les fotos s'hi queden fins a la classificació: si no, quedava una estona el llac buit */
   const ord=[...list].sort((a,b)=>tot.get(b)-tot.get(a));ord.forEach(p=>p.mgLabel=p.mgRes=tot.get(p)+(tot.get(p)===1?' punt':' punts'));await results(st,onlyOrder(ord),3400,dt=>{calm(dt);st.render()});return ord}
 
 /* =============== COPS DE PUNY =============== */
@@ -992,7 +992,7 @@ void main(){float x=v.x+(v.y-.5)*.16,y=v.y;vec3 o=vec3(.07,.2,.29);
   const tick=dt=>{tt+=dt;const gel=tt>VS&&tt<VS+STOP?0:dt;U.t.value+=gel;U.a.value=C.aspect;
     const D=Math.max(nt*(M*SP+GAP)/2/TF/C.aspect,5.5/2/TF)*(1.05-.05*ease(clamp(tt/VS,0,1))),VW=2*D*TF*C.aspect;xoc*=Math.exp(-dt*9);
     C.position.set(0,1.5+Math.sin(tt*70)*xoc*.13,D+.3);C.lookAt(0,1.42+Math.sin(tt*70)*xoc*.13,0);
-    TM.forEach((t,e)=>{const u=clamp((tt-LA[e]+.5)/.26,0,1);U.k.value.setComponent(e,1-Math.pow(1-u,3));
+    TM.forEach((t,e)=>{const u=e?clamp((tt-LA[e]+.5)/.26,0,1):1; /* el primer color ja hi és quan s'obre el cercle: si no, s'obria sobre una pantalla fosca i buida */U.k.value.setComponent(e,1-Math.pow(1-u,3));
       if(!dn[e]&&tt>=LA[e]){dn[e]=true;xoc=1;A.sfx('fall');cs.filter(c=>c.e===e).forEach(c=>{c.nm.visible=true});
         st.add(`<div class="eqN" style="left:${((e?e/nt-.064:0)+(e<nt-1?(e+1)/nt-.064:1))*50}%;--relleu:0 .03em ${EQF[e]},0 .06em ${EQF[e]},0 .09em ${EQF[e]},0 .15em .14em rgba(9,34,52,.45);font-size:min(${nt>2?3.9:6}vw,11vh)">${EQN[e]}</div>`);
         t.forEach(p=>A.mg(p,{g:'msg',msg:EQN[e]+'! '+(t.length>1?'Vas amb '+noms(t.filter(x=>x!==p)):'')}))}});
@@ -1007,7 +1007,7 @@ void main(){float x=v.x+(v.y-.5)*.16,y=v.y;vec3 o=vec3(.07,.2,.29);
     st.render()};
   A.mgAll(list,{g:'msg',msg:'Es fan els equips! Mira la tele'});tick(0);
   for(let i=0;i<40&&!st.warm();i++)await play(100,()=>st.render()); /* que tot estigui a punt abans d'obrir el cercle */
-  obre();await play(END*1000+300,(dt,el)=>{if(el>300)tick(dt);else st.render()})}
+  obre();await play(END*1000+300,(dt,el)=>{if(el>120)tick(dt);else st.render()})}
 
 /* =============== ESTIRAR LA CORDA: dos equips sobre els núvols i, al mig, un drac amb la boca oberta que es menja qui cau. S'ha de tocar el mòbil a cada cop de tambor; el ritme es va accelerant i qui va a destemps rellisca. Al millor de tres =============== */
 /* cada parella: [al començament de la ronda, al màxim]; totes les rondes són iguals. PER = ritme inicial, MIN = el més ràpid, OK/BE = marge (ms) per a «Perfecte!» i «Bé!»,
@@ -2645,7 +2645,7 @@ async function atura(list){
        (la resplendor, feta a cada fotograma i per a cada jugador, encallava la pantalla) */
     const c=col||'#ff4b3e',str=s==null?'0,00':k,W=84,w=[...str].reduce((a,q)=>a+(q===','?40:W+42),-42),z=Math.min(1.3,430/w);let x=(512-w*z)/2;for(const ch of str){g.drawImage(digit(ch,c),x-40*z,170-144*z,170*z,300*z);x+=(ch===','?40:W+42)*z}t.tex.needsUpdate=true};
   /* mentre el temps corre, tots els marcadors ensenyen la mateixa imatge: es dibuixa un sol cop i així pot canviar a cada fotograma sense encallar-se */
-  const live={txt:''};{const c=document.createElement('canvas');c.width=512;c.height=340;live.cx=c.getContext('2d',{willReadFrequently:true});live.tex=new THREE.CanvasTexture(c);live.tex.colorSpace=THREE.SRGBColorSpace;live.tex.generateMipmaps=false;live.tex.minFilter=THREE.LinearFilter}
+  const live={txt:null};{const c=document.createElement('canvas');c.width=512;c.height=340;live.cx=c.getContext('2d',{willReadFrequently:true});live.tex=new THREE.CanvasTexture(c);live.tex.colorSpace=THREE.SRGBColorSpace;live.tex.generateMipmaps=false;live.tex.minFilter=THREE.LinearFilter}
   const own=(t,s,col)=>{dial(t,s,col);t.d.material.map=t.tex};dial(live,null);tw.forEach(t=>t.d.material.map=live.tex);
   let tt=0;const tick=dt=>{tt+=dt;tw.forEach(t=>{const m=t.a.m;t.a.ph+=dt;t.hit+=dt;t.jump+=dt;m.spr.act=t.hit<HIT?press(t.hit):null;t.b.cap.position.y=.14-(t.dn&&t.hit>.16?.11:0);const j=t.jump<2.2?Math.abs(Math.sin(t.jump*Math.PI*2.2))*.8:0;m.spr.air=j>.02?.35:0;t.a.g.position.y=3.27+j;m.anim(t.a.ph,0);
       t.shut+=clamp(t.want-t.shut,-dt*2.6,dt*4.2);
@@ -2971,6 +2971,7 @@ function lineup(el,L,drop,opts){
     const dt=Math.min(.05,(now-last)/1000);last=now;const w=el.clientWidth||1,h=el.clientHeight||1;if(w!==f.w||h!==f.h){f.w=w;f.h=h;r.setSize(w,h,false)}C.aspect=w/h;
     if(warm===3){warm=4;t0=now;r.domElement.style.opacity=1}const cold=warm<3;if(cold){warm++;t0=now}
     const D=(n*SP/2)/(Math.tan(C.fov*Math.PI/360)*C.aspect),vis=n*SP/C.aspect,cy=Math.max(1.55,vis/2-.12);C.position.set(0,cy,D);C.lookAt(0,cy,0);C.updateProjectionMatrix();
+    /* land(i): el personatge i toca a terra */if(drop&&opts&&opts.land&&!cold)it.forEach((q,i)=>{if(!q.ld&&(now-t0)/1000>=.65+i*.3){q.ld=1;opts.land(i)}});
     /* drop: cauen de dalt de la pantalla, un darrere l'altre en ordre de classificació, i reboten una mica en tocar el podi */
     it.forEach(({a,o,dz},i)=>{a.step(dt,0);const q=it[i];a.pose(q.win?'win':o.sad?'sad':'');const u=drop&&!cold?Math.min(1,Math.max(0,((now-t0)/1000-.15-i*.3)/.5)):1,b=(now-t0)/1000-.65-i*.3,fy=u<1?(1-u*u)*(cy*2+4):b<.35?Math.sin(b/.35*Math.PI)*.35:0;
       a.g.position.y=fy+(q.win&&u>=1&&b>=.35?Math.abs(Math.sin(now/180))*.18:0);
