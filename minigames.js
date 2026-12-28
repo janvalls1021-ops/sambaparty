@@ -72,7 +72,7 @@ function css(){
 .zoomBox img{width:100%;height:100%;object-fit:contain;transition:transform 9s linear}
 .qopts{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:min(900px,100%)}.qopts.gr{grid-template-columns:1fr;gap:16px;width:600px;flex:none}#mg .qopts.gr>div{font-size:36px;line-height:1.05;min-height:62px}#mg .qopts.gr b{width:52px;height:52px;font-size:30px}
 #mgi{position:absolute;inset:0;z-index:39;display:grid;place-items:center;font-family:Nunito,sans-serif;background:repeating-conic-gradient(from 0deg at 50% 45%,rgba(255,255,255,.08) 0 10deg,transparent 10deg 20deg),radial-gradient(circle at 50% 40%,#5fd0ff,#1c6fd6)}
-#mgi .icard{position:relative;box-sizing:border-box;width:96vw;background:#fff8e8;border:4px solid #1f2d3d;border-radius:26px;box-shadow:0 8px 0 rgba(31,45,61,.35);padding:52px 24px 18px;color:#1f2d3d;display:grid;gap:26px;margin-top:34px}
+#mgi .icard{position:relative;box-sizing:border-box;width:96vw;background:#fff8e8;border:4px solid #1f2d3d;border-radius:26px;box-shadow:0 8px 0 rgba(31,45,61,.35);padding:52px 24px 18px;color:#1f2d3d;display:grid;gap:36px;margin-top:34px}
 #mgi .iban{position:absolute;left:50%;top:-40px;transform:translateX(-50%);white-space:nowrap;font:400 clamp(36px,4.4vw,64px) "Titols",sans-serif;color:#1f2d3d;background:#fff;border-radius:20px;padding:4px 40px;box-shadow:0 4px 0 rgba(0,0,0,.12),0 10px 24px rgba(0,0,0,.14)}
 #mgi .irow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px;align-items:stretch}
 /* el requadre té la mateixa forma que la pantalla: el joc de debò hi cap sencer, només que més petit */
@@ -82,7 +82,7 @@ function css(){
 #mgi .illest{display:inline-block;margin-left:14px;background:#ffc93c;border:4px solid #1f2d3d;border-radius:16px;padding:4px 20px;box-shadow:0 5px 0 #1f2d3d;animation:llest 1.1s ease-in-out infinite}
 #iquants{margin-top:10px}
 @keyframes llest{50%{transform:scale(1.05)}}
-#ibadge{position:absolute;z-index:41;transform:translate(-50%,-32%);background:#ff5a5f;color:#fff;border:4px solid #1f2d3d;border-radius:99px;padding:1px 22px;font:400 clamp(17px,1.6vw,26px) "Titols",sans-serif;box-shadow:0 4px 0 rgba(31,45,61,.35);white-space:nowrap}
+#ibadge{position:absolute;z-index:41;transform:translate(-50%,-60%);background:#ff5a5f;color:#fff;border:4px solid #1f2d3d;border-radius:99px;padding:1px 22px;font:400 clamp(17px,1.6vw,26px) "Titols",sans-serif;box-shadow:0 4px 0 rgba(31,45,61,.35);white-space:nowrap}
 #mg.prac{overflow:hidden;transform-origin:0 0}#board:has(#mgi) #mgSkip{top:8px;bottom:auto!important}
 #mgi .irule{flex:1;background:#fff;border:4px solid #1f2d3d;border-radius:18px;box-shadow:0 5px 0 rgba(31,45,61,.3);padding:8px 14px;font:800 calc(clamp(14px,min(2.1vw,3.75vh),82px)*var(--rf,1))/1.2 Nunito;text-align:left;display:flex;align-items:center;gap:12px}
 #mgi .irule b{display:grid;place-items:center;width:48px;height:48px;border-radius:12px;background:#ff5a5f;color:#fff;border:3px solid #1f2d3d;font:400 30px "Titols";flex:none}
