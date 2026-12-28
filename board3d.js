@@ -1918,6 +1918,7 @@ window.Board3D={
       try{for(const o of L){if(this._hurry)break;const F=[];o.traverse(m=>{if(!m.isMesh)return;if(!m.isInstancedMesh&&!m.isSkinnedMesh&&!m.geometry.boundingBox)m.geometry.computeBoundingBox();if(m.frustumCulled){m.frustumCulled=false;F.push(m)}});o.visible=true;R.shadowMap.needsUpdate=true;
         try{R.render(S,C)}finally{o.visible=false;F.forEach(m=>m.frustumCulled=true)}await br()}}catch(e){console.warn(e)}finally{L.forEach(o=>o.visible=true)}}
     if(this._pl)this._pl.g.visible=false;this._sun=sun;
+    if(!this._hurry)try{await this._mkInici(br)}catch(e){console.warn(e)}
     if(!this._hurry)try{await this._bench(br)}catch(e){console.warn(e)}
     /* la cabina de l'avió de la intro: muntar-la en començar congelava la pantalla uns 4 s */
     if(!this._hurry)try{const s=this._show=this._mkShow();await br();if(mii)s.st.add(mii);for(const o of s.st.children.slice()){if(this._hurry)break;await R.compileAsync(o,s.C,s.S);await br()}
@@ -1947,12 +1948,13 @@ window.Board3D={
       /* i ara, amb les llums de dins del volcà: el volcà, els jugadors, els daus i els efectes */
       this._world('vol');vw.visible=true;const V=new THREE.Group(),back=players.map(p=>p.g);back.forEach(g=>root.remove(g));V.add(vw,W,...back);await R.compileAsync(V,C,Object.assign(new THREE.Scene(),{fog:S.fog,background:S.background}).add(...S.children.filter(o=>o.isLight).map(l=>l.clone()))); /* les llums de dins ja les porta el volcà */
       this._world('main');vw.visible=false;root.add(vw,...back)}catch(e){console.warn(e);this._world('main');if(!this._volW.parent)root.add(this._volW);players.forEach(p=>root.add(p.g))}
+    try{await this._mkInici(async()=>{})}catch(e){console.warn(e)} /* si s'ha premut Començar abans d'hora, encara no s'havia fet */
     this._sh=Lod.shadows(R,sun,S,(o,cam)=>this._castCull(o,cam));
     {const mv=new Set([ocean,sky,...clouds]);players.forEach(p=>p.g.traverse(o=>mv.add(o)));this._volW.traverse(o=>mv.add(o));this._hill=Lod.hill(root,H,o=>mv.has(o)||o.userData.noRay&&o.material.transparent);this._cp=new THREE.Vector3()}
     const loop=now=>{this._frame(now);requestAnimationFrame(loop)};
     /* el primer fotograma, amb un dau que fa ombra i unes espurnes: així el seu material d'ombra ja queda preparat (si no, la primera tirada s'aturava) */
-    {const d=new THREE.Mesh(this._dieGeo(),this._dieMat(6,'w')),P=PATH[0];d.position.set(P.x,P.y+20,P.z);d.castShadow=true;d.frustumCulled=false;root.add(d);
-      /* el follet, l'arc i les monedes també: així ja són a la gràfica quan toca que surtin */const wm=[];for(const k in SLIDES){const q=SLIDES[k];wm.push(q.elf.g,q.arc,q.coins)}if(OGRE)wm.push(OGRE.pain,OGRE.dizzy,OGRE.stars,WALL.th.userData.crack);if(STAKE&&this._mobs)wm.push(STAKE.fire,STAKE.ropes,...this._mobs);wm.forEach(o=>o.visible=true);for(let k=0;k<2;k++)this.burst(P.x,P.y,P.z,{n:20,life:.01});loop(performance.now());root.remove(d);wm.forEach(o=>o.visible=false)}ld.remove();
+    {const d=new THREE.Mesh(this._dieGeo(),this._dieMat(6,'w')),P=PATH[0];d.position.set(P.x,P.y+20,P.z);d.castShadow=true;d.frustumCulled=false;root.add(d);let d2=null;root.traverse(o=>{if(!d2&&o.isMesh&&!o.isInstancedMesh&&!o.isSkinnedMesh&&o.castShadow&&o.material.side===2&&!o.material.map)d2=o});if(d2){d2=new THREE.Mesh(d2.geometry,d2.material);d2.position.copy(d.position);d2.castShadow=true;d2.frustumCulled=false;d2._om={m:d2.matrixWorld.clone(),v:0,k:2,n:0,p:0,r:0,b:3,on:false};root.add(d2)} /* i una de dues cares, que es mou i va just darrere dels personatges: three.js només torna a triar el material d'ombra quan canvia la mena de peça, i si no aquest es preparava a mig torn (57 ms) */
+      /* el follet, l'arc i les monedes també: així ja són a la gràfica quan toca que surtin */const wm=[];for(const k in SLIDES){const q=SLIDES[k];wm.push(q.elf.g,q.arc,q.coins)}if(OGRE)wm.push(OGRE.pain,OGRE.dizzy,OGRE.stars,WALL.th.userData.crack);if(STAKE&&this._mobs)wm.push(STAKE.fire,STAKE.ropes,...this._mobs);wm.forEach(o=>o.visible=true);for(let k=0;k<2;k++)this.burst(P.x,P.y,P.z,{n:20,life:.01});loop(performance.now());root.remove(d);if(d2)root.remove(d2);wm.forEach(o=>o.visible=false)}ld.remove();
     this.ready=true;
   },
   /* una mostra de cada material que surt a mitja partida. Es guarda per sempre: si es llencés, la gràfica l'hauria de tornar a preparar */
@@ -1966,7 +1968,7 @@ window.Board3D={
     add(M(0xffffff));add(M(0xffffff),{receiveShadow:true});
     /* i les seves imatges, ja a la gràfica: la primera tirada s'aturava mentre hi pujaven */g.traverse(o=>{for(const m of[].concat(o.material||[]))if(m.map&&m.map.image)R.initTexture(m.map)});return g},
   /* una peça que es mou només fa ombra si ella o el tros de terra on cau són a la vista (i fa prou píxels). La de les peces quietes ja està guardada (Lod.shadows) */
-  _castCull(o,cam){const THREE=T(),q=this._cs||(this._cs=new THREE.Sphere()),c=this._cc||(this._cc=new THREE.Vector3());
+  _castCull(o,cam){if(o._in===2)return false;/* vilatà que no es veu: la seva ombra tampoc */const THREE=T(),q=this._cs||(this._cs=new THREE.Sphere()),c=this._cc||(this._cc=new THREE.Vector3());
     if(this._cn!==this._fr){this._cn=this._fr;this._cf=(this._cf||new THREE.Frustum()).setFromProjectionMatrix((this._cm=this._cm||new THREE.Matrix4()).multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))}
     if(o.userData.zona)q.copy(o.userData.zona);else{if(!o.frustumCulled||o.isInstancedMesh)return true;if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();
     q.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld)}c.copy(q.center);if(q.radius*cam.projectionMatrix.elements[5]*R.domElement.height*.5<=5*c.distanceTo(cam.position))return false; /* l'ombra d'una peça de menys de 5 píxels no es veu */
@@ -1987,6 +1989,52 @@ window.Board3D={
     for(const l of by.values()){await br();const n=l.map(o=>{const e=th.get(o);if(!e)return o.count;const s=o.boundingSphere,d=Math.min(...V.map(q=>q.distanceTo(s.center)))-s.radius;return Math.ceil(e[1]*thinK(d))}),m=new THREE.InstancedMesh(Lod.lite(l[0].geometry),l[0].material,n.reduce((a,b)=>a+b,0));let k=0;
       m.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(m.count*3),3);l.forEach((o,i)=>{m.instanceMatrix.array.set(o.instanceMatrix.array.subarray(0,n[i]*16),k*16);m.instanceColor.array.set(o.instanceColor.array.subarray(0,n[i]*3),k*3);k+=n[i]});m.computeBoundingSphere();m.receiveShadow=true;m.matrixAutoUpdate=false;F.push([m,l])}
     F.forEach(([m])=>{m.userData.noRay=1;G.add(m)});G.userData.noRay=1;root.add(G);this._farG=G},
+  /* vista de la sortida (primeres tirades de tothom): la càmera hi va sempre pel mateix lloc, de p0 (focus) a p1 (diceShow), amb mitja illa de cara. Era la vista més pesada del joc.
+     A la sala es pregunta a la gràfica quines peces fixes no hi ensenyen ni un punt (no es dibuixaran) i les altres s'uneixen (Lod.far), sense les cares d'esquena */
+  async _mkInici(br){if(this._ini||!COVE)return;const THREE=T(),V=(x,y,z)=>new THREE.Vector3(x,y,z),P=PATH[0],o=V(P.x,0,P.z).normalize(),a=COVE.at(62,2),b=COVE.at(-18,8),up=V(0,1,0),
+      p0=V(a.x,P.y+18,a.z),p1=V(P.x+o.x*55,P.y+15.5,P.z+o.z*55),l0=V(b.x,P.y+16.5,b.z),l1=V(P.x,P.y+11.5,P.z),sd=V(-o.z,0,o.x),K=[];
+    for(let i=0;i<5;i++){const p=p0.clone().lerp(p1,i/4),l=l0.clone().lerp(l1,i/4);K.push([p,l]);if(i%4===0&&!this._hurry)for(const[x,y]of[[1.6,0],[-1.6,0],[0,1.6],[0,-1.6]])K.push([p.clone().addScaledVector(sd,x).addScaledVector(up,y),l])}
+    /* peces que no es mouen mai: el decorat, la gespa, el terreny i el camí */
+    const fix=new Set(GRASS);DECOR.traverse(q=>{if(q.isMesh&&!q.isSkinnedMesh&&!q.matrixAutoUpdate)fix.add(q)});
+    ocean.traverse(q=>fix.add(q));for(const ch of root.children)if(ch!==this._farG&&Object.keys(ch.userData).join()==='noRay')ch.traverse(q=>{if(q.isMesh&&!q.isSkinnedMesh&&!Object.keys(q.userData).some(k=>k!=='noRay'))fix.add(q)});
+    root.updateMatrixWorld(true);
+    /* les que es poden moure sense anar lluny (ogre, trampes...): es pregunta per una capsa amb marge. Els vilatans, a cada punt de mira en un lloc diferent del seu passeig */
+    const VL=[],cx=new Map(),bx=new THREE.Box3(),bg=new THREE.BoxGeometry(1,1,1),bm=new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false,side:THREE.DoubleSide}),Bx=new THREE.Group(),G0=this._farG,lluny=['bird','sail','fly','fish','boat','ember','sd','zzz','bubble'];
+    const caixa=q=>{const u=q.userData;if(u.villager&&q.visible){VL.push(q);q.traverse(c=>{if(c.isMesh){fix.add(c);cx.set(c,[c,c.matrixWorld.clone(),6+(u.villager.len||0)*2,1])}});return}if(!q.visible||u.noLod||lluny.some(k=>k in u)||q===this._volW||q===G0||clouds.includes(q)||players.some(p=>p.g===q))return;
+      if(q.isMesh&&!q.isSkinnedMesh&&!q.isInstancedMesh&&!fix.has(q)){if(!q.geometry.boundingBox)q.geometry.computeBoundingBox();bx.copy(q.geometry.boundingBox).applyMatrix4(q.matrixWorld);const m=3;bx.expandByScalar(m);
+        const b=new THREE.Mesh(bg,bm);bx.getCenter(b.position);bx.getSize(b.scale);Bx.add(b);fix.add(b);cx.set(b,[q,q.matrixWorld.clone(),m])}
+      for(const c of q.children)caixa(c)};caixa(root);root.add(Bx);Bx.updateMatrixWorld(true);
+    const gl=R.getContext(),rb=R.renderBufferDirect,ac=R.autoClear,vis=new Set(),drawn=new Set(),pos=C.position.clone(),qt=C.quaternion.clone(),asp=C.aspect,fov=C.fov,lay=new Map(),W=innerWidth/innerHeight;let Q=null;
+    const hide=()=>S.traverse(q=>{if((q.isMesh||q.isSprite||q.isPoints)&&!fix.has(q)&&q!==sky){lay.set(q,q.layers.mask);q.layers.mask&=~1}}),show=()=>{lay.forEach((m,q)=>q.layers.mask=m);lay.clear()};
+    const back=()=>{show();R.renderBufferDirect=rb;R.autoClear=ac;C.position.copy(pos);C.quaternion.copy(qt);C.aspect=asp;C.fov=fov;C.updateProjectionMatrix();C.updateMatrixWorld();thinGrass(C.position)};
+    C.position.copy(p0);this._farStep(); /* la mesura de la sala (_bench) deixa posada la vista general, que amaga les peces */
+    let nk=0;try{for(const[p,l]of K){const f=Math.cos(Math.PI*(nk++*5%K.length)/(K.length-1));VL.forEach(q=>{const w=q.userData.villager;if(w.len){const x=w.x+Math.cos(w.a)*w.len*f,z=w.z+Math.sin(w.a)*w.len*f;q.position.set(x,H(x,z)+1,z)}q.updateMatrixWorld(true)});hide();C.position.copy(p);C.lookAt(l);C.aspect=W;C.fov=46;C.updateProjectionMatrix();C.updateMatrixWorld();thinGrass(p);R.shadowMap.needsUpdate=false;
+        R.renderBufferDirect=function(cam,sc,g,m,q,gr){if(!Q||cam!==C||!fix.has(q))return rb.call(R,cam,sc,g,m,q,gr);const z=gl.createQuery();gl.beginQuery(gl.ANY_SAMPLES_PASSED,z);rb.call(R,cam,sc,g,m,q,gr);gl.endQuery(gl.ANY_SAMPLES_PASSED);Q.push([q,z])};
+        R.render(S,C);Q=[];R.autoClear=false;R.render(S,C);const L=Q;Q=null;back();gl.flush();
+        for(let n=0;L.length&&!gl.getQueryParameter(L[L.length-1][1],gl.QUERY_RESULT_AVAILABLE);n++){if(n>300)throw Error('sense resposta de la gràfica');await sleep(5)}
+        for(const[q,z]of L){drawn.add(q);if(gl.getQueryParameter(z,gl.QUERY_RESULT))vis.add(q);gl.deleteQuery(z)}await br()}}finally{Q=null;back();root.remove(Bx);bg.dispose();bm.dispose()}
+    const amb=[...drawn].filter(q=>!vis.has(q)),cap=amb.filter(q=>!cx.has(q)),mou=amb.filter(q=>cx.has(q)).map(q=>cx.get(q)),un=[...vis].filter(q=>{if(cx.has(q)||q===ocean||q.parent===ocean)return false;const m=q.material,t=q.geometry.attributes;return!q.isInstancedMesh&&q.receiveShadow&&!Array.isArray(m)&&!m.map&&!m.transparent&&m.vertexColors&&q.geometry.index&&t.color&&t.color.itemSize===3&&!t.sw&&!t.aL}),G=new THREE.Group(),pts=K.map(k=>k[0]);
+    const U=await Lod.far(un,pts,1/Math.tan(21*Math.PI/180)*.5*Math.max(1080,R.domElement.height),br,pts);
+    /* la gespa i les flors: juntes per forma i sense les mates que cauen fora de la imatge o que el terreny tapa */
+    {const by=new Map(),th=new Map(THIN.map(e=>[e[0],e])),cs=K.map(([p,l])=>{const c=new THREE.PerspectiveCamera(48,W,1,3400);c.position.copy(p);c.lookAt(l);c.updateMatrixWorld();return new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse))}),M=new THREE.Matrix4(),sf=new THREE.Sphere(),v=V(0,0,0);
+      for(const q of vis){const e=th.get(q);if(!GRASS.has(q)||e&&e[2])continue;const l=by.get(q.geometry);l?l.push(q):by.set(q.geometry,[q])}
+      const tapa=(p,x,y,z)=>{for(let i=1;i<24;i++){const k=i/24;if(H(p.x+(x-p.x)*k,p.z+(z-p.z)*k)>p.y+(y-p.y)*k+1)return true}return false};
+      for(const[g,L]of by){await br();if(L.length<2)continue;if(!g.boundingSphere)g.computeBoundingSphere();if(!g.boundingBox)g.computeBoundingBox();const A=[],B=[];
+        for(const q of L){await br();const e=th.get(q),d=Math.min(...pts.map(p=>p.distanceTo(q.boundingSphere.center)))-q.boundingSphere.radius,n=e?Math.ceil(e[1]*thinK(d)):q.count;
+          for(let i=0;i<n;i++){M.fromArray(q.instanceMatrix.array,i*16);sf.copy(g.boundingSphere).applyMatrix4(M);sf.radius+=2;const y=sf.center.y+sf.radius;v.copy(sf.center);
+            if(!cs.some((c,j)=>c.intersectsSphere(sf)&&!tapa(pts[j],v.x,y,v.z)))continue;for(let j=0;j<16;j++)A.push(q.instanceMatrix.array[i*16+j]);if(q.instanceColor)for(let j=0;j<3;j++)B.push(q.instanceColor.array[i*3+j])}}
+        const m=new THREE.InstancedMesh(g,L[0].material,A.length/16);m.instanceMatrix.array.set(A);if(B.length)m.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(B),3);m.computeBoundingSphere();m.receiveShadow=L[0].receiveShadow;m.matrixAutoUpdate=false;U.push([m,L])}}
+    U.forEach(e=>{e[0].userData.noRay=1;e.push(e[1].map(q=>q.matrixWorld.clone()));G.add(e[0])});G.userData.noRay=1;root.add(G);
+    this._ini={G,U,cap,mou,p0,p1,l0,l1,W,on:false};
+    /* un primer dibuix, perquè ja siguin a la gràfica */C.position.copy(p1);C.lookAt(l1);C.updateMatrixWorld();G.children.forEach(m=>m.frustumCulled=false);R.render(S,C);G.children.forEach(m=>m.frustumCulled=true);G.visible=false;back()},
+  _iniStep(){const I=this._ini;if(!I)return;let on=false;if((this._w||'main')==='main'&&C.aspect<I.W*1.03&&C.position.distanceToSquared(I.p1)<400){
+      const v=this._iv||(this._iv=[0,0,0].map(()=>new (T().Vector3)())),d=v[0].subVectors(I.p1,I.p0),t=Math.max(0,Math.min(1,v[1].subVectors(C.position,I.p0).dot(d)/d.lengthSq()));
+      if(v[1].copy(I.p0).addScaledVector(d,t).distanceToSquared(C.position)<2.9){v[1].lerpVectors(I.l0,I.l1,t).sub(C.position).normalize();on=C.getWorldDirection(v[2]).dot(v[1])>.9988}}
+    if(on===I.on)return;I.on=on;I.G.visible=on;
+    for(const o of I.cap){o._in=on;Lod.seen(o)}
+    for(const[o,M,m,vi]of I.mou){const a=o.matrixWorld.elements,b=M.elements,ok=on&&Math.hypot(a[12]-b[12],a[13]-b[13],a[14]-b[14])<m*.7;if(!!o._in!==ok){o._in=ok&&(vi?2:1);Lod.seen(o)}} /* si n'hi ha cap que ha canviat de lloc, es torna a dibuixar */
+    const shown=o=>{for(;o;o=o.parent)if(!o.visible)return false;return true};
+    for(const[m,L,X]of I.U){const ok=on&&L.every((o,i)=>o.matrixWorld.equals(X[i])&&shown(o));m.visible=ok;for(const o of L)if(!!o._in!==ok){o._in=ok;Lod.seen(o)}}},
   _farStep(){const on=(this._w||'main')==='main'&&C.position.y>300&&Math.hypot(C.position.x,C.position.z)>440;this._farG.visible=on;if(on===!!this._farOn&&!(on&&this._fr%12===0))return;this._farOn=on;
     const shown=o=>{for(;o;o=o.parent)if(!o.visible)return false;return true};
     for(const[m,L,X]of this._far){const ok=on&&(!X||L.every((o,i)=>o.matrixWorld.equals(X[i])&&shown(o)));m.visible=ok;for(const o of L)if(!!o._fa!==ok){o._fa=ok;Lod.seen(o)}}},
@@ -2042,7 +2090,7 @@ window.Board3D={
     /* que la muntanya no tapi mai la càmera: si el terreny talla la línia de visió, la pugem */
     {let lift=0;if(cam.pos.x<1500&&HG){for(let s2=.25;s2<=1.001;s2+=.125){const x=cam.look.x+(cam.pos.x-cam.look.x)*s2,z=cam.look.z+(cam.pos.z-cam.look.z)*s2,y=cam.look.y+(cam.pos.y-cam.look.y)*s2,need=H(x,z)+6-y;if(need>0)lift=Math.max(lift,need/s2)}}
      cam.lift=(cam.lift||0)+(lift-(cam.lift||0))*Math.min(1,dt*5)}
-    C.position.copy(cam.pos);C.position.y+=cam.lift;this._cp.copy(C.position);if(cam.shake>0){cam.shake=Math.max(0,cam.shake-dt*2.2);C.position.x+=Math.sin(t*41)*cam.shake*1.5;C.position.y+=Math.sin(t*53+1)*cam.shake*1.5}C.lookAt(cam.look);this._farStep();if(this._fr%6===0){thinGrass(C.position);this._tiny()}
+    C.position.copy(cam.pos);C.position.y+=cam.lift;this._cp.copy(C.position);if(cam.shake>0){cam.shake=Math.max(0,cam.shake-dt*2.2);C.position.x+=Math.sin(t*41)*cam.shake*1.5;C.position.y+=Math.sin(t*53+1)*cam.shake*1.5}C.lookAt(cam.look);this._farStep();this._iniStep();if(this._fr%6===0){thinGrass(C.position);this._tiny()}
     this.tune('b',()=>R.setPixelRatio(this.pr()));
     if((this._w||'main')==='main')this._hill.step(this._cp);else this._hill.off();
     const wd=this._w||'main',was=this._fw;this._fw=wd;/* a la vista general les ombres que es mouen són de pocs píxels: n'hi ha prou de tant en tant */if(wd==='main'&&was!=='vol'&&(this._fr<5||this._fr%(this._farOn?6:(animating?1:2)*(this._lite?2:1))===0))R.shadowMap.needsUpdate=true; /* el sol no arriba dins del volcà; i en sortir-ne, un fotograma després, que les llums de dins ja no comptin */R.render(S,C);

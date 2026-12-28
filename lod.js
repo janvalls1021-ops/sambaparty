@@ -98,19 +98,21 @@ function hill(root,H,skip){const THREE=window.THREE,L=[],bx=new THREE.Box3(),M=1
       for(let n=Math.min(left,60);n>0&&L.length;n--){left--;cur=(cur+1)%L.length;const e=L[cur];if(!e.m.equals(e.o.matrixWorld)){if(e.hid)show(e,true);L.splice(cur,1);continue}
         if(!e.hid&&full(e))show(e,false)}}}}
 /* vista general de l'illa: els trossos quiets que comparteixen material es dibuixen units, d'un sol cop per material (cada dibuix ocupa el processador, tingui la mida que tingui).
+   F (opcional): punts des d'on es mirarà; els triangles que queden d'esquena a tots no s'hi posen.
    De cada tros s'agafa la versió que ja es triaria des del punt de l'òrbita més proper (V), o sigui que la imatge és la mateixa. Les ombres les continuen fent els trossos */
-async function far(list,V,k,br){const THREE=window.THREE,by=new Map(),out=[],v=new THREE.Vector3(),n3=new THREE.Matrix3();
+async function far(list,V,k,br,F){const THREE=window.THREE,by=new Map(),out=[],v=new THREE.Vector3(),n3=new THREE.Matrix3();
   for(const o of list){const e=by.get(o.material);e?e.push(o):by.set(o.material,[o])}
-  for(const[mat,L]of by){if(L.length<2)continue;const P=[],N=[],C=[],I=[];
+  for(const[mat,L]of by){if(L.length<2)continue;const P=[],N=[],K=[],I=[];
     for(const o of L){await br();const g=o.geometry,M=o.matrixWorld,z=M.getMaxScaleOnAxis(),a=g.attributes,l=g.userData.lod;let s=0,n=g.index.count;if(!g.boundingSphere)g.computeBoundingSphere();
       if(l){v.copy(g.boundingSphere.center).applyMatrix4(M);const d=Math.max(1,Math.min(...V.map(q=>q.distanceTo(v)))-g.boundingSphere.radius*z);let i=l.length-1;while(i>0&&l[i].cell*k/d*z>PX*1.45)i--;s=l[i].s;n=l[i].n}
       n3.getNormalMatrix(M);const id=new Map(),ix=g.index.array;
-      for(let j=s;j<s+n;j++){let q=id.get(ix[j]);if(q===undefined){id.set(ix[j],q=P.length/3);v.fromBufferAttribute(a.position,ix[j]).applyMatrix4(M);P.push(v.x,v.y,v.z);v.fromBufferAttribute(a.normal,ix[j]).applyMatrix3(n3).normalize();N.push(v.x,v.y,v.z);C.push(a.color.getX(ix[j]),a.color.getY(ix[j]),a.color.getZ(ix[j]))}I.push(q)}}
-    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setIndex(I);g.computeBoundingSphere();
+      const W=[C(),C(),C()],nn=C(),e2=C(),keep=j=>{for(let q=0;q<3;q++)W[q].fromBufferAttribute(a.position,ix[j+q]).applyMatrix4(M);nn.subVectors(W[1],W[0]).cross(e2.subVectors(W[2],W[0])).normalize();if(mir)nn.negate();return F.some(p=>e2.subVectors(p,W[0]).dot(nn)>-.05)},mir=M.determinant()<0,cull=F&&mat.side===THREE.FrontSide;
+      for(let j=s;j<s+n;j++){if(cull&&(j-s)%3===0&&!keep(j)){j+=2;continue}let q=id.get(ix[j]);if(q===undefined){id.set(ix[j],q=P.length/3);v.fromBufferAttribute(a.position,ix[j]).applyMatrix4(M);P.push(v.x,v.y,v.z);v.fromBufferAttribute(a.normal,ix[j]).applyMatrix3(n3).normalize();N.push(v.x,v.y,v.z);K.push(a.color.getX(ix[j]),a.color.getY(ix[j]),a.color.getZ(ix[j]))}I.push(q)}}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('color',new THREE.Float32BufferAttribute(K,3));g.setIndex(I);g.computeBoundingSphere();
     const m=new THREE.Mesh(g,mat);m.receiveShadow=true;m.matrixAutoUpdate=false;out.push([m,L])}
   return out}
-/* capa 1 = la veu la càmera: fora si és massa petita (_ty) o la tapa la muntanya (_oc), o si ara surt dins d'una peça unida (_fa) */
-function seen(o){o.layers.mask=o.layers.mask&~1|(o._ty||o._oc||o._fa?0:1)}
+/* capa 1 = la veu la càmera: fora si és massa petita (_ty) o la tapa la muntanya (_oc), o si ara surt dins d'una peça unida (_fa), o no cal des de la sortida (_in) */
+function seen(o){o.layers.mask=o.layers.mask&~1|(o._ty||o._oc||o._fa||o._in?0:1)}
 /* quant triga la gràfica a dibuixar un fotograma, de debò (el processador a part): se'n mesura un de cada 10. null: el navegador no ho sap dir */
 function meter(R){const gl=R.getContext(),X=gl.getExtension('EXT_disjoint_timer_query_webgl2');if(!X)return null;let n=0,cur=null,L=[],V=[];
   const take=()=>{while(L.length&&L[0].q.length&&L[0]!==cur&&gl.getQueryParameter(L[0].q[L[0].q.length-1],gl.QUERY_RESULT_AVAILABLE)){const f=L.shift(),bad=gl.getParameter(X.GPU_DISJOINT_EXT);let t=0;for(const q of f.q){t+=gl.getQueryParameter(q,gl.QUERY_RESULT)/1e6;gl.deleteQuery(q)}if(!bad&&f.ok){V.push(t);if(V.length>24)V.shift()}}};
@@ -148,9 +150,9 @@ function smooth(R){const THREE=window.THREE,draw=R.render,sz=new THREE.Vector2()
     queueMicrotask(()=>{wait=false;const on=R.getScissorTest();R.getViewport(vp);R.setScissorTest(false);R.setViewport(0,0,R.domElement.width/R.getPixelRatio(),R.domElement.height/R.getPixelRatio());pass();R.setScissorTest(on);R.setViewport(vp)})};
   return R}
 /* nitidesa segons el moment (R.esc, vegeu smooth): si es perden dos fotogrames gairebé seguits, un 6 % menys; quan fa estona que va fi, torna a pujar de mica en mica.
-   Si pujar fa perdre fotogrames, triga cada cop més a tornar-ho a provar. Si ni a baix de tot (70 %) no hi ajuda, el problema no és la gràfica: mida plena i no es toca en un minut (i cada cop més: una tele a 30 Hz mai no arribaria als 60) */
-function ritme(R){let last=0,m=0,ok=0,cd=0,fins=0,puja=0,espera=1500,baix=0,cau=60000;return now=>{const g=now-last;last=now;if(g<=0||g>90)return;const mal=g>21.5;m=m*.94+(mal?1:0);ok=mal?0:ok+1;if(cd>0)cd--;
-    if(m>1.5&&!cd&&now>fins){if(now-puja<1500)espera=Math.min(16000,espera*2);if(R.esc>.7){R.esc=Math.max(.7,R.esc-.06);m=0;cd=10;baix=0;fins=0}else if(++baix>6){R.esc=1;fins=now+cau;cau*=4;baix=0}else{cd=30;m=0}}
+   Si pujar fa perdre fotogrames, triga cada cop més a tornar-ho a provar. Si a baix de tot (70 %) gairebé cap fotograma no arriba a temps (r), el problema no és la gràfica: mida plena i no es toca en un minut (i cada cop més: una tele a 30 Hz mai no arribaria als 60) */
+function ritme(R){let last=0,r=0,m=0,ok=0,cd=0,fins=0,puja=0,espera=1500,baix=0,cau=60000;return now=>{const g=now-last;last=now;if(g>1000){/* tornem d'un minijoc: l'escena és una altra, es torna a provar amb la imatge nítida */espera=1500;m=r=ok=baix=0;fins=0;cau=60000;R.esc=Math.max(R.esc,.88);return}if(g<=0||g>90)return;const mal=g>21.5;m=m*.94+(mal?1:0);r+=((mal?1:0)-r)*.02;ok=mal?0:ok+1;if(cd>0)cd--;
+    if(m>1.5&&!cd&&now>fins){if(now-puja<1500)espera=Math.min(16000,espera*2);if(R.esc>.7){R.esc=Math.max(.7,R.esc-.06);m=0;cd=10;baix=0;fins=0}else if(r<.8){/* abaixar-la sí que hi ajuda: es queda a baix. Abans es rendia aquí i les primeres tirades de tothom anaven un minut a batzegades, a mida plena */baix=0;cd=30;m=0}else if(++baix>6){R.esc=1;fins=now+cau;cau*=4;baix=0}else{cd=30;m=0}}
     else if(R.esc<1&&ok>45&&ok*16>espera&&!cd){R.esc=Math.min(1,R.esc+.02);puja=now;cd=20}}}
 /* pedra petita repetida centenars de cops i vista de lluny (2 o 3 píxels): amb una quarta part dels triangles es veu igual */
 function lite(g){const n=g.attributes.position.count,ix=g.index?g.index.array:Uint32Array.from({length:n},(_,i)=>i);if(ix.length<180)return g;if(!g.boundingSphere)g.computeBoundingSphere();const o=reduce(g,ix,g.boundingSphere.radius*.75);if(o.length<36||o.length>ix.length*.6)return g;
