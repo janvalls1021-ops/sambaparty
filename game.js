@@ -276,7 +276,7 @@ body.ingame button:active{transform:translateY(4px);box-shadow:inset 0 -5px 0 rg
 #hZone{border:0!important;text-shadow:0 2px 0 rgba(0,0,0,.2)!important;box-shadow:0 4px 0 rgba(0,0,0,.12)!important}
 #hRound{color:#1f2d3d}#hRound::before{content:'';display:inline-block;width:10px;height:10px;border-radius:50%;background:#ff5a5f;margin-right:8px;vertical-align:2px}
 #hMute{border-radius:99px}
-#hMsg:empty{display:none}/* abans del primer missatge hi sortia una píndola blanca buida */#hMsg{border-radius:99px!important;padding-left:96px!important}#hMsg .hm{width:72px;height:72px;top:-16px}#hMsg b{color:#1f2d3d!important}#hMsg span{color:#5f6d7c!important;opacity:1}/* a la tele, marcador i missatges una mica més grans: es llegeixen des del sofà */@media(min-width:1700px){#hMsg,#hRank{zoom:1.25}}
+#hMsg:empty{display:none}/* abans del primer missatge hi sortia una píndola blanca buida */#hMsg{border-radius:99px!important;padding-left:96px!important}#hMsg .hm{width:72px;height:72px;top:-16px}#hMsg b{color:#1f2d3d!important}#hMsg span{color:#5f6d7c!important;opacity:1}/* a la tele, marcador i missatges una mica més grans: es llegeixen des del sofà */@media(min-width:1700px){#hMsg,#hRank{zoom:1.25}}@media(min-width:2400px){#hMsg,#hRank{zoom:1.65}}@media(min-width:3400px){#hMsg,#hRank{zoom:2.4}}
 #hCenter .ban{background:transparent!important;border:0;box-shadow:none;-webkit-text-stroke:0;color:#fff;text-shadow:var(--relleu);padding:0 20px 22px;position:relative;text-align:center}
 #hCenter .ban::after{content:'';position:absolute;left:50%;bottom:0;width:90px;height:8px;margin-left:-45px;border-radius:9px;background:var(--c,#ffd166)}
 #hCenter .ban small{opacity:1;margin-top:4px;text-shadow:0 2px 8px rgba(0,0,0,.6)}
@@ -817,7 +817,7 @@ async function loop(){
   await sleep(7000);await progressChart();
   /* final: tornar a jugar a la mateixa sala o tornar al menú */
   /* el gràfic es queda a la pantalla; a sota, tornar a jugar o al menú (també des del mòbil de l'amfitrió) */
-  const pcv=$('#pc');const row=document.createElement('div');row.style.cssText='display:flex;gap:16px;justify-content:center;margin-top:14px;pointer-events:auto';
+  const pcv=$('#pc');const row=document.createElement('div');row.style.cssText='display:flex;gap:16px;justify-content:center;margin-top:14px;pointer-events:auto;zoom:'+Math.max(1,innerWidth/1920);
   row.innerHTML=`<button id="goAgain" class="toy" style="font:400 28px 'Titols',sans-serif;padding:12px 30px;border-radius:20px;border:0;background:#2ec4b6;color:#fff;cursor:pointer">🔄 Tornar a jugar</button><button id="goMenu" class="toy" style="font:400 24px 'Titols',sans-serif;padding:12px 26px;border-radius:20px;border:0;background:#1f2d3d;color:#fff;cursor:pointer">🏠 Tornar al menú principal</button>`;
   (pcv?pcv.parentNode:$('#hCenter')).appendChild(row);
   $('#hCenter').style.pointerEvents='auto';
@@ -893,7 +893,7 @@ async function presenterIntro(){
 async function progressChart(){
   const L=[...G.players].sort((a,b)=>(b===G.winner)-(a===G.winner)||b.pos-a.pos),n=L.length,B=badges(G.players),
     /* tan gran com hi càpiga (fins a 1,6): des del sofà, les targetes no es podien llegir. 74: alçada d'una targeta; 420: ninots i botons */
-    k=Math.max(1,Math.min(1.6,innerWidth*.94/(n*210),innerHeight*.93/(420+74*Math.max(...[...B.values()].map(b=>b.length))))),cw=Math.min(210*k,Math.floor(innerWidth*.94/n));
+    k=Math.max(1,Math.min(Math.max(1.6,innerWidth/1200),innerWidth*.94/(n*210),innerHeight*.93/(420+74*Math.max(...[...B.values()].map(b=>b.length))))),cw=Math.min(210*k,Math.floor(innerWidth*.94/n));
   center(`<div style="display:grid;justify-items:center;gap:6px"><div id="pc" style="width:${n*cw}px;height:${330*k}px"></div><div id="bdg" class="cols" style="zoom:${k};width:${n*cw/k}px;grid-template-columns:repeat(${n},minmax(0,1fr))">${L.map(()=>'<div></div>').join('')}</div></div>`,true);
   $('#hCenter').style.backdropFilter='blur(7px)';
   MG3D.lineup($('#pc'),L.map((p,i)=>({ch:charOf(p),win:i===0,sad:n>1&&i===n-1})));
