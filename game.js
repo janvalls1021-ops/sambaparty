@@ -909,7 +909,7 @@ async function progressChart(){
     /* tan gran com hi càpiga (fins a 1,6): des del sofà, les targetes no es podien llegir. 74: alçada d'una targeta; 420: ninots i botons */
     k=Math.max(1,Math.min(Math.max(1.6,innerWidth/1200),innerWidth*.94/(n*210),innerHeight*.93/(420+74*Math.max(...[...B.values()].map(b=>b.length))))),cw=Math.min(210*k,Math.floor(innerWidth*.94/n));
   center(`<div style="display:grid;justify-items:center;gap:6px"><div id="pc" style="width:${n*cw}px;height:${330*k}px"></div><div id="bdg" class="cols" style="zoom:${k};width:${n*cw/k}px;grid-template-columns:repeat(${n},minmax(0,1fr))">${L.map(()=>'<div></div>').join('')}</div></div>`,true);
-  $('#hCenter').style.backdropFilter='blur(7px)';
+  Board3D.paused=true;$('#hCenter').style.background='rgba(11,40,60,.62)'; /* l'illa, quieta i fosca al darrere: desenfocar-la en directe feia anar la foto final a batzegades */
   MG3D.lineup($('#pc'),L.map((p,i)=>({ch:charOf(p),win:i===0,sad:n>1&&i===n-1})));
 /* i ara, les insígnies, una a una */
   const got=[...B],el=$('#bdg');

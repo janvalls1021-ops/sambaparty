@@ -3047,9 +3047,9 @@ window.Board3D={
     const aa=Math.atan2(a.z,a.x);let d=Math.atan2(b.z,b.x)-aa;d=Math.atan2(Math.sin(d),Math.cos(d));const r=ra+(rb-ra)*e,q=aa+d*e;return o.set(Math.cos(q)*r,a.y+(b.y-a.y)*e,Math.sin(q)*r)},
   /* vola des d'on és la càmera fins a on ja apunten tpos i tlook; acaba quan hi ha arribat */
   async _fly(ms,up=0){const f=cam.fly={p0:cam.pos.clone(),l0:cam.look.clone(),p1:cam.tpos.clone(),l1:cam.tlook.clone(),t0:performance.now(),ms,up};while(cam.fly===f&&performance.now()-f.t0<ms+500)await frame()},
-  /* canvi de torn: entre 1 i 1,5 s segons la distància. Entrar o sortir del volcà és un altre escenari: fosa a negre */
+  /* canvi de torn: entre 1 i 1,5 s segons la distància. Entrar o sortir del volcà és un altre escenari: tall curt de color lava, com quan s'hi cau */
   async glideTo(p){
-    if((this._w==='vol')!==!!p.inV){await this.fade(1);if(p.inV)this.focusVolcano(true);else this.focus(p);await this.fade(0);return}
+    if((this._w==='vol')!==!!p.inV){await this._flash(1,240);if(p.inV)this.focusVolcano(true);else this.focus(p);for(let i=0;i<3;i++)await frame();await this._flash(0,300);return}
     if(p.inV)this.focusVolcano();else this.focus(p);
     const d=cam.pos.distanceTo(cam.tpos);if(d<4)return Promise.all([sleep(400),this._salt]); /* ja hi som */
     await Promise.all([this._fly(1000+400*Math.min(1,d/300),Math.min(45,d*.14)),this._salt])},

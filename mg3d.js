@@ -16,7 +16,7 @@ function css(){if($('#s3css'))return;const st=document.createElement('style');st
 #s3 .ttl3 small{display:block;font-size:.42em;margin-top:.25em;text-shadow:var(--relleu)}
 #s3 .ttl3 .rt{display:inline-block;margin-top:.2em;font-size:1.5em;background:#fff8e8;color:#1f2d3d;text-shadow:none;border:5px solid #1f2d3d;border-radius:.5em;padding:.15em .6em;box-shadow:0 8px 0 rgba(31,45,61,.35)}
 @keyframes t3{from{transform:translate(-50%,-30%);opacity:0}}
-#s3 .clk{position:absolute;right:20px;top:16px;min-width:76px;height:76px;border-radius:50%;background:#fff8e8;border:4px solid #1f2d3d;display:grid;place-items:center;font:400 34px "Titols";color:#1f2d3d;box-shadow:0 5px 0 rgba(31,45,61,.35)}#s3 .clk.hot{background:#ff5a5f;color:#fff}
+#s3 .clk{position:absolute;right:20px;top:16px;min-width:76px;height:76px;border-radius:50%;background:#fff8e8;border:4px solid #1f2d3d;display:grid;place-items:center;font:400 34px "Titols";color:#1f2d3d;box-shadow:0 5px 0 rgba(31,45,61,.35)}#s3 .clk.hot{background:#ff5a5f;color:#fff}#s3 .clk:empty{visibility:hidden}
 #s3 .res{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#fff8e8;color:#1f2d3d;border:5px solid #1f2d3d;border-radius:28px;padding:18px 26px;display:grid;gap:8px;min-width:min(560px,80vw);box-shadow:0 10px 0 rgba(31,45,61,.35);animation:t3b .4s}
 @keyframes t3b{from{opacity:0;transform:translate(-50%,-30%)}}
 #s3 .res div{display:grid;grid-template-columns:40px 50px 1fr auto;gap:12px;align-items:center;font:400 26px "Titols"}#s3 .res div:first-child{color:#e8484f;font-size:32px}
@@ -2334,7 +2334,7 @@ async function hole(list,map,num,of3){
       if(ti>=0&&c!==top)b.m.visible=b.sh.visible=false;
       b.f.visible=b.m.visible;b.f.position.copy(C.position).sub(b.m.position).setLength(BR*1.3).add(b.m.position);
       /* el nom, més gros quan la càmera és lluny */
-      const no=clamp(4-rt,0,1);c.nm.visible=no>0&&!c.done&&e1>.5;if(c.nm.visible){const s=1+e2*1.1;c.nm.material.opacity=no;if(!c.ns)c.ns=c.nm.scale.clone();c.nm.scale.copy(c.ns).multiplyScalar(s);const tw=tq.length>3&&ti>=0,k=Math.max(0,ti);c.nm.position.set(b.x+(tw?(k%2?1.25:-1.25)*s:0),b.y+BR*2+(.35+(tw?k>>1:k)*.62)*s,b.z)}
+      const no=clamp(4-rt,0,1);c.nm.visible=no>0&&!c.done&&e1>.5;if(c.nm.visible){const s=1+e2*1.1;c.nm.material.opacity=no;if(!c.ns)c.ns=c.nm.scale.clone();c.nm.scale.copy(c.ns).multiplyScalar(s);const tw=tq.length>3&&ti>=0,k=Math.max(0,ti);c.nm.position.set(b.x+(tw?(k%2?1.25:-1.25)*s:0),b.y+BR*2+(.35+(tw?k>>1:k)*.8)*s,b.z)}
       /* estela del color de la pilota quan va ràpida */
       b.tt-=dt;if((sp>3.5||b.via)&&b.tt<=0&&!c.done){b.tt=.035;const t=b.tr.find(o=>o.l<=0);if(t){t.l=.35;t.q.visible=true;t.q.position.set(b.x,BR+b.y,b.z)}}
       b.tr.forEach(t=>{if(t.l<=0)return;t.l-=dt;const k=Math.max(0,t.l/.35);t.q.material.opacity=k*.55;t.q.scale.setScalar(BR*.9*k+.02);if(t.l<=0)t.q.visible=false})});
@@ -2652,7 +2652,7 @@ async function atura(list){
       /* es tanca de cop i el vellut es gronxa una mica; en obrir-se, els plecs queden arrugats als costats */
       if(t.shut>=1)t.sw+=dt;else t.sw=0;const e=ease(t.shut),w=t.shut>=1?Math.exp(-t.sw*5)*Math.sin(t.sw*22):0;t.cu.forEach((q,i)=>{q.scale.set((i?-1:1)*(lerp(.09,1,e)-w*.03),1+w*.012,lerp(1.5,1,e)*(1+w*.5))});
       const k=clamp((t.shut-.8)*5,0,1);t.qm.visible=k>0;t.qm.scale.set(t.qm.w*k*(1+w*.2),k*(1+w*.2),1)});fx.step(dt);
-    const H=Math.max(9.6,(n*SP+1.2)*st.H/st.W),D=H/2/Math.tan(C.fov*Math.PI/360);C.position.set(0,H/2+.1,D);C.lookAt(0,H/2-.35,0);st.render()};
+    const H=Math.max(9.9,(n*SP+1.2)*st.H/st.W),D=H/2/Math.tan(C.fov*Math.PI/360);C.position.set(0,H/2-.2,D);C.lookAt(0,H/2-.65,0);st.render()}; /* una mica avall: els noms tocaven la vora de la pantalla */
   const tgt=v=>String(v).replace('.',','),r2=v=>Math.round(v*100)/100,seen=[];
   for(let r=0;r<NR;r++){const Q=ATURA.R[r],fi=r===NR-1,key=int(1,1e9);let TG;do{TG=Q.dec?int(51,100)/10:int(5,11)}while(seen.includes(TG)||(Q.dec&&TG%1===0));seen.push(TG);
     tw.forEach(t=>{t.res=null;t.dn=0;t.hit=t.jump=9;t.want=0;t.bot=t.p.bot?TG*1000+(Math.random()+Math.random()-1)*Q.bot:null;t.lm.material.color.set('#ff3b45');t.a.pose('');t.d.material.map=live.tex});dial(live,null);
