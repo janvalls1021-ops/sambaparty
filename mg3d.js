@@ -196,6 +196,7 @@ async function cegues(list){
     st.add(`<div class="pill" style="left:50%;top:10px;transform:translateX(-50%);z-index:3;font-size:clamp(30px,3vw,58px);padding:4px 30px;border-width:4px;background:#ffd166">${cols<3?"Atura't als ":''}${Tg} m</div>`);
     const off=title(st,`${NR>1?`<small>Cursa ${r+1} de ${NR}</small>`:''}Atura't als ${Tg} metres<small>${Q.zones?'Compte: el fang frena i les fletxes t\'empenyen!':'Hi ha cartells fins als 30 metres. Després, a ull!'}</small>`),
       msg={g:'run',target:Tg,speed:VM,secs:45,k:key,z:zones};
+    if(rows>1)$('#s3 .ttl3').style.top='36%'; /* amb dues files de finestres, que no tapi els noms de la de sota */
     A.mgAll(list,{...msg,wait:1});await play(3800,draw);off();await count(st,draw);
     A.mgAll(list,msg);
     const fin=a=>{if(a.done)return;a.done=1;a.pl.querySelector('b').textContent='✔';A.sfx('hop')};
