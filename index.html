@@ -110,6 +110,10 @@ window.QRIN=/[?&]sala=[^&]{4}(&|$)/.test(location.search)&&!/[?&]proves\b/.test(
 .drop .figbox,.hop .figbox{transform-origin:50% 100%}
 .hop .figbox{animation:hop .6s ease}
 @keyframes hop{30%{transform:translateY(-34px) rotate(-6deg)}60%{transform:translateY(0) rotate(4deg)}}
+.slot small b.ok{background:#22a884;color:#fff;font-size:clamp(15px,1.3vw,24px)}
+/* balls i reaccions (ball.js): el ninot 3D tapa la foto, i els emojis volen */
+.slot.viu .fig image{visibility:hidden}#ballCv{position:fixed;z-index:2;pointer-events:none}#ballCv[hidden]{display:none}
+.emoF{position:fixed;z-index:3;font-style:normal;line-height:1;pointer-events:none;translate:-50% -50%;opacity:0;animation:emoF 1.5s ease-out}@keyframes emoF{0%{opacity:0;transform:scale(.3)}18%{opacity:1;transform:scale(1.15)}70%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(1)}}
 .foot{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:center}
 .foot b{font:400 clamp(20px,2vw,32px) 'Titols',sans-serif;color:#7a4a14}
 .foot button{min-height:clamp(60px,8vh,92px);padding:0 clamp(28px,3vw,56px);border-radius:24px;font:400 clamp(24px,2.5vw,42px) 'Titols',sans-serif}
@@ -196,6 +200,12 @@ body:has(#phone.pick:not([hidden])){padding-bottom:0!important}body:has(#phone.p
 #pIn .figbox{height:230px;margin:4px auto 10px}
 #pIn p{margin:6px 0 20px}
 #pIn button{width:100%;min-height:76px;font-size:22px}
+#pIn .emoB,#pIn #emoG{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}#pIn #emoG{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}#pIn #emoG[hidden]{display:none}
+#pIn .emoB button{min-height:58px;padding:0 6px;font-size:19px;background:#7b61ff;box-shadow:0 5px 0 #5641c4}#pIn .emoB button[aria-expanded=true]{background:var(--ink);box-shadow:0 5px 0 #071a28}
+#pIn #emoG button{min-height:78px;padding:4px 1px;display:grid;place-content:center;justify-items:center;gap:2px;background:#e4eef2;color:var(--ink);box-shadow:0 4px 0 #bccdd5;font:800 13px/1.05 Nunito,sans-serif}#pIn #emoG i{font:34px/1 sans-serif}#pIn #emoG button:active{transform:translateY(3px);box-shadow:0 1px 0 #bccdd5}
+#pIn #bEdit{min-height:52px;font-size:18px}@media(max-height:760px){#pIn .figbox{height:150px}#pIn p{margin:4px 0 12px}#pIn #bRd{min-height:62px}#pIn .emoB button{min-height:52px}#pIn #emoG button{min-height:70px}}
+#pIn #bRd[aria-pressed=true]{background:#22a884;box-shadow:0 5px 0 #17765c}
+/* amb els gestos oberts, la figura deixa el lloc als botons */#pIn.emo .figbox{display:none}
 @media(max-height:640px){#pIn .figbox{height:130px}#pIn p{margin:4px 0 12px}#pIn button{min-height:58px}}/* mòbils baixos: que hi càpiga tot sense lliscar la pàgina */
 </style>
 <section id="phone" hidden>
@@ -230,7 +240,9 @@ body:has(#phone.pick:not([hidden])){padding-bottom:0!important}body:has(#phone.p
       <div class="figbox" id="pAv"></div>
       <h2 id="pName"></h2>
       <p id="pTxt">Ets dins! Mira la tele.</p>
-      <button id="bWave">Saluda 👋</button>
+      <div id="pRd" hidden><button type="button" id="bRd" aria-pressed="false">Estic llest!</button>
+        <div class="emoB"><button type="button" data-g="REAC" aria-expanded="false" aria-controls="emoG">😂 Reaccions</button><button type="button" data-g="BALLS" aria-expanded="false" aria-controls="emoG">🕺 Balls</button></div>
+        <div id="emoG" hidden></div></div>
       <button id="bEdit" type="button" style="margin-top:12px;background:#3a86ff">✏️ Canviar el personatge</button>
       <div class="msg" id="pMsg2" role="status"></div>
     </div>
@@ -255,25 +267,26 @@ body:has(#phone.pick:not([hidden])){padding-bottom:0!important}body:has(#phone.p
 addEventListener('error',e=>{const s=e.target&&e.target.tagName==='SCRIPT'?e.target.src.split('/').pop().split('?')[0]:null;if(s)box('No s\'ha pogut carregar el joc ('+s+'). Revisa la connexió.');else if(e.message)box('El joc ha fallat en aquest mòbil: '+e.message+' <small>('+String(e.filename||'').split('/').pop()+':'+e.lineno+':'+e.colno+')</small>')},true);
 setTimeout(()=>{if(!window.__ok)box('El joc està tardant molt a carregar. Si no avança, torna-ho a provar.')},25000)})();</script>
 <script src="lib/mqtt.min.js"></script>
-<script src="net.js?v=1684"></script>
+<script src="net.js?v=1685"></script>
 <script src="lib/qrcode.min.js"></script>
-<script src="chars.js?v=1684"></script>
+<script src="chars.js?v=1685"></script>
 <script src="lib/three.min.js"></script>
-<script src="audio.js?v=1684"></script>
-<script src="lod.js?v=1684"></script>
-<script src="figures.js?v=1684"></script>
-<script src="persona.js?v=1684"></script>
-<script src="scan.js?v=1684"></script>
-<script src="gestos.js?v=1684"></script>
-<script src="mii3d.js?v=1684"></script>
-<script src="show.js?v=1684"></script>
+<script src="audio.js?v=1685"></script>
+<script src="lod.js?v=1685"></script>
+<script src="figures.js?v=1685"></script>
+<script src="persona.js?v=1685"></script>
+<script src="scan.js?v=1685"></script>
+<script src="gestos.js?v=1685"></script>
+<script src="mii3d.js?v=1685"></script>
+<script src="show.js?v=1685"></script>
+<script src="ball.js?v=1685"></script>
 <script>/* el tauler només és a la tele: el mòbil que entra pel QR se'l baixa al final, quan ja és a dins */
-{const u='board3d.js?v=1684';if(QRIN)addEventListener('load',()=>setTimeout(()=>{const s=document.createElement('script');s.src=u;document.body.appendChild(s)},6000));else document.write('<script src="'+u+'"><\/script>')}</script>
-<script src="figs.js?v=1684"></script>
-<script src="mg3d.js?v=1684"></script>
-<script src="records.js?v=1684"></script>
-<script src="minigames.js?v=1684"></script>
-<script src="game.js?v=1684"></script>
+{const u='board3d.js?v=1685';if(QRIN)addEventListener('load',()=>setTimeout(()=>{const s=document.createElement('script');s.src=u;document.body.appendChild(s)},6000));else document.write('<script src="'+u+'"><\/script>')}</script>
+<script src="figs.js?v=1685"></script>
+<script src="mg3d.js?v=1685"></script>
+<script src="records.js?v=1685"></script>
+<script src="minigames.js?v=1685"></script>
+<script src="game.js?v=1685"></script>
 <script>
 /* GitHub Pages deixa la pàgina guardada uns minuts: si n'hi ha una de més nova, la baixem i recarreguem (un sol cop) */
 (function(){const cur=(document.querySelector('script[src*="game.js"]').src.match(/v=(\d+)/)||[])[1];
@@ -357,7 +370,7 @@ function startTV(){
 }
 function freeColor(x){const used=taken(x);return COLORS.find(c=>!used.includes(c))||COLORS[0]}
 /* el que el mòbil ha de saber del seu personatge (amb la foto, només si torna a entrar) */
-const okMsg=(p,ph)=>({t:'ok',name:p.name,char:p.char,color:p.color,face:p.face,look:p.look,photo:ph?p.photo:undefined,started});
+const okMsg=(p,ph)=>({t:'ok',name:p.name,char:p.char,color:p.color,face:p.face,look:p.look,photo:ph?p.photo:undefined,started,rd:HMODE==='lobby'&&!started?(p.ready?1:0):undefined});
 /* mentre algú tria el personatge al mòbil, la tele ja el mostra i va canviant (encara no és jugador) */
 const drafts=new Map();
 function dropDraft(conn){const q=drafts.get(conn);if(!q)return;drafts.delete(conn);const i=CHARS.findIndex(c=>c.id===q.char);if(i>=0)CHARS.splice(i,1)}
@@ -389,7 +402,7 @@ async function onTV(conn,d){
     if(p){p.conn=conn;p.online=true;conn.send(p.edit&&!started?lobbyMsg(conn):okMsg(p,true));if(p===hostP()){lastHost=p;setTimeout(()=>{try{conn.send({t:'host',mode:HMODE})}catch(e){}},400)}if(p.lastUI)setTimeout(()=>{try{conn.send(Game.back(p))}catch(e){}},300);renderTV();hop(p.id);return}
     conn.send({t:'lobby',nou:1,taken:taken(),faces:takenFaces(),full:players.length>=MAX,started});
   }else if(d.t==='edit'){
-    const p=players.find(p=>p.conn===conn);if(!p||started)return;p.edit=true;conn.send(lobbyMsg(conn));renderTV();
+    const p=players.find(p=>p.conn===conn);if(!p||started)return;p.edit=true;p.ready=false;conn.send(lobbyMsg(conn));renderTV();
   }else if(d.t==='join'){
     const old=players.find(p=>p.id===d.id);if(old&&!old.edit)return;
     if(old&&started){conn.send(okMsg(old,true));return}
@@ -410,10 +423,19 @@ async function onTV(conn,d){
     const p=players.find(p=>p.conn===conn);if(!p||p!==hostP())return;
     if(d.cmd==='start'&&HMODE==='lobby'){if(!started&&!$('#bStart').disabled)$('#bStart').click();return}
     const sel={skip:'#skipIntro',again:'#goAgain',menu:'#goMenu',quit:'#mgSkip'}[d.cmd],el=sel&&document.querySelector(sel);if(el)el.click();
-  }else if(d.t==='wave'){
-    const p=players.find(p=>p.conn===conn);if(p)hop(p.id);
+  }else if(d.t==='ready'){
+    const p=players.find(p=>p.conn===conn);if(!p||started||p.edit||HMODE!=='lobby')return;
+    const v=!!d.v;if(v&&!p.ready){hop(p.id);if(window.Sfx)Sfx.play('ready')}p.ready=v;conn.send({t:'rd',v:v?1:0});renderTV();
+  }else if(d.t==='emo'){
+    const p=players.find(p=>p.conn===conn);if(!p||started||p.edit||HMODE!=='lobby')return;
+    Ball.play(p,CHARS.find(c=>c.id===p.char),[...document.querySelectorAll('.slot.on')].find(s=>s.dataset.id===p.id),String(d.k));
   }
 }
+/* quan tots els que hi són han dit que estan llestos (i ningú està triant personatge), compte enrere de 3 i comença. Si algú se'n desdiu o entra, s'atura */
+let cdN=0,cdT=0;
+function checkReady(){const on=players.filter(p=>p.online||p.bot),ok=!started&&HMODE==='lobby'&&!drafts.size&&on.length>=MIN&&on.some(p=>!p.bot)&&on.every(p=>p.bot||p.ready)&&!players.some(p=>p.edit);
+  if(!ok){clearInterval(cdT);cdT=cdN=0;return}
+  if(cdT)return;cdN=3;if(window.Sfx)Sfx.play('tick');cdT=setInterval(()=>{cdN--;if(cdN>0){Sfx.play('tick');renderTV();return}clearInterval(cdT);cdT=0;$('#bStart').click()},1000)}
 /* amfitrió: el primer jugador humà que ha entrat */
 function hostP(){return players.find(p=>!p.bot&&p.conn)}
 let lastHost=null;function refreshHost(){const h=hostP();if(h===lastHost)return;if(lastHost&&lastHost.conn)try{lastHost.conn.send({t:'host',mode:'none'})}catch(e){}lastHost=h;if(h&&h.conn)setTimeout(()=>{try{h.conn.send({t:'host',mode:HMODE})}catch(e){}},400)}
@@ -427,12 +449,12 @@ function renderTV(){
     if(x){el.classList.toggle('off',!!p&&!p.online);el.classList.toggle('dr',!!q);el.style.setProperty('--c',x.color);
       const f=avatarHTML(x),n=(p&&p===hostP()?'👑 ':'')+(x.name||'…'),t=q||p.edit&&!started?'Triant…':p.online?'':'Desconnectat';
       if(el._f!==f){const o=el.querySelector('.figbox'),w=document.createElement('div');w.innerHTML=f;if(o)o.replaceChildren(...w.firstChild.childNodes);else el.append(w.firstChild,Object.assign(document.createElement('div'),{className:'nm'}));el._f=f}
-      el.querySelector('.nm').textContent=n;let m=el.querySelector('small');if(!m)el.append(m=document.createElement('small'));m.innerHTML=t?`<b>${t}</b>`:''}
+      el.querySelector('.nm').textContent=n;let m=el.querySelector('small');if(!m)el.append(m=document.createElement('small'));m.innerHTML=t?`<b>${t}</b>`:p&&p.ready&&!started?'<b class="ok">✔ Llest!</b>':''}
     if(box.children[i]!==el)box.insertBefore(el,box.children[i]||null);
   }
   while(box.children.length>MAX)box.lastChild.remove();
-  const on=players.filter(p=>p.online).length;
-  $('#count').textContent=on+' de '+MAX+' jugadors'+(on<MIN?' · en falten '+(MIN-on):'');
+  checkReady();const on=players.filter(p=>p.online).length,rd=players.filter(p=>p.online&&!p.bot&&p.ready).length,hu=players.filter(p=>p.online&&!p.bot).length;
+  $('#count').textContent=on+' de '+MAX+' jugadors'+(on<MIN?' · en falten '+(MIN-on):hu?' · '+rd+' de '+hu+' llestos':'');if(cdN)$('#count').textContent='Tothom llest! Comencem en '+cdN+'…';
   $('#bStart').disabled=started||on<MIN;
   if(window.pvPlayers)pvPlayers();
 }
@@ -441,7 +463,7 @@ function hop(id){
   if(!el||el.classList.contains('drop'))return;el.classList.remove('hop');void el.offsetWidth;el.classList.add('hop');
 }
 $('#bStart').addEventListener('click',()=>{
-  started=true;renderTV();setTimeout(()=>{$('#isla').remove();$('#tv').style.display='none'},4000); /* el joc les tapa: que no gastin (les lletres del títol es movien tota la partida) */
+  if(started)return;started=true;Ball.stop();renderTV();setTimeout(()=>{$('#isla').remove();$('#tv').style.display='none'},4000); /* el joc les tapa: que no gastin (les lletres del títol es movien tota la partida) */
   for(const p of players)if(p.online&&p.conn)try{p.conn.send({t:'start'})}catch(e){}
   tvStatus('Partida començada!');
   Game.start(players.filter(p=>p.online||p.bot));
@@ -624,7 +646,7 @@ function onPhone(d){
   if(d.t==='host'){const old=$('#hostBar');if(old)old.remove();document.body.style.paddingBottom='';document.body.classList.remove('hb');
     /* l'amfitrió només té botons al principi (començar, saltar la intro) i al final (tornar a jugar / menú) */
     const m=d.mode||(d.lobby?'lobby':'none'),B=(c,t,bg)=>`<button data-c="${c}" style="flex:1;min-height:56px;background:${bg};font-size:17px">${t}</button>`;
-    const bs=m==='lobby'?B('start','▶ Començar la partida','#2ec4b6'):m==='intro'?B('skip','⏭ Saltar la intro','#ff5a5f'):m==='end'?B('again','🔄 Tornar a jugar','#2ec4b6')+B('menu','🏠 Menú','#3a86ff'):m==='proves'?B('quit','✖ Sortir del joc','#ff5a5f'):'';
+    const bs=m==='lobby'?B('start','▶ Començar ja','#2ec4b6'):m==='intro'?B('skip','⏭ Saltar la intro','#ff5a5f'):m==='end'?B('again','🔄 Tornar a jugar','#2ec4b6')+B('menu','🏠 Menú','#3a86ff'):m==='proves'?B('quit','✖ Sortir del joc','#ff5a5f'):'';
     if(!bs)return;
     document.body.insertAdjacentHTML('beforeend',`<div id="hostBar" style="position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;padding:10px;background:#1f2d3d;z-index:20"><span style="color:#fff;font:800 13px Nunito;align-self:center">👑 Amfitrió</span>${bs}</div>`);
     document.querySelectorAll('#hostBar button').forEach(b=>b.onclick=()=>{if(conn&&conn.open)conn.send({t:'hostcmd',cmd:b.dataset.c})});document.body.style.paddingBottom='80px';document.body.classList.add('hb');return}
@@ -650,10 +672,12 @@ function onPhone(d){
     addChar(Object.assign({},d,{id:d.char})).then(()=>{if(!uiN)phView('pIn');setAvatar($('#pAv'),d)}); /* el mòbil també veu el teu personatge */
     window.ME_INFO=d;document.body.classList.add('ingame');document.body.style.setProperty('--me',d.color||'#ff5a5f');
     $('#pName').textContent=d.name;$('#bEdit').hidden=!!d.started;
-    $('#pTxt').textContent=d.started?'La partida ha començat!':'Ets dins! Mira la tele.';
+    $('#pTxt').textContent=d.started?'La partida ha començat!':d.rd===undefined?'Ets dins! Mira la tele.':'Quan tothom estigui llest, comença la partida.';$('#pRd').hidden=d.rd===undefined;setRd(d.rd);if($('#pRd').hidden)emoGrid('');
     if(matchMedia('(pointer:coarse)').matches)setTimeout(rotTip,1200); /* temps perquè l'Android es bloquegi sol */
   }
   if(d.t==='start'){if(!$('#pPick').hidden&&window.ME_INFO)phView('pIn');$('#bEdit').hidden=true}
+  if(d.t==='rd')setRd(d.v);
+  if(d.t==='start'){$('#pRd').hidden=true;emoGrid('')}
   if(d.t==='start')$('#pTxt').textContent='La partida ha començat! 🌴';
 }
 /* iPhone: en tancar el teclat, Safari pot deixar la pantalla desplaçada i llavors els tocs surten més amunt o més avall del dit (errors 254861 i 300523 de WebKit).
@@ -693,7 +717,14 @@ function rotTip(){if(window.LOCKED||window.ROT)return;window.ROT=true;const ip=/
   <button type="button" class="pt">Ja està bloquejat!</button><p class="ls"><b>La pantalla encara gira!</b> Activa el bloqueig i torna a posar el mòbil dret.</p></div></div>`);
   $('#rotTip button').onclick=()=>$('#rotTip').remove()}
 $('#bEdit').addEventListener('click',()=>{if(conn&&conn.open)conn.send({t:'edit'})}); /* la tele respon amb la sala i s'obre la tria */
-$('#bWave').addEventListener('click',()=>{if(conn&&conn.open)conn.send({t:'wave'})});
+/* a la sala: estic llest, reaccions i balls (els noms i els gestos són a ball.js) */
+function setRd(v){const b=$('#bRd');b.setAttribute('aria-pressed',!!v);b.textContent=v?'✔ Llest!':'Estic llest!'}
+function emoGrid(g){const E=$('#emoG'),on=!!g;$('#pIn').classList.toggle('emo',on);E.hidden=!on;E.dataset.g=g;
+  document.querySelectorAll('.emoB button').forEach(b=>b.setAttribute('aria-expanded',b.dataset.g===g));
+  if(on)E.innerHTML=Object.entries(Ball[g]).map(([k,x])=>`<button type="button" data-k="${k}"><i>${x[0]}</i>${esc(x[1])}</button>`).join('')}
+$('#bRd').addEventListener('click',()=>{if(!conn||!conn.open)return;const v=$('#bRd').getAttribute('aria-pressed')!=='true';setRd(v);conn.send({t:'ready',v:v?1:0})});
+document.querySelectorAll('.emoB button').forEach(b=>b.addEventListener('click',()=>emoGrid($('#emoG').dataset.g===b.dataset.g?'':b.dataset.g)));
+$('#emoG').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&conn&&conn.open)conn.send({t:'emo',k:b.dataset.k})});
 
 
 /* ---------- INICI ---------- */

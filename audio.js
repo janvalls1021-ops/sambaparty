@@ -64,6 +64,11 @@ const FX={
   'teló'(t){[[48,55,60,64,67],[53,60,65,69,72],[55,62,67,71,74],[48,60,67,72,76]].forEach((c,i)=>{const u=t+[0,.36,.54,.9][i],d=[.3,.16,.3,2.2][i];c.forEach(m=>{tone(N(m),u,d,'sawtooth',.06,null,null,.02);tone(N(m)*1.004,u,d,'sawtooth',.04,null,null,.03)});tone(70,u,.5,'sine',.4,null,40)});noise(t,1.6,.16,5000);noise(t+.9,2,.2,6000);[84,88,91,96,100].forEach((m,i)=>bell(m,t+1+i*.07,.07,1.4))},
   /* esternut del cíclope del volcà */
   atxim(t){noise(t,.32,.5,1500);noise(t+.02,.6,.3,600);tone(260,t,.38,'sawtooth',.2,null,70)},
+  /* reaccions de la sala */
+  pet(t){t+=.6;tone(105,t,.75,'sawtooth',.4,null,58);tone(98,t+.03,.7,'square',.16,null,48);noise(t,.7,.12,260)},
+  peto(t){for(const d of[.35,1.65]){noise(t+d,.07,.3,2400);tone(700,t+d,.12,'sine',.25,null,1500)}},
+  riure(t){for(let i=0;i<9;i++)tone(470-i%5*32,t+i*.2,.13,'triangle',.24,null,330-i%5*22)},
+  plor(t){for(let i=0;i<3;i++){tone(640,t+i*.75,.6,'triangle',.2,null,330)}},
   whoosh(t){noise(t,.6,.1,1200)},
   tick(t){bell(91,t,.05,.15)},
   /* el drac de la corda: mossegada (dents i cop sord) i empassada amb un rotet */
