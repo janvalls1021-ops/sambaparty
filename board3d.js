@@ -298,7 +298,7 @@ function skyDome(){
         float u=a*N,id=floor(u),d=-1.,sh=0.;
         for(int k=-2;k<=2;k++){float i=mod(id+float(k)+N,N),env=.35+.65*smoothstep(.25,.75,.5+.5*sin(i/N*6.283*3.+seed)+.35*(h1(i+seed)-.5));
           float r=sz*env*(.55+.6*h1(i*1.7+seed)),cx=(id+float(k)+.5+(h1(i+seed*3.)-.5)*.7)/N*6.283;
-          vec2 q=vec2(a*6.283-cx,e-base);q.y*=q.y<0.?3.:1.15;float m=1.-length(q)/r;if(m>d){d=m;sh=q.y/r;}}
+          vec2 q=vec2(a*6.283-cx,e-base);q.y*=q.y<0.?3.:1.15;float m=1.-length(q)/r;if(m>d){d=m;sh=q.y/r;}/* als de dalt (seed 4), que van solts, dues boles petites als costats: una de sola semblava un ou */if(seed==4.&&abs(q.x)<r*1.7&&abs(q.y)<r){float z=h1(i*2.3+seed),l=.5+.22*z,g=.72-.2*z;m=(1.-length(q-vec2(-.88*r,0.))/(r*l))*l;if(m>d){d=m;sh=q.y/r+.1;}m=(1.-length(q-vec2(.92*r,0.))/(r*g))*g;if(m>d){d=m;sh=q.y/r+.1;}}}
         return vec4(smoothstep(0.,.035,d),clamp(sh,0.,1.),d,1.);}
       void main(){if(vP.y<-.1){gl_FragColor=vec4(fosc(vec3(.6,.84,.93)),1.);return;} /* sota l'horitzó tot és d'un color, i el tapa el mar */
       float e=asin(clamp(vP.y,-1.,1.)),a=atan(vP.z,vP.x)/6.28318+.5,h=max(vP.y,0.);
