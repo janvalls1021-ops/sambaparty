@@ -537,11 +537,13 @@ async function gateEvent(p,gt,left){
     ui(p,'watch',{msg:'Mira la tele!'});
     const hand=(h,cls,col,nm,mv)=>`<div class="hnd ${cls}"><span style="background:${col}">${h}</span>${mv?`<em>${mv}</em>`:''}<b class="ttl">${esc(nm)}</b></div>`;
     /* «pedra... paper... tisores!» i després es queda prou estona per veure què ha tret cadascú i qui guanya */
+    /* cadascú, al costat on surt a la pantalla (la càmera pot tenir el jugador a la dreta) */
+    const dr=Board3D.dreta(p),dos=(a,b)=>dr?b+a:a+b;
     const rpsTxt=(t,bg)=>`<div style="font:400 min(6vw,60px) 'Titols';color:#fff;background:${bg};border:5px solid #1f2d3d;border-radius:22px;padding:2px 36px;box-shadow:0 6px 0 rgba(0,0,0,.3)">${t}</div>`;
-    for(const w of['Pedra...','Paper...','Tisores!']){center(`<div style="display:grid;justify-items:center;gap:22px"><div class="rps">${hand('✊','sh',p.color,p.name)}${hand('✊','sh r','#6f9a44','Baby ogre')}</div>${rpsTxt(w,'#3a86ff')}</div>`,true);Sfx.play('tick');await sleep(480)}
+    for(const w of['Pedra...','Paper...','Tisores!']){center(`<div style="display:grid;justify-items:center;gap:22px"><div class="rps">${dos(hand('✊',dr?'sh r':'sh',p.color,p.name),hand('✊',dr?'sh':'sh r','#6f9a44','Baby ogre'))}</div>${rpsTxt(w,'#3a86ff')}</div>`,true);Sfx.play('tick');await sleep(480)}
     /* dues targetes grans: primer què ha tret cadascú i, un moment després, qui guanya (la que perd queda petita i grisa) i per què */
     const card=(h,cls,col,nm)=>`<div class="${cls}"><i style="background:${col}">${esc(nm)}</i><span>${HANDS[h]}</span><em>${HNAMES[h]}</em></div>`,
-      show=res=>center(`<div style="display:grid;justify-items:center;gap:34px"><div class="rpv" style="${res?'':'visibility:hidden;'}background:${r===1?'#22b573':r===2?'#e5383b':'#5c6b7a'}">${r===1?esc(p.name)+' guanya!':r===2?'Guanya el baby ogre!':'Empat!'}</div><div class="rpc">${card(v,res&&r?(r===1?'w':'l'):'',p.color,p.name)}${card(o,res&&r?(r===2?'w':'l'):'','#6f9a44','Baby ogre')}</div><div style="${res?'':'visibility:hidden'}">${rpsTxt(r?['La pedra esclafa les tisores','El paper embolica la pedra','Les tisores tallen el paper'][r===1?v:o]:'Heu tret el mateix: una altra!','#1f2d3d')}</div></div>`);
+      show=res=>center(`<div style="display:grid;justify-items:center;gap:34px"><div class="rpv" style="${res?'':'visibility:hidden;'}background:${r===1?'#22b573':r===2?'#e5383b':'#5c6b7a'}">${r===1?esc(p.name)+' guanya!':r===2?'Guanya el baby ogre!':'Empat!'}</div><div class="rpc">${dos(card(v,res&&r?(r===1?'w':'l'):'',p.color,p.name),card(o,res&&r?(r===2?'w':'l'):'','#6f9a44','Baby ogre'))}</div><div style="${res?'':'visibility:hidden'}">${rpsTxt(r?['La pedra esclafa les tisores','El paper embolica la pedra','Les tisores tallen el paper'][r===1?v:o]:'Heu tret el mateix: una altra!','#1f2d3d')}</div></div>`);
     show(false);Sfx.play('tick');await sleep(800);show(true);Sfx.play(r===1?'good':r===2?'bad':'tick');await sleep(r?3000:1600);center('');
     if(!r)continue;
     p.beatX=true; /* només un cop per jugador: si ja l'ha guanyat, o ja ha pagat passant pel volcà, no hi torna encara que el tirin enrere */

@@ -2045,6 +2045,8 @@ window.Board3D={
     if((this._w||'main')==='main')this._hill.step(this._cp);else this._hill.off();
     const wd=this._w||'main',was=this._fw;this._fw=wd;/* a la vista general les ombres que es mouen són de pocs píxels: n'hi ha prou de tant en tant */if(wd==='main'&&was!=='vol'&&(this._fr<5||this._fr%(this._farOn?6:(animating?1:2)*(this._lite?2:1))===0))R.shadowMap.needsUpdate=true; /* el sol no arriba dins del volcà; i en sortir-ne, un fotograma després, que les llums de dins ja no comptin */R.render(S,C);
   },
+  /* el jugador es veu a la meitat dreta de la pantalla? */
+  dreta(p){return p.g.position.clone().project(C).x>0},
   slot(p){
     if(p.stake&&STAKE&&p.pos===STAKE.tile)return {x:STAKE.spot.x,y:STAKE.spot.y,z:STAKE.spot.z};
     if(!p.pos&&POP&&!(active&&active.g===p.g)){const q=POP.arms[popLloc(p)].S;return{x:q.x,y:q.y,z:q.z}} /* a l'inici cadascú s'espera al seu tentacle; a la casella només hi ha qui juga */
