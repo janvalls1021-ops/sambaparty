@@ -301,6 +301,12 @@ body.playing #pHdr .hc{width:34px;height:34px;border-width:3px}body.playing #pHd
 #pGame>*{flex:none}
 /* .sd: dues columnes, el comandament i el text al costat */
 #pGame .sd{flex:1 1 0;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:14px;align-items:center}#pGame .sd>.col{display:flex;flex-direction:column;justify-content:center;gap:6px;min-height:0;max-height:100%}#pGame .sd>.fill{height:100%;min-height:0}
+/* balls i reaccions mentre no et toca */
+#pGame .emoW{flex:1 1 0;min-height:0;display:grid;grid-template-columns:128px minmax(0,1fr);gap:12px}#pGame .emC{display:flex;flex-direction:column;gap:9px;min-height:0;justify-content:center}
+#pGame .emC button{min-height:52px;padding:0 6px;margin:0;font-size:19px;background:#7b61ff;box-shadow:0 4px 0 #5641c4}#pGame .emC button[aria-pressed=true]{background:#1f2d3d;box-shadow:0 4px 0 #071a28}#pGame .emC small{font:800 14px/1.15 Nunito,sans-serif;min-height:33px}
+#pGame .emN{display:flex;gap:7px;justify-content:center;margin-top:5px}#pGame .emN i{width:30px;height:14px;border-radius:9px;background:#d3dee3;overflow:hidden}#pGame .emN b{display:block;height:100%;background:#8fd9cf;transform:scaleX(0);transform-origin:0 0}#pGame .emN .ple{background:#2ec4b6}@keyframes emF{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+#pGame .emR{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:8px;min-height:0;transition:opacity .2s}#pGame .emR button{min-height:0;margin:0;padding:4px 4px 6px;display:flex;flex-direction:column;align-items:center;gap:2px;background:#e4eef2;color:#1f2d3d;box-shadow:0 4px 0 #bccdd5;font:800 14px/1.1 Nunito,sans-serif;border-radius:16px}
+#pGame .emR i{flex:1 1 0;min-height:0;width:100%;border-radius:12px;background:#cfe3ec}#pGame .emR img{display:block;width:100%;height:100%;object-fit:contain}#pGame .emoW.no .emR{opacity:.4}
 /* els jocs on s'escriu (Pinturillo i L'impostor) van sencers amb el mòbil dret: així el teclat del mòbil surt com sempre. body.dret el posa phone() */
 body.playing.dret #phone>div{left:0;width:100vw;height:var(--P,var(--H,100dvh));transform:none}body.playing.dret #hostBar{left:0!important;top:auto;bottom:0!important;width:100vw;transform:none}body.playing.dret #pGame,body.playing.dret #pGame button{touch-action:pan-y}
 /* escrivint, tot a dalt: el teclat tapa la part de baix */
@@ -415,7 +421,15 @@ async function dinoDice(p){
 /* ================= COMUNICACIÓ ================= */
 let UIN=Date.now();
 function send(p,m){if(p.bot)return;if(m&&m.t==='ui'){m.n=++UIN;p.lastUI=m;p.uiAt=Date.now()}if(p.conn&&p.conn.open)try{p.conn.send(m)}catch(e){}}
-function ui(p,mode,data){p._mode=mode;send(p,Object.assign({t:'ui',mode},data||{}))}
+function ui(p,mode,data){p._mode=mode;const e=mode==='watch'&&emoSt(p);send(p,Object.assign({t:'ui',mode},e?{emo:e}:null,data||{}))}
+/* (el camp n és de la xarxa: aquí q = càrregues) balls i reaccions mentre no et toca: tres càrregues que es tornen a omplir soles (una cada 20 s), i com a molt tres ninots alhora */
+const EMO={max:3,cada:20000,alhora:3};
+function emoSt(p){if(p.bot||!window.Ball||!window.Board3D||!Board3D.ready)return null;const now=Date.now();p.emN=p.emN===undefined?EMO.max:Math.min(EMO.max,p.emN+(now-p.emT)/EMO.cada);p.emT=now;const n=Math.floor(p.emN+1e-6);
+  return{v:Board3D.veu(p)?1:0,q:n,s:n<EMO.max?Math.max(0,Math.round((1-(p.emN-n))*EMO.cada/100)/10):0,b:Ball.balla(p)?1:0}}
+function emoSend(p,e){p.emK=[e.v,e.q,e.b].join();if(p.lastUI&&p.lastUI.mode==='watch')p.lastUI.emo=e;send(p,Object.assign({t:'emoS'},e))}
+function emoTic(){if(G)G.players.forEach(p=>{if(p.bot||p._mode!=='watch')return;const e=emoSt(p);if(e&&[e.v,e.q,e.b].join()!==p.emK)emoSend(p,e)})}
+function emo(p,k){if(!G||p._mode!=='watch')return;let e=emoSt(p);if(!e)return;const ple=!e.b&&Ball.quants()>=EMO.alhora;
+  if(e.v&&!e.b&&!ple&&e.q>0&&Ball.tauler(p,k)){p.emN-=1;e=emoSt(p)}emoSend(p,Object.assign(e,ple?{x:1}:null))}
 function uiAll(mode,data,except){G.players.forEach(p=>{if(p!==except)ui(p,mode,data)})}
 function waitAct(p,a,auto,ms){
   return new Promise(res=>{
@@ -931,6 +945,19 @@ function confetti(){
 }
 
 /* ajustos del comandament, un sol cop */
+/* mòbil: balls i reaccions mentre mires la tele. Si ja hi és, només canvia el text (els botons no es refan sota el dit) */
+let emG='REAC';
+function emoPhone(box,d){const E=box.querySelector('.emoW');if(E){box.querySelector('.emM').textContent=d.msg||'Mira la tele!';emoPaint(d.emo);return}
+  box.innerHTML=`<p class="emM">${esc(d.msg||'Mira la tele!')}</p><div class="emoW"><div class="emC"><button type="button" data-g="REAC">Reaccions</button><button type="button" data-g="BALLS">Balls</button><div class="emN" aria-hidden="true">${'<i><b></b></i>'.repeat(EMO.max)}</div><small role="status"></small></div><div class="emR"></div></div>`;
+  box.querySelectorAll('.emC button').forEach(b=>b.onclick=()=>{emG=b.dataset.g;emoFill(box)});emoFill(box);emoPaint(d.emo)}
+function emoFill(box){const R=box.querySelector('.emR'),L=Ball[emG];box.querySelectorAll('.emC button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.g===emG));
+  R.innerHTML=Object.entries(L).map(([k,x])=>`<button type="button" data-k="${k}"><i></i>${esc(x.n)}</button>`).join('');
+  R.querySelectorAll('button').forEach(b=>b.onclick=()=>!b.closest('.no')&&window.phoneSend&&phoneSend({t:'emo',k:b.dataset.k}));
+  const c=window.ME_INFO&&charOf(ME_INFO);if(c)Ball.icons(c,L,(k,u)=>{const i=R.querySelector(`[data-k=${k}] i`);if(i)i.innerHTML=`<img src="${u}" alt="">`}).catch(e=>console.warn(e))}
+function emoPaint(e){const W=document.querySelector('#pGame .emoW');if(!W||!e)return;W.classList.toggle('no',!e.v||e.q<1||!!e.b||!!e.x);
+  W.querySelectorAll('.emN i').forEach((i,j)=>{i.className=j<e.q?'ple':'';const b=i.firstChild;b.style.animation='none';if(j===e.q&&e.s){void b.offsetWidth;b.style.animation=`emF ${EMO.cada}ms linear ${Math.round(e.s*1000-EMO.cada)}ms both`}});
+  W.querySelector('small').textContent=e.b?'Som-hi!':!e.v?'Ara no surts a la tele':e.x?'Ara ja en ballen tres':e.q<1?'Agafa aire…':e.q===1?'Te’n queda 1':'Te’n queden '+e.q;
+  if(e.x)setTimeout(()=>emoPaint(Object.assign({},e,{x:0})),1500)}
 function phoneInit(box){if(box._fit)return;
   /* amb la pantalla girada pel CSS, el navegador no sap lliscar la llista: es mou aquí amb el dit, i segueix una mica en deixar-la anar. Si s'ha lliscat, no es prem cap botó */
   {let x=null,v=0,far=0,run=0,slid=0;const can=e=>e.touches.length===1&&innerHeight>innerWidth&&!document.body.classList.contains('dret')&&box.scrollHeight>box.clientHeight+1&&!e.target.closest('.lnd');
@@ -995,7 +1022,7 @@ window.Game={preIntro,
     say('SambaParty','Que comenci la festa!');
     loop();
   },
-  onAct,
+  onAct,emo,emoTic,
   /* sala de proves: un sol minijoc, sense illa; en acabar, podi i es torna al quadre de jocs */
   async playTest(players,id){
     css();G=G||{players,round:1,winner:null};G.players=players;
@@ -1018,6 +1045,7 @@ window.Game={preIntro,
     for(const q of list){const e=vis(q);if(e){e.click();return}}
   },
   /* ---- mòbil ---- */
+  emoPaint,
   phone(d,sendAct){
     css();
     const box=$('#pGame');if(!box)return;
@@ -1028,6 +1056,7 @@ window.Game={preIntro,
     const me=window.ME_INFO;if(me&&!$('#pHdr')){const c=charOf(me);box.insertAdjacentHTML('beforebegin',`<div id="pHdr" class="card"><span class="hc" style="background:${me.color}">${c?`<img src="${c.round}" alt="">`:''}</span><b>${esc(me.name)}</b><button type="button" id="rfPh" aria-label="Refrescar">↻</button></div>`);$('#rfPh').onclick=()=>location.reload()}
     phoneInit(box);requestAnimationFrame(()=>box._fit());
     Minigames.pracBar(d,sendAct,box);if(d.mode==='mg'){Minigames.phone(d,sendAct,box);return}
+    if(d.mode==='watch'&&d.emo&&!d.skip){emoPhone(box,d);return}
     if(d.mode==='watch'){box.innerHTML=`<h2>SambaParty</h2><p>${esc(d.msg||'Mira la tele!')}</p>${d.skip?'<button class="big fill" id="skB" style="background:#2ec4b6">Continua ▶</button>':''}`;if(d.skip)$('#skB').onclick=()=>{sendAct('skip',1);$('#skB').remove()}}
     else if(d.mode==='reflex'){
       if(d.phase==='wait'){

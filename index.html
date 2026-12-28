@@ -266,26 +266,26 @@ body:has(#phone.pick:not([hidden])){padding-bottom:0!important}body:has(#phone.p
 addEventListener('error',e=>{const s=e.target&&e.target.tagName==='SCRIPT'?e.target.src.split('/').pop().split('?')[0]:null;if(s)box('No s\'ha pogut carregar el joc ('+s+'). Revisa la connexió.');else if(e.message)box('El joc ha fallat en aquest mòbil: '+e.message+' <small>('+String(e.filename||'').split('/').pop()+':'+e.lineno+':'+e.colno+')</small>')},true);
 setTimeout(()=>{if(!window.__ok)box('El joc està tardant molt a carregar. Si no avança, torna-ho a provar.')},25000)})();</script>
 <script src="lib/mqtt.min.js"></script>
-<script src="net.js?v=1687"></script>
+<script src="net.js?v=1688"></script>
 <script src="lib/qrcode.min.js"></script>
-<script src="chars.js?v=1687"></script>
+<script src="chars.js?v=1688"></script>
 <script src="lib/three.min.js"></script>
-<script src="audio.js?v=1687"></script>
-<script src="lod.js?v=1687"></script>
-<script src="figures.js?v=1687"></script>
-<script src="persona.js?v=1687"></script>
-<script src="scan.js?v=1687"></script>
-<script src="gestos.js?v=1687"></script>
-<script src="mii3d.js?v=1687"></script>
-<script src="show.js?v=1687"></script>
-<script src="ball.js?v=1687"></script>
+<script src="audio.js?v=1688"></script>
+<script src="lod.js?v=1688"></script>
+<script src="figures.js?v=1688"></script>
+<script src="persona.js?v=1688"></script>
+<script src="scan.js?v=1688"></script>
+<script src="gestos.js?v=1688"></script>
+<script src="mii3d.js?v=1688"></script>
+<script src="show.js?v=1688"></script>
+<script src="ball.js?v=1688"></script>
 <script>/* el tauler només és a la tele: el mòbil que entra pel QR se'l baixa al final, quan ja és a dins */
-{const u='board3d.js?v=1687';if(QRIN)addEventListener('load',()=>setTimeout(()=>{const s=document.createElement('script');s.src=u;document.body.appendChild(s)},6000));else document.write('<script src="'+u+'"><\/script>')}</script>
-<script src="figs.js?v=1687"></script>
-<script src="mg3d.js?v=1687"></script>
-<script src="records.js?v=1687"></script>
-<script src="minigames.js?v=1687"></script>
-<script src="game.js?v=1687"></script>
+{const u='board3d.js?v=1688';if(QRIN)addEventListener('load',()=>setTimeout(()=>{const s=document.createElement('script');s.src=u;document.body.appendChild(s)},6000));else document.write('<script src="'+u+'"><\/script>')}</script>
+<script src="figs.js?v=1688"></script>
+<script src="mg3d.js?v=1688"></script>
+<script src="records.js?v=1688"></script>
+<script src="minigames.js?v=1688"></script>
+<script src="game.js?v=1688"></script>
 <script>
 /* GitHub Pages deixa la pàgina guardada uns minuts: si n'hi ha una de més nova, la baixem i recarreguem (un sol cop) */
 (function(){const cur=(document.querySelector('script[src*="game.js"]').src.match(/v=(\d+)/)||[])[1];
@@ -426,7 +426,8 @@ async function onTV(conn,d){
     const p=players.find(p=>p.conn===conn);if(!p||started||p.edit||HMODE!=='lobby')return;
     const v=!!d.v;if(v&&!p.ready){hop(p.id);if(window.Sfx)Sfx.play('ready')}p.ready=v;conn.send({t:'rd',v:v?1:0});renderTV();
   }else if(d.t==='emo'){
-    const p=players.find(p=>p.conn===conn);if(!p||started||p.edit||HMODE!=='lobby')return;
+    const p=players.find(p=>p.conn===conn);if(p&&started&&window.Game){Game.emo(p,String(d.k));return}
+    if(!p||started||p.edit||HMODE!=='lobby')return;
     Ball.play(p,CHARS.find(c=>c.id===p.char),[...document.querySelectorAll('.slot.on')].find(s=>s.dataset.id===p.id),String(d.k));
   }
 }
@@ -676,6 +677,7 @@ function onPhone(d){
   }
   if(d.t==='start'){if(!$('#pPick').hidden&&window.ME_INFO)phView('pIn');$('#bEdit').hidden=true}
   if(d.t==='rd')setRd(d.v);
+  if(d.t==='emoS'&&window.Game)Game.emoPaint(d);
   if(d.t==='start'){$('#pRd').hidden=true;emoGrid('')}
   if(d.t==='start')$('#pTxt').textContent='La partida ha començat! 🌴';
 }
@@ -717,6 +719,7 @@ function rotTip(){if(window.LOCKED||window.ROT)return;window.ROT=true;const ip=/
   $('#rotTip button').onclick=()=>$('#rotTip').remove()}
 $('#bEdit').addEventListener('click',()=>{if(conn&&conn.open)conn.send({t:'edit'})}); /* la tele respon amb la sala i s'obre la tria */
 /* a la sala: estic llest, reaccions i balls (els noms i els gestos són a ball.js) */
+window.phoneSend=m=>{if(conn&&conn.open)conn.send(m)};
 function setRd(v){const b=$('#bRd');b.setAttribute('aria-pressed',!!v);b.textContent=v?'✔ Llest!':'Estic llest!'}
 function emoGrid(g){const E=$('#emoG'),on=!!g;$('#pIn').classList.toggle('emo',on);E.hidden=!on;E.dataset.g=g;
   document.querySelectorAll('.emoB button').forEach(b=>b.setAttribute('aria-expanded',b.dataset.g===g));

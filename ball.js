@@ -180,18 +180,19 @@ const BALLS={
 const MX=.95,MT=.75,MB=.1,BPM=150,INI=.15; /* espai de més al voltant de la foto (en parts de la seva mida) · ritme de menu.mp3 i on cau la primera pulsació, mesurats */
 const live=new Map(),kept=new Map();let st=null,cv=null,raf=0;
 /* un ninot preparat per fer gestos */
-function actor(ch){const m=Mii3D.make(ch),fx=new (T().Group)(),pool=new Map(),o={m,fx,u:0,b:0,d:null};m.root.scale.setScalar(1);let q=null;
+/* mii: un ninot que ja és al tauler (els efectes van amb ell); si no, se'n fa un de nou */
+function actor(ch,mii){const m=mii||Mii3D.make(ch),fx=new (T().Group)(),pool=new Map(),o={m,fx,u:0,b:0,d:null};if(mii)m.root.add(fx);else m.root.scale.setScalar(1);let q=null;
   const c={cara(k){if(m.spr.material.map!==k)m.spr.material.map=k},jump(y,mes){c.lift.position.y+=y},squash(k){c.sq.scale.y*=1+k;c.sq.scale.x*=1-k*.55;c.sq.scale.z*=1-k*.55},turn(y){c.lift.rotation.y+=y},head(x,y,z){c.hp.rotation.set(x,y,z)},big(k){c.hp.scale.setScalar(k)},
     A(i,x,out,len){if(c.fix&&i)return;c.arms[i].rotation.set(x,0,(i?1:-1)*out);c.arms[i].scale.set(1,len||1,1)},L(i,x,out){c.legs[i].rotation.set(x,0,(i?1:-1)*(out||0))},
     P(n,i,x,y,z,s,rx,ry,rz,col,par,llum){const k=n+'|'+i+'|'+(col||'');let p=pool.get(k);if(!p){pool.set(k,p=peca(n,col,llum));(par||fx).add(p)}p.visible=s>.002;p.position.set(x,y,z);p.rotation.set(rx||0,ry||0,rz||0);p.scale.setScalar(Math.max(.001,s));return p},
     X(i,x,y,z,rz,col,s){const k='feix|'+i+col;let p=pool.get(k);if(!p){pool.set(k,p=feix(col));fx.add(p)}p.visible=s>.01;p.position.set(x,y,z);p.rotation.set(0,0,rz);p.scale.set(s,1,s)}};
-  m.spr.ball=r=>{if(!q){q=r;Object.assign(c,r);const k=m.spr.k;c.top=m.head.top;c.head0=0;c.hy=m.chin+c.top*.5;c.ty=m.chin+c.top;c.my=m.chin+c.top*.22;c.ik=1/k;c.dy=(c.ty-2*c.mid)*k-.82;fx.scale.setScalar(k)}
+  o.hook=r=>{if(!q){q=r;Object.assign(c,r);const k=m.spr.k;c.top=m.head.top;c.head0=0;c.hy=m.chin+c.top*.5;c.ty=m.chin+c.top;c.my=m.chin+c.top*.22;c.ik=1/k;c.dy=(c.ty-2*c.mid)*k-.82;fx.scale.setScalar(k)}
     pool.forEach(p=>p.visible=false);c.pv.rotation.set(0,0,0);c.lift.rotation.set(0,0,0);c.lift.position.set(0,0,0);c.sq.scale.set(1,1,1);c.body.rotation.set(0,0,0);c.body.position.set(0,-c.mid,0);c.hp.rotation.set(0,0,0);c.hp.scale.setScalar(1);c.A(0,0,.2);c.A(1,0,.2);c.L(0,0,.05);c.L(1,0,.05);
-    if(!o.d)return;
+    if(!o.d){if(mii)delete m.spr.ball;return}
     /* entra i surt suau de la postura de repòs; la volta sencera no es desfà */
     const P=[...c.arms,...c.legs,c.body,c.hp],Q=P.map(x=>x.quaternion.clone()),e=Math.min(sm(o.u/.15),sm((o.d.d-o.u)/.25));o.d.f(c,o.u,o.d.d,o.b);
     if(e<1){P.forEach((x,i)=>x.quaternion.slerpQuaternions(Q[i],x.quaternion.clone(),e));c.arms.forEach(a=>a.scale.y=lp(1,a.scale.y,e));c.lift.position.multiplyScalar(e);c.lift.rotation.y=Math.atan2(S(c.lift.rotation.y),C(c.lift.rotation.y))*e}};
-  return o}
+  if(!mii)m.spr.ball=o.hook;return o}
 function off(id){const o=live.get(id);if(!o)return;live.delete(id);o.slot.classList.remove('viu');st.S.remove(o.m.root,o.fx)}
 /* mateixa càmera que la foto (Mii3D.shot 'full'): el ninot arrenca clavat al mateix lloc */
 function camara(C,x){const H=2.94,y=H*.5-6/290*H;C.position.set(x,y+.35,H/2/Math.tan(.157));C.lookAt(x,y,0)}
@@ -220,12 +221,23 @@ function play(p,ch,slot,k){const d=gest(k);
   slot.classList.remove('hop');slot.classList.add('viu');st.S.add(o.m.root,o.fx);live.set(p.id,o);
   if(!raf)raf=requestAnimationFrame(frame)}
 /* comença la partida: fora el llenç, que no gasti */
-function stop(){[...live.keys()].forEach(off);kept.clear();if(!st)return;cancelAnimationFrame(raf);raf=0;for(const k in MATS){MATS[k].dispose();delete MATS[k]}for(const k in GEO){GEO[k].dispose();delete GEO[k]}st.R.dispose();st.R.forceContextLoss();cv.remove();st=cv=null}
+function stop(){[...live.keys()].forEach(off);kept.clear();if(!st)return;cancelAnimationFrame(raf);raf=0;/* les peces es queden: el tauler les fa servir */st.R.dispose();st.R.forceContextLoss();cv.remove();st=cv=null}
 /* miniatures per als botons del mòbil: el teu ninot fent cada gest. Una per fotograma, i el llenç es tanca en acabar */
 let icN=0;const ICS={};
 async function icons(ch,L,put){const me=++icN,key=Mii3D.key(ch),falten=Object.keys(L).filter(k=>{const u=ICS[key+k];if(u)put(k,u);return!u});if(!falten.length)return;
   const s=Mii3D.studio(document.createElement('canvas'),220,220),o=actor(ch);s.S.add(o.m.root,o.fx);s.C.aspect=1;s.C.fov=21.5;s.C.updateProjectionMatrix();camara(s.C,o.m.wide*.5);
   try{for(const k of falten){await new Promise(r=>setTimeout(r,16));if(me!==icN)break;o.d=L[k];o.u=o.d.ic;o.b=o.u*BPM/60;o.m.anim(1,0);s.R.render(s.S,s.C);put(k,ICS[key+k]=s.R.domElement.toDataURL('image/png'))}}
   finally{s.R.dispose();s.R.forceContextLoss()}}
-window.Ball={BALLS,REAC,play,stop,icons};
+/* ---------- al tauler: el mateix gest, amb el ninot de la partida ---------- */
+const host=new Map();
+function tauler(p,k){const d=gest(k);if(!d||!p.mii||host.has(p))return false;let o=p._ball;if(!o||o.m!==p.mii)o=p._ball=actor(null,p.mii);
+  Object.assign(o,{d,u:0,b:0,so:(d.so||[[0,'hop']]).slice(),x:p.g.position.x,z:p.g.position.z});p.spr.ball=o.hook;host.set(p,o);return true}
+/* s'atura en sec: la partida necessita el ninot */
+function treu(p){const o=host.get(p);if(!o)return;host.delete(p);o.d=null;p.spr.material.map=''}
+function tic(dt,B){for(const [p,o] of host){o.u+=dt*(o.d.r?o.d.d/o.d.r:1);o.b+=dt*BPM/60;const g=p.g.position;
+  if(o.u>o.d.d||p._mode!=='watch'||!B.lliure(p)||Math.hypot(g.x-o.x,g.z-o.z)>.3){treu(p);continue}
+  while(o.so.length&&o.u>=o.so[0][0]){const s=o.so.shift();if(window.Sfx)Sfx.play(s[1],s[2])}}}
+/* una de cada peça, perquè el tauler les prepari abans de començar (si no, el primer ball s'encallaria) */
+function mostres(){const g=new (T().Group)();for(const k in PECES)g.add(peca(k));g.add(peca('nota',COL[0],1),feix(COL[0]));return g}
+window.Ball={BALLS,REAC,play,stop,icons,tauler,treu,tic,mostres,balla:p=>host.has(p),quants:()=>host.size};
 })();

@@ -1958,6 +1958,7 @@ window.Board3D={
   /* una mostra de cada material que surt a mitja partida. Es guarda per sempre: si es llencés, la gràfica l'hauria de tornar a preparar */
   _samples(){if(this._smp)return this._smp;const THREE=T(),g=this._smp=new THREE.Group(),geo=new THREE.SphereGeometry(1,6,5),tx=canvasTex(4,4,()=>{}),add=(m,o)=>{const q=new THREE.Mesh(geo,m);Object.assign(q,o||{});g.add(q)};
     for(const k in KEEP){const o=kept(k);g.add((o.g||o).clone())}
+    if(window.Ball)g.add(Ball.mostres());
     if(CASTLE){const a=FW.p.clone(),b=CASTLE.gate.clone();a.visible=b.visible=true;g.add(a,b)}
     add(new THREE.MeshBasicMaterial({transparent:true,fog:false}));add(new THREE.MeshBasicMaterial({transparent:true,side:THREE.DoubleSide,depthWrite:false}));add(new THREE.MeshStandardMaterial({transparent:true}));
     g.add(new THREE.Sprite(new THREE.SpriteMaterial({map:tx,transparent:true,depthTest:false,depthWrite:false})),new THREE.Sprite(new THREE.SpriteMaterial({map:tx,transparent:true,depthWrite:false})));
@@ -2029,6 +2030,7 @@ window.Board3D={
     clouds.forEach((c,i)=>{c.position.x+=dt*(2+i*.3);if(c.position.x>650)c.position.x=-650});
     if(POP)POP.tick(dt,t);
     if(LIANA){LIANA.tick(dt,t,this._fr<5||this._castCull(LIANA.vine,C));this._cn=-1} /* _cn: la càmera encara s'ha de moure; les ombres la tornen a mirar */
+    if(window.Ball){Ball.tic(dt,this);if(this._fr%24===0&&window.Game&&Game.emoTic)Game.emoTic()}
     players.forEach(q=>{if(q.ring)q.ring.material.opacity=q===active?.7+Math.sin(t*6)*.3:0;if(q.mii)q.mii.update(C,t)});
     if(cam.mode==='orbitAt'){cam.oa+=dt*cam.os;cam.tpos.set(cam.oc.x+Math.cos(cam.oa)*cam.od,cam.oc.y+cam.oh,cam.oc.z+Math.sin(cam.oa)*cam.od);cam.tlook.set(cam.oc.x,cam.oc.y+6,cam.oc.z)}
     for(let i=parts.length-1;i>=0;i--){const q=parts[i];q.life-=dt;q.m.position.addScaledVector(q.v,dt);q.v.y-=q.g*dt;q.m.material.opacity=Math.max(0,q.life/q.l0);if(q.grow)q.m.scale.multiplyScalar(1+dt*q.grow);if(q.life<=0){root.remove(q.m);if(q.m.geometry===this._bitG&&BITS.length<200)BITS.push(q.m);parts.splice(i,1)}}
@@ -2731,7 +2733,10 @@ window.Board3D={
     const s=new THREE.Sprite(new THREE.SpriteMaterial({map:this._ht,transparent:true,depthWrite:false}));s.position.set(x,y,z);s.scale.setScalar(3*k0);root.add(s);
     anim(1600,k=>{s.position.y=y+k*12;s.scale.setScalar((3+k*2)*k0);s.material.opacity=1-k}).then(()=>root.remove(s))},
   /* expressions: 'win' (braços amunt), 'sad' (trist, núvol), 'sit' (de cul); ms=0 la deixa posada */
-  pose(p,kind,ms){if(!p||!p.tex)return;if(p.stake&&STAKE&&p.pos===STAKE.tile){kind='tied';ms=0}const t=p.tex[kind||'']||p.tex[''];p.spr.material.map=t;p.spr.material.needsUpdate=true;clearTimeout(p._pt);
+  /* balls i reaccions (ball.js): lliure = la partida no fa servir el ninot; veu = a més, surt a la tele prou gros */
+  lliure(p){const s=p.spr;return !!(this.ready&&s&&p.g.visible&&!(active&&active.g===p.g)&&!this._cin&&!(SHOW&&SHOW.on)&&!s.act&&!s.air&&!s.bound&&!s.clap&&!s.carry&&!s.bum&&!s.talk&&s.hang===undefined)},
+  veu(p){if(this.paused||this.covered||this.tapat||!this.lliure(p))return false;const v=(this._ev||(this._ev=new (T().Vector3)())).copy(p.g.position);v.y+=8;const d=v.distanceTo(C.position);v.project(C);return v.z<1&&Math.abs(v.x)<.94&&Math.abs(v.y)<.92&&17/(2*d*Math.tan(C.fov*Math.PI/360))>.06},
+  pose(p,kind,ms){if(!p||!p.tex)return;if(window.Ball)Ball.treu(p);if(p.stake&&STAKE&&p.pos===STAKE.tile){kind='tied';ms=0}const t=p.tex[kind||'']||p.tex[''];p.spr.material.map=t;p.spr.material.needsUpdate=true;clearTimeout(p._pt);
     /* reacció amb el cos: només mou el sprite (no el grup), així no xoca amb els desplaçaments del tauler */
     const s=p.spr,W=17*368/1160,id=(p._rx=(p._rx||0)+1);const sq=(x,y)=>s.scale.set(W*x,17*y,1);
     if(kind&&ms)p._pt=setTimeout(()=>{p.spr.material.map=p.tex[''];p.spr.material.needsUpdate=true;if(p._rx===id){s.position.y=0;sq(1,1)}},ms);
@@ -2973,7 +2978,7 @@ window.Board3D={
     }finally{G.visible=false;S.coins.visible=false;s.act=null;s.air=0;s.material.rotation=0;delete s.face;p.sh.visible=p.ring.visible=true;s.scale.set(W,17,1);pot.scale.set(1,1,1)}
     arc.visible=false;this.focus(p,.85);
   },
-  async cine(on,bars=true){if(!this._bars){const mk=t=>{const d=document.createElement('div');d.style.cssText=`position:absolute;left:0;right:0;${t}:0;height:0;background:#000;transition:height .45s cubic-bezier(.4,0,.2,1);pointer-events:none;z-index:3`;this._c.querySelector('canvas').after(d);return d};this._bars=[mk('top'),mk('bottom')]}this._bars.forEach(b=>b.style.height=on&&bars?'11%':'0');['#hRank','#hRoundW','#hZoneW'].forEach(q=>{const e=document.querySelector(q);if(e){e.style.transition='opacity .3s';e.style.opacity=on?0:1}});const hm=document.querySelector('#hMsg');if(hm)hm.style.opacity=on?0:'';await sleep(460)},
+  async cine(on,bars=true){this._cin=!!on;if(!this._bars){const mk=t=>{const d=document.createElement('div');d.style.cssText=`position:absolute;left:0;right:0;${t}:0;height:0;background:#000;transition:height .45s cubic-bezier(.4,0,.2,1);pointer-events:none;z-index:3`;this._c.querySelector('canvas').after(d);return d};this._bars=[mk('top'),mk('bottom')]}this._bars.forEach(b=>b.style.height=on&&bars?'11%':'0');['#hRank','#hRoundW','#hZoneW'].forEach(q=>{const e=document.querySelector(q);if(e){e.style.transition='opacity .3s';e.style.opacity=on?0:1}});const hm=document.querySelector('#hMsg');if(hm)hm.style.opacity=on?0:'';await sleep(460)},
   /* tall ràpid tenyit de lava: la pantalla no es queda mai buida */
   async _flash(on,ms){const f=this._fade;if(!f)return;f.style.transition='opacity '+ms+'ms linear';f.style.background='#ff7a1c';f.style.opacity=on?1:0;await sleep(ms+20);if(!on){f.style.transition='opacity .5s ease-in-out';f.style.background='#000'}},
   async fade(on){if(this._fade){this._fade.style.opacity=on?1:0;await sleep(520)}},
@@ -3024,7 +3029,7 @@ window.Board3D={
   focusTile(i,zoom){const P=PATH[i];this.focusAt(P.x,P.y,P.z,zoom)},
   /* cop: hi salta de cop, sense viatge (amb la pantalla tapada) */
   overview(cop){if(this._world('main')||cop){cam.pos.set(Math.cos(cam.orbit)*560,340,Math.sin(cam.orbit)*470);cam.look.set(0,10,0);if(cop){C.position.copy(cam.pos);C.lookAt(cam.look)}}cam.mode='over'},
-  setActive(p){if(active===p)return;const was=active;active=p;if(!this.ready)return;
+  setActive(p){if(active===p)return;if(p&&window.Ball)Ball.treu(p);const was=active;active=p;if(!this.ready)return;
     /* a l'inici: el pop llança qui juga a la casella, i recull qui hi torna */
     const E=[was,p].filter(q=>q&&q.g&&!q.pos&&!q.inV);if(E.length)this._salt=Promise.all(E.map(q=>this.popSalt(q,q===p)));
     /* canvi de torn: a les caselles compartides, qui juga passa al davant */
