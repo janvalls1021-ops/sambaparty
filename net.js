@@ -6,7 +6,7 @@
 const BROKERS=['wss://broker.hivemq.com:8884/mqtt','wss://broker.emqx.io:8084/mqtt'];
 const T=code=>'sambaparty/v2/'+code;
 /* el que s'envia moltes vegades per segon va sense confirmació i no fa cua: si la connexió s'encalla, val més l'últim valor que una pila de vells (retard al joystick) */
-const LIVE=new Set(['mv','aim','dist','ping','baim','bpow']),qos=m=>m.t==='ping'||m.t==='act'&&LIVE.has(m.a)?0:1;
+const LIVE=new Set(['mv','gan','aim','dist','ping','baim','bpow']),qos=m=>m.t==='ping'||m.t==='act'&&LIVE.has(m.a)?0:1;
 /* tota la resta va per tots els camins alhora (els dos servidors i la drecera) amb un número únic, i qui ho rep es queda només el primer que arriba:
    si un servidor s'encalla, el «llest», els tocs i les pantalles arriben igualment per l'altre */
 const dedup=()=>{const L=new Set();return u=>{if(!u)return false;if(L.has(u))return true;L.add(u);if(L.size>200)L.delete(L.values().next().value);return false}};

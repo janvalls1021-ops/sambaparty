@@ -2708,6 +2708,147 @@ async function memory(list){
   fin.forEach(p=>{const l=fin.findIndex(q=>pts.get(q)===pts.get(p))+1,k=par.get(p),e=fin.filter(q=>pts.get(q)===pts.get(p)).length>1;A.mg(p,{g:'msg',msg:k+(k===1?' parella':' parelles')+', '+pu(pts.get(p))+'.'+(prac?'':(e?' Empat al lloc ':' Lloc ')+l+' de '+n)})});
   await results(st,onlyOrder(fin),3400,tick);return fin}
 
+/* =============== LA MÀQUINA DE GANXO: un contra tots. El sol porta el ganxo i els altres són els peluixos de dins, que corren perquè no els agafi =============== */
+/* HX, HZ: meitat de l'amplada i de la fondària; Y: alçada del ganxo; SP: metres per segon dels peluixos; VG: del ganxo; FRE: quant frena empènyer peluixos; R: fins on agafa, segons quants n'hi ha a dins;
+   INT: intents, segons quants n'hi ha; CAU: segons que triga a caure; CX, CZ: mida del forat dels premis (cantonada de davant a l'esquerra) */
+const GANXO={HX:7.6,HZ:4.1,Y:8.3,SECS:40,SP:3.9,VG:7.5,FRE:.55,R:[1.3,1.3,1.3,1.38,1.5,1.6],INT:[0,4,5,6,8,9],CAU:.55,CX:2.5,CZ:2.3};
+/* qui juga sol: qui ha caigut a la casella (p.mgSol) o, a la sala de proves, un cop cadascú (amb un sol mòbil, un cop tu i un cop un bot) */
+let SOLN=0;const solOf=list=>{let s=list.find(p=>p.mgSol);if(!s){const h=list.filter(p=>!p.bot),L=h.length>1?h:[...h,...list.filter(p=>p.bot).slice(0,1)];s=L[SOLN++%L.length];s.mgSol=1}return s};
+/* caputxa de peluix: orelles d'ós, costura al mig i l'etiqueta del color del jugador */
+function peluix(a,col){const f=a.m.head;if(!f||!f.g)return;const THREE=T(),kit=K(),P=kit.Part(),h=f.hat||{y:0,s:1},C='#c98d5b',L='#f0cfa4';
+  P.add(new THREE.SphereGeometry(1,24,12,0,TAU,0,Math.PI/2),C,[0,.34,-.05],{s:[1.13,.9,1.13]});P.add(kit.tube(Array.from({length:25},(_,k)=>{const q=k/24*TAU;return[Math.cos(q)*1.12,.35,Math.sin(q)*1.12-.05,.12]}),{seg:8}),L);
+  for(const s of[-1,1]){P.add(kit.ball(16,12),C,[s*.78,1.12,-.05],{s:[.4,.4,.22]});P.add(kit.ball(12,9),L,[s*.78,1.12,.12],{s:[.24,.24,.1]})}
+  for(let i=0;i<5;i++){const q=.32+i*.26;P.add(box(.24,.05,.05),'#6b4226',[0,.34+Math.sin(q)*.92,Math.cos(q)*1.15-.05],{r:[-q,0,0]})}
+  P.add(box(.5,.62,.07),'#ffffff',[1.2,.02,-.1],{r:[0,Math.PI/2,.18]});P.add(box(.4,.36,.09),col,[1.2,-.04,-.1],{r:[0,Math.PI/2,.18]});
+  const m=P.mesh();m.scale.setScalar(h.s);m.position.y=h.y;f.g.add(m)}
+/* els peluixos de veritat: ós, conill i ànec, asseguts. El cos és clar perquè cada un agafa el seu color */
+function ninotG(k){const kit=K(),P=kit.Part(),b=kit.ball(18,13),s8=kit.ball(10,8),A='#ffffff',B='#fff3df',D='#2b2430';
+  P.add(b,A,[0,.42,0],{s:[.46,.44,.42]});P.add(b,B,[0,.42,.2],{s:[.3,.3,.26]});P.add(b,A,[0,1.08,.04],{s:[.44,.4,.4]});
+  for(const s of[-1,1]){P.add(s8,D,[s*.16,1.14,.41],{s:[.055,.07,.04]});P.add(b,A,[s*.3,.14,.42],{s:[.17,.17,.26]});P.add(s8,B,[s*.3,.15,.66],{s:[.11,.12,.04]});P.add(b,A,[s*.48,.56,.12],{s:[.13,.26,.14],r:[-.4,0,s*.5]})}
+  if(k===0){for(const s of[-1,1]){P.add(b,A,[s*.33,1.42,0],{s:[.16,.16,.1]});P.add(s8,B,[s*.33,1.42,.08],{s:[.09,.09,.05]})}P.add(b,B,[0,1,.38],{s:[.18,.14,.12]});P.add(s8,D,[0,1.05,.5],{s:[.06,.045,.04]})}
+  else if(k===1){for(const s of[-1,1]){P.add(b,A,[s*.17,1.72,-.02],{s:[.12,.4,.09],r:[0,0,-s*.14]});P.add(s8,'#ffc9d6',[s*.17,1.72,.06],{s:[.06,.28,.04],r:[0,0,-s*.14]})}P.add(s8,'#ff8fab',[0,1.03,.44],{s:[.06,.045,.04]});P.add(b,B,[0,.3,-.42],{s:.15})}
+  else{P.add(b,'#ffab2e',[0,1,.46],{s:[.2,.07,.2]});P.add(cone(.09,.26,8),A,[0,1.55,0],{r:[-.4,0,0]});P.add(cone(.15,.36,8),A,[0,.42,-.48],{r:[-1.9,0,0]})}
+  return P.mesh()}
+async function ganxo(list){
+  const THREE=T(),kit=K(),{HX,HZ,Y,CX,CZ,SECS}=GANXO,PR0=MG3D.q<1,sol=solOf(list),pel=list.filter(p=>p!==sol),n=pel.length,RA=GANXO.R[n]||1.4,INT=GANXO.INT[n]||8,SC=sol.color||'#ff5a5f',
+    st=stage({shadow:13,sky:'#2a1f55',fov:32,flat:1,sun:[-7,24,13]}),{S,C}=st,fx=sparks(S);
+  /* ---- la fira de nit, al darrere: un sol quadre de llums desenfocats ---- */
+  {const m=new THREE.Mesh(new THREE.PlaneGeometry(90,45),new THREE.MeshBasicMaterial({toneMapped:false,map:canvasTex(1024,512,(g,w,h)=>{const q=g.createLinearGradient(0,0,0,h);q.addColorStop(0,'#1d1547');q.addColorStop(.6,'#4a2f7d');q.addColorStop(1,'#8a4a8f');g.fillStyle=q;g.fillRect(0,0,w,h);
+      for(let i=0;i<70;i++){const x=rnd(0,w),y=rnd(h*.1,h),r=rnd(6,26),c=pick(['255,201,60','255,120,140','120,200,255','255,240,200']),k=g.createRadialGradient(x,y,r*.6,x,y,r);k.addColorStop(0,`rgba(${c},${rnd(.12,.34)})`);k.addColorStop(1,`rgba(${c},0)`);g.fillStyle=k;g.beginPath();g.arc(x,y,r,0,7);g.fill()}})}));m.position.set(0,2,-22);S.add(m)}
+  /* ---- la màquina: terra encoixinat, moble vermell, vidres i rail ---- */
+  {const t=canvasTex(256,256,(g,w)=>{g.fillStyle='#ffe3c2';g.fillRect(0,0,w,w);const q=g.createRadialGradient(128,128,10,128,128,150);q.addColorStop(0,'rgba(255,255,255,.75)');q.addColorStop(1,'rgba(240,170,120,.4)');g.fillStyle=q;g.fillRect(0,0,w,w);g.strokeStyle='rgba(206,122,84,.55)';g.lineWidth=7;g.strokeRect(0,0,w,w);g.fillStyle='#e8795a';for(const a of[0,w])for(const b of[0,w]){g.beginPath();g.arc(a,b,15,0,7);g.fill()}});
+    t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(8,4.3);const m=new THREE.Mesh(new THREE.PlaneGeometry(HX*2,HZ*2),new THREE.MeshStandardMaterial({map:t,roughness:.95}));m.rotation.x=-Math.PI/2;m.receiveShadow=true;S.add(m)}
+  const V0='#e23d4b',V1='#a81f38',OR='#ffc93c',TOP=Y+2.1;
+  {const P=kit.Part(),fx0=HX+.35,fz=HZ+.35;
+    P.add(box(HX*2+1.6,3,.7),V0,[0,-1.45,fz],{});P.add(box(HX*2+1.6,.22,.8),OR,[0,.08,fz]);for(const s of[-1,1]){P.add(box(.7,3,HZ*2+.9),V1,[s*fx0,-1.45,0]);P.add(box(.7,.22,HZ*2+.9),OR,[s*fx0,.08,0]);
+      P.add(box(.62,TOP+.2,.62),V0,[s*fx0,TOP/2,fz]);P.add(box(.5,TOP+.2,.5),V1,[s*fx0,TOP/2,-fz]);P.add(box(.5,.5,HZ*2+.6),V1,[s*fx0,TOP,0])}
+    P.add(box(HX*2+1.2,.42,.5),V1,[0,.05,-fz]);P.add(box(HX*2+1.2,.6,.5),V1,[0,TOP,-fz]);P.add(box(HX*2+1.6,1.15,.7),V0,[0,TOP+.25,fz]);
+    /* forat dels premis: brocal groc i fons fosc */
+    const x=-HX+CX/2,z=HZ-CZ/2;P.add(box(CX,.55,.16),OR,[x,.27,z-CZ/2]);P.add(box(.16,.55,CZ),OR,[x+CX/2,.27,z]);
+    const m=P.mesh();m.receiveShadow=true;S.add(m);const f=new THREE.Mesh(new THREE.PlaneGeometry(CX,CZ),new THREE.MeshBasicMaterial({color:'#2a1030'}));f.rotation.x=-Math.PI/2;f.position.set(x,.03,z);S.add(f);
+    const fl=new THREE.Mesh(new THREE.ConeGeometry(.42,.8,3),new THREE.MeshBasicMaterial({color:OR}));fl.rotation.set(Math.PI,0,0);fl.position.set(x,1.4,z);S.add(fl);st.fl=fl;
+    /* vidre del darrere i reflexos al del davant */
+    const gm=new THREE.MeshBasicMaterial({color:'#bfe4ff',transparent:true,opacity:.1,depthWrite:false}),bg=new THREE.Mesh(new THREE.PlaneGeometry(HX*2+.6,TOP),gm);bg.position.set(0,TOP/2,-fz);S.add(bg);
+    const re=new THREE.Mesh(new THREE.PlaneGeometry(HX*2,TOP),new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,map:canvasTex(512,256,(g,w,h)=>{g.fillStyle='rgba(255,255,255,.11)';for(const[a,b]of[[.04,.07],[.125,.02],[.86,.05]]){g.beginPath();g.moveTo((a+.1)*w,0);g.lineTo((a+.1+b)*w,0);g.lineTo((a+b)*w,h);g.lineTo(a*w,h);g.fill()}})}));re.position.set(0,TOP/2,fz);re.renderOrder=5;S.add(re)}
+  /* bombetes que corren pel marc */
+  const BL=[];{const x=HX+.35,z=HZ+.75;for(let i=0;i<9;i++)BL.push([-x,.9+i*1.02,z]);for(let i=0;i<19;i++)BL.push([-x+i*(2*x/18),TOP+.25,z]);for(let i=8;i>=0;i--)BL.push([x,.9+i*1.02,z])}
+  const bl=new THREE.InstancedMesh(kit.ball(12,9),new THREE.MeshBasicMaterial({toneMapped:false}),BL.length),M=new THREE.Matrix4(),Q=new THREE.Quaternion(),E=new THREE.Euler(),V1_=new THREE.Vector3(),V2=new THREE.Vector3(),cA=new THREE.Color('#fff6c8'),cB=new THREE.Color('#e08a1e');
+  BL.forEach((p,i)=>{bl.setMatrixAt(i,M.makeScale(.17,.17,.17).setPosition(...p));bl.setColorAt(i,cB)});bl.frustumCulled=false;S.add(bl);
+  /* ---- el ganxo ---- */
+  const met=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.28,metalness:.25}),G={x:0,z:0,y:Y,s:'lliure',t:0,tx:0,tz:0,ob:1,int:INT,g:new THREE.Group(),dits:[],qui:[],nin:null};
+  {const P=kit.Part();P.add(kit.loft([[-.35,.3,.3],[-.2,.52,.52],[.2,.56,.56],[.45,.3,.3],[.8,.16,.16]],{seg:22,sub:3}),'#d7dee8');P.add(cyl(.6,.6,.16,22),V0,[0,.02,0]);const m=P.mesh();m.material=met;G.g.add(m);
+    for(let i=0;i<4;i++){const h=new THREE.Group(),d=new THREE.Group(),q=kit.Part();q.add(kit.tube([[0,0,.3,.13],[0,-.35,1,.13],[0,-1.25,1.35,.12],[0,-2.2,1.05,.1],[0,-2.75,.35,.05]],{seg:9,sub:5}),(x,y)=>y<-2.3?'#8894a5':'#e6ebf2');q.add(kit.ball(12,9),'#8894a5',[0,-.35,1],{s:.2});const e=q.mesh();e.material=met;d.add(e);d.position.y=-.1;h.rotation.y=i*Math.PI/2+Math.PI/4;h.add(d);G.g.add(h);G.dits.push(d)}
+    G.cab=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,1,8),new THREE.MeshStandardMaterial({color:'#5a6475',roughness:.4}));G.cab.geometry.translate(0,.5,0);S.add(G.cab,G.g);
+    const R1=kit.Part();R1.add(box(.42,.3,HZ*2),'#77839a',[0,0,0]);G.rail=R1.mesh();G.rail.position.y=TOP-.1;const R2=kit.Part();R2.add(box(1.3,.6,1.3),V0,[0,0,0]);R2.add(box(1.4,.16,1.4),OR,[0,-.2,0]);G.car=R2.mesh();G.car.position.y=TOP-.35;S.add(G.rail,G.car);
+    /* ombra a terra: on caurà. Es torna vermella quan cau */
+    G.om=new THREE.Mesh(new THREE.CircleGeometry(RA+.35,40),new THREE.MeshBasicMaterial({color:'#5a2a4a',transparent:true,opacity:.3,depthWrite:false}));G.an=new THREE.Mesh(new THREE.RingGeometry(RA+.2,RA+.4,44),new THREE.MeshBasicMaterial({color:SC,transparent:true,depthWrite:false,toneMapped:false}));for(const[m,y]of[[G.om,.035],[G.an,.045]]){m.rotation.x=-Math.PI/2;m.position.y=y;S.add(m)}}
+  /* ---- qui porta el ganxo, enorme, mirant pel vidre del darrere ---- */
+  const geg=actor(S,A.charOf(sol),{bare:1}),GS=5;geg.g.scale.setScalar(GS);geg.g.traverse(m=>{m.castShadow=false});
+  const mans=b=>b.arms.forEach((a,i)=>{if(!(b.fix&&i))a.rotation.set(-1.95+(geg.pica||0)*.25*Math.sin(tt*22+i*2),0,(i?1:-1)*.42)});geg.m.spr.ball=mans;
+  /* ---- peluixos solts: s'empenyen i frenen ---- */
+  const NK=3,NT=12,tint=['#ff9fb4','#8fd0ff','#ffd766','#b6e388','#d3b0ff'],nin=[],dins=(x,z,r)=>x<-HX+CX+r&&z>HZ-CZ-r;
+  for(let i=0;i<NT;i++){let x,z,k=0;do{x=rnd(-HX+.7,HX-.7);z=rnd(-HZ+.7,HZ-.7)}while(k++<60&&(dins(x,z,.7)||nin.some(o=>Math.hypot(o.x-x,o.z-z)<1.25)));nin.push({x,z,y:0,vx:0,vz:0,vy:0,k:i%NK,a:rnd(-.9,.9),s:rnd(.72,.88),c:new THREE.Color(tint[(i*2+(i/5|0))%5]),r:0})}
+  const nm=Array.from({length:NK},(_,k)=>{const m=ninotG(k),L=nin.filter(o=>o.k===k),o=new THREE.InstancedMesh(m.geometry,m.material,L.length);o.castShadow=o.receiveShadow=true;o.frustumCulled=false;L.forEach((q,i)=>o.setColorAt(i,q.c));S.add(o);return{o,L}});
+  /* ---- jugadors ---- */
+  const cs=pel.map((p,i)=>{const a=actor(S,A.charOf(p)),col=p.color||'#3a86ff',g=a.g,h=i/n*TAU+.6;peluix(a,col);
+    const rg=new THREE.Mesh(new THREE.RingGeometry(.62,.82,32),new THREE.MeshBasicMaterial({color:col,toneMapped:false}));rg.rotation.x=-Math.PI/2;rg.position.y=.05;g.add(rg);const nt=tag(p.name,{bg:col,col:'#fff',h:.62});nt.position.y=3.75;g.add(nt);
+    return{p,a,g,rg,nt,x:Math.cos(h)*4+.6,z:Math.sin(h)*2,y:0,vy:0,vx:0,vz:0,jx:0,jz:0,yaw:0,s:'dins',v:0,rk:rnd(.16,.42),th:0,wx:0,wz:0,out:0}}),of=new Map(cs.map(c=>[c.p,c])),lliures=()=>cs.filter(c=>c.s==='dins');
+  nin.forEach(o=>cs.forEach(c=>{const d=Math.hypot(o.x-c.x,o.z-c.z);if(d<1.1){o.x+=1.2;o.x=Math.min(HX-.6,o.x)}}));
+  const raw=(p,m)=>{if(!p.bot&&p.conn&&p.conn.open)try{p.conn.send(Object.assign({t:'gps'},m))}catch(e){}};
+  /* ---- marcador ---- */
+  st.add(`<div class="scb">${cs.map((c,i)=>`<div class="pill" id="gx${i}" style="font-size:24px">${A.headHTML(c.p,50)}<span></span></div>`).join('')}</div>`);
+  st.add(`<div class="pill" id="gxs" style="right:112px;top:20px;font-size:24px;background:${SC};color:#fff">${A.headHTML(sol,54)}<span></span></div>`);
+  const hud=()=>{cs.forEach((c,i)=>{const e=$('#gx'+i);if(e){e.lastElementChild.textContent=c.s==='dins'?'':'agafat';e.style.opacity=c.s==='dins'?1:.45}});const e=$('#gxs');if(e)e.lastElementChild.innerHTML=G.int===1&&G.s==='lliure'?'Últim intent!':G.int+(G.int===1?' intent':' intents')};
+  const avisa=()=>raw(sol,{ga:G.s==='lliure'&&run&&G.int>0?1:0,int:G.int});
+  let tt=0,rt=0,run=false,xoc=0,alegre=0;
+  const lim=(x,z)=>[clamp(x,-HX+.9,HX-.9),clamp(z,-HZ+.9,HZ-.9)],
+    deixa=()=>{if(!run||G.s!=='lliure'||G.int<1)return;G.s='va';G.t=0;avisa()};
+  A.listen((p,d)=>{const ok=Array.isArray(d.v)&&isFinite(d.v[0])&&isFinite(d.v[1]);if(!ok)return;const c=of.get(p);
+    if(c){if(d.a==='mv'){c.jx=clamp(+d.v[0],-1,1);c.jz=clamp(+d.v[1],-1,1)}return}
+    if(p===sol&&G.s==='lliure'&&(d.a==='gan'||d.a==='baixa')){[G.tx,G.tz]=lim(+d.v[0]*HX,+d.v[1]*HZ);if(d.a==='baixa')deixa()}});
+  /* ---- bots ---- */
+  const B={t:1,q:null,ex:0,ez:0,h:0};
+  const pensaSol=dt=>{if(G.s!=='lliure'||G.int<1)return;const L=lliures();if(!L.length)return;
+    if(!B.q||B.q.s!=='dins'){B.q=L.map(c=>[c,Math.hypot(c.x-G.x,c.z-G.z)*.5-L.filter(o=>o!==c&&Math.hypot(o.x-c.x,o.z-c.z)<1.7).length*2.5+rnd(0,2)]).sort((a,b)=>a[1]-b[1])[0][0];B.t=rnd(1.2,3.4);const a=rnd(0,TAU),r=rnd(0,1.05);B.ex=Math.cos(a)*r;B.ez=Math.sin(a)*r;B.h=rnd(.25,.75)}
+    const c=B.q;[G.tx,G.tz]=lim(c.x+c.vx*B.h+B.ex,c.z+c.vz*B.h+B.ez);B.t-=dt;if(B.t<=0&&Math.hypot(G.x-G.tx,G.z-G.tz)<.7){B.q=null;deixa()}};
+  const pensa=(c,dt)=>{c.th-=dt;const cau=G.s==='cau'||G.s==='va',dx=c.x-G.x,dz=c.z-G.z,d=Math.hypot(dx,dz)||.01;c.al=cau?(c.al||0)+dt:0;
+    if(c.th<=0){c.th=rnd(.5,1.3);let k=0;do{c.wx=rnd(-HX+1,HX-1);c.wz=rnd(-HZ+1,HZ-1)}while(k++<20&&(dins(c.wx,c.wz,1)||Math.hypot(c.wx-G.x,c.wz-G.z)<3));c.qt=Math.random()<.22}
+    let ax=c.wx-c.x,az=c.wz-c.z;const l=Math.hypot(ax,az)||1;let k=l<.5||c.qt&&d>2.6?0:.75;ax/=l;az/=l;
+    if(d<(cau&&c.al>c.rk?3.2:2.1)&&(!cau||c.al>c.rk)){const f=cau?3:1.3;ax+=dx/d*f;az+=dz/d*f;k=cau?1:.85;/* contra la paret, s'escapa de costat */if(Math.abs(c.x)>HX-1.1)az+=(c.z>G.z?1:-1)*1.6;if(Math.abs(c.z)>HZ-1.1)ax+=(c.x>G.x?1:-1)*2.2}
+    const q=Math.hypot(ax,az)||1;c.jx=ax/q*k;c.jz=az/q*k};
+  /* parets i forat: r és el radi */
+  const topa=(o,r)=>{o.x=clamp(o.x,-HX+r,HX-r);o.z=clamp(o.z,-HZ+r,HZ-r);if(dins(o.x,o.z,r)){const a=-HX+CX+r-o.x,b=o.z-(HZ-CZ-r);if(a<b)o.x+=a;else o.z-=b}};
+  const fase=(s)=>{G.s=s;G.t=0;avisa()};
+  const FX=-HX+CX/2,FZ=HZ-CZ/2;
+  const mouG=dt=>{G.t+=dt;const va=(x,z,v)=>{const dx=x-G.x,dz=z-G.z,d=Math.hypot(dx,dz),m=Math.min(d,v*dt);if(d>.001){G.x+=dx/d*m;G.z+=dz/d*m}return d-m<.03};
+    if(G.s==='lliure'){if(run)va(G.tx,G.tz,GANXO.VG)}
+    else if(G.s==='va'){if(va(G.tx,G.tz,GANXO.VG)){fase('cau');A.sfx('whoosh')}}
+    else if(G.s==='cau'){const k=clamp(G.t/GANXO.CAU,0,1);G.y=lerp(Y,2.85,k*k);if(k===1){G.int--;xoc=1;A.sfx('cop');fx.burst(G.x,.3,G.z,10,['#ffffff','#ffe3c2','#ffc9d6'],.9);
+        G.qui=lliures().filter(c=>Math.hypot(c.x-G.x,c.z-G.z)<RA);G.qui.forEach((c,i)=>{c.s='ganxo';c.out=rt;c.k=G.qui.length>1?(i/G.qui.length*TAU):null;c.nt.visible=c.rg.visible=false;c.jx=c.jz=0;A.mg(c.p,{g:'buzz'})});
+        G.nin=null;if(!G.qui.length){let b=RA;nin.forEach(o=>{const d=Math.hypot(o.x-G.x,o.z-G.z);if(d<b){b=d;G.nin=o}})}
+        fase('tanca');hud()}}
+    else if(G.s==='tanca'){G.ob=Math.max(G.qui.length?.62:G.nin?.45:.1,1-G.t/.16);if(G.t>.3){fase('puja');if(G.qui.length){A.sfx('good');alegre=2.2;G.qui.forEach(c=>A.mg(c.p,{g:'msg',msg:'T\'ha agafat! Mira la tele'}))}else{A.sfx('bad');geg.trist=1.5}}}
+    else if(G.s==='puja'){const k=clamp(G.t/(G.qui.length?.75:.6),0,1);G.y=lerp(2.85,Y,ease(k));/* un peluix de veritat rellisca a mig camí */if(G.nin&&G.nin.g&&k>.55){const o=G.nin;o.g=0;o.vy=0;o.vx=rnd(-1,1);o.vz=rnd(-1,1);G.nin=null}else if(G.nin)G.nin.g=1;if(!G.qui.length)G.ob=Math.min(1,G.ob+(k>.5?dt*4:0));if(k===1){if(G.qui.length)fase('porta');else{G.ob=1;B.q=null;fase('lliure')}}}
+    else if(G.s==='porta'){if(va(FX,FZ,9.5))fase('obre')}
+    else if(G.s==='obre'){G.ob=Math.min(1,.62+G.t*4);if(G.qui.length&&G.t>.08){A.sfx('fall');G.qui.forEach(c=>{c.s='cau';c.vy=0});G.qui=[];hud()}if(G.t>.45){B.q=null;[G.tx,G.tz]=lim(G.x,G.z);fase('lliure')}}};
+  const step=dt=>{tt+=dt;if(run)rt+=dt;xoc*=Math.exp(-dt*9);alegre=Math.max(0,alegre-dt);geg.trist=Math.max(0,(geg.trist||0)-dt);
+    if(run&&sol.bot)pensaSol(dt);mouG(dt);
+    for(const c of cs){if(c.s==='ganxo'){const o=c.k===null?0:.55;c.x=G.x+Math.cos(c.k||0)*o;c.z=G.z+Math.sin(c.k||0)*o;c.y=Math.max(0,G.y-3.05);c.v=0;continue}
+      if(c.s==='cau'){c.vy-=22*dt;c.y+=c.vy*dt;if(c.y<-4.5){c.s='fora';c.g.visible=false;A.sfx('boing')}continue}if(c.s==='fora')continue;
+      if(run&&c.p.bot)pensa(c,dt);const j=run?Math.min(1,Math.hypot(c.jx,c.jz)):0,sp=GANXO.SP*(c.fre>0?GANXO.FRE:1),k=Math.min(1,dt*13);c.fre=Math.max(0,(c.fre||0)-dt);
+      const w=j>.08;c.vx+=((w?c.jx:0)*sp-c.vx)*k;c.vz+=((w?c.jz:0)*sp-c.vz)*k;c.x+=c.vx*dt;c.z+=c.vz*dt;c.v=Math.hypot(c.vx,c.vz);if(w){const a=Math.atan2(c.jx,c.jz);c.yaw+=Math.atan2(Math.sin(a-c.yaw),Math.cos(a-c.yaw))*Math.min(1,dt*14)}
+      for(const o of nin){if(o.g||o.y>.5)continue;const dx=o.x-c.x,dz=o.z-c.z,d=Math.hypot(dx,dz)||.01;if(d<1.02){const m=1.02-d;o.x+=dx/d*m*.8;o.z+=dz/d*m*.8;c.x-=dx/d*m*.2;c.z-=dz/d*m*.2;if(c.v>.6){c.fre=.09;o.vx+=dx/d*c.v*dt*5;o.vz+=dz/d*c.v*dt*5;o.r=Math.min(.35,o.r+dt*3)}}}
+      topa(c,.55)}
+    const L=lliures();for(let i=0;i<L.length;i++)for(let k=0;k<i;k++){const a=L[i],b=L[k],dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz)||.01;if(d<1.05){const m=(1.05-d)/2/d;a.x-=dx*m;a.z-=dz*m;b.x+=dx*m;b.z+=dz*m;topa(a,.55);topa(b,.55)}}
+    for(const o of nin){o.r*=Math.exp(-dt*5);if(o.g){o.x=G.x;o.z=G.z;o.y=Math.max(0,G.y-2.3);continue}if(o.y>0||o.vy){o.vy-=22*dt;o.y+=o.vy*dt;if(o.y<=0){o.y=0;o.vy=0;o.r=.35}}o.vx*=Math.exp(-dt*5);o.vz*=Math.exp(-dt*5);o.x+=o.vx*dt;o.z+=o.vz*dt}
+    for(let i=0;i<NT;i++){const a=nin[i];for(let k=0;k<i;k++){const b=nin[k];if(a.g||b.g)continue;const dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz)||.01;if(d<1.05){const m=(1.05-d)/2/d;a.x-=dx*m;a.z-=dz*m;b.x+=dx*m;b.z+=dz*m}}if(!a.g)topa(a,.5)}};
+  /* ---- dibuix ---- */
+  let fi=null;const draw=dt=>{
+    G.g.position.set(G.x,G.y,G.z);G.g.rotation.z=clamp((G.lx===undefined?0:(G.x-G.lx)/Math.max(dt,.004))*-.02,-.16,.16)*.35+(G.g.rotation.z||0)*.65;G.lx=G.x;G.dits.forEach(d=>d.rotation.x=lerp(.42,-.2,G.ob));
+    G.cab.position.set(G.x,G.y+.7,G.z);G.cab.scale.y=Math.max(.1,TOP-.5-G.y-.7);G.rail.position.x=G.car.position.x=G.x;G.car.position.z=G.z;
+    const cau=G.s==='cau'||G.s==='va',ba=G.s==='lliure'||cau;G.om.position.x=G.an.position.x=G.x;G.om.position.z=G.an.position.z=G.z;G.om.visible=G.an.visible=ba||G.s==='tanca';G.om.material.opacity=G.s==='cau'?.55:.28;G.an.material.color.set(cau?'#ff2a3c':SC);G.an.scale.setScalar(cau?1:1+.05*Math.sin(tt*6));
+    if(st.fl){st.fl.position.y=1.7+Math.abs(Math.sin(tt*4))*.45;st.fl.visible=G.s==='porta'||G.s==='puja'&&G.qui.length>0}
+    nm.forEach(({o,L})=>{L.forEach((q,i)=>{const w=1+q.r*.5;E.set(0,q.a,Math.sin(tt*14+i)*q.r*.4);o.setMatrixAt(i,M.compose(V1_.set(q.x,q.y,q.z),Q.setFromEuler(E),V2.set(q.s*w,q.s*(1-q.r*.7),q.s*w)))});o.instanceMatrix.needsUpdate=true});
+    cs.forEach((c,i)=>{const q=c.a.m.spr,p=c.s==='ganxo';if(c.s==='fora')return;let y=c.y;if(fi==='pel'&&c.s==='dins'){y=Math.abs(Math.sin(tt*8+i))*.6;c.a.pose('win')}else c.a.pose(p||c.s==='cau'?'sad':'');
+      if(p||c.s==='cau')q.hang=Math.sin(tt*15+i*2)*.9;else delete q.hang;c.g.position.set(c.x,y,c.z);c.g.rotation.set(0,p?Math.sin(tt*3+i)*.5:c.yaw,p?Math.sin(tt*9+i)*.12:0);c.a.step(dt,c.v)});
+    /* el gegant segueix el ganxo amb el cos i els ulls */
+    {const g=geg.g,win=alegre>0||fi==='sol';geg.gx=lerp(geg.gx||0,G.x*.34,Math.min(1,dt*3));g.position.set(geg.gx,-5.6+(win?Math.abs(Math.sin(tt*9))*.5:0),-HZ-3.6);geg.pose(win?'win':geg.trist>0||fi==='pel'?'sad':'');geg.m.spr.ball=win?null:mans;geg.pica=geg.trist>0||fi==='pel'?1:0;geg.m.spr.look=clamp((G.x-geg.gx)*.09,-.5,.5)||.001;g.rotation.x=.1;geg.step(dt,0)}
+    if((tt*7|0)!==st.bk){st.bk=tt*7|0;const f=alegre>0||fi;for(let i=0;i<BL.length;i++)bl.setColorAt(i,(f?st.bk%2:(i+st.bk)%3===0)?cA:cB);bl.instanceColor.needsUpdate=true}
+    fx.step(dt);const k=Math.tan(C.fov*Math.PI/360),D=Math.max(6.4/k,(HX+1.05)/k/C.aspect);C.position.set(0,4.6+D*.36+Math.sin(tt*60)*xoc*.12,HZ+D*.93);C.lookAt(0,4.15,0);st.render()};
+  const tic=dt=>{step(dt);draw(dt)},wait=ms=>play(ms,tic);
+  /* ---- la partida ---- */
+  pel.forEach(p=>A.mg(p,{g:'golf'}));A.mg(sol,{g:'ganxo',int:INT,col:SC});hud();
+  if(!PR0){const o=title(st,`${A.esc(sol.name)} porta el ganxo!<small>${n>1?'Els altres, correu!':A.esc(pel[0].name)+', corre!'}</small>`);A.sfx('ready');await wait(1900);o();await count(st,tic)}else await wait(500);
+  run=true;avisa();const clk=clock(st);let av=0;
+  await play((SECS+12)*1000,dt=>{tic(dt);clk(SECS-rt);if((av+=dt)>1){av=0;avisa()}
+    const viu=lliures().length,quiet=G.s==='lliure'||G.s==='puja'&&!G.qui.length;if(rt>=SECS&&G.s==='lliure')return false;return!(quiet&&G.int<1||!viu&&!cs.some(c=>c.s==='ganxo'||c.s==='cau'))});
+  run=false;A.stop();avisa();const V=lliures(),W=!V.length;fi=W?'sol':'pel';cs.forEach(c=>c.jx=c.jz=0);
+  A.mg(sol,{g:'msg',msg:W?'Has guanyat! Mira la tele':'T\'has quedat sense! Mira la tele'});A.mgAll(pel,{g:'msg',msg:W?'Us ha agafat a tots! Mira la tele':'Heu guanyat! Mira la tele'});
+  A.sfx('fanfare');{const o=title(st,W?`${A.esc(sol.name)} guanya!<small>${n>1?'Els ha agafat a tots':'Ha agafat '+A.esc(pel[0].name)}</small>`:`${n>1?'Guanyen els peluixos!':A.esc(pel[0].name)+' guanya!'}<small>${V.length===1?A.esc(V[0].p.name)+' s\'ha escapat':'Se n\'han escapat '+V.length}</small>`);await wait(PR0?1500:2600);o()}
+  const ag=n-V.length;sol.mgRes=ag+(ag===1?' agafat':' agafats');cs.forEach(c=>c.p.mgRes=c.s==='dins'?'Escapat':'Agafat als '+Math.max(1,Math.round(c.out))+' s');
+  const P0=[...cs].sort((a,b)=>(b.s==='dins'?1e9:b.out)-(a.s==='dins'?1e9:a.out)).map(c=>c.p),ord=W?[sol,...P0]:[...P0,sol];ord.forEach(p=>{const w=(p===sol)===W;p.mgLabel=w?'Guanya':'Perd';if(!PR0)p.mgDau=w?[6,6]:[6]});
+  await results(st,ord.map(p=>({p,txt:((p===sol)===W?'★ ':'')+p.mgRes,n:(p===sol)===W?1:2})),PR0?1800:4000,tic);return Object.assign(ord,{team:true})}
+
 /* ---------- comandaments del mòbil ---------- */
 let PONG=null;const buzz=v=>{try{navigator.vibrate(v)}catch(e){}};
 /* dits sobre un requadre. A cada avís, el mòbil diu quins dits hi ha de debò a la pantalla: així cap dit es queda enganxat ni es perd.
@@ -2815,6 +2956,16 @@ function phone(d,send,box){GPS=null;if(d.g==='msg'&&FIGS[d.fig])figure(d.fig); /
     b.addEventListener('pointerdown',e=>{e.preventDefault();const t=performance.now();if(E==='wait'||t-l<90)return;l=t;send('toc',[Math.round(t),E==='dir'?1:2]);buzz(25);b.style.transform='scale(.97)';setTimeout(()=>b.style.transform='',90)});b.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
     GPS=m=>{if(m.es&&live(b))posa(m.es)};return true}
   if(d.g==='golf'){box.innerHTML=`<div class="lnd" style="grid-template-columns:1fr"><div id="rj"></div></div>`;joy(q('#rj'),(x,y)=>send('mv',[x,y]),.24);return true} /* només joystick: dibuixat a l'esquerra, però respon a tota la pantalla */
+  if(d.g==='ganxo'){
+    /* la rajola és el terra de la màquina: el ganxo va on hi ha el dit, i en aixecar-lo cau. GPS diu si està a punt (ga) i quants intents queden */
+    box.innerHTML=`<div class="lnd" style="grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)"><h2 id="gh" style="color:#fff;border-radius:18px;padding:6px;margin:0"></h2><div id="gp" style="position:relative;border-radius:26px;border:4px solid #1f2d3d;background:repeating-linear-gradient(90deg,transparent 0 calc(12.5% - 2px),#e8b48f 0 12.5%),repeating-linear-gradient(0deg,transparent 0 calc(25% - 2px),#e8b48f 0 25%),#ffe3c2;overflow:hidden"><i id="gk" style="position:absolute;left:50%;top:50%;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:50%;box-sizing:border-box;border:8px solid ${d.col};background:rgba(90,42,74,.3);pointer-events:none"></i></div></div>`;
+    const pad=q('#gp'),k=q('#gk'),h=q('#gh');let ok=0,id=null,x=0,y=0,lt=0,tm=null;
+    const posa=(a,n)=>{ok=a;h.textContent=a?(n===1?'Últim intent! ':'')+'Arrossega el dit i aixeca\'l':n?'Espera el ganxo...':'Mira la tele';h.style.background=a?d.col:'#8a99a8';pad.style.opacity=a?1:.55};posa(0,d.int);
+    const go=()=>{clearTimeout(tm);tm=null;lt=performance.now();send('gan',[x,y])},mou=p=>{const r=rect(pad);x=Math.round(clamp((p.x-r.left)/r.width*2-1,-1,1)*100)/100;y=Math.round(clamp((p.y-r.top)/r.height*2-1,-1,1)*100)/100;k.style.left=(x+1)*50+'%';k.style.top=(y+1)*50+'%';const f=50-(performance.now()-lt);if(f<=0)go();else if(!tm)tm=setTimeout(go,f)};
+    fingers(pad,{down(p){id=p.id;buzz(10);mou(p)},move(p){if(p.id===id)mou(p)},up(p,be){if(p.id!==id)return;id=null;clearTimeout(tm);tm=null;if(be&&ok){send('baixa',[x,y]);buzz(35)}}});
+    /* amb el dit quiet, la posició es repeteix: el ganxo la torna a buscar quan queda lliure */
+    const iv=setInterval(()=>{if(!live(pad))return clearInterval(iv);if(id!==null&&ok)go()},220);
+    GPS=m=>{if(m.ga!==undefined&&live(pad))posa(m.ga,m.int)};return true}
   if(d.g==='comba'){
     /* un sol botó; cada toc porta l'hora exacta. A dalt, les vides que queden (a vi: el camp n el fa servir la connexió per numerar els missatges) */
     box.innerHTML=`<div class="lnd" style="grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)"><h2 style="background:${d.col};color:#fff;border-radius:18px;padding:6px;margin:0"><span>${d.eq.replace(/</g,'&lt;')}</span> <span id="vv" style="font-family:Nunito,sans-serif;letter-spacing:3px"></span></h2><button id="vb" style="font-size:clamp(38px,20vmin,96px);background:${d.cj};color:#fff;text-shadow:0 3px 0 rgba(31,45,61,.45)">SALTA!</button></div>`;
@@ -2991,7 +3142,7 @@ function lineup(el,L,drop,opts){
     order(l){const t=performance.now();l.forEach((i,s)=>{const q=it[i];q.win=s===0;if(q.td)q.td.out=t;if(X(s)!==q.x)q.mv={a:q.x,b:X(s),t}})},
     dice(){shown=performance.now()}}}
 window.MG3D={foto(){if(!CUR||!(CUR.dr>0))return null;if(!R.getScissorTest())R.render(CUR.S,CUR.C);return R.domElement}, /* el minijoc tal com es veu, per a la transició */
-  worldLand,worldWarm:()=>loadWorld().catch(()=>{}),busy:()=>!!CUR&&!(CUR.dr>1), /* l'escena encara no s'ha dibuixat */init(a){A=a;return{cegues,salta,trilero,drac,tren,punys,atura,memory,gel,golf,cadires,pica,talla,corda,castellers,cec,kart,volei,tira,comba}},gps(m){if(m.b)buzz([80,40,120]);if(GPS)GPS(m)},equips,globe,podium,lineup,lineupWarm,phone,joy,fingers,rect,end,open,get P3(){return P3},
+  worldLand,worldWarm:()=>loadWorld().catch(()=>{}),busy:()=>!!CUR&&!(CUR.dr>1), /* l'escena encara no s'ha dibuixat */init(a){A=a;return{cegues,salta,trilero,drac,tren,punys,atura,memory,gel,golf,cadires,pica,talla,corda,castellers,cec,kart,volei,tira,comba,ganxo}},gps(m){if(m.b)buzz([80,40,120]);if(GPS)GPS(m)},equips,globe,podium,lineup,lineupWarm,phone,joy,fingers,rect,end,open,get P3(){return P3},
   HOW:{
     cegues:{d:'joy',t:['La tele diu quants metres has de córrer. Joystick a la dreta: avances.','Quan creguis que hi ets, mantén premut JA HI SÓC!','Són 2 curses. Guanya qui s\'hi acosta més.']},
     salta:{d:'tap',t:['Saltes sol! Mou-te amb les fletxes ◀ ▶.','Cau al mig daurat: saltaràs molt més amunt.','Tens 40 segons. Guanya qui arriba més amunt!']},
@@ -3003,6 +3154,7 @@ window.MG3D={foto(){if(!CUR||!(CUR.dr>0))return null;if(!R.getScissorTest())R.re
     pica:{d:'run',t:['Mantén premut el botó per córrer mentre l\'ogre pica.','Quan es gira, quiet! Si et veu, toca SALTA per esquivar el tronc.','Guanya qui toca la paret primer. L\'ogre fa trampes!']},
     corda:{d:'tap',t:['Toca el mòbil a cada cop de tambor, tot l\'equip alhora.','Com més a temps aneu, més estireu. Si falles, rellisques!','Guanya l\'equip que tira l\'altre al drac 2 vegades.']},
     comba:{d:'tap',t:['Prem SALTA! just abans que t\'arribi la corda.','Quan els ogres riuen, preparen una trampa!','Tens 3 vides. Guanya l\'equip que aguanta més.']},
+    ganxo:{d:'joy',t:['Un porta el ganxo: arrossega el dit per moure\'l i aixeca\'l perquè caigui.','Els altres corren amb el joystick. Vigileu l\'ombra!','El ganxo guanya si els agafa tots abans de 40 segons.']},
     tira:{d:'tap',t:['Primer toc: tries la direcció.','Segon toc: tries on caus. La diana gira!','Punts com als dards. Al mig hi ha un forat amb aigua!']},
     volei:{d:'joy',t:['Ves amb el joystick fins a la rodona.','Prem el botó just quan es tanqui l\'anella.','Si remates, apunta amb el joystick. Guanya qui arriba a 5!']},
     cec:{d:'joy',t:['Un corre a les fosques amb el joystick.','L\'altre té el mapa al mòbil i li crida per on anar. Compte amb els forats!','Guanya l\'equip que troba abans el tresor del mig.']},
