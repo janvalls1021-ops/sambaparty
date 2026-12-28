@@ -48,7 +48,7 @@ function stage(o){
     warm(){if(st.ok===undefined){st.ok=false;const z=()=>{st.ok=true},m=mostres();
       /* també les peces que surten a mitja partida (espurnes, rètols, fum): si no, la primera feia una batzegada. compileAsync recull els materials a l'instant */
       S.add(m);const q=R.compileAsync(S,C);S.remove(m);q.then(z,z);setTimeout(z,4000)}return st.ok},
-    render(){if(!st.warm())return;GM&&GM.next();/* l'ombra segueix el ninot a cada fotograma. Si aquest joc va just (nitidesa abaixada), un sí i un no: estalvia la meitat */if(st.fr++%2===0||st.fr<6||!(window.Board3D&&Board3D._quality('m-'+(MG3D.id||'')).lvl>0))R.shadowMap.needsUpdate=true;st.dr++;st.pinta()},
+    render(){if(!st.warm())return;GM&&GM.next();/* l'ombra segueix el ninot a cada fotograma. Al plató de preguntes (ningú no corre) i als jocs que van justos, un sí i un no: estalvia la meitat */if(st.fr++%2===0||st.fr<6||!(o.host||window.Board3D&&(q=>q.mig||q.lvl>0)(Board3D._quality('m-'+(MG3D.id||'')))))R.shadowMap.needsUpdate=true;st.dr++;st.pinta()},
     /* el primer fotograma es dibuixa tot, també el que queda fora de camera: així les peces ja són a la gràfica i no fan cap estrebada quan surten */
     pinta(){const l=[];if(!st.tot){st.tot=1;S.traverse(o=>{if(o.isMesh&&o.frustumCulled){o.frustumCulled=false;l.push(o)}})}GM?GM.run(()=>R.render(S,C)):R.render(S,C);l.forEach(o=>o.frustumCulled=true)},
     /* pantalla partida: un requadre per jugador (x,y,w,h en tant per 1, des de dalt a l'esquerra) */
