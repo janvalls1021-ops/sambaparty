@@ -111,15 +111,13 @@ function css(){
 .tbl{display:grid;gap:8px;width:min(720px,100%)}
 .tbl div{display:grid;grid-template-columns:50px minmax(0,1fr) auto;gap:12px;align-items:center;background:rgba(255,255,255,.12);border-radius:14px;padding:6px 14px;font:400 24px "Titols"}
 /* mòbil */
-/* mentre es prova un joc, la tira de dalt té el botó «Estic llest!» */
+/* mentre es prova un joc, la tira de dalt és el botó «Estic llest!» */
 body.prac #pHdr{display:none!important}
 #pbar{flex:none;display:flex;align-items:stretch;gap:8px;box-sizing:border-box;height:54px;-webkit-user-select:none;user-select:none}
-#pbar button{flex:1;min-width:0;min-height:0;padding:0 8px;border:4px solid #1f2d3d;border-radius:16px;box-shadow:none;background:#fff;color:#1f2d3d;font:400 clamp(17px,5.6vmin,24px)/1 "Titols",sans-serif;touch-action:manipulation}#pbar .ll{flex:1.8;background:#ffc93c}
-#pini{position:absolute;inset:0;z-index:17;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;gap:clamp(8px,3vmin,16px);padding:12px 16px;background:#fff8e8;color:#1f2d3d;text-align:center;-webkit-user-select:none;user-select:none}#pini[hidden]{display:none}#pini.ok{background:#6fd34e;align-items:center}
-#pini h2{margin:0;font:400 clamp(26px,9vmin,40px)/1 "Titols",sans-serif;color:#1f2d3d}#pini.ok h2{font-size:clamp(44px,18vmin,84px)}#pini p{margin:0;font:800 clamp(17px,5.5vmin,24px)/1.2 Nunito,sans-serif}
-#pini .ctl{display:flex;gap:10px;flex:0 1 auto;min-height:0}#pini .ctl>div{flex:1;display:flex;align-items:center;gap:12px;text-align:left;background:#fff;border:4px solid #1f2d3d;border-radius:18px;padding:8px 12px;font:800 clamp(16px,5vmin,22px)/1.15 Nunito,sans-serif}#pini i{font-style:normal;font-size:clamp(30px,11vmin,48px);line-height:1;flex:none}
-#pini .bt{display:flex;gap:12px}#pini button{min-height:0;border:4px solid #1f2d3d;border-radius:22px;box-shadow:0 5px 0 #1f2d3d;color:#1f2d3d;touch-action:manipulation}#pini .bt button{flex:1;padding:12px 6px;font:400 clamp(22px,7.6vmin,34px)/1.05 "Titols",sans-serif}#pini .bt small{display:block;font:800 clamp(13px,4vmin,17px)/1.2 Nunito,sans-serif;margin-top:4px}
-#pini .prv{background:#fff}#pini .ll{background:#ffc93c}#pini .no{background:#fff;font:400 clamp(17px,5.4vmin,24px)/1 "Titols",sans-serif;padding:14px 24px}@media(orientation:portrait){body.dret #pini .ctl,body.dret #pini .bt{flex-direction:column}}
+#pbar button{flex:1;min-width:0;min-height:0;padding:0 8px;border:4px solid #1f2d3d;border-radius:16px;box-shadow:none;background:#fff;color:#1f2d3d;font:400 clamp(17px,5.6vmin,24px)/1 "Titols",sans-serif;touch-action:manipulation}#pbar .ll{background:#ffc93c}
+#pini{position:absolute;inset:0;z-index:17;box-sizing:border-box;display:flex;gap:14px;padding:16px;background:#fff8e8;-webkit-user-select:none;user-select:none}#pini[hidden]{display:none}
+#pini button{flex:1;min-width:0;min-height:0;padding:12px 6px;border:4px solid #1f2d3d;border-radius:26px;box-shadow:0 5px 0 #1f2d3d;background:#fff;color:#1f2d3d;font:400 clamp(26px,9vmin,44px)/1.05 "Titols",sans-serif;touch-action:manipulation}
+#pini .ll{background:#ffc93c}#pini .ll[aria-pressed=true]{background:#6fd34e}@media(orientation:portrait){body.dret #pini{flex-direction:column}}
 #pbar.l{position:fixed;z-index:16;left:8px;top:8px;width:calc(100% - 16px)}body.prac .lnd{padding-top:70px}
 .mgp .grid4{display:grid;grid-template-columns:1fr 1fr;gap:12px}.mgp .grid4 button{min-height:0;border-radius:26px}
 `;document.head.appendChild(st)}
@@ -824,15 +822,6 @@ const HOW={
   mapa:{d:'map',t:['La tele diu una ciutat. Tens 25 segons.','Fes zoom al mapa del mòbil, toca on és i confirma.','Com més a prop, més punts. Són 3 ciutats.']}
 };
 
-/* què es toca al mòbil a cada joc: surt abans de provar-lo. Una o dues coses, molt curtes */
-const CTL={memory:[['👆','Quan et toqui, toca 2 cartes']],banderes:[['👆','Toca el país de la bandera']],calcula:[['🔢','Escriu el número i prem Enviar']],
-  dibuixa:[['✏️','Si et toca, dibuixa amb el dit'],['⌨️','Si no, escriu què és']],mentider:[['⌨️','Escriu una paraula-pista'],['👆','Vota qui és l\'impostor']],mesmenys:[['👆','Toca més o menys']],
-  color:[['🎚️','Mou les 3 barres fins a clavar el color']],atura:[['✋','Prem PARA! quan creguis que és l\'hora']],mapa:[['🔍','Fes zoom amb dos dits'],['📍','Toca la ciutat i confirma']],
-  cegues:[['🕹️','Joystick a la dreta: avances'],['✋','Mantén premut JA HI SÓC!']],salta:[['◀▶','Mantén premuda una fletxa. Saltes sol!']],trilero:[['👆','Toca el número del teu got']],drac:[['📷','Prem quan el drac sigui al mig']],
-  punys:[['🕹️','Esquerra: et mous'],['🥊','Dreta: piques cap on mires']],gel:[['🕹️','Esquerra: camines'],['🦘','Dreta: saltes']],cadires:[['✋','Amb música, no toquis res'],['🕹️','Quan pari, corre cap a una cadira']],
-  pica:[['🏃','Mantén premut per córrer, deixa\'l per parar'],['🦘','SALTA si et tiren un tronc']],corda:[['🥁','Toca la pantalla a cada cop de tambor']],comba:[['🦘','Prem SALTA! quan arribi la corda']],
-  tira:[['1️⃣','Primer toc: la direcció'],['2️⃣','Segon toc: on caus']],volei:[['🕹️','Ves fins a la rodona'],['🏐','Prem quan es tanqui l\'anella']],cec:[['🕹️','Qui corre: el joystick'],['🗺️','El guia: mira el mapa i crida']],
-  kart:[['🕹️','Conductor: gira i mantén DERRAPA'],['🍌','Copilot: llança objectes']],castellers:[['👆','Toca quan sigui sobre la torre']],talla:[['✂️','Fes una ratlla amb el dit']],golf:[['👇','Estira el dit enrere i deixa\'l anar']],tren:[['👀','Compta els passatgers a la tele'],['🔢','Posa el número al mòbil']]};
 /* després ve el podi, que ja és la classificació: la taula del final del joc no cal (a la prova i als duels, sí) */
 const podi=()=>!PRAC&&!!X&&!X.duel;
 const J3=MG3D.init({podi,body,loop,sleep,mg,mgAll,listen,stop,shuffle,esc,headHTML,charOf,rng,sfx:(n,k)=>X&&X.sfx(n,k)});Object.assign(HOW,MG3D.HOW);
@@ -919,9 +908,13 @@ async function readyScreen(g,list){
     if(over)return;halt();MG3D.end();screen(g.name,g.desc,g.color)}})();
   upd();place(); /* amb el recompte escrit la targeta creix una mica: es torna a encaixar la prova */
   return{done,
-    /* treu la prova i deixa la pantalla neta per a la partida */
-    close(){over=true;clearInterval(iv);clearTimeout(tm);removeEventListener('resize',place);halt();MG3D.end();PRAC=onReady=null;MG3D.q=1;I.remove();bd.remove();
-      list.forEach(p=>{delete p.mgLabel;delete p.mgTie;delete p.mgRes;delete p.mgRec});M.classList.remove('prac','show');M.style.transform=M.style.borderRadius=M.style.visibility='';screen(g.name,g.desc,g.color)}};
+    /* treu la prova i deixa la pantalla neta per a la partida. tapa: la targeta s'hi queda, quieta i amb l'última imatge de la prova, fins que la partida ja es veu; llavors s'hi salta de cop, sense cap transició */
+    close(tapa){if(over===2)return;over=2;
+      if(tapa){const q=I.querySelector('.ivid'),c=document.createElement('canvas');let f=null;try{f=MG3D.foto()}catch(e){console.warn('foto',e)}
+        if(f){c.width=f.width;c.height=f.height;c.getContext('2d').drawImage(f,0,0);c.style.cssText='position:absolute;inset:0;width:100%;height:100%';q.appendChild(c)}
+        I.style.zIndex=45}clearInterval(iv);clearTimeout(tm);removeEventListener('resize',place);halt();MG3D.end();PRAC=onReady=null;MG3D.q=1;if(!tapa)I.remove();bd.remove();
+      list.forEach(p=>{delete p.mgLabel;delete p.mgTie;delete p.mgRes;delete p.mgRec});M.classList.remove('prac','show');M.style.transform=M.style.borderRadius=M.style.visibility='';screen(g.name,g.desc,g.color)},
+    async obre(){const t=performance.now();let ok=0;while(ok<2&&performance.now()-t<2500){await new Promise(requestAnimationFrame);ok=$('#s3')&&!MG3D.busy()?ok+1:0}I.remove()}};
 }
 /* ===== més repertori perquè no es repeteixi ===== */
 EST.push(
@@ -1169,16 +1162,13 @@ window.Minigames={irisWarm,
       let r0;
       /* els equips surten abans de la prova: valen per a la prova i per a la partida */
       if(eqs){let ob=false;const obre=()=>{if(!ob){ob=true;iris(false)}};r0=await Promise.race([MG3D.equips(list,obre,parelles).catch(e=>{if(e!==SKIP)console.warn('equips',e)}),skipP]);obre();MG3D.end();screen(g.name,g.desc,g.color)}
-      if(r0!=='skip'){const rs=await readyScreen(g,list);
-      try{r0=await Promise.race([rs.done,skipP]);
-        /* per damunt de tot: la transició, sense text, separa la prova de la partida */
-        if(r0!=='skip'){await iris(true)}}finally{rs.close()}}
+      let rs;if(r0!=='skip'){rs=await readyScreen(g,list);r0=await Promise.race([rs.done,skipP]);rs.close(r0!=='skip')}
       if(r0!=='skip'){mgAll(list,{g:'msg',msg:'Comença la partida! Mira la tele'})}
       if(r0!=='skip'&&window.Sfx&&Sfx.mg)Sfx.mg(g.id); /* la música del minijoc comença quan es comença a jugar */
       if(r0!=='skip')setStage(g,list);
       if(r0!=='skip'){const run=g.run(list).catch(e=>{if(e!==SKIP){console.error('minijoc',g.id,e);halt()}return'skip'}) ; /* un minijoc que falla es salta: no pot aturar la festa */
-        /* s'obre quan l'escena ja està muntada: muntar-la mentre s'obria feia una estrebada */iris(false);ranked=await Promise.race([run,skipP])}else ranked='skip';
-    }finally{window.setTimeout=oT;window.setInterval=oI;SEEN={};const b=$('#mgSkip');if(b)b.remove()}
+        rs.obre();ranked=await Promise.race([run,skipP])}else ranked='skip';
+    }finally{window.setTimeout=oT;window.setInterval=oI;SEEN={};for(const q of['#mgSkip','#mgi']){const b=$(q);if(b)b.remove()}}
     if(ranked==='skip'){EPOCH++;timers.forEach(t=>{clearTimeout(t);clearInterval(t)});ranked=shuffle(list);ranked.forEach(p=>{p.mgLabel='—';delete p.mgRes});ranked.ties=[];mgAll(list,{g:'msg',msg:'Joc saltat'})}
     else{ranked.forEach(p=>{if(!p.mgRes&&/^(\d+ (punts?|vid(a|es))|Fora a la ronda \d+)$/.test(p.mgLabel||''))p.mgRes=p.mgLabel}); /* als jocs de punts, al podi hi surten els punts */ranked.ties=findTies(ranked);if(ctx.records)await newRecord(g,list)}
     stop();
@@ -1199,23 +1189,22 @@ window.Minigames={irisWarm,
     const LC=['#ff5a5f','#f29d00','#1fa99b','#3a86ff','#7b61ff','#f77f00'],n=opts.length,c=n>10?'many':n>4?'three':'';
     box.innerHTML=`${title?`<h2>${esc(title)}</h2>`:''}<div class="opts ${c}">${opts.map((o,i)=>`<button data-id="${esc(o.id)}" style="background:${o.ample?'#1f2d3d;grid-column:1/-1':LC[i%6]}">${esc(o.name)}</button>`).join('')}</div>`;box.scrollTop=0;
     const L=box.querySelector('.opts');L.querySelectorAll('button').forEach(b=>b.onclick=()=>{L.classList.add('sent');L.querySelectorAll('.me').forEach(x=>x.classList.remove('me'));b.classList.add('me');try{navigator.vibrate(25)}catch(e){}pick(b.dataset.id)})},
-  /* la prova al mòbil. Primer, una pantalla amb els controls del joc i dos botons: provar-ho o «Estic llest!». Provant, els comandaments queden sols amb una tira a dalt per tornar-hi o dir que s'està llest */
+  /* la prova al mòbil: només dos botons, provar-ho o «Estic llest!». Provant, els comandaments queden sols amb «Estic llest!» a dalt */
   pracBar(d,send,box){
     let e=$('#pbar'),s=$('#pini');const on=!!(d.mode==='mg'&&d.prac);document.body.classList.toggle('prac',on);if(!on){if(e)e.remove();if(s)s.remove();return}
-    css();if(!e){box.insertAdjacentHTML('beforebegin','<div id="pbar"><button type="button" class="ct">🎮 Controls</button><button type="button" class="ll">👍 Estic llest!</button></div>');e=$('#pbar');
+    css();if(!e){box.insertAdjacentHTML('beforebegin','<div id="pbar"><button type="button" class="ll">👍 Estic llest!</button></div>');e=$('#pbar');
       const turn=()=>e.classList.toggle('l',!!box.querySelector('.lnd')),ob=new MutationObserver(()=>e.isConnected?turn():ob.disconnect());ob.observe(box,{childList:true,subtree:true});turn()}
-    if(!s||s._k!==d.pk){if(s)s.remove();box.insertAdjacentHTML('beforebegin','<div id="pini"></div>');s=$('#pini');s._k=d.pk;s.hidden=false}
-    const g=GAMES.find(x=>x.id===d.gi)||{name:''},buzz=()=>{try{navigator.vibrate(30)}catch(x){}};
-    /* en tocar i no en deixar anar: amb l'altre dit al joystick, el mòbil no envia cap «click» */
-    const tap=(b,f)=>{b.onpointerdown=ev=>{ev.preventDefault();buzz();f()}},
-      prova=()=>{s.hidden=true;const t=$('#txv');if(t&&t.focus)t.focus({preventScroll:true})},
-      llest=v=>{s._r=v;s.hidden=false;const t=document.activeElement;if(t&&t.id==='txv')t.blur();draw();send('ready',v?1:0)},
-      draw=()=>{s.classList.toggle('ok',!!s._r);
-        s.innerHTML=s._r?`<h2>✓ Llest!</h2><p>Esperant els altres… Mira la tele</p><button type="button" class="no">Encara no, vull provar-ho</button>`
-          :`<h2>${esc(g.name)}</h2>${DRETS.includes(d.gi)?'<p>📱 Posa el mòbil dret</p>':''}<div class="ctl">${(CTL[d.gi]||[]).map(([a,t])=>`<div><i>${a}</i><span>${esc(t)}</span></div>`).join('')}</div><div class="bt"><button type="button" class="prv">🎮 Provar-ho<small>no compta</small></button><button type="button" class="ll">👍 Estic llest!<small>comencem</small></button></div>`;
-        if(s._r)tap(s.querySelector('.no'),()=>{llest(0);prova()});else{tap(s.querySelector(".prv"),prova);tap(s.querySelector('.ll'),()=>llest(1))}};
-    if(s._r===undefined||!!s._r!==!!d.rd||!s.firstChild){s._r=!!d.rd;if(s._r)s.hidden=false;draw()}
-    tap(e.querySelector('.ct'),()=>{s.hidden=false});tap(e.querySelector('.ll'),()=>llest(1))},
+    if(!s||s._k!==d.pk){if(s)s.remove();box.insertAdjacentHTML('beforebegin','<div id="pini"><button type="button" class="prv">🎮 Provar-ho</button><button type="button" class="ll"></button></div>');s=$('#pini');s._k=d.pk}
+    const buzz=()=>{try{navigator.vibrate(30)}catch(x){}},L=s.querySelector('.ll'),
+      /* en tocar i no en deixar anar: amb l'altre dit al joystick, el mòbil no envia cap «click» */
+      tap=(b,f)=>{b.onpointerdown=ev=>{ev.preventDefault();buzz();f()}},
+      draw=()=>{L.textContent=s._r?'✓ Llest!':'👍 Estic llest!';L.setAttribute('aria-pressed',!!s._r)},
+      llest=v=>{s._r=v;draw();send('ready',v?1:0)};
+    if(s._r===undefined||!!s._r!==!!d.rd){s._r=!!d.rd;if(s._r)s.hidden=false;draw()}
+    /* tornar a provar vol dir que encara no s'està llest */
+    tap(s.querySelector('.prv'),()=>{if(s._r)llest(false);s.hidden=true;const t=$('#txv');if(t&&t.focus)t.focus({preventScroll:true})});
+    tap(L,()=>llest(!s._r));
+    tap(e.querySelector('.ll'),()=>{s.hidden=false;const t=document.activeElement;if(t&&t.id==='txv')t.blur();llest(true)})},
   phone(d,send,box){
     css();box.classList.add('mgp');if(MG3D.phone(d,send,box))return;
     /* el memory es juga amb el mòbil horitzontal: les cartes queden igual que a la tele */

@@ -239,5 +239,5 @@ function tic(dt,B){for(const [p,o] of host){o.u+=dt*(o.d.r?o.d.d/o.d.r:1);o.b+=d
   while(o.so.length&&o.u>=o.so[0][0]){const s=o.so.shift();if(window.Sfx)Sfx.play(s[1],s[2])}}}
 /* una de cada peça, perquè el tauler les prepari abans de començar (si no, el primer ball s'encallaria) */
 function mostres(){const g=new (T().Group)();for(const k in PECES)g.add(peca(k));g.add(peca('nota',COL[0],1),feix(COL[0]));return g}
-window.Ball={BALLS,REAC,play,stop,icons,tauler,treu,tic,mostres,balla:p=>host.has(p)};
+window.Ball={BALLS,REAC,play,stop,icons,tauler,treu,tic,mostres};
 })();
