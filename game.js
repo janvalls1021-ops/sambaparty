@@ -271,12 +271,12 @@ body.ingame button:active{transform:translateY(4px);box-shadow:inset 0 -5px 0 rg
 /* tele: estil clar minimalista (targetes blanques, sense vores gruixudes, color només als detalls) */
 #hRank .rk,#hRound,#hMute,#hMsg,.pr,.bdg,#quip .qb,#hCenter .toy:not(button),.card2,.dtot-x{background:#fff!important;border:0!important;box-shadow:0 4px 0 rgba(0,0,0,.12),0 10px 24px rgba(0,0,0,.1)!important;color:#1f2d3d}
 #hRank .rk.now{box-shadow:0 0 0 3px #ff5a5f,0 4px 0 rgba(0,0,0,.12)!important}
-#hRank .ps{border:0;border-radius:50%;color:#fff}#hRank .rk:nth-child(n+4) .ps{background:#a3afbb!important}#hRank .lf{display:block;font:800 13px Nunito,sans-serif;color:#8a96a3;margin-top:2px}#hRank .hc,#hMsg .hm,.pr .hc,.bdg .hc{border:3px solid #fff!important;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+#hRank .ps{border:0;border-radius:50%;color:#fff}#hRank .rk:nth-child(n+4) .ps{background:#a3afbb!important}#hRank .lf{display:block;font:800 13px Nunito,sans-serif;color:#5f6d7c;margin-top:2px}#hRank .hc,#hMsg .hm,.pr .hc,.bdg .hc{border:3px solid #fff!important;box-shadow:0 2px 6px rgba(0,0,0,.2)}
 #hZoneW .ttl{-webkit-text-stroke:0;text-shadow:none;border-radius:99px!important;font-size:22px;padding:5px 16px}
 #hZone{border:0!important;text-shadow:0 2px 0 rgba(0,0,0,.2)!important;box-shadow:0 4px 0 rgba(0,0,0,.12)!important}
 #hRound{color:#1f2d3d}#hRound::before{content:'';display:inline-block;width:10px;height:10px;border-radius:50%;background:#ff5a5f;margin-right:8px;vertical-align:2px}
 #hMute{border-radius:99px}
-#hMsg:empty{display:none}/* abans del primer missatge hi sortia una píndola blanca buida */#hMsg{border-radius:99px!important;padding-left:96px!important}#hMsg .hm{width:72px;height:72px;top:-16px}#hMsg b{color:#1f2d3d!important}#hMsg span{color:#8a96a3!important;opacity:1}
+#hMsg:empty{display:none}/* abans del primer missatge hi sortia una píndola blanca buida */#hMsg{border-radius:99px!important;padding-left:96px!important}#hMsg .hm{width:72px;height:72px;top:-16px}#hMsg b{color:#1f2d3d!important}#hMsg span{color:#5f6d7c!important;opacity:1}/* a la tele, marcador i missatges una mica més grans: es llegeixen des del sofà */@media(min-width:1700px){#hMsg,#hRank{zoom:1.25}}
 #hCenter .ban{background:transparent!important;border:0;box-shadow:none;-webkit-text-stroke:0;color:#fff;text-shadow:var(--relleu);padding:0 20px 22px;position:relative;text-align:center}
 #hCenter .ban::after{content:'';position:absolute;left:50%;bottom:0;width:90px;height:8px;margin-left:-45px;border-radius:9px;background:var(--c,#ffd166)}
 #hCenter .ban small{opacity:1;margin-top:4px;text-shadow:0 2px 8px rgba(0,0,0,.6)}
