@@ -121,11 +121,11 @@ function meter(R){const gl=R.getContext(),X=gl.getExtension('EXT_disjoint_timer_
 /* vores fines sense l'antialias de la gràfica (MSAA), que en un ordinador amb gràfics integrats costava tant com tota la resta del dibuix (13,7 -> 6,7 ms al tauler).
    Es dibuixa l'escena tal qual, es copia i un sol repàs (FXAA) suavitza només les vores: el que no és vora queda idèntic. El temps estalviat permet dibuixar amb més resolució.
    Amb la pantalla partida, el repàs es fa un sol cop, quan ja hi són tots els requadres */
-function smooth(R){const THREE=window.THREE,draw=R.render,sz=new THREE.Vector2(),vp=new THREE.Vector4(),S=new THREE.Scene(),C=new THREE.OrthographicCamera(-1,1,1,-1,0,1),U={t:{value:null},p:{value:new THREE.Vector2()}};let tex=null,wait=false;
+function smooth(R){const THREE=window.THREE,draw=R.render,sz=new THREE.Vector2(),vp=new THREE.Vector4(),S=new THREE.Scene(),C=new THREE.OrthographicCamera(-1,1,1,-1,0,1),U={t:{value:null},p:{value:new THREE.Vector2()},esc:{value:1},lim:{value:new THREE.Vector2(1,1)}};let tex=null,wait=false;
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3));
-  const q=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:U,depthTest:false,depthWrite:false,toneMapped:false,fog:false,vertexShader:'void main(){gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:`uniform sampler2D t;uniform vec2 p;
-    float L(vec2 u){return dot(textureLod(t,u,0.).rgb,vec3(.299,.587,.114));}
-    void main(){vec2 u=gl_FragCoord.xy*p;vec4 c=textureLod(t,u,0.);gl_FragColor=vec4(c.rgb,1.);float m=dot(c.rgb,vec3(.299,.587,.114));
+  const q=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:U,depthTest:false,depthWrite:false,toneMapped:false,fog:false,vertexShader:'void main(){gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:`uniform sampler2D t;uniform vec2 p,lim;uniform float esc;
+    float L(vec2 u){return dot(textureLod(t,min(u,lim),0.).rgb,vec3(.299,.587,.114));}
+    void main(){vec2 u=min(gl_FragCoord.xy*p*esc,lim);vec4 c=textureLod(t,u,0.);gl_FragColor=vec4(c.rgb,1.);float m=dot(c.rgb,vec3(.299,.587,.114));
       float n=L(u+vec2(0.,p.y)),s=L(u-vec2(0.,p.y)),e=L(u+vec2(p.x,0.)),w=L(u-vec2(p.x,0.)),hi=max(m,max(max(n,s),max(e,w))),lo=min(m,min(min(n,s),min(e,w))),r=hi-lo;
       if(r<max(.035,hi*.11))return;
       float nw=L(u+vec2(-p.x,p.y)),ne=L(u+p),sw=L(u-p),se=L(u+vec2(p.x,-p.y));
@@ -136,15 +136,24 @@ function smooth(R){const THREE=window.THREE,draw=R.render,sz=new THREE.Vector2()
       for(int i=0;i<9;i++){if(fa&&fb)break;if(!fa){A-=d*k;da=L(A)-lm;fa=abs(da)>=gr;}if(!fb){B+=d*k;db=L(B)-lm;fb=abs(db)>=gr;}k=i<3?1.5:i<6?2.:4.;}
       float xa=hz?u.x-A.x:u.y-A.y,xb=hz?B.x-u.x:B.y-u.y;bool na=xa<xb;float o=((na?da:db)<0.)!=(m-lm<0.)?.5-min(xa,xb)/(xa+xb):0.;
       float f=clamp(abs((2.*(n+s+e+w)+nw+ne+sw+se)/12.-m)/r,0.,1.);f=smoothstep(0.,1.,f);o=max(o,f*f*.5);
-      if(hz)u.y+=o*st;else u.x+=o*st;gl_FragColor=vec4(textureLod(t,u,0.).rgb,1.);}`}));
+      if(hz)u.y+=o*st;else u.x+=o*st;gl_FragColor=vec4(textureLod(t,min(u,lim),0.).rgb,1.);}`}));
   q.frustumCulled=false;S.add(q);
   const pass=()=>{R.getDrawingBufferSize(sz);const w=sz.x|0,h=sz.y|0;if(w<2||h<2)return;if(!tex||tex.image.width!==w||tex.image.height!==h){if(tex)tex.dispose();tex=new THREE.FramebufferTexture(w,h);tex.minFilter=tex.magFilter=THREE.LinearFilter;U.t.value=tex;U.p.value.set(1/w,1/h)}
     R.copyFramebufferToTexture(tex);const ac=R.autoClear;R.autoClear=false;try{draw.call(R,S,C)}finally{R.autoClear=ac}};
-  R.render=function(s,c){draw.call(R,s,c);if(R.getRenderTarget())return;if(!R.getScissorTest())return pass();if(wait)return;wait=true;
+  /* R.esc < 1: l'escena es dibuixa en un tros del llenç i el repàs l'estira a mida plena. Es pot canviar a cada fotograma sense refer res (setPixelRatio sí que ho refà tot) */
+  R.esc=1;
+  R.render=function(s,c){const z=R.esc<1&&!R.getRenderTarget()&&!R.getScissorTest();U.esc.value=1;U.lim.value.set(1,1);
+    if(z){R.getViewport(vp);R.getDrawingBufferSize(sz);const w=Math.round(sz.x*R.esc),h=Math.round(sz.y*R.esc),q=R.getPixelRatio();R.setViewport(0,0,w/q,h/q);try{draw.call(R,s,c)}finally{R.setViewport(vp)}U.esc.value=w/sz.x;U.lim.value.set((w-.5)/sz.x,(h-.5)/sz.y);return pass()}
+    draw.call(R,s,c);if(R.getRenderTarget())return;if(!R.getScissorTest())return pass();if(wait)return;wait=true;
     queueMicrotask(()=>{wait=false;const on=R.getScissorTest();R.getViewport(vp);R.setScissorTest(false);R.setViewport(0,0,R.domElement.width/R.getPixelRatio(),R.domElement.height/R.getPixelRatio());pass();R.setScissorTest(on);R.setViewport(vp)})};
   return R}
+/* nitidesa segons el moment (R.esc, vegeu smooth): si es perden dos fotogrames gairebé seguits, un 6 % menys; quan fa estona que va fi, torna a pujar de mica en mica.
+   Si pujar fa perdre fotogrames, triga cada cop més a tornar-ho a provar. Si ni a baix de tot (70 %) no hi ajuda, el problema no és la gràfica: mida plena i no es toca en un minut */
+function ritme(R){let last=0,m=0,ok=0,cd=0,fins=0,puja=0,espera=1500,baix=0;return now=>{const g=now-last;last=now;if(g<=0||g>90)return;const mal=g>21.5;m=m*.94+(mal?1:0);ok=mal?0:ok+1;if(cd>0)cd--;
+    if(m>1.5&&!cd&&now>fins){if(now-puja<1500)espera=Math.min(16000,espera*2);if(R.esc>.7){R.esc=Math.max(.7,R.esc-.06);m=0;cd=10;baix=0;fins=0}else if(++baix>6){R.esc=1;fins=now+60000;baix=0}else{cd=30;m=0}}
+    else if(R.esc<1&&ok>45&&ok*16>espera&&!cd){R.esc=Math.min(1,R.esc+.02);puja=now;cd=20}}}
 /* pedra petita repetida centenars de cops i vista de lluny (2 o 3 píxels): amb una quarta part dels triangles es veu igual */
 function lite(g){const n=g.attributes.position.count,ix=g.index?g.index.array:Uint32Array.from({length:n},(_,i)=>i);if(ix.length<180)return g;if(!g.boundingSphere)g.computeBoundingSphere();const o=reduce(g,ix,g.boundingSphere.radius*.75);if(o.length<36||o.length>ix.length*.6)return g;
   const q=new THREE.BufferGeometry();for(const k in g.attributes)q.setAttribute(k,g.attributes[k]);q.setIndex(o);q.boundingSphere=g.boundingSphere;return q}
-window.Lod={lite,add,meter,smooth,pack,hook,shadows,hill,seen,far};
+window.Lod={ritme,lite,add,meter,smooth,pack,hook,shadows,hill,seen,far};
 })();

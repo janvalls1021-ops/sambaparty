@@ -56,7 +56,8 @@ function stage(o){
     full(){R.setScissorTest(false);R.setViewport(0,0,st.W,st.H);C.aspect=st.W/st.H;C.updateProjectionMatrix()},
     add(h){st.hud.insertAdjacentHTML('beforeend',h);return st.hud.lastElementChild}};
   CUR=st;st.size();st.ro=new ResizeObserver(()=>{if(CUR===st)st.size()});st.ro.observe(el);
-  const tk=()=>{if(CUR!==st)return;if(window.Board3D&&(MG3D.q||1)===1&&st.dr>30)Board3D.tune('m-'+(MG3D.id||''),()=>st.size(),GM&&GM.ms());requestAnimationFrame(tk)};requestAnimationFrame(tk);return st}
+  const rit=window.Lod&&Lod.ritme(R);R.esc=1;
+  const tk=now=>{if(CUR!==st)return;/* primer, la nitidesa del moment; si no n'hi ha prou, tune abaixa la del joc */if(rit&&(MG3D.q||1)===1&&st.dr>30&&!document.hidden)rit(now);if(window.Board3D&&(MG3D.q||1)===1&&st.dr>30)Board3D.tune('m-'+(MG3D.id||''),()=>st.size(),GM&&GM.ms());requestAnimationFrame(tk)};requestAnimationFrame(tk);return st}
 const title=(st,h)=>{const e=st.add(`<div class="ttl3">${h}</div>`);return()=>e.remove()};
 const play=(ms,fn)=>A.loop(ms,fn);
 async function count(st,fn){for(const n of['3','2','1','Som-hi!']){A.sfx(n==='Som-hi!'?'go':'tick');const off=title(st,n);await play(n==='Som-hi!'?450:700,fn);off()}}

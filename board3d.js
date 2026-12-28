@@ -1995,7 +1995,7 @@ window.Board3D={
     const k=C.projectionMatrix.elements[5]*R.domElement.height*.5,v=this._tv,lim=this._farOn?4:this._lite?2.6:1.7;for(const[o,r]of this._tn){v.setFromMatrixPosition(o.matrixWorld);const y=r*k/v.distanceTo(C.position)<lim;if(y!==!!o._ty){o._ty=y;Lod.seen(o)}}},
   /* el que es veu ara mateix, per a la transició (vegeu iris a minigames.js). tapat: la transició ja l'ensenya en foto i no cal dibuixar a sota */
   foto(){if(!this.ready||(SHOW&&SHOW.on))return null;R.render(S,C);return R.domElement},
-  _frame(now){if(this.paused||this.covered||this.tapat){this._ft=0;return}
+  _frame(now){if(this.paused||this.covered||this.tapat){this._ft=0;return}(this._rit||(this._rit=Lod.ritme(R)))(now);
     const dt=Math.min(.05,Math.max(0,(now-(this._ft||now))/1000)),t=this._t=(this._t||0)+dt;this._ft=now;
     if(SHOW&&SHOW.on){SHOW.frame(dt,C.aspect);return}
     OCEAN_T.value=t;this._fr=(this._fr||0)+1; /* les onades les mou la targeta gràfica (oceanWaves) */
