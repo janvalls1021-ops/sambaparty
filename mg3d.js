@@ -2513,9 +2513,12 @@ function paintWorld(svg,g,w,h,lo,la,k){
       N:[...svg.matchAll(/<text x="([\d.]+)" y="([\d.]+)" font-size="([\d.]+)">([^<]+)</g)].map(m=>[+m[1],+m[2],+m[3],m[4]])}),
     s=k/4,y0=(la-80)*k,H=552*s,W=(a,px)=>Math.min(a,px/s); /* de prop, les vores no s'engreixen */
   g.setTransform(1,0,0,-1,0,h);const sea=g.createLinearGradient(0,y0,0,y0+H);sea.addColorStop(0,'#6cc2e3');sea.addColorStop(.5,'#7fcbe8');sea.addColorStop(1,'#5ab4dc');g.fillStyle=sea;g.fillRect(0,0,w,h);g.lineJoin='round';
-  for(const o of[-360,0,360]){const x=(-180+o-lo)*k;if(x>=w||x+360*k<=0)continue;g.setTransform(s,0,0,-s,x,h-y0);
+  /* el món es repeteix a banda i banda (Rússia passa 10 graus de la vora: 372). Primer les ombres de totes les còpies i després els països: si no, l'ombra d'una còpia enfosquia la punta de Rússia de l'altra */
+  const C=[-360,0,360].map(o=>(-180+o-lo)*k).filter(x=>x<w&&x+372*k>0);
+  for(const x of C){g.setTransform(s,0,0,-s,x,h-y0);
     g.strokeStyle='rgba(255,255,255,.18)';g.lineWidth=W(.6,3);g.beginPath();for(let a=120;a<1440;a+=120){g.moveTo(a,0);g.lineTo(a,552)}for(let b=80;b<552;b+=120){g.moveTo(0,b);g.lineTo(1440,b)}g.stroke();
-    g.strokeStyle='rgba(191,233,246,.8)';g.lineWidth=W(4,40);g.stroke(M.ld);g.translate(W(.8,8),W(1.2,12));g.fillStyle='rgba(29,78,107,.35)';g.fill(M.ld);g.translate(-W(.8,8),-W(1.2,12));
+    g.strokeStyle='rgba(191,233,246,.8)';g.lineWidth=W(4,40);g.stroke(M.ld);g.translate(W(.8,8),W(1.2,12));g.fillStyle='rgba(29,78,107,.35)';g.fill(M.ld)}
+  for(const x of C){g.setTransform(s,0,0,-s,x,h-y0);
     g.strokeStyle='#fff';g.lineWidth=W(.45,4);for(const[p,c]of M.L){g.fillStyle=c;g.fill(p);g.stroke(p)}g.strokeStyle='#9a8656';g.stroke(M.ld);
     g.fillStyle='rgba(31,95,132,.7)';g.textAlign='center';for(const[a,b,z,t]of M.N){g.font=`italic ${z}px Georgia,serif`;g.fillText(t,a,b)}}
   /* els pols: gel, que tapa el tall del mapa */
