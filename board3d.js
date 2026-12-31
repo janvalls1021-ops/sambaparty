@@ -1824,6 +1824,7 @@ function kept(k){let e=KEPT[k];if(!e){const o=KEEP[k](),L=[];(o.g||o).traverse(n
 /* ---------- API ---------- */
 const QL={'-2':1.3,'-1':1.15,0:1,1:.84,2:.7,3:.58};
 window.Board3D={
+  foc:{mesh:fireMesh,t:FIRE.uT}, /* flames, espurnes i fum, també per als minijocs */
   ready:false,_tsq:TILE_SQ, /* per a proves: el bot de les caselles */
   /* resolució: la de la pantalla (fins a 2×); si l'ordinador no pot, baixa a poc a poc però mai fins a veure's borrós */
   pr(w){const b=Math.min(2,devicePixelRatio||1);return Math.max(Math.min(b,.85,918/innerHeight),b*QL[this._quality(w||'b').lvl])}, /* 918: en una tele 4K sense escalar, .85 encara eren 6 milions de punts */
