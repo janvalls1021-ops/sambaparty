@@ -2710,10 +2710,10 @@ async function memory(list){
 
 /* =============== LA MÀQUINA DE GANXO: un contra tots. El sol porta el ganxo i els altres són els peluixos de dins, que corren perquè no els agafi =============== */
 /* HX, HZ: meitat de l'amplada i de la fondària; Y: alçada del ganxo; SP: metres per segon dels peluixos; VG: del ganxo; VJ: del ganxo amb el joystick a fons; FRE: quant frena empènyer peluixos; R: fins on agafa, segons quants n'hi ha a dins;
-   INT: intents, segons quants n'hi ha; CAU: segons que triga a caure; CX, CZ: mida del forat dels premis (cantonada de davant a l'esquerra) */
-const GANXO={HX:7.6,HZ:4.1,Y:8.3,SECS:40,SP:3.9,VG:7.5,VJ:6.2,FRE:.55,R:[1.3,1.3,1.3,1.38,1.5,1.6],INT:[0,4,5,6,8,9],CAU:.55,CX:2.5,CZ:2.3};
-/* qui juga sol: qui ha caigut a la casella (p.mgSol) o, a la sala de proves, un cop cadascú (amb un sol mòbil, un cop tu i un cop un bot) */
-let SOLN=0;const solOf=list=>{let s=list.find(p=>p.mgSol);if(!s){const h=list.filter(p=>!p.bot),L=h.length>1?h:[...h,...list.filter(p=>p.bot).slice(0,1)];s=L[SOLN++%L.length];s.mgSol=1}return s};
+   sense límit d'intents, només el temps (ho vol en Jan); CAU: segons que triga a caure; CX, CZ: mida del forat dels premis (cantonada de davant a l'esquerra) */
+const GANXO={HX:7.6,HZ:4.1,Y:8.3,SECS:40,SP:3.9,VG:7.5,VJ:6.2,FRE:.55,R:[1.3,1.3,1.07,1.25,1.5,1.6],CAU:.55,CX:2.5,CZ:2.3};
+/* qui juga sol: qui ha caigut a la casella (p.mgSol) o, a la sala de proves, un cop cadascú (amb un sol mòbil, un cop tu i un cop un bot). A l'enllaç, &soc=peluix o &soc=ganxo fixa el paper de qui juga amb mòbil */
+let SOLN=0;const solOf=list=>{let s=list.find(p=>p.mgSol);if(!s){const h=list.filter(p=>!p.bot),b=list.filter(p=>p.bot),soc=new URLSearchParams(location.search).get('soc'),L=soc==='peluix'&&b.length?b:h.length>1||soc==='ganxo'&&h.length?h:[...h,...b.slice(0,1)];s=L[SOLN++%L.length];s.mgSol=1}return s};
 /* caputxa de peluix: orelles d'ós, costura al mig i l'etiqueta del color del jugador */
 function peluix(a,col){const f=a.m.head;if(!f||!f.g)return;const THREE=T(),kit=K(),P=kit.Part(),h=f.hat||{y:0,s:1},C='#c98d5b',L='#f0cfa4';
   P.add(new THREE.SphereGeometry(1,24,12,0,TAU,0,Math.PI/2),C,[0,.34,-.05],{s:[1.13,.9,1.13]});P.add(kit.tube(Array.from({length:25},(_,k)=>{const q=k/24*TAU;return[Math.cos(q)*1.12,.35,Math.sin(q)*1.12-.05,.12]}),{seg:8}),L);
@@ -2730,7 +2730,7 @@ function ninotG(k){const kit=K(),P=kit.Part(),b=kit.ball(18,13),s8=kit.ball(10,8
   else{P.add(b,'#ffab2e',[0,1,.46],{s:[.2,.07,.2]});P.add(cone(.09,.26,8),A,[0,1.55,0],{r:[-.4,0,0]});P.add(cone(.15,.36,8),A,[0,.42,-.48],{r:[-1.9,0,0]})}
   return P.mesh()}
 async function ganxo(list){
-  const THREE=T(),kit=K(),{HX,HZ,Y,CX,CZ,SECS}=GANXO,PR0=MG3D.q<1,sol=solOf(list),pel=list.filter(p=>p!==sol),n=pel.length,RA=GANXO.R[n]||1.4,INT=GANXO.INT[n]||8,SC=sol.color||'#ff5a5f',
+  const THREE=T(),kit=K(),{HX,HZ,Y,CX,CZ,SECS}=GANXO,PR0=MG3D.q<1,sol=solOf(list),pel=list.filter(p=>p!==sol),n=pel.length,RA=GANXO.R[n]||1.4,SC=sol.color||'#ff5a5f',
     st=stage({shadow:13,sky:'#2a1f55',fov:32,flat:1,sun:[-7,24,13]}),{S,C}=st,fx=sparks(S);
   /* ---- la fira de nit, al darrere: un sol quadre de llums desenfocats ---- */
   {const m=new THREE.Mesh(new THREE.PlaneGeometry(90,45),new THREE.MeshBasicMaterial({toneMapped:false,map:canvasTex(1024,512,(g,w,h)=>{const q=g.createLinearGradient(0,0,0,h);q.addColorStop(0,'#1d1547');q.addColorStop(.6,'#4a2f7d');q.addColorStop(1,'#8a4a8f');g.fillStyle=q;g.fillRect(0,0,w,h);
@@ -2755,7 +2755,7 @@ async function ganxo(list){
   const bl=new THREE.InstancedMesh(kit.ball(12,9),new THREE.MeshBasicMaterial({toneMapped:false}),BL.length),M=new THREE.Matrix4(),Q=new THREE.Quaternion(),E=new THREE.Euler(),V1_=new THREE.Vector3(),V2=new THREE.Vector3(),cA=new THREE.Color('#fff6c8'),cB=new THREE.Color('#e08a1e');
   BL.forEach((p,i)=>{bl.setMatrixAt(i,M.makeScale(.17,.17,.17).setPosition(...p));bl.setColorAt(i,cB)});bl.frustumCulled=false;S.add(bl);
   /* ---- el ganxo ---- */
-  const met=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.28,metalness:.25}),G={x:0,z:0,jx:0,jz:0,vx:0,vz:0,y:Y,s:'lliure',t:0,tx:0,tz:0,ob:1,int:INT,g:new THREE.Group(),dits:[],qui:[],nin:null};
+  const met=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.28,metalness:.25}),G={x:0,z:0,jx:0,jz:0,vx:0,vz:0,y:Y,s:'lliure',t:0,tx:0,tz:0,ob:1,g:new THREE.Group(),dits:[],qui:[],nin:null};
   {const P=kit.Part();P.add(kit.loft([[-.35,.3,.3],[-.2,.52,.52],[.2,.56,.56],[.45,.3,.3],[.8,.16,.16]],{seg:22,sub:3}),'#d7dee8');P.add(cyl(.6,.6,.16,22),V0,[0,.02,0]);const m=P.mesh();m.material=met;G.g.add(m);
     for(let i=0;i<4;i++){const h=new THREE.Group(),d=new THREE.Group(),q=kit.Part();q.add(kit.tube([[0,0,.3,.13],[0,-.35,1,.13],[0,-1.25,1.35,.12],[0,-2.2,1.05,.1],[0,-2.75,.35,.05]],{seg:9,sub:5}),(x,y)=>y<-2.3?'#8894a5':'#e6ebf2');q.add(kit.ball(12,9),'#8894a5',[0,-.35,1],{s:.2});const e=q.mesh();e.material=met;d.add(e);d.position.y=-.1;h.rotation.y=i*Math.PI/2+Math.PI/4;h.add(d);G.g.add(h);G.dits.push(d)}
     G.cab=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,1,8),new THREE.MeshStandardMaterial({color:'#5a6475',roughness:.4}));G.cab.geometry.translate(0,.5,0);S.add(G.cab,G.g);
@@ -2778,16 +2778,16 @@ async function ganxo(list){
   /* ---- marcador ---- */
   st.add(`<div class="scb">${cs.map((c,i)=>`<div class="pill" id="gx${i}" style="font-size:24px">${A.headHTML(c.p,50)}<span></span></div>`).join('')}</div>`);
   st.add(`<div class="pill" id="gxs" style="right:112px;top:20px;font-size:24px;background:${SC};color:#fff">${A.headHTML(sol,54)}<span></span></div>`);
-  const hud=()=>{cs.forEach((c,i)=>{const e=$('#gx'+i);if(e){e.lastElementChild.textContent=c.s==='dins'?'':'agafat';e.style.opacity=c.s==='dins'?1:.45}});const e=$('#gxs');if(e)e.lastElementChild.innerHTML=G.int===1&&G.s==='lliure'?'Últim intent!':G.int+(G.int===1?' intent':' intents')};
-  const avisa=()=>raw(sol,{ga:G.s==='lliure'&&run&&G.int>0?1:0,int:G.int});
+  const hud=()=>{cs.forEach((c,i)=>{const e=$('#gx'+i);if(e){e.lastElementChild.textContent=c.s==='dins'?'':'agafat';e.style.opacity=c.s==='dins'?1:.45}});const e=$('#gxs');if(e)e.lastElementChild.textContent=(n-lliures().length)+' de '+n};
+  const avisa=()=>raw(sol,{ga:G.s==='lliure'&&run?1:0,ag:n-lliures().length});
   let tt=0,rt=0,run=false,xoc=0,alegre=0;
   const lim=(x,z)=>[clamp(x,-HX+.9,HX-.9),clamp(z,-HZ+.9,HZ-.9)],
-    deixa=()=>{if(!run||G.s!=='lliure'||G.int<1)return;G.s='va';G.t=0;avisa()};
+    deixa=()=>{if(!run||G.s!=='lliure')return;G.s='va';G.t=0;avisa()};
   A.listen((p,d)=>{if(p===sol&&d.a==='fire'){[G.tx,G.tz]=[G.x,G.z];deixa();return}const ok=Array.isArray(d.v)&&isFinite(d.v[0])&&isFinite(d.v[1]);if(!ok)return;const c=of.get(p)||(p===sol?G:null);
     if(c&&d.a==='mv'){c.jx=clamp(+d.v[0],-1,1);c.jz=clamp(+d.v[1],-1,1)}});
   /* ---- bots ---- */
   const B={t:1,q:null,ex:0,ez:0,h:0};
-  const pensaSol=dt=>{if(G.s!=='lliure'||G.int<1)return;const L=lliures();if(!L.length)return;
+  const pensaSol=dt=>{if(G.s!=='lliure')return;const L=lliures();if(!L.length)return;
     if(!B.q||B.q.s!=='dins'){B.q=L.map(c=>[c,Math.hypot(c.x-G.x,c.z-G.z)*.5-L.filter(o=>o!==c&&Math.hypot(o.x-c.x,o.z-c.z)<1.7).length*2.5+rnd(0,2)]).sort((a,b)=>a[1]-b[1])[0][0];B.t=rnd(1.2,3.4);const a=rnd(0,TAU),r=rnd(0,1.05);B.ex=Math.cos(a)*r;B.ez=Math.sin(a)*r;B.h=rnd(.25,.75)}
     const c=B.q;[G.tx,G.tz]=lim(c.x+c.vx*B.h+B.ex,c.z+c.vz*B.h+B.ez);B.t-=dt;if(B.t<=0&&Math.hypot(G.x-G.tx,G.z-G.tz)<.7){B.q=null;deixa()}};
   const pensa=(c,dt)=>{c.th-=dt;const cau=G.s==='cau'||G.s==='va',dx=c.x-G.x,dz=c.z-G.z,d=Math.hypot(dx,dz)||.01;c.al=cau?(c.al||0)+dt:0;
@@ -2802,7 +2802,7 @@ async function ganxo(list){
   const mouG=dt=>{G.t+=dt;const va=(x,z,v)=>{const dx=x-G.x,dz=z-G.z,d=Math.hypot(dx,dz),m=Math.min(d,v*dt);if(d>.001){G.x+=dx/d*m;G.z+=dz/d*m}return d-m<.03};
     if(G.s==='lliure'){if(sol.bot){if(run)va(G.tx,G.tz,GANXO.VG)}else{/* respon també durant el compte enrere: si no, semblava que el joystick no anés. Arrenca i frena de seguida, però sense estrebades */const k=Math.min(1,dt*14);G.vx+=(G.jx*GANXO.VJ-G.vx)*k;G.vz+=(G.jz*GANXO.VJ-G.vz)*k;[G.x,G.z]=lim(G.x+G.vx*dt,G.z+G.vz*dt)}}
     else if(G.s==='va'){if(va(G.tx,G.tz,GANXO.VG)){fase('cau');A.sfx('whoosh')}}
-    else if(G.s==='cau'){const k=clamp(G.t/GANXO.CAU,0,1);G.y=lerp(Y,2.85,k*k);if(k===1){G.int--;if(PR0&&G.int<1)G.int=INT;xoc=1;A.sfx('cop');fx.burst(G.x,.3,G.z,10,['#ffffff','#ffe3c2','#ffc9d6'],.9);
+    else if(G.s==='cau'){const k=clamp(G.t/GANXO.CAU,0,1);G.y=lerp(Y,2.85,k*k);if(k===1){xoc=1;A.sfx('cop');fx.burst(G.x,.3,G.z,10,['#ffffff','#ffe3c2','#ffc9d6'],.9);
         G.qui=lliures().filter(c=>c.y<.6&&Math.hypot(c.x-G.x,c.z-G.z)<RA);G.qui.forEach((c,i)=>{c.s='ganxo';c.out=rt;c.k=G.qui.length>1?(i/G.qui.length*TAU):null;c.nt.visible=c.rg.visible=false;c.jx=c.jz=0;A.mg(c.p,{g:'buzz'})});
         G.nin=null;if(!G.qui.length){let b=RA;nin.forEach(o=>{const d=Math.hypot(o.x-G.x,o.z-G.z);if(d<b){b=d;G.nin=o}})}
         fase('tanca');hud()}}
@@ -2836,11 +2836,11 @@ async function ganxo(list){
     fx.step(dt);const k=Math.tan(C.fov*Math.PI/360),D=Math.max(6.4/k,(HX+1.05)/k/C.aspect);C.position.set(0,4.6+D*.36+Math.sin(tt*60)*xoc*.12,HZ+D*.93);C.lookAt(0,4.15,0);st.render()};
   const tic=dt=>{step(dt);draw(dt)},wait=ms=>play(ms,tic);
   /* ---- la partida ---- */
-  pel.forEach(p=>A.mg(p,{g:'golf'}));A.mg(sol,{g:'ganxo',int:INT,col:SC});hud();
+  pel.forEach(p=>A.mg(p,{g:'golf'}));A.mg(sol,{g:'ganxo',tot:n,col:SC});hud();
   if(!PR0){const o=title(st,`${A.esc(sol.name)} porta el ganxo!<small>${n>1?'Els altres, correu!':A.esc(pel[0].name)+', corre!'}</small>`);A.sfx('ready');await wait(1900);o();await count(st,tic)}else await wait(500);
   run=true;avisa();const clk=PR0?()=>{}:clock(st);let av=0;/* la prova no s'acaba: tornar-la a començar treia el joystick de sota el dit */
   await play(PR0?1e9:(SECS+12)*1000,dt=>{tic(dt);clk(SECS-rt);if((av+=dt)>1){av=0;avisa()}if(PR0)return;
-    const viu=lliures().length,quiet=G.s==='lliure'||G.s==='puja'&&!G.qui.length;if(rt>=SECS&&G.s==='lliure')return false;return!(quiet&&G.int<1||!viu&&!cs.some(c=>c.s==='ganxo'||c.s==='cau'))});
+    /* s'acaba el temps: si el ganxo ja baixava o en porta un, acaba el viatge */const quiet=G.s==='lliure'||G.s==='puja'&&!G.qui.length;return!(rt>=SECS&&quiet||!lliures().length&&!cs.some(c=>c.s==='ganxo'||c.s==='cau'))});
   run=false;A.stop();avisa();const V=lliures(),W=!V.length;fi=W?'sol':'pel';cs.forEach(c=>c.jx=c.jz=0);
   A.mg(sol,{g:'msg',msg:W?'Has guanyat! Mira la tele':'T\'has quedat sense! Mira la tele'});A.mgAll(pel,{g:'msg',msg:W?'Us ha agafat a tots! Mira la tele':'Heu guanyat! Mira la tele'});
   A.sfx('fanfare');{const o=title(st,W?`${A.esc(sol.name)} guanya!<small>${n>1?'Els ha agafat a tots':'Ha agafat '+A.esc(pel[0].name)}</small>`:`${n>1?'Guanyen els peluixos!':A.esc(pel[0].name)+' guanya!'}<small>${V.length===1?A.esc(V[0].p.name)+' s\'ha escapat':'Se n\'han escapat '+V.length}</small>`);await wait(PR0?1500:2600);o()}
@@ -2956,11 +2956,11 @@ function phone(d,send,box){GPS=null;if(d.g==='msg'&&FIGS[d.fig])figure(d.fig); /
     GPS=m=>{if(m.es&&live(b))posa(m.es)};return true}
   if(d.g==='golf'){box.innerHTML=`<div class="lnd" style="grid-template-columns:1fr"><div id="rj"></div></div>`;joy(q('#rj'),(x,y)=>send('mv',[x,y]),.24);return true} /* només joystick: dibuixat a l'esquerra, però respon a tota la pantalla */
   if(d.g==='ganxo'){
-    /* joystick per moure el ganxo i botó per fer-lo caure allà on és. GPS diu si està a punt (ga) i quants intents queden */
+    /* joystick per moure el ganxo i botó per fer-lo caure allà on és. GPS diu si està a punt (ga) i quants n'ha agafat (ag) */
     box.innerHTML=`<div class="lnd" style="grid-template-rows:auto minmax(0,1fr)"><h2 id="gh" style="grid-column:1/-1;color:#fff;border-radius:18px;padding:6px;margin:0"></h2><div id="rj"></div><button id="rf">AGAFA!</button></div>`;
-    const h=q('#gh'),b=q('#rf');let ok=0;const posa=(a,n)=>{ok=a;h.textContent=n?n===1?'Últim intent!':n+' intents':'Mira la tele';h.style.background=n?d.col:'#8a99a8';b.style.background=a?'':'#8a99a8'};posa(0,d.int);
+    const h=q('#gh'),b=q('#rf');let ok=0;h.style.background=d.col;const posa=(a,n)=>{ok=a;h.textContent='Agafats: '+n+' de '+d.tot;b.style.background=a?'':'#8a99a8'};posa(0,0);
     joy(q('#rj'),(x,y)=>send('mv',[x,y]));b.addEventListener('pointerdown',e=>{e.preventDefault();if(!ok)return;send('fire',1);buzz(35)});
-    GPS=m=>{if(m.ga!==undefined&&live(b))posa(m.ga,m.int)};return true}
+    GPS=m=>{if(m.ga!==undefined&&live(b))posa(m.ga,m.ag)};return true}
   if(d.g==='comba'){
     /* un sol botó; cada toc porta l'hora exacta. A dalt, les vides que queden (a vi: el camp n el fa servir la connexió per numerar els missatges) */
     box.innerHTML=`<div class="lnd" style="grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)"><h2 style="background:${d.col};color:#fff;border-radius:18px;padding:6px;margin:0"><span>${d.eq.replace(/</g,'&lt;')}</span> <span id="vv" style="font-family:Nunito,sans-serif;letter-spacing:3px"></span></h2><button id="vb" style="font-size:clamp(38px,20vmin,96px);background:${d.cj};color:#fff;text-shadow:0 3px 0 rgba(31,45,61,.45)">SALTA!</button></div>`;
