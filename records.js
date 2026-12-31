@@ -57,13 +57,38 @@ function sync(f){if(cs.length||typeof mqtt==='undefined')return;onNew=f;
   cs=SPNet.BROKERS.slice(0,1).map(u=>{const c=mqtt.connect(u,{clientId:'sprec_'+Math.random().toString(36).slice(2,12),reconnectPeriod:5000,connectTimeout:15000,keepalive:60,clean:true,resubscribe:false});let seen=new Set();
     c.on('connect',()=>{const s=seen=new Set();c.subscribe(TP+'+',{qos:1},e=>{if(e)return;
       /* els jocs que el servidor no té: s'hi posen els d'aquesta tele */
-      setTimeout(()=>{if(s===seen&&c.connected)for(const id in DEF)if(!s.has(id))send(id,c)},6000)})});
+      setTimeout(()=>{if(s===seen&&c.connected)for(const id in DEF)if(!s.has(id))send(id,c);if(!s.has('fama'))famaSend(c)},6000)})});
     c.on('error',e=>console.warn('rècords',u,e&&e.message));
-    c.on('message',(t,buf)=>{const id=t.slice(TP.length);if(!Object.prototype.hasOwnProperty.call(DEF,id)||!buf.length)return;seen.add(id);
+    c.on('message',(t,buf)=>{const id=t.slice(TP.length);if(id==='fama'&&buf.length){seen.add(id);famaIn(buf,c);return}if(!Object.prototype.hasOwnProperty.call(DEF,id)||!buf.length)return;seen.add(id);
       const {L,F}=clean(id,buf),d=load(),old=d.g[id]||[];join(d,id,L,F);const now=d.g[id];
       if(now.length!==old.length||now.some((r,i)=>!same(r,old[i])||r.f!==old[i].f)){write(d);if(onNew)onNew()}
       if(now.some(r=>!L.some(q=>same(q,r))))send(id,c)});
     return c})}
+/* ---------- saló de la fama: partides i minijocs guanyats de cadascú, a totes les teles ----------
+   Cada tele (tv) només apunta el que ha passat a casa seva, i de cada comptador val el més gran: ajuntant-los mai no es compta res dues vegades.
+   P[k]={n,c,d,f?,x?,t:{tv:[partides guanyades,minijocs guanyats,partides jugades]}}; x: la figura porta una foto de cara i no s'envia */
+const FK='sp-fama',MAXP=60,IMG=/^data:image\/(png|webp);base64,[\w+/=]+$/,suma=(q,i)=>Object.values(q.t).reduce((s,a)=>s+a[i],0);
+const ordF=(a,b)=>suma(b[1],0)-suma(a[1],0)||suma(b[1],1)-suma(a[1],1)||suma(a[1],2)-suma(b[1],2)||(a[0]<b[0]?-1:1);
+function cleanF(m){const P=new Map();if(m&&m.P&&typeof m.P==='object')for(const [k,q] of Object.entries(m.P).slice(0,MAXP*2)){if(k.length>80||!q||typeof q.n!=='string'||!Number.isFinite(q.d)||q.d>Date.now()+864e5||!q.t||typeof q.t!=='object')continue;
+    const t={};for(const [tv,a] of Object.entries(q.t).slice(0,20))if(/^[a-z0-9]{4,16}$/.test(tv)&&Array.isArray(a)&&a.length===3&&a.every(v=>Number.isInteger(v)&&v>=0&&v<1e5))t[tv]=a;
+    const o={n:q.n.slice(0,24),c:String(q.c).slice(0,24),d:q.d,t};if(typeof q.f==='string'&&q.f.length<80000&&IMG.test(q.f)){o.f=q.f;if(q.x)o.x=1}P.set(k,o)}
+  return P}
+function famaLoad(){let m=null;try{m=JSON.parse(localStorage.getItem(FK)||'null')}catch(e){}return{tv:m&&/^[a-z0-9]{4,16}$/.test(m.tv)?m.tv:Math.random().toString(36).slice(2,10)+'tv',P:cleanF(m)}}
+function famaWrite(d){d.P=new Map([...d.P].sort(ordF).slice(0,MAXP));try{localStorage.setItem(FK,JSON.stringify({tv:d.tv,P:Object.fromEntries(d.P)}))}catch(e){console.warn('no es pot desar el saló de la fama',e.message)}}
+function famaSend(to){const d=famaLoad();if(!d.P.size)return;const s=JSON.stringify({P:Object.fromEntries([...d.P].sort(ordF).map(([k,q],i)=>{const o={n:q.n,c:q.c,d:q.d,t:q.t};if(q.f&&!q.x&&i<TOP)o.f=q.f;return[k,o]}))});(to?[to]:cs).forEach(c=>c.publish(TP+'fama',s,{retain:true,qos:1}))}
+function famaIn(buf,c){let m;try{m=JSON.parse(buf.toString())}catch(e){m=null}const I=cleanF(m),d=famaLoad();let nou=false;
+  for(const [k,q] of I){const o=d.P.get(k);if(!o){d.P.set(k,q);nou=true;continue}
+    for(const tv in q.t){const a=o.t[tv]||[0,0,0],b=a.map((v,i)=>Math.max(v,q.t[tv][i]));if(!o.t[tv]||b.some((v,i)=>v>a[i])){o.t[tv]=b;nou=true}}
+    if(q.d>o.d){o.n=q.n;o.c=q.c;o.d=q.d;nou=true;if(q.f){o.f=q.f;delete o.x}}else if(q.f&&!o.f){o.f=q.f;nou=true}}
+  if(nou){famaWrite(d);if(onNew)onNew()}
+  /* si aquesta tele en sap alguna cosa que el servidor no té, l'hi envia */
+  for(const [k,o] of famaLoad().P){const q=I.get(k);if(!q||Object.keys(o.t).some(tv=>!q.t[tv]||o.t[tv].some((v,i)=>v>q.t[tv][i]))){famaSend(c);return}}}
+/* suma 1 al comptador i (0 partida guanyada, 1 minijoc guanyat, 2 partida jugada) de cada jugador de veritat */
+function fama(list,i){const d=famaLoad();for(const p of list){if(p.bot)continue;const k=p.id+'|'+p.name.toLowerCase(),o=d.P.get(k)||{t:{}};o.n=p.name;o.c=p.color;o.d=Date.now();(o.t[d.tv]=o.t[d.tv]||[0,0,0])[i]++;d.P.set(k,o)}famaWrite(d)}
+/* en acabar la partida: la figura de cadascú, i s'envia tot */
+async function famaFi(list,charOf){for(const p of list){const c=!p.bot&&charOf(p);if(!c)continue;try{const s=await fig(c),d=famaLoad(),o=d.P.get(p.id+'|'+p.name.toLowerCase());if(!o)continue;o.f=s;if(c.face==='foto'||c.photoIm)o.x=1;else delete o.x;famaWrite(d)}catch(e){console.warn('saló sense figura',e)}}famaSend()}
+/* els deu primers, a punt per ensenyar */
+const famaTop=()=>[...famaLoad().P].map(([k,q])=>[k,q]).sort(ordF).filter(x=>suma(x[1],0)||suma(x[1],1)).slice(0,TOP).map(([,q])=>({n:q.n,f:q.f,g:suma(q,0),m:suma(q,1),j:suma(q,2)}));
 const txt=(id,r)=>DEF[id].s(r.v);
-return{DEF,load,add,txt,sync};
+return{DEF,load,add,txt,sync,fama,famaFi,famaTop};
 })();

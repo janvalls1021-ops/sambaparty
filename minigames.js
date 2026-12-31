@@ -74,6 +74,7 @@ function css(){
 #mgi{position:absolute;inset:0;z-index:39;display:grid;place-items:center;font-family:Nunito,sans-serif;background:repeating-conic-gradient(from 0deg at 50% 45%,rgba(255,255,255,.08) 0 10deg,transparent 10deg 20deg),radial-gradient(circle at 50% 40%,#5fd0ff,#1c6fd6)}
 #mgi .icard{position:relative;box-sizing:border-box;width:96vw;background:#fff8e8;border:4px solid #1f2d3d;border-radius:26px;box-shadow:0 8px 0 rgba(31,45,61,.35);padding:52px 24px 18px;color:#1f2d3d;display:grid;gap:36px;margin-top:34px}
 #mgi .iban{position:absolute;left:50%;top:-40px;transform:translateX(-50%);white-space:nowrap;font:400 clamp(36px,4.4vw,64px) "Titols",sans-serif;color:#1f2d3d;background:#fff;border-radius:20px;padding:4px 40px;box-shadow:0 4px 0 rgba(0,0,0,.12),0 10px 24px rgba(0,0,0,.14)}
+#mgi .irec{position:absolute;right:26px;top:8px;max-width:24vw;display:flex;align-items:baseline;gap:.5em;font:400 clamp(17px,1.6vw,34px)/1.25 "Titols",sans-serif;white-space:nowrap}#mgi .irec small,#mgi .irec span{flex:none}#mgi .irec small{font:800 .72em Nunito,sans-serif}#mgi .irec b{font-weight:400;overflow:hidden;text-overflow:ellipsis;min-width:0}#mgi .irec span{color:#c8323c}
 #mgi .irow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px;align-items:stretch}
 /* el requadre té la mateixa forma que la pantalla: el joc de debò hi cap sencer, només que més petit */
 #mgi .ivid{position:relative;box-sizing:content-box;width:60vw;height:60vh;border:5px solid #1f2d3d;border-radius:20px;overflow:hidden;background:#1c6fd6;box-shadow:0 6px 0 rgba(31,45,61,.3);display:grid;place-items:center}#mgi .ivid video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -878,14 +879,15 @@ function setStage(g,list){MG3D.id=g.id;
   if(prop){$('#mg').classList.add('show');MG3D.open(list,{prop,ph:['dibuixa','banderes'].includes(g.id)?.27:.35})}else $('#mg').classList.remove('show')}
 /* pantalla d'explicació. A l'esquerra corre el joc de debò, en petit, i tothom el pot provar amb el mòbil tantes vegades com vulgui;
    quan tots han premut «Estic llest!» la prova s'atura i comença la partida. No compta cap punt */
-async function readyScreen(g,list){
+async function readyScreen(g,list,rec){
   const h=HOW[g.id]||{d:'tap',t:[g.desc]};aPunt().then(()=>{if(!over&&window.Sfx&&Sfx.jingle)Sfx.jingle('entrada')});
   if(!$('#demoCss')){const st=document.createElement('style');st.id='demoCss';st.textContent=DEMO_CSS;document.head.appendChild(st)}
   const ready=new Set(),M=$('#mg'),B=$('#board');
   const pl=()=>list.map(p=>`<div class="ipl"><span class="ihd" style="background:${p.color}">${charOf(p)?`<img src="${charOf(p).round}" alt="" style="width:100%;height:100%;display:block">`:esc(p.name[0])}</span><span class="itag ${ready.has(p)?'ok':''}">${ready.has(p)?'LLEST ✓':esc(p.name)}</span></div>`).join('');
   const I=document.createElement('div');I.id='mgi';
   /* sota la prova hi ha el vídeo del joc (o l'exemple animat): es veu mentre carrega, o si la prova fallés */
-  I.innerHTML=`<div class="icard"><div class="iban">${esc(g.name)}</div>
+  const mr=rec&&window.Records&&Records.DEF[g.id]&&(Records.load().g[g.id]||[])[0]; /* el rècord a batre */
+  I.innerHTML=`<div class="icard"><div class="iban">${esc(g.name)}</div>${mr?`<div class="irec"><small>🏆 Rècord:</small><b>${esc(mr.n)}</b><span>${esc(Records.txt(g.id,mr))}</span></div>`:''}
     <div class="irow"><div class="ivid"><div class="demo">${demoHTML(h.d)}</div>${['golf','cadires','pica','talla','corda','castellers','cec','kart','volei','tira','comba','ganxo'].includes(g.id)?'':`<video src="mgv/${g.id}.mp4?v=1" autoplay muted loop playsinline></video>`}</div><div class="irules">${h.t.map((x,i)=>`<div class="irule"><b>${i+1}</b><span>${esc(x)}</span></div>`).join('')}</div></div>
     <div class="ifoot"><div class="iplayers">${pl()}</div><div class="ihint">${DRETS.includes(g.id)?'📱 Poseu el mòbil dret. ':'Al mòbil: '} 🎮 Provar-ho i, quan ho tingueu clar,<span class="illest">👍 Estic llest!</span><small id="iquants"></small></div><button id="rdGo" class="ibtn">Començar ja</button></div></div>`;
   B.appendChild(I);const v=I.querySelector('video');if(v)v.onerror=()=>v.remove();
@@ -1170,7 +1172,7 @@ window.Minigames={irisWarm,
       if(eqs){let ob=false;const obre=()=>{if(!ob){ob=true;iris(false,null,null,true)}};r0=await Promise.race([MG3D.equips(list,obre,parelles).catch(e=>{if(e!==SKIP)console.warn('equips',e)}),skipP]);obre();var fi=r0!=='skip'&&tapaFoto();MG3D.end();screen(g.name,g.desc,g.color)}
       /* el cercle no s'obre fins que la targeta de la prova ja hi és: abans s'obria sobre una pantalla buida i la targeta hi saltava després.
          Als jocs per equips, l'última imatge de la cinemàtica es queda fins llavors, i es passa a la targeta de cop */
-      let rs;if(r0!=='skip'){rs=await readyScreen(g,list);if(fi)aPunt().then(fi);else iris(false);r0=await Promise.race([rs.done,skipP]);rs.close(r0!=='skip')}
+      let rs;if(r0!=='skip'){rs=await readyScreen(g,list,ctx.records);if(fi)aPunt().then(fi);else iris(false);r0=await Promise.race([rs.done,skipP]);rs.close(r0!=='skip')}
       if(r0!=='skip'){mgAll(list,{g:'msg',msg:'Comença la partida! Mira la tele'})}
       if(r0!=='skip'&&window.Sfx&&Sfx.mg)Sfx.mg(g.id); /* la música del minijoc comença quan es comença a jugar */
       if(r0!=='skip')setStage(g,list);

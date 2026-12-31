@@ -706,6 +706,8 @@ addEventListener('beforeunload',e=>{if(KEEPS&&!LEAVE){e.preventDefault();e.retur
 const PF=['id','char','name','face','look','color','bot','pos','beatX','inV','burn','st','mgDau','cecR'];
 function save(order,i){if(!KEEPS)return;try{localStorage.setItem(SAVE,JSON.stringify({v:1,t:Date.now(),room:window.__room||'',n:G.players.length,round:G.round,order:order?order.map(p=>p.id):null,i:i||0,
   players:G.players.map(p=>Object.fromEntries(PF.map(k=>[k,p[k]]))),gates:GATES.map(q=>({need:q.need,open:q.open})),hist:G.hist,played:[...G.played]}))}catch(e){console.warn('no es pot desar la partida',e)}}
+/* al saló de la fama només hi compten les partides amb dues persones o més */
+const deVeres=()=>G.players.filter(p=>!p.bot).length>1;
 function saveClear(){KEEPS=false;try{localStorage.removeItem(SAVE);localStorage.removeItem(SAVEPH)}catch(e){}}
 /* torna la partida desada, o null si no n'hi ha, és de fa més de 12 hores o està malmesa */
 function saved(){try{const d=JSON.parse(localStorage.getItem(SAVE)||'null');if(!d)return null;const ok=v=>Number.isInteger(v),L=d.players,ids=new Set(L.map(p=>p.id));
@@ -800,7 +802,7 @@ async function loop(){
     if(PRACT){$('#hMsg').style.visibility='';await podiumRow(ranked);continue}
     $('#hMsg').style.visibility='';
     ranked=await podiumRow(ranked); /* amb els empats ja desfets */
-    ranked.forEach((p,i)=>p.dice=diceFor(i,p));const TM=ranked.some(p=>p.mgDau),WN=TM?ranked.filter(p=>p.mgDau[1]===6):[ranked[0]],LS=TM?ranked.filter(p=>p.mgDau.length<2):ranked.length>1?[ranked[ranked.length-1]]:[];WN.forEach(p=>{if(p.st)p.st.wins++});LS.forEach(p=>{if(p.st)p.st.last++});
+    ranked.forEach((p,i)=>p.dice=diceFor(i,p));const TM=ranked.some(p=>p.mgDau),WN=TM?ranked.filter(p=>p.mgDau[1]===6):[ranked[0]],LS=TM?ranked.filter(p=>p.mgDau.length<2):ranked.length>1?[ranked[ranked.length-1]]:[];WN.forEach(p=>{if(p.st)p.st.wins++});if(KEEPS&&deVeres())Records.fama(WN,1);LS.forEach(p=>{if(p.st)p.st.last++});
     G.players.filter(p=>!ranked.includes(p)).forEach(p=>p.dice=[6]);
     drawRank(null);
     /* al tauler: qui ha guanyat la prova ho celebra, l'últim està trist */
@@ -815,7 +817,7 @@ async function loop(){
     }
     G.hist.push(G.players.map(p=>p.pos));
   }
-  const w=G.winner;saveClear();
+  const w=G.winner,FAMA=KEEPS&&deVeres();if(FAMA){Records.fama([w],0);Records.fama(G.players,2)}saveClear();
   /* al cim hi ha el castell: qui guanya tria a qui rescata */
   say(w.name+' arriba al castell!','Tria al mòbil: rescates la princesa o el príncep?');
   ui(w,'pick',{title:'A qui rescates?',opts:[{id:'princesa',name:'👸 La princesa'},{id:'princep',name:'🤴 El príncep'}]});
@@ -828,7 +830,7 @@ async function loop(){
   center(`<div style="display:grid;justify-items:center"><div class="ban" style="background:#ffb400">${esc(w.name)} guanya!</div><div style="height:380px;margin-top:10px" class="jump">${figOf(w,'win').replace('class="fig"','class="fig" style="height:380px;width:auto"')}</div></div>`);
   confetti();
   uiAll('end',{winner:w.name});
-  await sleep(7000);await progressChart();
+  await sleep(7000);if(FAMA)Records.famaFi(G.players,charOf).catch(e=>console.warn('saló',e));await progressChart();
   /* final: tornar a jugar a la mateixa sala o tornar al menú */
   /* el gràfic es queda a la pantalla; a sota, tornar a jugar o al menú (també des del mòbil de l'amfitrió) */
   const pcv=$('#pc');const row=document.createElement('div');row.style.cssText='display:flex;gap:16px;justify-content:center;margin-top:14px;pointer-events:auto;zoom:'+Math.max(1,innerWidth/1920);
