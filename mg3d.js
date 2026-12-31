@@ -2800,21 +2800,21 @@ async function ganxo(list){
   const fase=(s)=>{G.s=s;G.t=0;G.vx=G.vz=0;avisa()};
   const FX=-HX+CX/2,FZ=HZ-CZ/2;
   const mouG=dt=>{G.t+=dt;const va=(x,z,v)=>{const dx=x-G.x,dz=z-G.z,d=Math.hypot(dx,dz),m=Math.min(d,v*dt);if(d>.001){G.x+=dx/d*m;G.z+=dz/d*m}return d-m<.03};
-    if(G.s==='lliure'){if(run&&sol.bot)va(G.tx,G.tz,GANXO.VG);else if(run){/* arrenca i frena de seguida, però sense estrebades */const k=Math.min(1,dt*14);G.vx+=(G.jx*GANXO.VJ-G.vx)*k;G.vz+=(G.jz*GANXO.VJ-G.vz)*k;[G.x,G.z]=lim(G.x+G.vx*dt,G.z+G.vz*dt)}}
+    if(G.s==='lliure'){if(sol.bot){if(run)va(G.tx,G.tz,GANXO.VG)}else{/* respon també durant el compte enrere: si no, semblava que el joystick no anés. Arrenca i frena de seguida, però sense estrebades */const k=Math.min(1,dt*14);G.vx+=(G.jx*GANXO.VJ-G.vx)*k;G.vz+=(G.jz*GANXO.VJ-G.vz)*k;[G.x,G.z]=lim(G.x+G.vx*dt,G.z+G.vz*dt)}}
     else if(G.s==='va'){if(va(G.tx,G.tz,GANXO.VG)){fase('cau');A.sfx('whoosh')}}
-    else if(G.s==='cau'){const k=clamp(G.t/GANXO.CAU,0,1);G.y=lerp(Y,2.85,k*k);if(k===1){G.int--;xoc=1;A.sfx('cop');fx.burst(G.x,.3,G.z,10,['#ffffff','#ffe3c2','#ffc9d6'],.9);
-        G.qui=lliures().filter(c=>Math.hypot(c.x-G.x,c.z-G.z)<RA);G.qui.forEach((c,i)=>{c.s='ganxo';c.out=rt;c.k=G.qui.length>1?(i/G.qui.length*TAU):null;c.nt.visible=c.rg.visible=false;c.jx=c.jz=0;A.mg(c.p,{g:'buzz'})});
+    else if(G.s==='cau'){const k=clamp(G.t/GANXO.CAU,0,1);G.y=lerp(Y,2.85,k*k);if(k===1){G.int--;if(PR0&&G.int<1)G.int=INT;xoc=1;A.sfx('cop');fx.burst(G.x,.3,G.z,10,['#ffffff','#ffe3c2','#ffc9d6'],.9);
+        G.qui=lliures().filter(c=>c.y<.6&&Math.hypot(c.x-G.x,c.z-G.z)<RA);G.qui.forEach((c,i)=>{c.s='ganxo';c.out=rt;c.k=G.qui.length>1?(i/G.qui.length*TAU):null;c.nt.visible=c.rg.visible=false;c.jx=c.jz=0;A.mg(c.p,{g:'buzz'})});
         G.nin=null;if(!G.qui.length){let b=RA;nin.forEach(o=>{const d=Math.hypot(o.x-G.x,o.z-G.z);if(d<b){b=d;G.nin=o}})}
         fase('tanca');hud()}}
-    else if(G.s==='tanca'){G.ob=Math.max(G.qui.length?.62:G.nin?.45:.1,1-G.t/.16);if(G.t>.3){fase('puja');if(G.qui.length){A.sfx('good');alegre=2.2;G.qui.forEach(c=>A.mg(c.p,{g:'msg',msg:'T\'ha agafat! Mira la tele'}))}else{A.sfx('bad');geg.trist=1.5}}}
+    else if(G.s==='tanca'){G.ob=Math.max(G.qui.length?.62:G.nin?.45:.1,1-G.t/.16);if(G.t>.3){fase('puja');if(G.qui.length){A.sfx('good');alegre=2.2;if(!PR0)G.qui.forEach(c=>A.mg(c.p,{g:'msg',msg:'T\'ha agafat! Mira la tele'}))}else{A.sfx('bad');geg.trist=1.5}}}
     else if(G.s==='puja'){const k=clamp(G.t/(G.qui.length?.75:.6),0,1);G.y=lerp(2.85,Y,ease(k));/* un peluix de veritat rellisca a mig camí */if(G.nin&&G.nin.g&&k>.55){const o=G.nin;o.g=0;o.vy=0;o.vx=rnd(-1,1);o.vz=rnd(-1,1);G.nin=null}else if(G.nin)G.nin.g=1;if(!G.qui.length)G.ob=Math.min(1,G.ob+(k>.5?dt*4:0));if(k===1){if(G.qui.length)fase('porta');else{G.ob=1;B.q=null;fase('lliure')}}}
     else if(G.s==='porta'){if(va(FX,FZ,9.5))fase('obre')}
     else if(G.s==='obre'){G.ob=Math.min(1,.62+G.t*4);if(G.qui.length&&G.t>.08){A.sfx('fall');G.qui.forEach(c=>{c.s='cau';c.vy=0});G.qui=[];hud()}if(G.t>.45){B.q=null;[G.tx,G.tz]=lim(G.x,G.z);fase('lliure')}}};
   const step=dt=>{tt+=dt;if(run)rt+=dt;xoc*=Math.exp(-dt*9);alegre=Math.max(0,alegre-dt);geg.trist=Math.max(0,(geg.trist||0)-dt);
     if(run&&sol.bot)pensaSol(dt);mouG(dt);
     for(const c of cs){if(c.s==='ganxo'){const o=c.k===null?0:.55;c.x=G.x+Math.cos(c.k||0)*o;c.z=G.z+Math.sin(c.k||0)*o;c.y=Math.max(0,G.y-3.05);c.v=0;continue}
-      if(c.s==='cau'){c.vy-=22*dt;c.y+=c.vy*dt;if(c.y<-4.5){c.s='fora';c.g.visible=false;A.sfx('boing')}continue}if(c.s==='fora')continue;
-      if(run&&c.p.bot)pensa(c,dt);const j=run?Math.min(1,Math.hypot(c.jx,c.jz)):0,sp=GANXO.SP*(c.fre>0?GANXO.FRE:1),k=Math.min(1,dt*13);c.fre=Math.max(0,(c.fre||0)-dt);
+      if(c.s==='cau'){c.vy-=22*dt;c.y+=c.vy*dt;if(c.y<-4.5){A.sfx('boing');if(PR0){/* a la prova es torna a caure a dins: ningú no es queda sense joystick */c.s='dins';c.x=G.x>0?rnd(-3,-1):rnd(2,5);c.z=rnd(-2,1);c.y=6;c.vy=0;c.nt.visible=c.rg.visible=true;hud()}else{c.s='fora';c.g.visible=false}}continue}if(c.s==='fora')continue;
+      if(run&&c.p.bot)pensa(c,dt);if(c.y>0){c.vy-=22*dt;c.y=Math.max(0,c.y+c.vy*dt);if(!c.y)A.sfx('boing')}const j=Math.min(1,Math.hypot(c.jx,c.jz)),sp=GANXO.SP*(c.fre>0?GANXO.FRE:1),k=Math.min(1,dt*13);c.fre=Math.max(0,(c.fre||0)-dt);
       const w=j>.08;c.vx+=((w?c.jx:0)*sp-c.vx)*k;c.vz+=((w?c.jz:0)*sp-c.vz)*k;c.x+=c.vx*dt;c.z+=c.vz*dt;c.v=Math.hypot(c.vx,c.vz);if(w){const a=Math.atan2(c.jx,c.jz);c.yaw+=Math.atan2(Math.sin(a-c.yaw),Math.cos(a-c.yaw))*Math.min(1,dt*14)}
       for(const o of nin){if(o.g||o.y>.5)continue;const dx=o.x-c.x,dz=o.z-c.z,d=Math.hypot(dx,dz)||.01;if(d<1.02){const m=1.02-d;o.x+=dx/d*m*.8;o.z+=dz/d*m*.8;c.x-=dx/d*m*.2;c.z-=dz/d*m*.2;if(c.v>.6){c.fre=.09;o.vx+=dx/d*c.v*dt*5;o.vz+=dz/d*c.v*dt*5;o.r=Math.min(.35,o.r+dt*3)}}}
       topa(c,.55)}
@@ -2838,8 +2838,8 @@ async function ganxo(list){
   /* ---- la partida ---- */
   pel.forEach(p=>A.mg(p,{g:'golf'}));A.mg(sol,{g:'ganxo',int:INT,col:SC});hud();
   if(!PR0){const o=title(st,`${A.esc(sol.name)} porta el ganxo!<small>${n>1?'Els altres, correu!':A.esc(pel[0].name)+', corre!'}</small>`);A.sfx('ready');await wait(1900);o();await count(st,tic)}else await wait(500);
-  run=true;avisa();const clk=clock(st);let av=0;
-  await play((SECS+12)*1000,dt=>{tic(dt);clk(SECS-rt);if((av+=dt)>1){av=0;avisa()}
+  run=true;avisa();const clk=PR0?()=>{}:clock(st);let av=0;/* la prova no s'acaba: tornar-la a començar treia el joystick de sota el dit */
+  await play(PR0?1e9:(SECS+12)*1000,dt=>{tic(dt);clk(SECS-rt);if((av+=dt)>1){av=0;avisa()}if(PR0)return;
     const viu=lliures().length,quiet=G.s==='lliure'||G.s==='puja'&&!G.qui.length;if(rt>=SECS&&G.s==='lliure')return false;return!(quiet&&G.int<1||!viu&&!cs.some(c=>c.s==='ganxo'||c.s==='cau'))});
   run=false;A.stop();avisa();const V=lliures(),W=!V.length;fi=W?'sol':'pel';cs.forEach(c=>c.jx=c.jz=0);
   A.mg(sol,{g:'msg',msg:W?'Has guanyat! Mira la tele':'T\'has quedat sense! Mira la tele'});A.mgAll(pel,{g:'msg',msg:W?'Us ha agafat a tots! Mira la tele':'Heu guanyat! Mira la tele'});
