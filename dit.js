@@ -1,0 +1,54 @@
+/* iPhone: el sistema puja una mica cada toc cap a on creu que és «amunt», i això no es pot apagar. Amb el gir bloquejat i el mòbil de costat,
+   aquest «amunt» és l'esquerra de qui juga, i tot es detectava a l'esquerra del dit.
+   Aquí es corregeix abans que el toc arribi a cap joc: s'atura el toc original i se'n fa un d'igual al lloc bo. Així val per al tauler, els botons, els joysticks i els jocs nous.
+   Quant s'ha de moure es mesura amb 4 tocs mentre s'espera al començament (cada mòbil i cada mà són diferents); fins llavors, un valor prudent */
+(()=>{
+if(!/iP(hone|ad|od)/.test(navigator.userAgent)&&!(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)){window.Dit={screen(){}};return}
+const KEY='sp-dit',BASE=[0,10],MAX=60,P=[[.3,.35],[.72,.68],[.3,.68],[.72,.35]];
+let C=BASE,done=false,raw=null; /* raw: es mesura, i els tocs han d'arribar tal com són */
+try{const s=JSON.parse(sessionStorage.getItem(KEY));if(Array.isArray(s)&&s.length===2&&s.every(Number.isFinite)){C=s;done=true}}catch(e){}
+const turned=()=>document.body.classList.contains('playing')&&!document.body.classList.contains('dret')&&matchMedia('(orientation:portrait)').matches,
+  on=()=>!raw&&turned(),at=(x,y)=>document.elementFromPoint(x,y),
+  T=new Map(),W=new Map(); /* a quin element va cada dit, i quanta correcció porta, de principi a fi del toc */
+const begin=(M,id,t,x,y)=>{const c=on()?C:null,o={c,el:c&&at(x+c[0],y+c[1])||t};M.set(id,o);return o};
+function touch(e){if(!e.isTrusted)return;
+  const live=new Set([...e.touches,...e.changedTouches].map(t=>t.identifier));for(const id of[...T.keys()])if(!live.has(id))T.delete(id);
+  if(e.type==='touchstart')for(const t of e.changedTouches)begin(T,t.identifier,t.target,t.clientX,t.clientY);
+  if([...T.values()].some(o=>o.c)){
+    const mk=t=>{const o=T.get(t.identifier)||{el:t.target},[a,b]=o.c||[0,0];return new Touch({identifier:t.identifier,target:o.el,clientX:t.clientX+a,clientY:t.clientY+b,pageX:t.pageX+a,pageY:t.pageY+b,screenX:t.screenX+a,screenY:t.screenY+b,radiusX:t.radiusX,radiusY:t.radiusY,force:t.force})},
+      all=[...e.touches].map(mk),ch=[...e.changedTouches].map(mk);
+    e.stopImmediatePropagation();
+    for(const el of new Set(ch.map(t=>t.target)))if(!el.dispatchEvent(new TouchEvent(e.type,{bubbles:true,cancelable:e.cancelable,composed:true,touches:all,targetTouches:all.filter(t=>t.target===el),changedTouches:ch.filter(t=>t.target===el)}))&&e.cancelable)e.preventDefault();
+  }
+  if(e.type==='touchend'||e.type==='touchcancel')for(const t of e.changedTouches)T.delete(t.identifier)}
+function pointer(e){if(!e.isTrusted||e.pointerType==='mouse')return;
+  const o=e.type==='pointerdown'?begin(W,e.pointerId,e.target,e.clientX,e.clientY):W.get(e.pointerId);if(!o)return;
+  if(e.type==='pointerup'||e.type==='pointercancel')W.delete(e.pointerId);
+  if(!o.c)return;e.stopImmediatePropagation();
+  if(!o.el.dispatchEvent(new PointerEvent(e.type,{bubbles:true,cancelable:e.cancelable,composed:true,pointerId:e.pointerId,pointerType:e.pointerType,isPrimary:e.isPrimary,button:e.button,buttons:e.buttons,width:e.width,height:e.height,pressure:e.pressure,clientX:e.clientX+o.c[0],clientY:e.clientY+o.c[1],screenX:e.screenX+o.c[0],screenY:e.screenY+o.c[1]})))e.preventDefault()}
+/* el clic del navegador: només es canvia si al lloc bo hi ha un altre botó */
+const HOT='button,a,input,textarea,select,label';
+function click(e){if(!e.isTrusted||!on()||!e.detail||e.pointerType==='mouse')return;
+  const t=at(e.clientX+C[0],e.clientY+C[1]),b=t&&t.closest(HOT);if(!b||b===e.target.closest(HOT))return;
+  e.stopImmediatePropagation();e.preventDefault();window.DITCLK=true;try{if(/^(INPUT|TEXTAREA)$/.test(b.tagName))b.focus();b.click()}finally{window.DITCLK=false}}
+for(const t of['touchstart','touchmove','touchend','touchcancel'])addEventListener(t,touch,{capture:true,passive:false});
+for(const t of['pointerdown','pointermove','pointerup','pointercancel'])addEventListener(t,pointer,true);
+addEventListener('click',click,true);
+
+const stop=()=>{if(raw){raw.remove();raw=null}};
+let then=null;
+function measure(cb){if(cb)then=cb;if(raw||!turned())return;const box=document.getElementById('pGame');if(!box)return;
+  const L=raw=document.createElement('div'),R=[];L.className='lnd';L.id='ditM';L.style.cssText='display:block;padding:0;z-index:30';
+  L.innerHTML='<b style="position:absolute;left:0;right:0;top:14px;text-align:center;font:400 24px Titols;color:#1f2d3d;pointer-events:none">Toca el mig del punt vermell</b><i style="position:absolute;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;background:radial-gradient(circle,#fff 0 6px,#ff5a5f 7px);pointer-events:none"></i>';
+  const i=L.lastChild,put=()=>{i.style.left=P[R.length][0]*100+'%';i.style.top=P[R.length][1]*100+'%'};put();
+  L.addEventListener('touchstart',e=>{e.preventDefault();e.stopPropagation();if(e.touches.length>1||R.length>=P.length)return;
+    const t=e.changedTouches[0],r=i.getBoundingClientRect(),d=[r.left+r.width/2-t.clientX,r.top+r.height/2-t.clientY];
+    if(Math.hypot(...d)>90)return; /* un toc sense voler */
+    R.push(d);if(R.length<P.length){put();return}
+    const mid=k=>{const a=R.map(q=>q[k]).sort((x,y)=>x-y);return(a[1]+a[2])/2},m=[mid(0),mid(1)];
+    if(R.filter(q=>Math.hypot(q[0]-m[0],q[1]-m[1])<22).length>=3){C=m.map(v=>Math.max(-MAX,Math.min(MAX,Math.round(v))));try{sessionStorage.setItem(KEY,JSON.stringify(C))}catch(_){}}
+    done=true;setTimeout(()=>{stop();if(then)then();then=null},250)},{passive:false});
+  box.parentNode.appendChild(L)}
+/* es mesura un sol cop, mentre es mira la tele; si comença un torn o un joc, no hi fa nosa i es torna a provar a la propera espera */
+window.Dit={get c(){return C},measure,screen(d){if(done)return;if(d.mode==='watch'&&!d.skip)measure();else stop()}};
+})();
