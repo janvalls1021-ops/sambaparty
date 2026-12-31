@@ -996,7 +996,7 @@ const GAMES=[
   {id:'tira',icon:'🎯',name:'Tiraxines',desc:'Per equips: surts volant i has de caure en picat a una diana de dards gegant que gira',color:'#2ba9cd',run:J3.tira},
   {id:'comba',icon:'🤸',name:'Salta la corda',desc:'Per equips: tots a la mateixa corda superllarga! Salteu i aguanteu més que els altres',color:'#ff8a2b',run:J3.comba,proves:1},
   {id:'ganxo',icon:'🧸',name:'La màquina de ganxo',desc:'Un contra tots: un porta el ganxo i els altres són els peluixos',color:'#e23d4b',run:J3.ganxo,proves:1},
-  {id:'allau',icon:'🪵',name:'L\'allau',desc:'Un contra tots: un tira troncs des de dalt del volcà i els altres pugen',color:'#e8612c',run:J3.allau,proves:1}
+  {id:'allau',icon:'🪵',name:'L\'allau',desc:'Un contra tots: feu recular el gegant fins que caigui al cràter',color:'#e8612c',run:J3.allau,proves:1}
 ];
 /* =============== MÉS REPERTORI (desembre 2026) =============== */
 /* Més o menys: temes nous, sense empats dins de cada tema */
