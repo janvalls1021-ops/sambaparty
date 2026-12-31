@@ -1,14 +1,13 @@
-/* iPhone: el sistema puja una mica cada toc cap a on creu que és «amunt», i això no es pot apagar. Amb el gir bloquejat i el mòbil de costat,
-   aquest «amunt» és l'esquerra de qui juga, i tot es detectava a l'esquerra del dit.
+/* Alguns iPhones (el d'en Jan) detecten el toc desplaçat, a l'esquerra del dit amb el mòbil de costat; la majoria van bé i no s'han de tocar.
    Aquí es corregeix abans que el toc arribi a cap joc: s'atura el toc original i se'n fa un d'igual al lloc bo. Així val per al tauler, els botons, els joysticks i els jocs nous.
-   Durant la partida no es demana res: es fa servir un valor prudent o, si el mòbil ha fet la prova ?dit, el que s'hi va mesurar (queda desat al mòbil) */
+   Només corregeix el mòbil que ha fet la prova ?dit: el que s'hi mesura queda desat al mateix mòbil. Durant la partida no es demana res */
 (()=>{
 if(!/iP(hone|ad|od)/.test(navigator.userAgent)&&!(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)){window.Dit={};return}
-const KEY='sp-dit',BASE=[0,10],MAX=60,P=[[.3,.35],[.72,.68],[.3,.68],[.72,.35]];
-let C=BASE,raw=null; /* raw: es mesura, i els tocs han d'arribar tal com són */
+const KEY='sp-dit',MAX=60,P=[[.3,.35],[.72,.68],[.3,.68],[.72,.35]];
+let C=[0,0],raw=null; /* raw: es mesura, i els tocs han d'arribar tal com són */
 try{const s=JSON.parse(localStorage.getItem(KEY)||sessionStorage.getItem(KEY));if(Array.isArray(s)&&s.length===2&&s.every(Number.isFinite))C=s}catch(e){}
 const turned=()=>document.body.classList.contains('playing')&&!document.body.classList.contains('dret')&&matchMedia('(orientation:portrait)').matches,
-  on=()=>!raw&&turned(),at=(x,y)=>document.elementFromPoint(x,y),
+  on=()=>!raw&&(C[0]||C[1])&&turned(),at=(x,y)=>document.elementFromPoint(x,y),
   T=new Map(),W=new Map(); /* a quin element va cada dit, i quanta correcció porta, de principi a fi del toc */
 const begin=(M,id,t,x,y)=>{const c=on()?C:null,o={c,el:c&&at(x+c[0],y+c[1])||t};M.set(id,o);return o};
 function touch(e){if(!e.isTrusted)return;
