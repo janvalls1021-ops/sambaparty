@@ -1121,6 +1121,49 @@ EST.push(
   ['En quin any es va inaugurar el canal de Panamà?',1914,'',3],['En quin any es va fundar la Universitat de Barcelona?',1450,'',3],['En quin any es va fer la primera Exposició Universal de Barcelona?',1888,'',3],['En quin any va caure l\'Imperi Romà d\'Occident?',476,'',3],
   ['Quants km fa de llarg l\'Ebre?',930,'km',3],['Quants metres feia la Gran Piràmide quan la van construir (aprox.)?',147,'m',3]
 );
+/* preguntes noves (31 de desembre de 2026) */
+EST.push(
+  ['Quants dies té un any de traspàs?',366,'dies',1],['Quantes cordes té una guitarra clàssica?',6,'',1],['Quants minuts dura un partit de futbol, sense l\'afegit?',90,'min',1],['Quantes caselles té un tauler d\'escacs?',64,'',1],
+  ['Quantes estrelles té la bandera de la Unió Europea?',12,'',1],['Quantes estrelles té la bandera dels Estats Units?',50,'',1],['Quants mil·lilitres té una llauna de refresc normal?',330,'ml',1],['En quin any va arribar l\'home a la Lluna?',1969,'',1],
+  ['En quin any va acabar la Segona Guerra Mundial?',1945,'',1],['Quants graus fa una volta sencera?',360,'°',1],['Quantes dents té un adult, comptant les del seny?',32,'',1],['A quants metres de la porteria es xuta un penal de futbol?',11,'m',1],
+  ['Quants metres fa de llarg una piscina olímpica?',50,'m',1],['En quin any va arribar Colom a Amèrica?',1492,'',1],['En quin any van arribar les monedes i els bitllets d\'euro?',2002,'',1],['En quin any va morir Franco?',1975,'',1],['En quin any va caure Barcelona, l\'Onze de Setembre?',1714,'',1],
+  ['Quants mil·límetres fa de llarg un full DIN A4?',297,'mm',2],['En quin any es va estrenar la sèrie Els Simpson?',1989,'',2],['En quin any va néixer Shakira?',1977,'',2],['Quants quadradets de colors té un cub de Rubik de 3x3?',54,'',2],
+  ['Quantes vegades va guanyar Rafa Nadal el Roland Garros?',14,'',2],['En quin any va morir Elvis Presley?',1977,'',2],['En quin any va ser l\'accident de Txernòbil?',1986,'',2],['Quantes vèrtebres té el coll d\'una girafa?',7,'',2],
+  ['Quants mesos dura l\'embaràs d\'una elefanta (aprox.)?',22,'mesos',2],['Quants km fa el túnel del canal de la Mànega (aprox.)?',50,'km',2],['En quin any va ser l\'Exposició Internacional de Barcelona, la de Montjuïc?',1929,'',2],['Quantes peces té cada jugador d\'escacs en començar?',16,'',2],
+  ['Quants dies triga Mercuri a fer la volta al Sol?',88,'dies',3],['Quants dies triga Mart a fer la volta al Sol (aprox.)?',687,'dies',3],['Quants ulls té una abella?',5,'',3],['Quants graus està inclinat l\'eix de la Terra (aprox.)?',23,'°',3],
+  ['A quants km/h va el so per l\'aire (aprox.)?',1235,'km/h',3],['Quants metres fa el Salto Ángel, la cascada més alta del món?',979,'m',3],['En quin any va caure Constantinoble?',1453,'',3],['En quin any va néixer Leonardo da Vinci?',1452,'',3],['En quin any es va publicar Frankenstein?',1818,'',3]
+);
+Object.assign(MMQ,{'Òscars guanyats':'Va guanyar més Òscars o menys?','Durada d\'un any':'Triga més a fer la volta al Sol o menys?'});
+MM.push(
+  {q:'Any de naixement',u:'',it:[['Frank Sinatra',1915],['Elvis Presley',1935],['John Lennon',1940],['Bob Marley',1945],['Madonna',1958],['Shakira',1977],['Beyoncé',1981],['Taylor Swift',1989],['Rosalía',1992],['Bad Bunny',1994]]},
+  {q:'Òscars guanyats',u:'Òscars',it:[['Titanic',11],['Slumdog Millionaire',8],['Oppenheimer',7],['Forrest Gump',6],['La La Land',6],['Gladiator',5],['Parasite',4],['El padrí',3],['Avatar',3],['Toy Story 3',2]]},
+  {q:'Superfície',u:'km²',it:[['Groenlàndia',2166000],['Madagascar',587000],['Cuba',109900],['Islàndia',103000],['Sicília',25700],['Còrsega',8700],['Mallorca',3640],['Tenerife',2034],['Menorca',702],['Eivissa',572],['Formentera',83]]},
+  {q:'Durada d\'un any',u:'dies',it:[['Mercuri',88],['Venus',225],['Terra',365],['Mart',687],['Júpiter',4333],['Saturn',10759],['Urà',30687],['Neptú',60190]]},
+  {q:'Any d\'estrena',u:'',it:[['Bola de Drac (al Japó)',1986],['Els Simpson',1989],['Friends',1994],['Plats bruts',1999],['Polònia',2006],['Breaking Bad',2008],['Joc de trons',2011],['Merlí',2015],['Stranger Things',2016],['La casa de papel',2017],['El joc del calamar',2021]]}
+);
+LIAR.push(
+  ['aeroport','estació de tren',['maletes','passaport','control'],['andana','bitllet','vies']],
+  ['barret','gorra',['elegant','copa','cap'],['visera','sol','esport']],
+  ['nas','orella',['olor','mocs','ulleres'],['arracada','sentir','música']],
+  ['tauró','cocodril',['aleta','dents','mar'],['riu','escates','dents']],
+  ['pop','calamar',['ventoses','vuit','gallega'],['anelles','tinta','romana']],
+  ['truita de patates','ou ferrat',['ceba','girar','patata'],['rovell','oli','pa']],
+  ['pizzeria','bar',['forn','massa','Itàlia'],['barra','cervesa','tapes']],
+  ['matalàs','hamaca',['dormir','molles','llit'],['platja','arbres','migdiada']],
+  ['tatuatge','pírcing',['agulla','tinta','pell'],['arracada','forat','melic']],
+  ['biblioteca','llibreria',['silenci','carnet','prestatges'],['comprar','novetats','Sant Jordi']],
+  ['desert','platja',['camell','set','dunes'],['mar','tovallola','sorra']],
+  ['sogra','àvia',['parella','dinars','opinions'],['nets','croquetes','jersei']],
+  ['semàfor','senyal de trànsit',['vermell','colors','esperar'],['stop','triangle','carretera']],
+  ['foc artificial','petard',['cel','colors','festa'],['soroll','metxa','Sant Joan']],
+  ['raspall de dents','pinta',['pasta','bany','matí'],['cabell','bany','nusos']],
+  ['calçots','espàrrecs',['romesco','brasa','pitet'],['verds','llauna','truita']]
+);
+Object.assign(HINT,{aeroport:'viatge',barret:'roba',nas:'cara','tauró':'animal',pop:'mar','truita de patates':'sopar',pizzeria:'sortir','matalàs':'casa',tatuatge:'cos',biblioteca:'estudi',desert:'calor',sogra:'família','semàfor':'carrer','foc artificial':'nit','raspall de dents':'higiene','calçots':'hivern'});
+PINT[0].push('cadira','taula','llit','got','bandera','caixa','finestra','caramel','coixí','plat','galeta','cullereta');
+PINT[1].push('guineu','llop','mico','lleó','gamba','albergínia','alvocat','cigonya','trineu','rentadora','auriculars','micròfon','càmera','escorpí','patata');
+PINT[2].push('castellers','caganer','sardana','mal de queixal','home llop','Torre Eiffel','correfoc','selfie','migdiada','sonàmbul','cua del súper','estàtua de la Llibertat');
+Object.assign(SYN,{got:['vas'],caixa:['capsa'],guineu:['guilla','rabosa'],mico:['mona','simi'],gamba:['llagostí'],alvocat:['aguacate'],auriculars:['cascos'],micròfon:['micro'],càmera:['càmera de fotos'],castellers:['castell','torre humana'],'mal de queixal':['mal de dents'],'Torre Eiffel':['eiffel'],selfie:['autofoto'],migdiada:['siesta'],cullereta:['cullera'],'estàtua de la Llibertat':['llibertat']});
 /* fora repetits (la mateixa pregunta o paraula dues vegades) */
 {const dedup=(a,k)=>{const s=new Set(),o=a.filter(x=>{const t=k(x);if(s.has(t))return false;s.add(t);return true});a.length=0;a.push(...o)};
  const nk=t=>String(t).toLowerCase().replace(/[‘’'"«»]/g,'').replace(/\s+/g,' ').trim();
