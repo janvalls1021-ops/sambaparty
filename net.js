@@ -27,7 +27,7 @@ const all=(opts,onUp)=>BROKERS.map(u=>{const c=mqtt.connect(u,Object.assign({rec
 /* drecera: si tele i mòbil es veuen a la mateixa wifi, el joystick va directe de l'un a l'altre (WebRTC), sense passar per internet. Si no es pot, tot segueix pel servidor */
 const RTC=window.RTCPeerConnection,gather=p=>new Promise(r=>{if(p.iceGatheringState==='complete')return r();const t=setTimeout(r,1500);p.addEventListener('icegatheringstatechange',()=>{if(p.iceGatheringState==='complete'){clearTimeout(t);r()}})});
 
-window.SPNet={
+window.SPNet={BROKERS,
   /* TELE: crea la sala a tots els servidors */
   host(code,{onConn,onReady,onError}){
     const conns=new Map(),seen=new Map(),pcs=new Map(),chan=new Map(),dups=new Map(),via=new Map();let ready=false,num=Date.now(); /* via: quan s'ha sentit cada mòbil per cada servidor */
