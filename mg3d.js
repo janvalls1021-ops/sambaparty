@@ -2709,9 +2709,9 @@ async function memory(list){
   await results(st,onlyOrder(fin),3400,tick);return fin}
 
 /* =============== LA MÀQUINA DE GANXO: un contra tots. El sol porta el ganxo i els altres són els peluixos de dins, que corren perquè no els agafi =============== */
-/* HX, HZ: meitat de l'amplada i de la fondària; Y: alçada del ganxo; SP: metres per segon dels peluixos; VG: del ganxo; FRE: quant frena empènyer peluixos; R: fins on agafa, segons quants n'hi ha a dins;
+/* HX, HZ: meitat de l'amplada i de la fondària; Y: alçada del ganxo; SP: metres per segon dels peluixos; VG: del ganxo; VJ: del ganxo amb el joystick a fons; FRE: quant frena empènyer peluixos; R: fins on agafa, segons quants n'hi ha a dins;
    INT: intents, segons quants n'hi ha; CAU: segons que triga a caure; CX, CZ: mida del forat dels premis (cantonada de davant a l'esquerra) */
-const GANXO={HX:7.6,HZ:4.1,Y:8.3,SECS:40,SP:3.9,VG:7.5,FRE:.55,R:[1.3,1.3,1.3,1.38,1.5,1.6],INT:[0,4,5,6,8,9],CAU:.55,CX:2.5,CZ:2.3};
+const GANXO={HX:7.6,HZ:4.1,Y:8.3,SECS:40,SP:3.9,VG:7.5,VJ:6.2,FRE:.55,R:[1.3,1.3,1.3,1.38,1.5,1.6],INT:[0,4,5,6,8,9],CAU:.55,CX:2.5,CZ:2.3};
 /* qui juga sol: qui ha caigut a la casella (p.mgSol) o, a la sala de proves, un cop cadascú (amb un sol mòbil, un cop tu i un cop un bot) */
 let SOLN=0;const solOf=list=>{let s=list.find(p=>p.mgSol);if(!s){const h=list.filter(p=>!p.bot),L=h.length>1?h:[...h,...list.filter(p=>p.bot).slice(0,1)];s=L[SOLN++%L.length];s.mgSol=1}return s};
 /* caputxa de peluix: orelles d'ós, costura al mig i l'etiqueta del color del jugador */
@@ -2755,7 +2755,7 @@ async function ganxo(list){
   const bl=new THREE.InstancedMesh(kit.ball(12,9),new THREE.MeshBasicMaterial({toneMapped:false}),BL.length),M=new THREE.Matrix4(),Q=new THREE.Quaternion(),E=new THREE.Euler(),V1_=new THREE.Vector3(),V2=new THREE.Vector3(),cA=new THREE.Color('#fff6c8'),cB=new THREE.Color('#e08a1e');
   BL.forEach((p,i)=>{bl.setMatrixAt(i,M.makeScale(.17,.17,.17).setPosition(...p));bl.setColorAt(i,cB)});bl.frustumCulled=false;S.add(bl);
   /* ---- el ganxo ---- */
-  const met=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.28,metalness:.25}),G={x:0,z:0,y:Y,s:'lliure',t:0,tx:0,tz:0,ob:1,int:INT,g:new THREE.Group(),dits:[],qui:[],nin:null};
+  const met=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.28,metalness:.25}),G={x:0,z:0,jx:0,jz:0,vx:0,vz:0,y:Y,s:'lliure',t:0,tx:0,tz:0,ob:1,int:INT,g:new THREE.Group(),dits:[],qui:[],nin:null};
   {const P=kit.Part();P.add(kit.loft([[-.35,.3,.3],[-.2,.52,.52],[.2,.56,.56],[.45,.3,.3],[.8,.16,.16]],{seg:22,sub:3}),'#d7dee8');P.add(cyl(.6,.6,.16,22),V0,[0,.02,0]);const m=P.mesh();m.material=met;G.g.add(m);
     for(let i=0;i<4;i++){const h=new THREE.Group(),d=new THREE.Group(),q=kit.Part();q.add(kit.tube([[0,0,.3,.13],[0,-.35,1,.13],[0,-1.25,1.35,.12],[0,-2.2,1.05,.1],[0,-2.75,.35,.05]],{seg:9,sub:5}),(x,y)=>y<-2.3?'#8894a5':'#e6ebf2');q.add(kit.ball(12,9),'#8894a5',[0,-.35,1],{s:.2});const e=q.mesh();e.material=met;d.add(e);d.position.y=-.1;h.rotation.y=i*Math.PI/2+Math.PI/4;h.add(d);G.g.add(h);G.dits.push(d)}
     G.cab=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,1,8),new THREE.MeshStandardMaterial({color:'#5a6475',roughness:.4}));G.cab.geometry.translate(0,.5,0);S.add(G.cab,G.g);
@@ -2783,9 +2783,8 @@ async function ganxo(list){
   let tt=0,rt=0,run=false,xoc=0,alegre=0;
   const lim=(x,z)=>[clamp(x,-HX+.9,HX-.9),clamp(z,-HZ+.9,HZ-.9)],
     deixa=()=>{if(!run||G.s!=='lliure'||G.int<1)return;G.s='va';G.t=0;avisa()};
-  A.listen((p,d)=>{const ok=Array.isArray(d.v)&&isFinite(d.v[0])&&isFinite(d.v[1]);if(!ok)return;const c=of.get(p);
-    if(c){if(d.a==='mv'){c.jx=clamp(+d.v[0],-1,1);c.jz=clamp(+d.v[1],-1,1)}return}
-    if(p===sol&&G.s==='lliure'&&(d.a==='gan'||d.a==='baixa')){[G.tx,G.tz]=lim(+d.v[0]*HX,+d.v[1]*HZ);if(d.a==='baixa')deixa()}});
+  A.listen((p,d)=>{if(p===sol&&d.a==='fire'){[G.tx,G.tz]=[G.x,G.z];deixa();return}const ok=Array.isArray(d.v)&&isFinite(d.v[0])&&isFinite(d.v[1]);if(!ok)return;const c=of.get(p)||(p===sol?G:null);
+    if(c&&d.a==='mv'){c.jx=clamp(+d.v[0],-1,1);c.jz=clamp(+d.v[1],-1,1)}});
   /* ---- bots ---- */
   const B={t:1,q:null,ex:0,ez:0,h:0};
   const pensaSol=dt=>{if(G.s!=='lliure'||G.int<1)return;const L=lliures();if(!L.length)return;
@@ -2798,10 +2797,10 @@ async function ganxo(list){
     const q=Math.hypot(ax,az)||1;c.jx=ax/q*k;c.jz=az/q*k};
   /* parets i forat: r és el radi */
   const topa=(o,r)=>{o.x=clamp(o.x,-HX+r,HX-r);o.z=clamp(o.z,-HZ+r,HZ-r);if(dins(o.x,o.z,r)){const a=-HX+CX+r-o.x,b=o.z-(HZ-CZ-r);if(a<b)o.x+=a;else o.z-=b}};
-  const fase=(s)=>{G.s=s;G.t=0;avisa()};
+  const fase=(s)=>{G.s=s;G.t=0;G.vx=G.vz=0;avisa()};
   const FX=-HX+CX/2,FZ=HZ-CZ/2;
   const mouG=dt=>{G.t+=dt;const va=(x,z,v)=>{const dx=x-G.x,dz=z-G.z,d=Math.hypot(dx,dz),m=Math.min(d,v*dt);if(d>.001){G.x+=dx/d*m;G.z+=dz/d*m}return d-m<.03};
-    if(G.s==='lliure'){if(run)va(G.tx,G.tz,GANXO.VG)}
+    if(G.s==='lliure'){if(run&&sol.bot)va(G.tx,G.tz,GANXO.VG);else if(run){/* arrenca i frena de seguida, però sense estrebades */const k=Math.min(1,dt*14);G.vx+=(G.jx*GANXO.VJ-G.vx)*k;G.vz+=(G.jz*GANXO.VJ-G.vz)*k;[G.x,G.z]=lim(G.x+G.vx*dt,G.z+G.vz*dt)}}
     else if(G.s==='va'){if(va(G.tx,G.tz,GANXO.VG)){fase('cau');A.sfx('whoosh')}}
     else if(G.s==='cau'){const k=clamp(G.t/GANXO.CAU,0,1);G.y=lerp(Y,2.85,k*k);if(k===1){G.int--;xoc=1;A.sfx('cop');fx.burst(G.x,.3,G.z,10,['#ffffff','#ffe3c2','#ffc9d6'],.9);
         G.qui=lliures().filter(c=>Math.hypot(c.x-G.x,c.z-G.z)<RA);G.qui.forEach((c,i)=>{c.s='ganxo';c.out=rt;c.k=G.qui.length>1?(i/G.qui.length*TAU):null;c.nt.visible=c.rg.visible=false;c.jx=c.jz=0;A.mg(c.p,{g:'buzz'})});
@@ -2957,15 +2956,11 @@ function phone(d,send,box){GPS=null;if(d.g==='msg'&&FIGS[d.fig])figure(d.fig); /
     GPS=m=>{if(m.es&&live(b))posa(m.es)};return true}
   if(d.g==='golf'){box.innerHTML=`<div class="lnd" style="grid-template-columns:1fr"><div id="rj"></div></div>`;joy(q('#rj'),(x,y)=>send('mv',[x,y]),.24);return true} /* només joystick: dibuixat a l'esquerra, però respon a tota la pantalla */
   if(d.g==='ganxo'){
-    /* la rajola és el terra de la màquina: el ganxo va on hi ha el dit, i en aixecar-lo cau. GPS diu si està a punt (ga) i quants intents queden */
-    box.innerHTML=`<div class="lnd" style="grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)"><h2 id="gh" style="color:#fff;border-radius:18px;padding:6px;margin:0"></h2><div id="gp" style="position:relative;border-radius:26px;border:4px solid #1f2d3d;background:repeating-linear-gradient(90deg,transparent 0 calc(12.5% - 2px),#e8b48f 0 12.5%),repeating-linear-gradient(0deg,transparent 0 calc(25% - 2px),#e8b48f 0 25%),#ffe3c2;overflow:hidden"><i id="gk" style="position:absolute;left:50%;top:50%;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:50%;box-sizing:border-box;border:8px solid ${d.col};background:rgba(90,42,74,.3);pointer-events:none"></i></div></div>`;
-    const pad=q('#gp'),k=q('#gk'),h=q('#gh');let ok=0,id=null,x=0,y=0,lt=0,tm=null;
-    const posa=(a,n)=>{ok=a;h.textContent=a?(n===1?'Últim intent! ':'')+'Arrossega el dit i aixeca\'l':n?'Espera el ganxo...':'Mira la tele';h.style.background=a?d.col:'#8a99a8';pad.style.opacity=a?1:.55};posa(0,d.int);
-    const go=()=>{clearTimeout(tm);tm=null;lt=performance.now();send('gan',[x,y])},mou=p=>{const r=rect(pad);x=Math.round(clamp((p.x-r.left)/r.width*2-1,-1,1)*100)/100;y=Math.round(clamp((p.y-r.top)/r.height*2-1,-1,1)*100)/100;k.style.left=(x+1)*50+'%';k.style.top=(y+1)*50+'%';const f=50-(performance.now()-lt);if(f<=0)go();else if(!tm)tm=setTimeout(go,f)};
-    fingers(pad,{down(p){id=p.id;buzz(10);mou(p)},move(p){if(p.id===id)mou(p)},up(p,be){if(p.id!==id)return;id=null;clearTimeout(tm);tm=null;if(be&&ok){send('baixa',[x,y]);buzz(35)}}});
-    /* amb el dit quiet, la posició es repeteix: el ganxo la torna a buscar quan queda lliure */
-    const iv=setInterval(()=>{if(!live(pad))return clearInterval(iv);if(id!==null&&ok)go()},220);
-    GPS=m=>{if(m.ga!==undefined&&live(pad))posa(m.ga,m.int)};return true}
+    /* joystick per moure el ganxo i botó per fer-lo caure allà on és. GPS diu si està a punt (ga) i quants intents queden */
+    box.innerHTML=`<div class="lnd" style="grid-template-rows:auto minmax(0,1fr)"><h2 id="gh" style="grid-column:1/-1;color:#fff;border-radius:18px;padding:6px;margin:0"></h2><div id="rj"></div><button id="rf">AGAFA!</button></div>`;
+    const h=q('#gh'),b=q('#rf');let ok=0;const posa=(a,n)=>{ok=a;h.textContent=n?n===1?'Últim intent!':n+' intents':'Mira la tele';h.style.background=n?d.col:'#8a99a8';b.style.background=a?'':'#8a99a8'};posa(0,d.int);
+    joy(q('#rj'),(x,y)=>send('mv',[x,y]));b.addEventListener('pointerdown',e=>{e.preventDefault();if(!ok)return;send('fire',1);buzz(35)});
+    GPS=m=>{if(m.ga!==undefined&&live(b))posa(m.ga,m.int)};return true}
   if(d.g==='comba'){
     /* un sol botó; cada toc porta l'hora exacta. A dalt, les vides que queden (a vi: el camp n el fa servir la connexió per numerar els missatges) */
     box.innerHTML=`<div class="lnd" style="grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)"><h2 style="background:${d.col};color:#fff;border-radius:18px;padding:6px;margin:0"><span>${d.eq.replace(/</g,'&lt;')}</span> <span id="vv" style="font-family:Nunito,sans-serif;letter-spacing:3px"></span></h2><button id="vb" style="font-size:clamp(38px,20vmin,96px);background:${d.cj};color:#fff;text-shadow:0 3px 0 rgba(31,45,61,.45)">SALTA!</button></div>`;
@@ -3154,7 +3149,7 @@ window.MG3D={foto(){if(!CUR||!(CUR.dr>0))return null;if(!R.getScissorTest())R.re
     pica:{d:'run',t:['Mantén premut el botó per córrer mentre l\'ogre pica.','Quan es gira, quiet! Si et veu, toca SALTA per esquivar el tronc.','Guanya qui toca la paret primer. L\'ogre fa trampes!']},
     corda:{d:'tap',t:['Toca el mòbil a cada cop de tambor, tot l\'equip alhora.','Com més a temps aneu, més estireu. Si falles, rellisques!','Guanya l\'equip que tira l\'altre al drac 2 vegades.']},
     comba:{d:'tap',t:['Prem SALTA! just abans que t\'arribi la corda.','Quan els ogres riuen, preparen una trampa!','Tens 3 vides. Guanya l\'equip que aguanta més.']},
-    ganxo:{d:'joy',t:['Un porta el ganxo: arrossega el dit per moure\'l i aixeca\'l perquè caigui.','Els altres corren amb el joystick. Vigileu l\'ombra!','El ganxo guanya si els agafa tots abans de 40 segons.']},
+    ganxo:{d:'joy',t:['Un mou el ganxo amb el joystick i prem AGAFA! perquè caigui.','Els altres corren amb el joystick. Vigileu l\'ombra!','El ganxo guanya si els agafa tots abans de 40 segons.']},
     tira:{d:'tap',t:['Primer toc: tries la direcció.','Segon toc: tries on caus. La diana gira!','Punts com als dards. Al mig hi ha un forat amb aigua!']},
     volei:{d:'joy',t:['Ves amb el joystick fins a la rodona.','Prem el botó just quan es tanqui l\'anella.','Si remates, apunta amb el joystick. Guanya qui arriba a 5!']},
     cec:{d:'joy',t:['Un corre a les fosques amb el joystick.','L\'altre té el mapa al mòbil i li crida per on anar. Compte amb els forats!','Guanya l\'equip que troba abans el tresor del mig.']},
