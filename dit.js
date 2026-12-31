@@ -1,6 +1,6 @@
 /* Alguns iPhones (el d'en Jan) detecten el toc desplaçat, a l'esquerra del dit amb el mòbil de costat; la majoria van bé i no s'han de tocar.
    Aquí es corregeix abans que el toc arribi a cap joc: s'atura el toc original i se'n fa un d'igual al lloc bo. Així val per al tauler, els botons, els joysticks i els jocs nous.
-   Només corregeix el mòbil que ha fet la prova ?dit: el que s'hi mesura queda desat al mateix mòbil. Durant la partida no es demana res */
+   Només corregeix el mòbil que ha fet la prova (botó petit de la sala, o ?dit): el que s'hi mesura queda desat al mateix mòbil. Durant la partida no es demana res */
 (()=>{
 if(!/iP(hone|ad|od)/.test(navigator.userAgent)&&!(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)){window.Dit={};return}
 const KEY='sp-dit',MAX=60,P=[[.3,.35],[.72,.68],[.3,.68],[.72,.35]];
@@ -34,19 +34,20 @@ for(const t of['touchstart','touchmove','touchend','touchcancel'])addEventListen
 for(const t of['pointerdown','pointermove','pointerup','pointercancel'])addEventListener(t,pointer,true);
 addEventListener('click',click,true);
 
-const stop=()=>{if(raw){raw.remove();raw=null}};
+const stop=()=>{if(raw){raw.remove();raw=null}then=null};
 let then=null;
-function measure(cb){if(cb)then=cb;if(raw||!turned())return;const box=document.getElementById('pGame');if(!box)return;
-  const L=raw=document.createElement('div'),R=[];L.className='lnd';L.id='ditM';L.style.cssText='display:block;padding:0;z-index:30';
-  L.innerHTML='<b style="position:absolute;left:0;right:0;top:14px;text-align:center;font:400 24px Titols;color:#1f2d3d;pointer-events:none">Toca el mig del punt vermell</b><i style="position:absolute;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;background:radial-gradient(circle,#fff 0 6px,#ff5a5f 7px);pointer-events:none"></i>';
-  const i=L.lastChild,put=()=>{i.style.left=P[R.length][0]*100+'%';i.style.top=P[R.length][1]*100+'%'};put();
-  L.addEventListener('touchstart',e=>{e.preventDefault();e.stopPropagation();if(e.touches.length>1||R.length>=P.length)return;
+/* els 4 punts, a sobre de tot i girats com als jocs. cb(px): píxels corregits; 0 si el mòbil ja va bé, null si els tocs no quadren */
+function measure(cb){if(raw)stop();then=cb;const R=[],L=raw=document.createElement('div');L.id='ditM';L.style.cssText='position:fixed;inset:0;z-index:70;background:#fff8e8;touch-action:none;-webkit-user-select:none;user-select:none';
+  L.innerHTML='<b style="position:absolute;left:100%;top:0;width:100vh;width:var(--H,100dvh);transform:rotate(90deg);transform-origin:0 0;padding:14px 60px;box-sizing:border-box;text-align:center;font:400 22px Titols;color:#1f2d3d">Mòbil de costat i toca el mig del punt vermell</b><button type="button" aria-label="Tancar" style="position:absolute;left:8px;top:8px;width:48px;min-height:48px;padding:0;background:#8a99a8;box-shadow:none">✕</button><i style="position:absolute;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;background:radial-gradient(circle,#fff 0 6px,#ff5a5f 7px);pointer-events:none"></i>';
+  const i=L.lastChild,put=()=>{i.style.left=P[R.length][0]*100+'%';i.style.top=P[R.length][1]*100+'%'};put();L.querySelector('button').onclick=stop;
+  L.addEventListener('touchstart',e=>{e.stopPropagation();if(e.target.closest('button'))return;e.preventDefault();if(e.touches.length>1||R.length>=P.length)return;
     const t=e.changedTouches[0],r=i.getBoundingClientRect(),d=[r.left+r.width/2-t.clientX,r.top+r.height/2-t.clientY];
     if(Math.hypot(...d)>90)return; /* un toc sense voler */
     R.push(d);if(R.length<P.length){put();return}
-    const mid=k=>{const a=R.map(q=>q[k]).sort((x,y)=>x-y);return(a[1]+a[2])/2},m=[mid(0),mid(1)];
-    if(R.filter(q=>Math.hypot(q[0]-m[0],q[1]-m[1])<22).length>=3){C=m.map(v=>Math.max(-MAX,Math.min(MAX,Math.round(v))));try{localStorage.setItem(KEY,JSON.stringify(C))}catch(_){}}
-    setTimeout(()=>{stop();if(then)then();then=null},250)},{passive:false});
-  box.parentNode.appendChild(L)}
-window.Dit={get c(){return C},measure};
+    const mid=k=>{const a=R.map(q=>q[k]).sort((x,y)=>x-y);return(a[1]+a[2])/2},m=[mid(0),mid(1)],q=Math.hypot(...m);let px=null;
+    if(R.filter(q=>Math.hypot(q[0]-m[0],q[1]-m[1])<22).length>=3){ /* menys de 8 px és el pols de la mà: a qui ja li va bé no se li toca res */
+      C=q<8?[0,0]:m.map(v=>Math.max(-MAX,Math.min(MAX,Math.round(v))));px=Math.round(Math.hypot(...C));try{localStorage.setItem(KEY,JSON.stringify(C))}catch(_){}}
+    setTimeout(()=>{if(raw!==L)return;const f=then;stop();if(f)f(px)},250)},{passive:false});
+  document.body.appendChild(L)}
+window.Dit={get c(){return C},measure,stop};
 })();

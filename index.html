@@ -204,9 +204,10 @@ body:has(#phone.pick:not([hidden])){padding-bottom:0!important}body:has(#phone.p
 #pIn .emoB button{min-height:58px;padding:0 6px;font-size:19px;background:#7b61ff;box-shadow:0 5px 0 #5641c4}#pIn .emoB button[aria-expanded=true]{background:var(--ink);box-shadow:0 5px 0 #071a28}
 #pIn #emoG button{min-height:0;padding:4px 4px 7px;display:grid;gap:3px;justify-items:center;background:#e4eef2;color:var(--ink);box-shadow:0 4px 0 #bccdd5;font:800 13px/1.05 Nunito,sans-serif}#pIn #emoG i{display:block;width:100%;aspect-ratio:1;border-radius:12px;background:#cfe3ec}#pIn #emoG img{display:block;width:100%;height:100%;object-fit:contain}#pIn #emoG button:active{transform:translateY(3px);box-shadow:0 1px 0 #bccdd5}
 #pIn #bEdit{min-height:52px;font-size:18px}@media(max-height:760px){#pIn .figbox{height:150px}#pIn p{margin:4px 0 12px}#pIn #bRd{min-height:62px}#pIn .emoB button{min-height:52px}}
+#pIn #bDit{min-height:44px;margin:6px 0 -10px;padding:0;background:none;box-shadow:none;color:var(--ink);font:800 15px Nunito,sans-serif;text-decoration:underline}@media(orientation:landscape){#pIn #bDit{display:none}}
 #pIn #bRd[aria-pressed=true]{background:#22a884;box-shadow:0 5px 0 #17765c}
 /* amb els gestos oberts, la figura deixa el lloc als botons */#pIn.emo .figbox{display:none}
-@media(max-height:640px){#pIn .figbox{height:130px}#pIn p{margin:4px 0 12px}#pIn button{min-height:58px}}/* mòbils baixos: que hi càpiga tot sense lliscar la pàgina */
+@media(max-height:640px){#pIn .figbox{height:130px}#pIn:has(#bDit:not([hidden])) .figbox{height:86px}#pIn p{margin:4px 0 12px}#pIn button{min-height:58px}}/* mòbils baixos: que hi càpiga tot sense lliscar la pàgina */
 </style>
 <section id="phone" hidden>
   <div>
@@ -244,6 +245,7 @@ body:has(#phone.pick:not([hidden])){padding-bottom:0!important}body:has(#phone.p
         <div class="emoB"><button type="button" data-g="REAC" aria-expanded="false" aria-controls="emoG">Reaccions</button><button type="button" data-g="BALLS" aria-expanded="false" aria-controls="emoG">Balls</button></div>
         <div id="emoG" hidden></div></div>
       <button id="bEdit" type="button" style="margin-top:12px;background:#3a86ff">✏️ Canviar el personatge</button>
+      <button id="bDit" type="button" hidden>El toc no va bé? Ajusta'l</button>
       <div class="msg" id="pMsg2" role="status"></div>
     </div>
     <div class="card" id="pGame" hidden></div>
@@ -266,28 +268,28 @@ body:has(#phone.pick:not([hidden])){padding-bottom:0!important}body:has(#phone.p
 (function(){const box=t=>{if(window.__ok)return;let b=document.getElementById('bootErr');if(!b){b=document.createElement('div');b.id='bootErr';b.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;z-index:99;background:#fffdf6;color:#1f2d3d;border:4px solid #1f2d3d;border-radius:16px;padding:12px 14px;font:700 15px/1.35 sans-serif;text-align:center';document.body.appendChild(b)}b.innerHTML=t+'<br><button onclick="location.reload()" style="margin-top:8px;font:800 16px sans-serif;padding:8px 18px;border-radius:12px;border:3px solid #1f2d3d;background:#ffd166">Torna-ho a provar</button>'};
 addEventListener('error',e=>{const s=e.target&&e.target.tagName==='SCRIPT'?e.target.src.split('/').pop().split('?')[0]:null;if(s)box('No s\'ha pogut carregar el joc ('+s+'). Revisa la connexió.');else if(e.message)box('El joc ha fallat en aquest mòbil: '+e.message+' <small>('+String(e.filename||'').split('/').pop()+':'+e.lineno+':'+e.colno+')</small>')},true);
 setTimeout(()=>{if(!window.__ok)box('El joc està tardant molt a carregar. Si no avança, torna-ho a provar.')},25000)})();</script>
-<script src="dit.js?v=1709"></script>
+<script src="dit.js?v=1710"></script>
 <script src="lib/mqtt.min.js"></script>
-<script src="net.js?v=1709"></script>
+<script src="net.js?v=1710"></script>
 <script src="lib/qrcode.min.js"></script>
-<script src="chars.js?v=1709"></script>
+<script src="chars.js?v=1710"></script>
 <script src="lib/three.min.js"></script>
-<script src="audio.js?v=1709"></script>
-<script src="lod.js?v=1709"></script>
-<script src="figures.js?v=1709"></script>
-<script src="persona.js?v=1709"></script>
-<script src="scan.js?v=1709"></script>
-<script src="gestos.js?v=1709"></script>
-<script src="mii3d.js?v=1709"></script>
-<script src="show.js?v=1709"></script>
-<script src="ball.js?v=1709"></script>
+<script src="audio.js?v=1710"></script>
+<script src="lod.js?v=1710"></script>
+<script src="figures.js?v=1710"></script>
+<script src="persona.js?v=1710"></script>
+<script src="scan.js?v=1710"></script>
+<script src="gestos.js?v=1710"></script>
+<script src="mii3d.js?v=1710"></script>
+<script src="show.js?v=1710"></script>
+<script src="ball.js?v=1710"></script>
 <script>/* el tauler només és a la tele: el mòbil que entra pel QR se'l baixa al final, quan ja és a dins */
-{const u='board3d.js?v=1709';if(QRIN)addEventListener('load',()=>setTimeout(()=>{const s=document.createElement('script');s.src=u;document.body.appendChild(s)},6000));else document.write('<script src="'+u+'"><\/script>')}</script>
-<script src="figs.js?v=1709"></script>
-<script src="mg3d.js?v=1709"></script>
-<script src="records.js?v=1709"></script>
-<script src="minigames.js?v=1709"></script>
-<script src="game.js?v=1709"></script>
+{const u='board3d.js?v=1710';if(QRIN)addEventListener('load',()=>setTimeout(()=>{const s=document.createElement('script');s.src=u;document.body.appendChild(s)},6000));else document.write('<script src="'+u+'"><\/script>')}</script>
+<script src="figs.js?v=1710"></script>
+<script src="mg3d.js?v=1710"></script>
+<script src="records.js?v=1710"></script>
+<script src="minigames.js?v=1710"></script>
+<script src="game.js?v=1710"></script>
 <script>
 /* GitHub Pages deixa la pàgina guardada uns minuts: si n'hi ha una de més nova, la baixem i recarreguem (un sol cop) */
 (function(){const cur=(document.querySelector('script[src*="game.js"]').src.match(/v=(\d+)/)||[])[1];
@@ -657,7 +659,7 @@ function onPhone(d){
     document.body.insertAdjacentHTML('beforeend',`<div id="hostBar" style="position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;padding:10px;background:#1f2d3d;z-index:20"><span style="color:#fff;font:800 13px Nunito;align-self:center">👑 Amfitrió</span>${bs}</div>`);
     document.querySelectorAll('#hostBar button').forEach(b=>b.onclick=()=>{if(conn&&conn.open)conn.send({t:'hostcmd',cmd:b.dataset.c})});document.body.style.paddingBottom='80px';document.body.classList.add('hb');return}
   if(d.t==='gps'){if(window.MG3D)MG3D.gps(d);return} /* on és la parella, al mapa del guia */
-  if(d.t==='ui'){if(d.n&&d.n===uiN)return;uiN=d.n||0;backFresh();if(window.Game)Game.phone(d,(a,v)=>{if(conn&&conn.open)conn.send({t:'act',a,v})});return}
+  if(d.t==='ui'){if(d.n&&d.n===uiN)return;uiN=d.n||0;if(Dit.stop)Dit.stop();backFresh();if(window.Game)Game.phone(d,(a,v)=>{if(conn&&conn.open)conn.send({t:'act',a,v})});return}
   if(d.t==='lobby'){
     lobby=d;
     if(d.edit){if($('#pPick').hidden)phView('pPick');Creator.lobby();return}
@@ -723,6 +725,8 @@ function rotTip(){if(window.LOCKED||window.ROT)return;window.ROT=true;const ip=/
   <ol class="pt">${ip?'<li>Llisca avall des de la <b>cantonada de dalt a la dreta</b>.</li><li>Toca la icona del <b>cadenat amb la fletxa</b>, com aquesta.</li><li>Torna aquí i prova de girar el mòbil.</li>':'<li>Llisca avall des de <b>dalt de la pantalla</b>.</li><li>Desactiva el <b>Gir automàtic</b>.</li><li>Torna aquí i prova de girar el mòbil.</li>'}</ol>
   <button type="button" class="pt">Ja està bloquejat!</button><p class="ls"><b>La pantalla encara gira!</b> Activa el bloqueig i torna a posar el mòbil dret.</p></div></div>`);
   $('#rotTip button').onclick=()=>$('#rotTip').remove()}
+/* només iPhone: opcional, per a qui noti el toc desplaçat (dit.js) */
+if(Dit.measure){$('#bDit').hidden=false;$('#bDit').onclick=()=>Dit.measure(px=>$('#bDit').textContent=px===null?'No ha quedat clar. Torna-hi':px?'✓ Toc ajustat':'✓ El teu toc ja va bé')}
 $('#bEdit').addEventListener('click',()=>{if(conn&&conn.open)conn.send({t:'edit'})}); /* la tele respon amb la sala i s'obre la tria */
 /* a la sala: estic llest, reaccions i balls (els noms i els gestos són a ball.js) */
 window.phoneSend=m=>{if(conn&&conn.open)conn.send(m)};
