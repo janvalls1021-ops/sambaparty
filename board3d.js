@@ -1578,17 +1578,10 @@ let POP=null;
 const popLloc=p=>Math.max(0,players.findIndex(q=>q.g===p.g))%6;
 /* cap on va cada tentacle (graus; 0 = cap a la càmera), segons quants són: primer els dels jugadors, en ventall i tan separats com es pot, i després els que queden lliures */
 const POPA=[,[0,38,-38,72,-72,100],[-21,21,-56,56,-88,88],[-33,0,33,-66,66,-98],[-44,-15,15,44,-78,78],[-52,-26,0,26,52,84],[-57,-34,-11.4,11.4,34,57]],PZ=1.27,PR=32,PC=1.7;/* mida del pop, a quina distància té els jugadors i alçada del tentacle enroscat a terra */
-function pop(){
-  const THREE=T(),{Part,loft,tube,ball,mix,smooth}=Fig.kit,g=new THREE.Group(),V3=(x,y,z)=>new THREE.Vector3(x,y,z),{O,y:Y0,at}=COVE;
-  const SK='#ff7657',DP='#d9433f',LT='#ffc9a3',mt=(c,r)=>new THREE.MeshStandardMaterial({color:c,roughness:r||.6}),mesh=(P,to)=>{const m=P.mesh();to.add(m);return m};
-  /* aigua i anelles al voltant del cos */
-  const wt=new THREE.Mesh(new THREE.CircleGeometry(19.8,48),new THREE.MeshStandardMaterial({color:0x45cfe0,roughness:.12,transparent:true,opacity:.86}));wt.rotation.x=-Math.PI/2;wt.position.set(O.x,Y0-.75,O.z);wt.receiveShadow=true;g.add(wt);
-  for(let k=0;k<2;k++){const m=new THREE.Mesh(new THREE.RingGeometry(14.6,15.2,48),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.4,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.set(O.x,Y0-.6+k*.03,O.z);m.scale.setScalar(.8);m.userData.ripple=k*.5;g.add(m)}
-  /* pedres i estrelles de mar a la vora */
-  {const P=Part();[[-152,2.6],[-128,3.6],[-104,2.2],[104,2.4],[127,3.4],[150,2.8],[176,3.9]].forEach(([a,r],i)=>{const q=a*Math.PI/180,p=at(-43+21*Math.cos(q),14+21*Math.sin(q));r*=1.35;P.add(lumpGeo(i%3,1),['#d8c7a2','#c9b48b','#e2d3b0'][i%3],[p.x,Y0+.3,p.z],{s:[r,r*.8,r],r:[0,i*1.7,0]})});
-    [[2,34,'#ff9f45'],[-20,-10,'#ff6f91'],[6,22,'#ffd166']].forEach(([d,w,c],i)=>{const p=at(d,w);for(let k=0;k<5;k++){const a=k*1.2566+i;P.add(tube([[p.x,H(p.x,p.z)+.35,p.z,.62],[p.x+Math.cos(a)*1.1,H(p.x,p.z)+.35,p.z+Math.sin(a)*1.1,.42],[p.x+Math.cos(a)*1.9,H(p.x,p.z)+.25,p.z+Math.sin(a)*1.9,.1]],{seg:7,sub:2}),c)}});mesh(P,g).castShadow=false}
-  /* cos */
-  const B=new THREE.Group();B.position.set(O.x,Y0-1.8,O.z);const RY=Math.atan2(COVE.o.x,COVE.o.z);B.rotation.y=RY;g.add(B);
+/* cos i tentacles, també per al minijoc «El pop enfadat» */
+const PSK='#ff7657',PDP='#d9433f';
+function popCos(B){
+  const THREE=T(),{Part,loft,ball,mix,smooth}=Fig.kit,SK=PSK,DP=PDP,LT='#ffc9a3',mt=(c,r)=>new THREE.MeshStandardMaterial({color:c,roughness:r||.6}),mesh=(P,to)=>{const m=P.mesh();to.add(m);return m};
   {const P=Part(),dots=[[-8,25,3,2.2],[-11.5,19,1,1.9],[8.6,25,1.4,2],[-1,27,5,2],[-4.4,28.6,2.4,1.3],[11.6,17.5,0,2.2],[0,27,-12,3.6],[-8,22,-11,3],[8,20,-11,2.8]];
     P.add(loft([[-1,11,10.6],[2,9.6,9.2],[6,8.5,8,.3],[10,8.7,8.1,.3],[14,10.6,9.8,-.7],[19,12.2,11.4,-2],[24,11.6,10.8,-3.4],[28,8.8,8.3,-4.6],[30.6,4.8,4.6,-5.2],[31.6,.3,.3,-5.4]],{seg:44,sub:5,mod:(a,k)=>1+.035*(1-smooth(.08,.3,k))*Math.sin(a*8)}),(x,y,z)=>{let c=mix(SK,DP,smooth(20,32,y)*.28);c=mix(c,LT,smooth(4,8,z)*(1-smooth(13,18,y))*(1-smooth(3,9,Math.abs(x)))*.6);for(const[a,b,d,r]of dots)c=mix(c,DP,(1-smooth(r*.7,r,Math.hypot(x-a,y-b,z-d)))*.8);return c});
     for(const m of[-1,1]){P.add(ball(26,18),SK,[m*5.2,19.3,6.6],{s:[4.5,4.7,3.9]});P.add(ball(16,12),'#ff9aa0',[m*7.4,13.5,6.1],{s:[1.9,1.3,1],r:[0,m*.7,0]})}
@@ -1598,16 +1591,31 @@ function pop(){
   const eyes=[-1,1].map(m=>{const e=new THREE.Group(),lk=new THREE.Group();e.position.set(m*5.2,19.5,7.6);B.add(e);e.add(lk);sp(3.75,wh,lk,0,0,0);sp(2.1,dk,lk,0,0,2.35,[1,1.12,.8]);sp(.72,gl,lk,-.75,.95,3.75,[1,1,.5]);sp(.36,gl,lk,.7,-.7,3.85,[1,1,.5]);
     const lid=new THREE.Mesh(new THREE.SphereGeometry(4.4,24,12,0,Math.PI*2,0,Math.PI/2),lidM);e.add(lid);return{e,lk,lid}});
   const mouth=new THREE.Group();mouth.position.set(0,13.9,8.7);mouth.rotation.x=.05;B.add(mouth);{const q=new THREE.Mesh(new THREE.SphereGeometry(1,24,12,0,Math.PI*2,Math.PI/2,Math.PI/2),dk);q.scale.set(3.3,2.9,1.3);mouth.add(q);const c=new THREE.Mesh(new THREE.CircleGeometry(1,24),dk);c.rotation.x=-Math.PI/2;c.scale.set(3.3,1.3,1);mouth.add(c);sp(1,mt(0xff8f98),mouth,0,-1.9,.45,[1.7,.8,.8])}
-  /* ---- tentacles: una sola malla de 8 braços rectes que segueixen els ossos ---- */
+  return{eyes,mouth}}
+function popBracos(nb){const THREE=T(),SK=PSK,DP=PDP;
   const NB=24,HB=2.2,SG=16,RR=2,pos=[],nor=[],col=[],si=[],sw=[],ix=[],cA=new THREE.Color(SK),cB=new THREE.Color(DP),cL=new THREE.Color('#ffd9b8'),cc=new THREE.Color(),rad=u=>u<.5?1.75+2.5*(1-u*2)**1.25:Math.max(.15,(1.75-.95*(u-.5)*2)*Math.min(1,(1-u)*9+.15));
-  for(let i=0;i<8;i++){const vtx=(x,yy,z,nx,ny,nz,c)=>{const f=Math.max(0,Math.min(NB-1,yy/HB)),j=Math.min(NB-2,Math.floor(f)),w=f-j;pos.push(x,yy,z);nor.push(nx,ny,nz);col.push(c.r,c.g,c.b);si.push(i*NB+j,i*NB+j+1,0,0);sw.push(1-w,w,0,0)},R0=(NB-1)*RR;
+  for(let i=0;i<nb;i++){const vtx=(x,yy,z,nx,ny,nz,c)=>{const f=Math.max(0,Math.min(NB-1,yy/HB)),j=Math.min(NB-2,Math.floor(f)),w=f-j;pos.push(x,yy,z);nor.push(nx,ny,nz);col.push(c.r,c.g,c.b);si.push(i*NB+j,i*NB+j+1,0,0);sw.push(1-w,w,0,0)},R0=(NB-1)*RR;
     const b0=pos.length/3;for(let r=0;r<=R0;r++)for(let k=0;k<SG;k++){const u=r/R0,a=k/SG*Math.PI*2,c=Math.cos(a),s=Math.sin(a),q=rad(u);cc.copy(cA).lerp(cB,.75*Math.max(0,s-.35)*(Math.sin(r*1.35+i)>.2?1:.25));if(s<-.3)cc.lerp(cL,.85);vtx(c*q,u*(NB-1)*HB,s*q*.92,c,0,s,cc)}
     for(let r=0;r<R0;r++)for(let k=0;k<SG;k++){const a=b0+r*SG+k,b=b0+r*SG+(k+1)%SG,c=a+SG,d=b+SG;ix.push(a,c,b,b,c,d)}
     /* ventoses, de dues en dues */
     for(let n=1;n<21;n++)for(const m of[-1,1]){const u=(n+.5)/22,q=rad(u),y=u*(NB-1)*HB+m*.3,r=q*.36,x=m*q*.46,z=-q*.84,b=pos.length/3;cc.set('#fff0dc');for(const[e,h]of[[1,0],[.86,.3],[.45,.12]])for(let k=0;k<8;k++){const a=k/8*Math.PI*2,c=Math.cos(a),s=Math.sin(a);if(h===.12)cc.set('#f2a58c');vtx(x+c*r*e,y+s*r*e,z-h*q*.55,c*.4*(h===.12?-1:1),s*.4*(h===.12?-1:1),-.9,cc)}
       for(let t=0;t<2;t++)for(let k=0;k<8;k++){const a=b+t*8+k,c=b+t*8+(k+1)%8;ix.push(a,a+8,c,c,a+8,c+8)}for(let k=1;k<7;k++)ix.push(b+16,b+16+k+1,b+16+k)}}
   const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));G.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));G.setAttribute('color',new THREE.Float32BufferAttribute(col,3));G.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(si,4));G.setAttribute('skinWeight',new THREE.Float32BufferAttribute(sw,4));G.setIndex(ix);
-  const bones=[],inv=[];for(let i=0;i<8;i++)for(let j=0;j<NB;j++){const b=new THREE.Bone();b.matrixAutoUpdate=b.matrixWorldAutoUpdate=false;bones.push(b);inv.push(new THREE.Matrix4().makeTranslation(0,-j*HB,0))}
+  const bones=[],inv=[];for(let i=0;i<nb;i++)for(let j=0;j<NB;j++){const b=new THREE.Bone();b.matrixAutoUpdate=b.matrixWorldAutoUpdate=false;bones.push(b);inv.push(new THREE.Matrix4().makeTranslation(0,-j*HB,0))}
+  return{G,NB,HB,bones,inv}}
+function pop(){
+  const THREE=T(),{Part,loft,tube,ball,mix,smooth}=Fig.kit,g=new THREE.Group(),V3=(x,y,z)=>new THREE.Vector3(x,y,z),{O,y:Y0,at}=COVE;
+  const mesh=(P,to)=>{const m=P.mesh();to.add(m);return m};
+  /* aigua i anelles al voltant del cos */
+  const wt=new THREE.Mesh(new THREE.CircleGeometry(19.8,48),new THREE.MeshStandardMaterial({color:0x45cfe0,roughness:.12,transparent:true,opacity:.86}));wt.rotation.x=-Math.PI/2;wt.position.set(O.x,Y0-.75,O.z);wt.receiveShadow=true;g.add(wt);
+  for(let k=0;k<2;k++){const m=new THREE.Mesh(new THREE.RingGeometry(14.6,15.2,48),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.4,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.set(O.x,Y0-.6+k*.03,O.z);m.scale.setScalar(.8);m.userData.ripple=k*.5;g.add(m)}
+  /* pedres i estrelles de mar a la vora */
+  {const P=Part();[[-152,2.6],[-128,3.6],[-104,2.2],[104,2.4],[127,3.4],[150,2.8],[176,3.9]].forEach(([a,r],i)=>{const q=a*Math.PI/180,p=at(-43+21*Math.cos(q),14+21*Math.sin(q));r*=1.35;P.add(lumpGeo(i%3,1),['#d8c7a2','#c9b48b','#e2d3b0'][i%3],[p.x,Y0+.3,p.z],{s:[r,r*.8,r],r:[0,i*1.7,0]})});
+    [[2,34,'#ff9f45'],[-20,-10,'#ff6f91'],[6,22,'#ffd166']].forEach(([d,w,c],i)=>{const p=at(d,w);for(let k=0;k<5;k++){const a=k*1.2566+i;P.add(tube([[p.x,H(p.x,p.z)+.35,p.z,.62],[p.x+Math.cos(a)*1.1,H(p.x,p.z)+.35,p.z+Math.sin(a)*1.1,.42],[p.x+Math.cos(a)*1.9,H(p.x,p.z)+.25,p.z+Math.sin(a)*1.9,.1]],{seg:7,sub:2}),c)}});mesh(P,g).castShadow=false}
+  /* cos */
+  const B=new THREE.Group();B.position.set(O.x,Y0-1.8,O.z);const RY=Math.atan2(COVE.o.x,COVE.o.z);B.rotation.y=RY;g.add(B);
+  const{eyes,mouth}=popCos(B),{G,NB,bones,inv}=popBracos(8);
+  /* ---- tentacles: una sola malla de 8 braços rectes que segueixen els ossos ---- */
   const tm=new THREE.SkinnedMesh(G,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.55,side:THREE.DoubleSide}));tm.bind(new THREE.Skeleton(bones,inv),new THREE.Matrix4());tm.frustumCulled=false;tm.castShadow=tm.receiveShadow=true;G.boundingSphere=tm.boundingSphere=new THREE.Sphere(V3(O.x+COVE.o.x*14,Y0+17,O.z+COVE.o.z*14),52);tm.userData.zona=G.boundingSphere;g.add(tm);
   let first=true;
   const up=V3(0,1,0),a=V3(),sd=V3(),e1=V3(),Q=V3(),p1=V3(),p2=V3(),tn=V3(),nn=V3(),xx=V3(),pt=Array.from({length:NB},()=>V3()),nv=Array.from({length:NB},()=>V3()),NC=12,m4=new THREE.Matrix4();
@@ -1824,6 +1832,7 @@ function kept(k){let e=KEPT[k];if(!e){const o=KEEP[k](),L=[];(o.g||o).traverse(n
 /* ---------- API ---------- */
 const QL={'-2':1.3,'-1':1.15,0:1,1:.84,2:.7,3:.58};
 window.Board3D={
+  popPeces:{cos:popCos,bracos:popBracos},
   foc:{mesh:fireMesh,t:FIRE.uT}, /* flames, espurnes i fum, també per als minijocs */
   ready:false,_tsq:TILE_SQ, /* per a proves: el bot de les caselles */
   /* resolució: la de la pantalla (fins a 2×); si l'ordinador no pot, baixa a poc a poc però mai fins a veure's borrós */

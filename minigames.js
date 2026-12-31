@@ -888,7 +888,7 @@ async function readyScreen(g,list,rec){
   /* sota la prova hi ha el vídeo del joc (o l'exemple animat): es veu mentre carrega, o si la prova fallés */
   const mr=rec&&window.Records&&Records.DEF[g.id]&&(Records.load().g[g.id]||[])[0]; /* el rècord a batre */
   I.innerHTML=`<div class="icard"><div class="iban">${esc(g.name)}</div>${mr?`<div class="irec"><small>🏆 Rècord:</small><b>${esc(mr.n)}</b><span>${esc(Records.txt(g.id,mr))}</span></div>`:''}
-    <div class="irow"><div class="ivid"><div class="demo">${demoHTML(h.d)}</div>${['golf','cadires','pica','talla','corda','castellers','cec','kart','volei','tira','comba','ganxo','allau'].includes(g.id)?'':`<video src="mgv/${g.id}.mp4?v=1" autoplay muted loop playsinline></video>`}</div><div class="irules">${h.t.map((x,i)=>`<div class="irule"><b>${i+1}</b><span>${esc(x)}</span></div>`).join('')}</div></div>
+    <div class="irow"><div class="ivid"><div class="demo">${demoHTML(h.d)}</div>${['golf','cadires','pica','talla','corda','castellers','cec','kart','volei','tira','comba','ganxo','allau','pop'].includes(g.id)?'':`<video src="mgv/${g.id}.mp4?v=1" autoplay muted loop playsinline></video>`}</div><div class="irules">${h.t.map((x,i)=>`<div class="irule"><b>${i+1}</b><span>${esc(x)}</span></div>`).join('')}</div></div>
     <div class="ifoot"><div class="iplayers">${pl()}</div><div class="ihint">${DRETS.includes(g.id)?'📱 Poseu el mòbil dret. ':'Al mòbil: '} 🎮 Provar-ho i, quan ho tingueu clar,<span class="illest">👍 Estic llest!</span><small id="iquants"></small></div><button id="rdGo" class="ibtn">Començar ja</button></div></div>`;
   B.appendChild(I);const v=I.querySelector('video');if(v)v.onerror=()=>v.remove();
   const bd=document.createElement('div');bd.id='ibadge';bd.textContent='🎮 PROVA · no compta';B.appendChild(bd);
@@ -996,7 +996,8 @@ const GAMES=[
   {id:'tira',icon:'🎯',name:'Tiraxines',desc:'Per equips: surts volant i has de caure en picat a una diana de dards gegant que gira',color:'#2ba9cd',run:J3.tira},
   {id:'comba',icon:'🤸',name:'Salta la corda',desc:'Per equips: tots a la mateixa corda superllarga! Salteu i aguanteu més que els altres',color:'#ff8a2b',run:J3.comba,proves:1},
   {id:'ganxo',icon:'🧸',name:'La màquina de ganxo',desc:'Un contra tots: un porta el ganxo i els altres són els peluixos',color:'#e23d4b',run:J3.ganxo,proves:1},
-  {id:'allau',icon:'🪵',name:'L\'allau',desc:'Un contra tots: feu recular el gegant fins que caigui al cràter',color:'#e8612c',run:J3.allau,proves:1}
+  {id:'allau',icon:'🪵',name:'L\'allau',desc:'Un contra tots: feu recular el gegant fins que caigui al cràter',color:'#e8612c',run:J3.allau,proves:1},
+  {id:'pop',icon:'🐙',name:'El pop enfadat',desc:'Un contra tots: el pop trenca el rai a cops de tentacle i els altres se n\'escapen',color:'#1f9fc4',run:J3.pop,proves:1}
 ];
 /* =============== MÉS REPERTORI (desembre 2026) =============== */
 /* Més o menys: temes nous, sense empats dins de cada tema */

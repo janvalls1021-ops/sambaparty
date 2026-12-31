@@ -2986,6 +2986,129 @@ async function allau(list){
   const P0=[...cs].sort((a,b)=>(b===gua?1e9:b.top)-(a===gua?1e9:a.top)).map(c=>c.p),ord=W?[sol,...P0]:[...P0,sol];ord.forEach(p=>{const w=(p===sol)===W;p.mgLabel=w?'Guanya':'Perd';if(!PR0)p.mgDau=w?[6,6]:[6]});
   await results(st,ord.map(p=>({p,txt:((p===sol)===W?'★ ':'')+p.mgRes,n:(p===sol)===W?1:2})),PR0?1800:4000,tic);return Object.assign(ord,{team:true})}
 
+/* =============== EL POP ENFADAT: un contra tots. El sol és un pop gegant i tria al mòbil quina fusta del rai vol trencar; els altres hi corren amb el joystick. Qui és a la fusta quan cau el tentacle, a l'aigua. Si en queda un de dret als 40 segons, guanyen ells =============== */
+/* W: costat d'una fusta; AV: segons que la fusta es veu fosca abans del cop; CD: segons entre cop i cop, segons quants corren (al final va més de pressa, fins a FI vegades); REG: segons que triga a tornar a surar una fusta trencada; VP: metres per segon dels que corren */
+const POPE={W:3,SECS:40,AV:1,CD:[2.3,2.3,2.3,1.8,1.4,1.25],FI:.7,REG:6.5,VP:4.6};
+async function popEnfadat(list){
+  const THREE=T(),kit=K(),{W,SECS,AV,FI,REG,VP}=POPE,PR0=MG3D.q<1,sol=solOf(list),pug=list.filter(p=>p!==sol),n=pug.length,CD=POPE.CD[n]||1.25,SC=sol.color||'#ff5a5f',HB2=W*2,PZ=-11.5,
+    st=stage({shadow:17,sky:'#6cc6ee',fov:32,fog:[70,210],sun:[-13,28,14]}),{S,C}=st,fx=sparks(S);
+  const cx=i=>((i&3)-1.5)*W,cz=i=>((i>>2)-1.5)*W,V=(x,y,z)=>new THREE.Vector3(x,y,z);
+  /* ---- el mar, amb escuma al voltant del rai i del pop ---- */
+  const wv=waves();wv.repeat.set(46,46);
+  {const m=new THREE.Mesh(new THREE.PlaneGeometry(520,520),mar(new THREE.MeshStandardMaterial({roughness:.28,normalMap:wv,normalScale:new THREE.Vector2(.36,.36),map:canvasTex(8,512,(g,w,h)=>{const q=g.createLinearGradient(0,h,0,0);q.addColorStop(0,'#1f9fc4');q.addColorStop(.47,'#23a6c8');q.addColorStop(.56,'#1c8fc0');q.addColorStop(1,'#1a78b4');g.fillStyle=q;g.fillRect(0,0,w,h)})})));m.rotation.x=-Math.PI/2;m.position.y=-.75;m.receiveShadow=true;S.add(m)}
+  const escT=canvasTex(512,512,(g,w)=>{const q=g.createRadialGradient(256,256,110,256,256,250);q.addColorStop(0,'rgba(120,235,235,.75)');q.addColorStop(.6,'rgba(110,225,232,.45)');q.addColorStop(1,'rgba(110,225,232,0)');g.fillStyle=q;g.fillRect(0,0,w,w);g.lineCap='round';for(let k=0;k<3;k++)for(let i=0;i<54;i++){const a=i/54*TAU+rnd(-.05,.05),r=(182+k*24)*(1+.03*Math.sin(a*5+k*2));g.strokeStyle=`rgba(255,255,255,${[.85,.5,.25][k]*rnd(.5,1)})`;g.lineWidth=rnd(3,[13,8,5][k]);g.beginPath();g.arc(256,256,r,a,a+rnd(.05,.12));g.stroke()}}),
+    esc=[[0,0,24,24],[0,PZ,17,15]].map(([x,z,a,b],i)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(a,b),new THREE.MeshBasicMaterial({map:escT,transparent:true,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.set(x,-.7+i*.015,z);m.renderOrder=1;S.add(m);return m});
+  /* ---- decorat: dues illes amb palmeres, roques, un vaixell enfonsat i trastos que suren ---- */
+  {const P=kit.Part(),FR=ramp('#256f41','#3f9d47','#8fce58'),ro=ramp('#4d4350','#7f7382','#b3a6ac'),roc=(x,y,z,s,k)=>{const g=memo('popr'+k,()=>{const g=new THREE.IcosahedronGeometry(1,1),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),q=1+.2*Math.sin(x*4.1+k*2)+.16*Math.sin(y*5.3+z*3.7+k);p.setXYZ(i,x*q,y*q*.9,z*q)}g.computeVertexNormals();return g});P.add(g,(u,w)=>at(ro,.4+w*.5),[x,y,z],{s,r:[0,x*3+z,0],flat:1})};
+    for(const[x,z,r]of[[-33,-40,11],[35,-46,13],[-62,-78,20],[70,-92,24]]){P.add(kit.ball(28,14),(a,b)=>b>.34?at(ramp('#58a844','#8fd05a'),b):'#f3dca6',[x,-1.6,z],{s:[r*1.25,r*.3,r*.8]});for(let i=0;i<5;i++)P.add(puffG(i&3,1),(u,v)=>at(ramp(...TREE[i&3]),.4+.34*v),[x+(i-2)*r*.32,r*.24-.6,z-1.5+(i%2)*1.4],{s:[r*.2,r*.17,r*.18]});
+      for(let i=0;i<4;i++){const X=x+(i-1.5)*r*.45,Z=z+(i%2?1.8:-1),h=r*(.62+i%3*.12),q=(i-1.5)*r*.09,s=r/10;P.add(kit.tube([[0,-1,0,.55*s],[q*.3,h*.5,0,.34*s],[q,h,0,.25*s]],{seg:8,sub:7}),(a,b)=>Math.sin(b*7/s)>.35?'#7d5231':'#ae7c4c',[X,r*.18,Z]);for(let k=0;k<9;k++)P.add(frondG(),a=>at(FR,.2+(k<3?.35:0)+a*.14),[X+q,r*.18+h,Z],{r:[0,k*(k<3?2.1:1.05)+i,k<3?.42:.02],s:1.15*s})}}
+    [[-17,-15,2.3],[-19.6,-13,1.3],[18.5,-17,2.6],[21.3,-14.6,1.4],[-14.8,3.5,.9],[-16,6,1.3],[16.4,4.5,1.2],[15,7.2,.7],[-24,-26,3.4],[27,-27,3]].forEach(([x,z,s],i)=>roc(x,-.7+s*.12,z,s,i&3));
+    /* proa d'un vaixell que el pop ja ha enfonsat */
+    {const g=kit.Part(),fu=(x,y)=>Math.sin(y*5)>.75?'#4a2f22':'#8a5a37';for(const s of[-1,1])for(let j=0;j<6;j++)g.add(kit.tube([[-4.5,j*.62,s*(1.5+j*.12),.33],[0,j*.68,s*(1.35+j*.12),.33],[3.2,j*.8+.25,s*(.75+j*.05),.32],[5,j*.92+.7,0,.3]],{seg:7,sub:5}),j===5?'#c9503c':j%2?'#8a5a37':'#7a4d2f');g.add(box(7,.25,2.7),'#a8764a',[-1.2,3,0]);g.add(kit.tube([[-.5,2.5,0,.3],[-.7,9,0,.22]],{seg:8}),'#6b4527');g.add(kit.tube([[-.65,7.2,-2.4,.13],[-.65,7.2,2.4,.13]],{seg:6}),'#6b4527');g.add(kit.tube([[4.6,5.2,0,.22],[8,6.8,0,.1]],{seg:7}),'#6b4527');
+      const m=g.mesh();m.position.set(-22,-1.9,-24);m.rotation.set(.22,-.5,.42);m.castShadow=true;S.add(m);const vl=new THREE.Mesh(new THREE.PlaneGeometry(4.2,3.6,8,6),new THREE.MeshLambertMaterial({color:'#fff3df',side:THREE.DoubleSide}));{const p=vl.geometry.attributes.position;for(let i=0;i<p.count;i++)p.setZ(i,.5*Math.cos(p.getX(i)*.7)*(1-.3*p.getY(i)));vl.geometry.computeVertexNormals()}vl.rotation.y=Math.PI/2;vl.position.set(-.5,5.2,0);m.add(vl)}
+    const m=P.mesh();m.receiveShadow=true;S.add(m);for(const[x,y,z,s]of[[-34,20,-80,4],[30,25,-86,4.6],[-4,31,-100,5],[56,17,-90,3.6],[-64,28,-96,4.4]])cloud(S,x,y,z,s)}
+  const sura=[];{const bar=kit.Part();bar.add(kit.loft([[-.8,.5,.5],[-.4,.62,.62],[.4,.62,.62],[.8,.5,.5],[.81,.01,.01]],{seg:14,sub:3}),(x,y)=>Math.abs(Math.abs(y)-.45)<.08?'#4a4f5c':'#a8683a');const cai=kit.Part();cai.add(box(1.3,1.1,1.1),'#c98d4e');for(const y of[-.42,.42])cai.add(box(1.38,.2,1.18),'#8a5a37',[0,y,0]);const G=[bar.mesh(),cai.mesh()];
+    [[-12.2,5.2,0],[12.4,-5.4,1],[-12.4,-5.5,1],[13.2,2.5,0],[9.5,9.8,0]].forEach(([x,z,k],i)=>{const o=new THREE.Mesh(G[k].geometry,G[k].material);o.castShadow=true;o.position.set(x,-.6,z);S.add(o);sura.push({o,i})})}
+  /* ---- el rai: 16 fustes lligades ---- */
+  const fuG=[0,1,2,3].map(k=>{const P=kit.Part(),t=[['#d89a5b','#c98848'],['#cf8f50','#dda467'],['#e0a868','#cb8c4e'],['#d29455','#c28145']][k];for(let j=0;j<3;j++){P.add(box(W/3-.07,.42,W-.12),(x,y,z)=>y<0?'#7a4a29':Math.sin((x*9+j*3+k)+Math.sin(z*1.7+j+k)*1.1)>.72?kit.tone?kit.tone(t[j&1],-.1):t[j&1]:t[j&1],[(j-1)*W/3,0,0]);for(const z of[-1,1])P.add(cyl(.07,.07,.05,8),'#5b3a22',[(j-1)*W/3,.22,z*(W/2-.62)])}
+      for(const z of[-1,1]){P.add(box(W-.08,.1,.24),'#f0dfb4',[0,.21,z*(W/2-.62)]);P.add(kit.tube([[-W/2+.05,-.32,z*(W/2-.62),.24],[W/2-.05,-.32,z*(W/2-.62),.24]],{seg:9}),'#6b4527')}return P.mesh()}),
+    F=Array.from({length:16},(_,i)=>{const q=fuG[(i*7+(i>>2))&3],m=new THREE.Mesh(q.geometry,q.material);m.castShadow=m.receiveShadow=true;m.position.set(cx(i),0,cz(i));m.rotation.y=(i+(i>>2))%2?Math.PI/2:0;S.add(m);return{i,s:0,t:0,y:0,v:0,m}});/* s: 0 bé · 1 a punt de rebre · 2 trencada · 3 torna a surar */
+  /* mitges fustes que salten quan es trenca */
+  const TROS=(()=>{const g=[-1,1].map(s=>{const P=kit.Part();for(let j=0;j<3;j++){const l=W*.5-.1-(j===1?.35:.1);P.add(box(W/3-.07,.4,l),j%2?'#c98848':'#d89a5b',[(j-1)*W/3,0,s*(W/2-l/2)]);P.add(cone(.3,.5,5),'#f3cf94',[(j-1)*W/3,0,s*(W/2-l-.12)],{r:[-s*Math.PI/2,0,0]})}return P.mesh()});return Array.from({length:10},(_,i)=>{const o=new THREE.Mesh(g[i&1].geometry,g[i&1].material);o.castShadow=true;o.visible=false;S.add(o);return{o,t:9,s:i&1?1:-1}})})();let tk0=0;
+  /* avís: l'ombra del tentacle i un anell que es tanca */
+  const omT=canvasTex(128,128,g=>{const q=g.createRadialGradient(64,64,16,64,64,84);q.addColorStop(0,'rgba(30,8,40,.95)');q.addColorStop(1,'rgba(70,14,60,.62)');g.fillStyle=q;g.beginPath();g.roundRect(4,4,120,120,14);g.fill()}),
+    OM=Array.from({length:5},()=>{const a=new THREE.Mesh(new THREE.PlaneGeometry(W-.06,W-.06),new THREE.MeshBasicMaterial({map:omT,transparent:true,depthWrite:false})),b=new THREE.Mesh(new THREE.RingGeometry(.84,1,40),new THREE.MeshBasicMaterial({color:'#ff3b45',transparent:true,depthWrite:false,toneMapped:false}));for(const m of[a,b]){m.rotation.x=-Math.PI/2;m.visible=false;m.renderOrder=2;S.add(m)}return{a,b}});
+  /* anelles d'aigua */
+  const ON=Array.from({length:8},()=>{const m=new THREE.Mesh(new THREE.RingGeometry(.86,1,40),new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.y=-.62;m.visible=false;S.add(m);return{m,t:9}});let on0=0;
+  const xof=(x,z,k)=>{const o=ON[on0++%8];o.t=0;o.k=k;o.m.position.x=x;o.m.position.z=z;fx.burst(x,-.3,z,Math.round(12*k),['#ffffff','#bff1f7','#7fdcf2'],1.3*k)};
+  /* ---- el pop: el mateix cos i els mateixos tentacles que el de la sortida del tauler, i el jugador que mana assegut al cap ---- */
+  const B=new THREE.Group(),PS=.37,TS=.4,{eyes,mouth}=Board3D.popPeces.cos(B),NA=8,{G:tG,NB,bones,inv}=Board3D.popPeces.bracos(NA);S.add(B);B.traverse(m=>{if(m.isMesh)m.castShadow=true});eyes.forEach(e=>e.e.traverse(m=>m.castShadow=false));
+  /* celles d'enfadat */
+  const cel=[-1,1].map(s=>{const m=new THREE.Mesh(kit.ball(14,10),new THREE.MeshStandardMaterial({color:'#8f2430',roughness:.6}));m.scale.set(3.5,.95,1.3);m.position.set(s*5,24.2,9.9);B.add(m);return m});
+  const geg=actor(B,A.charOf(sol),{bare:1});geg.g.scale.setScalar(4.9);geg.g.position.set(0,30.6,-4.6);
+  const tm=new THREE.SkinnedMesh(tG,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.5,side:THREE.DoubleSide}));tm.bind(new THREE.Skeleton(bones,inv),new THREE.Matrix4());tm.frustumCulled=false;tm.castShadow=tm.receiveShadow=true;S.add(tm);
+  /* cada tentacle va d'una postura a una altra (4 punts d'una corba); la punta hi arriba amb retard, com un fuet */
+  const up=V(0,1,0),br=Array.from({length:NA},(_,i)=>{const k=i-3.5,b=V(k*1.8,-1.6,PZ+4.3-Math.abs(k)*1.15),q=()=>[b.clone(),V(),V(),V()];return{i,k,b,a:q(),z:q(),t:1,T:1,s:'lliure',sw:1}});
+  const quiet=(A0,o)=>{const k=A0.k,s=Math.sign(k),h=1.9+Math.abs(k)*1.15+(A0.i%2)*.5;o[1].copy(A0.b).add(a0.set(k*.55,h*.7,1.6));o[2].copy(A0.b).add(a0.set(k*1.05+s*.6,h*1.25,1.2));o[3].copy(A0.b).add(a0.set(k*1.15+s*2.2,h*1.1,2.1))},
+    a0=V(),d0=V(),
+    alcat=(A0,o,x,z)=>{d0.set(x-A0.b.x,0,z-A0.b.z);o[1].copy(A0.b).add(a0.set(0,7,-.4));o[2].copy(A0.b).addScaledVector(d0,.12).add(a0.set(0,13.5,0));o[3].copy(A0.b).addScaledVector(d0,.62).add(a0.set(0,11.5,0))},
+    baix=(A0,o,x,z)=>{d0.set(x-A0.b.x,0,z-A0.b.z);const L=d0.length();d0.divideScalar(L);o[1].copy(A0.b).addScaledVector(d0,L*.2).add(a0.set(0,9.5,0));o[2].set(x,4.2,z).addScaledVector(d0,-3.2);o[3].set(x,.62,z).addScaledVector(d0,1.15)},
+    va=(A0,T,f,x,z)=>{const k=clamp(A0.t/A0.T,0,1);if(k>=.5)A0.a.forEach((v,i)=>v.copy(A0.z[i]));f(A0,A0.z,x,z);A0.t=0;A0.T=T};
+  br.forEach(b=>{quiet(b,b.a);quiet(b,b.z)});
+  const pt=Array.from({length:NB},()=>V()),tn=V(),nn=V(),xx=V(),sd=V(),bez=(o,f,v)=>{const q=1-f;return v.set(0,0,0).addScaledVector(o[0],q*q*q).addScaledVector(o[1],3*q*q*f).addScaledVector(o[2],3*q*f*f).addScaledVector(o[3],f*f*f)},p1=V(),p2=V();
+  const doblega=(b,dt)=>{b.t+=dt;const k=b.t/b.T,D=1-sub;b.sw+=((b.s==='lliure'?1:b.s==='alcat'?.35:0)-b.sw)*Math.min(1,dt*(b.s==='cop'?40:6));
+    for(let j=0;j<NB;j++){const f=j/(NB-1),w=ease(clamp(k*1.35-.35*f,0,1));bez(b.a,f,p1);bez(b.z,f,p2);pt[j].copy(p1).lerp(p2,w);const s=b.sw*f;pt[j].x+=Math.sin(tt*2.1+b.i*1.7-f*3.2)*1.15*s;pt[j].y+=Math.sin(tt*2.8+b.i-f*2.4)*.5*s-D*14;pt[j].z+=Math.cos(tt*1.7+b.i*2.3-f*3)*.7*s;
+      /* la punta s'enrosca quan no pega */if(f>.62&&b.sw>.05){const u=(f-.62)/.38,r=1.15*b.sw*u,g=u*4.2;pt[j].x+=Math.sign(b.k)*(Math.cos(g)-1)*r;pt[j].y+=Math.sin(g)*r*.9}}
+    a0.copy(b.z[3]).sub(b.b).setY(0);if(a0.lengthSq()<.01)a0.set(0,0,1);a0.normalize();sd.set(-a0.z,0,a0.x);
+    for(let j=0;j<NB;j++){tn.copy(pt[Math.min(NB-1,j+1)]).sub(pt[Math.max(0,j-1)]).normalize();nn.crossVectors(sd,tn);if(nn.lengthSq()<1e-3)nn.copy(up);nn.normalize();xx.crossVectors(tn,nn).normalize();xx.multiplyScalar(TS);nn.multiplyScalar(TS);tn.multiplyScalar(TS);bones[b.i*NB+j].matrixWorld.makeBasis(xx,tn,nn).setPosition(pt[j])}};
+  /* ---- els que corren ---- */
+  const TOR=new THREE.TorusGeometry(.95,.34,12,28),torT=canvasTex(256,16,(g,w,h)=>{for(let i=0;i<8;i++){g.fillStyle=i%2?'#ffffff':'#ff4d5e';g.fillRect(i*w/8,0,w/8+1,h)}}),torM=new THREE.MeshStandardMaterial({map:torT,roughness:.5});
+  const cs=pug.map((p,i)=>{const a=actor(S,A.charOf(p)),col=p.color||'#3a86ff',g=a.g,f=[5,6,9,10,0][i];g.scale.setScalar(1.06);
+    const rg=new THREE.Mesh(new THREE.RingGeometry(.62,.84,32),new THREE.MeshBasicMaterial({color:col,toneMapped:false}));rg.rotation.x=-Math.PI/2;rg.position.y=.06;g.add(rg);const nt=tag(p.name,{bg:col,col:'#fff',h:.68});nt.position.y=3.7;g.add(nt);const to=new THREE.Mesh(TOR,torM);to.rotation.x=Math.PI/2;to.position.y=.75;to.visible=false;g.add(to);
+    return{p,a,g,rg,nt,to,x:cx(f),z:cz(f),y:.22,vx:0,vz:0,jx:0,jz:0,yaw:0,s:'viu',t:0,out:0,vist:0,rk:0,wf:f,th:rnd(.4,1.4),k:i}}),of=new Map(cs.map(c=>[c.p,c])),vius=()=>cs.filter(c=>c.s==='viu');
+  const raw=(p,m)=>{if(!p.bot&&p.conn&&p.conn.open)try{p.conn.send(Object.assign({t:'gps'},m))}catch(e){}};
+  /* ---- marcador ---- */
+  st.add(`<div class="scb">${cs.map((c,i)=>`<div class="pill" id="px${i}" style="font-size:24px">${A.headHTML(c.p,50)}<span></span></div>`).join('')}</div>`);
+  st.add(`<div class="pill" id="pxs" style="right:112px;top:20px;font-size:24px;background:${SC};color:#fff">${A.headHTML(sol,54)}<span></span></div>`);
+  const hud=()=>{cs.forEach((c,i)=>{const e=$('#px'+i),v=c.s==='viu'?'':'a l\'aigua';if(e&&c.tx!==v){c.tx=v;e.lastElementChild.textContent=v;e.style.opacity=v?.5:1}});const e=$('#pxs'),v=(n-vius().length)+' de '+n;if(e&&e.tx!==v){e.tx=v;e.lastElementChild.textContent=v}};
+  let tt=0,rt=0,run=false,cd=0,xoc=0,sub=1,fi=null,riu=0,tomb=0,sq=0,sv=0,mira=null;const HT=[];
+  const cel4=(x,z)=>{const c=Math.floor(x/W+2),r=Math.floor(z/W+2);return c<0||c>3||r<0||r>3?-1:r*4+c},ferm=i=>i>=0&&F[i].s<2,
+    avisa=()=>raw(sol,{al:run&&cd<=0?1:0,f:F.map(f=>f.s).join('')});
+  const pica=i=>{if(!run||cd>0||!(i>=0&&i<16)||F[i].s)return;const L=br.filter(b=>b.s==='lliure');if(!L.length)return;const x=cx(i),z=cz(i),b=L.sort((a,b)=>Math.abs(a.b.x-x*.8)-Math.abs(b.b.x-x*.8))[0];
+      cd=CD*lerp(1,FI,clamp(rt/SECS,0,1));F[i].s=1;F[i].t=0;b.s='alcat';va(b,.5,alcat,x,z);HT.push({i,b,t:0,x,z,p:0});A.sfx('whoosh');avisa()},
+    fora=c=>{c.s='vola';c.t=0;c.x0=c.x;c.z0=c.z;c.out=rt;tomb++;riu=1.3;const s=c.x===0?(c.k%2?1:-1):Math.sign(c.x);c.x1=s*(HB2+2.5);c.z1=-2.6+cs.filter(o=>o!==c&&o.s!=='viu'&&Math.sign(o.x1)===s).length*2.5;c.jx=c.jz=c.vx=c.vz=0;A.sfx('bad');A.mg(c.p,{g:'buzz'});if(!PR0)A.mg(c.p,{g:'msg',msg:'A l\'aigua! Mira la tele'})},
+    cop=h=>{const f=F[h.i];f.s=2;f.t=0;f.m.visible=false;xoc=1;sv-=1.6;A.sfx('crash');xof(h.x,h.z,1.5);fx.burst(h.x,.6,h.z,14,['#d89a5b','#8a5a37','#f3cf94'],1.4);
+      for(let k=0;k<2;k++){const q=TROS[tk0++%10];q.t=0;q.x=h.x;q.z=h.z;q.r=f.m.rotation.y;q.vy=rnd(6,8.5);q.w=rnd(3,6)}
+      F.forEach(g=>{if(g!==f)g.v-=5.5/(1+Math.hypot(cx(g.i)-h.x,cz(g.i)-h.z)*.45)});for(const c of cs)if(c.s==='viu'&&cel4(c.x,c.z)===h.i)fora(c);avisa()};
+  A.listen((p,d)=>{if(p===sol){if(d.a==='pica')pica(+d.v|0);return}const c=of.get(p);if(c&&d.a==='mv'&&Array.isArray(d.v)&&isFinite(d.v[0])&&isFinite(d.v[1])){c.jx=clamp(+d.v[0],-1,1);c.jz=clamp(+d.v[1],-1,1)}});
+  /* ---- bots ---- */
+  const veins=i=>[[-1,0],[1,0],[0,-1],[0,1]].map(([a,b])=>{const c=(i&3)+a,r=(i>>2)+b;return c<0||c>3||r<0||r>3?-1:r*4+c}).filter(i=>i>=0),sort=i=>veins(i).filter(j=>F[j].s===0).length;
+  let bt=.8;const botSol=dt=>{if(cd>0)return;bt-=dt;if(bt>0)return;bt=rnd(.05,.45);const L=vius();if(!L.length)return;
+      /* busca el que té menys sortides o els que van junts; de vegades li talla el pas en lloc d'anar-hi de dret */
+      const c=L.map(c=>{const i=cel4(c.x,c.z);return[i,sort(i)-L.filter(o=>cel4(o.x,o.z)===i).length*1.5+rnd(0,2)]}).sort((a,b)=>a[1]-b[1])[0];if(c[0]<0)return;const v=veins(c[0]).filter(j=>F[j].s===0);pica(Math.random()<.25&&v.length?pick(v):F[c[0]].s?(v.length?pick(v):-1):c[0])},
+    botCorre=(c,dt)=>{const i=cel4(c.x,c.z);if(i<0)return;const h=HT.find(h=>h.i===i&&!h.p);
+      if(h){if(c.vist!==h){c.vist=h;c.rk=rnd(.22,.6);c.err=Math.random()<.07}c.rk-=dt;if(c.rk<=0&&!c.err&&(c.wf===i||!ferm(c.wf)||F[c.wf].s)){const v=veins(i).filter(j=>F[j].s===0);if(v.length)c.wf=v.map(j=>[j,sort(j)+rnd(0,1.5)]).sort((a,b)=>b[1]-a[1])[0][0]}}
+      else{if(F[c.wf].s&&c.wf!==i)c.wf=i;if((c.th-=dt)<0){c.th=rnd(1,2.8);const v=veins(i).filter(j=>F[j].s===0).map(j=>[j,sort(j)+rnd(0,2)]).sort((a,b)=>b[1]-a[1]);if(v.length&&v[0][1]>sort(i))c.wf=v[0][0]}}
+      const o=((c.k%3)-1)*.55,dx=cx(c.wf)+o-c.x,dz=cz(c.wf)+((c.k&1)-.5)*.7-c.z,d=Math.hypot(dx,dz);const k=d<.15?0:Math.min(1,d*1.5);c.jx=d?dx/d*k:0;c.jz=d?dz/d*k:0};
+  const step=dt=>{tt+=dt;if(run)rt+=dt;xoc*=Math.exp(-dt*7);riu=Math.max(0,riu-dt);if(cd>0&&(cd-=dt)<=0)avisa();if(run&&sol.bot)botSol(dt);
+    for(let i=HT.length-1;i>=0;i--){const h=HT[i];h.t+=dt;if(h.p===0&&h.t>AV-.17){h.p=1;h.b.s='cop';va(h.b,.17,baix,h.x,h.z)}if(h.p===1&&h.t>=AV){h.p=2;cop(h)}if(h.p===2&&h.t>AV+.38){h.b.s='torna';va(h.b,.6,quiet);h.p=3}if(h.p===3&&h.t>AV+.85){h.b.s='lliure';HT.splice(i,1)}}
+    for(const f of F){f.t+=dt;f.v+=(-70*f.y-7*f.v)*dt;f.y+=f.v*dt;if(f.s===2&&f.t>REG){f.s=3;f.t=0;f.m.visible=true}else if(f.s===3&&f.t>.9){f.s=0;f.t=0;f.v+=1.2;avisa()}}
+    for(const c of cs){if(c.s==='viu'){if(run&&c.p.bot)botCorre(c,dt);const l=Math.max(1,Math.hypot(c.jx,c.jz)),k=Math.min(1,dt*13);c.vx+=(c.jx/l*VP-c.vx)*k;c.vz+=(c.jz/l*VP-c.vz)*k;
+        /* les vores i els forats aturen: només et tomba el tentacle */
+        const M=.34,L=HB2-.45;let x=clamp(c.x+c.vx*dt,-L,L),z=clamp(c.z+c.vz*dt,-L,L);if(!ferm(cel4(x+Math.sign(c.vx)*M,c.z))&&Math.abs(x+Math.sign(c.vx)*M)<HB2)x=c.x;if(!ferm(cel4(x,z+Math.sign(c.vz)*M))&&Math.abs(z+Math.sign(c.vz)*M)<HB2)z=c.z;if(ferm(cel4(x,z))){c.x=x;c.z=z}}
+      else{c.t+=dt;if(c.s==='vola'){const k=clamp(c.t/1.05,0,1);c.x=lerp(c.x0,c.x1,k);c.z=lerp(c.z0,c.z1,k);c.y=lerp(.3,-1.5,k)+Math.sin(k*Math.PI)*6.5;if(k===1){c.s='mar';c.t=0;c.to.visible=true;A.sfx('splash');xof(c.x,c.z,1.2)}}
+        else if(PR0&&c.t>1.6){const L=F.filter(f=>f.s===0);if(L.length){const f=pick(L);c.x=cx(f.i);c.z=cz(f.i);c.wf=f.i;c.s='viu';c.to.visible=false}}}}
+    /* que no es posin l'un a sobre de l'altre */
+    for(const a of cs)for(const b of cs)if(a.k<b.k&&a.s==='viu'&&b.s==='viu'){const dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz)||.01;if(d<.95){const m=(.95-d)*.5;for(const[c,s]of[[a,-1],[b,1]]){const x=c.x+dx/d*m*s,z=c.z+dz/d*m*s;if(cel4(x,z)===cel4(c.x,c.z)&&Math.abs(x)<HB2-.4&&Math.abs(z)<HB2-.4){c.x=x;c.z=z}}}}};
+  /* ---- dibuix ---- */
+  const lk=V();let cau=0;
+  const draw=dt=>{wv.offset.set(tt*.012,tt*.018);esc.forEach((m,i)=>{m.scale.setScalar(1+.025*Math.sin(tt*1.6+i*2));m.rotation.z=Math.sin(tt*.2+i)*.1});sura.forEach(({o,i})=>{o.position.y=-.62+Math.sin(tt*1.5+i*2)*.16;o.rotation.set(Math.sin(tt*1.1+i)*.22,i*1.3+tt*.06,1.2+Math.cos(tt*1.3+i*3)*.2)});
+    F.forEach(f=>{const o=Math.sin(tt*1.6+cx(f.i)*.32+cz(f.i)*.22)*.09,k=f.s===3?ease(clamp(f.t/.9,0,1)):1,tr=f.s===1?Math.sin(tt*46)*.035*f.t:0;f.alt=o+f.y-(1-k)*2.2;f.m.position.set(cx(f.i)+tr,f.alt,cz(f.i));f.m.rotation.x=Math.cos(tt*1.6+cz(f.i)*.22)*.012+(1-k)*.35;f.m.rotation.z=Math.cos(tt*1.6+cx(f.i)*.32)*.016});
+    TROS.forEach(q=>{q.t+=dt;q.o.visible=q.t<1.5;if(!q.o.visible)return;const s=q.s;q.o.position.set(q.x+Math.sin(q.r)*s*q.t*2.6,.1+q.vy*q.t-11*q.t*q.t,q.z+Math.cos(q.r)*s*q.t*2.6);q.o.rotation.set(s*q.t*q.w,q.r,q.t*q.w*.4)});
+    ON.forEach(o=>{o.t+=dt;const k=o.t/.9;o.m.visible=k<1;if(k<1){o.m.scale.setScalar(1+k*4.5*o.k);o.m.material.opacity=(1-k)*.8}});
+    OM.forEach((q,i)=>{const h=HT[i],v=!!h&&h.p<2;q.a.visible=q.b.visible=v;if(!v)return;const k=clamp(h.t/AV,0,1),y=F[h.i].alt+.29;q.a.position.set(h.x,y,h.z);q.a.material.opacity=lerp(.45,1,k);q.b.position.set(h.x,y+.02,h.z);q.b.scale.setScalar(lerp(1.75,.35,k));q.b.material.opacity=.6+.4*Math.sin(tt*24)});
+    cs.forEach((c,i)=>{const w=fi==='pug',v=Math.hypot(c.vx,c.vz),g=c.g;let y=c.y;if(c.s==='viu'){const f=F[cel4(c.x,c.z)];y=(f?f.alt:0)+.24+(w?Math.abs(Math.sin(tt*8+i))*.8:0);c.y=y}else if(c.s==='mar')y=-1.45+Math.sin(tt*2+i)*.12;
+      c.a.pose(w?'win':c.s!=='viu'?'sad':'');const ty=c.s==='mar'?Math.atan2(-c.x,PZ*.3-c.z):w||fi?0:v>.4?Math.atan2(c.vx,c.vz):c.yaw;c.yaw+=Math.atan2(Math.sin(ty-c.yaw),Math.cos(ty-c.yaw))*Math.min(1,dt*13);g.position.set(c.x,y,c.z);g.rotation.set(c.s==='vola'?c.t*9:0,c.yaw,c.s==='vola'?c.t*4:0);c.rg.visible=c.s==='viu';c.nt.visible=c.s!=='vola';c.a.step(dt,c.s==='viu'?v*.8:0)});
+    /* el pop: respira, mira on pica, s'aixafa amb cada cop; si perd, s'enfonsa */
+    if(fi==='pug')cau+=dt;const f0=fi==='pug'?clamp((cau-.9)/1.5,0,1):0;sub=1-f0*f0;for(let k=0;k<2;k++){sv+=(-150*sq-9*sv)*dt/2;sq+=sv*dt/2}const bt5=tt*3.4,win=fi==='sol',jo=win||riu>0;
+    B.position.set(0,-3+Math.sin(bt5*.5)*.25+(win?Math.abs(Math.sin(tt*6))*1.1:0)-(1-sub)*17,PZ);const h=HT.length?HT[HT.length-1]:null;B.rotation.set(.1+(h&&h.p<1?-.09:h&&h.p<3?.1:0)*1,clamp((h?h.x:0)*.028,-.2,.2),Math.sin(bt5*.5)*.03);const pu=1+Math.sin(bt5)*.012-sq*.5;B.scale.set(PS*pu,PS*(1+sq),PS*pu);B.updateMatrixWorld();
+    lk.set(h?h.x:Math.sin(tt*.8)*5,.5,h?h.z:3);eyes.forEach((e,i)=>{p1.copy(lk);B.worldToLocal(p1).sub(e.e.position);const ax=clamp(-Math.atan2(p1.y,Math.hypot(p1.x,p1.z)),-.6,.5),ay=clamp(Math.atan2(p1.x,p1.z),-.6,.6),k=Math.min(1,dt*14);e.lk.rotation.x+=(ax-e.lk.rotation.x)*k;e.lk.rotation.y+=(ay-e.lk.rotation.y)*k;e.lid.rotation.x=-.42+(tt%3.7<.13&&!h?1.7:0);e.lid.rotation.z=fi==='pug'?0:(i?1:-1)*.2;cel[i].rotation.z=(i?1:-1)*(fi==='pug'?-.3:jo?.15:.42);cel[i].position.y=fi==='pug'||jo?25.2:23.9+(h&&h.p<1?-.4:0)});
+    mouth.scale.set(jo?1.35:.85,jo?1.4+Math.sin(tt*18)*.25:h&&h.p<1?.35:.55,1);geg.pose(jo?'win':fi==='pug'?'sad':'');geg.step(dt,0);br.forEach(b=>doblega(b,dt));
+    hud();fx.step(dt);const k=Math.tan(C.fov*Math.PI/360),D=Math.max(12.1/k,11/k/C.aspect);C.position.set(Math.sin(tt*55)*xoc*.14,3+D*.5+Math.sin(tt*60)*xoc*.2,-6+D*.866);C.lookAt(0,3,-6);st.render()};
+  const tic=dt=>{step(dt);draw(dt)},wait=ms=>play(ms,tic);
+  /* ---- la partida ---- */
+  pug.forEach(p=>A.mg(p,{g:'golf'}));A.mg(sol,{g:'popf',col:SC});hud();
+  if(!PR0){const o=title(st,`${A.esc(sol.name)} és el pop!<small>${n>1?'Els altres, no us quedeu quiets!':A.esc(pug[0].name)+', no et quedis quiet!'}</small>`);A.sfx('ready');await wait(1900);o();await count(st,tic)}else await wait(500);
+  run=true;avisa();const clk=PR0?()=>{}:clock(st);let av=0;
+  await play(PR0?1e9:(SECS+3)*1000,dt=>{tic(dt);if((av+=dt)>1){av=0;avisa()}if(PR0)return;clk(SECS-rt);return!(rt>=SECS||!vius().length)});
+  run=false;A.stop();const Wn=!vius().length;cs.forEach(c=>c.jx=c.jz=c.vx=c.vz=0);HT.forEach(h=>{if(h.p<2){F[h.i].s=0;va(h.b,.6,quiet);h.b.s='lliure'}});if(!Wn)HT.length=0;
+  if(Wn)await wait(1100);fi=Wn?'sol':'pug';
+  A.mg(sol,{g:'msg',msg:Wn?'Has guanyat! Mira la tele':'S\'han salvat! Mira la tele'});A.mgAll(pug,{g:'msg',msg:Wn?'Tots a l\'aigua! Mira la tele':'Heu guanyat! Mira la tele'});
+  if(!Wn){A.sfx('whoosh');await wait(1500);xof(0,PZ+3,2.2);A.sfx('splash');await wait(700)}A.sfx('fanfare');{const L=vius(),o=title(st,Wn?`${A.esc(sol.name)} guanya!<small>${n>1?'Tots a l\'aigua':A.esc(pug[0].name)+' és a l\'aigua'}</small>`:`${n>1?'Guanyen els del rai!':A.esc(pug[0].name)+' guanya!'}<small>${L.length===1?A.esc(L[0].p.name)+' ha aguantat dret':L.length+' han aguantat drets'}</small>`);await wait(2600);o()}
+  sol.mgRes=tomb+' a l\'aigua';cs.forEach(c=>c.p.mgRes=c.s==='viu'?'Dret!':Math.round(c.out)+' s');
+  const P0=[...cs].sort((a,b)=>(b.s==='viu'?1e9:b.out)-(a.s==='viu'?1e9:a.out)).map(c=>c.p),ord=Wn?[sol,...P0]:[...P0,sol];ord.forEach(p=>{const w=(p===sol)===Wn;p.mgLabel=w?'Guanya':'Perd';if(!PR0)p.mgDau=w?[6,6]:[6]});
+  await results(st,ord.map(p=>({p,txt:((p===sol)===Wn?'★ ':'')+p.mgRes,n:(p===sol)===Wn?1:2})),PR0?1800:4000,tic);return Object.assign(ord,{team:true})}
+
 /* ---------- comandaments del mòbil ---------- */
 let PONG=null;const buzz=v=>{try{navigator.vibrate(v)}catch(e){}};
 /* dits sobre un requadre. A cada avís, el mòbil diu quins dits hi ha de debò a la pantalla: així cap dit es queda enganxat ni es perd.
@@ -3111,6 +3234,12 @@ function phone(d,send,box){GPS=null;if(d.g==='msg'&&FIGS[d.fig])figure(d.fig); /
     const f=s=>`<svg viewBox="0 0 100 100" style="height:62%;max-width:70%;pointer-events:none"><path d="${s<0?'M70 14 24 50 70 86Z':'M30 14 76 50 30 86Z'}" fill="#fff" stroke="#fff" stroke-width="12" stroke-linejoin="round"/></svg>`;
     box.innerHTML=`<div class="lnd" style="grid-template-columns:1fr 1fr">${[-1,1].map(s=>`<button class="db" data-s="${s}" aria-label="${s<0?'Esquerra':'Dreta'}" style="background:${d.col};display:grid;place-items:center">${f(s)}</button>`).join('')}</div>`;
     box.querySelectorAll('.db').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();send('pas',+b.dataset.s);buzz(20);b.style.transform='scale(.96)';setTimeout(()=>b.style.transform='',90)}));return true}
+  if(d.g==='popf'){
+    /* el rai vist des de dalt, com a la tele: es toca la fusta que es vol trencar. GPS: al = pot picar, f = com està cada fusta (0 bé, 1 a punt, 2 i 3 trencada) */
+    box.innerHTML=`<div class="lnd" style="grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(4,minmax(0,1fr));gap:6px;background:#1f9fc4">${Array.from({length:16},(_,i)=>`<button class="pf" data-i="${i}" aria-label="Fusta ${i+1}" style="min-height:0;padding:0;margin:0;border-radius:12px"></button>`).join('')}</div>`;
+    const B=[...box.querySelectorAll('.pf')];let ok=0,f='0'.repeat(16);const posa=()=>B.forEach((b,i)=>{const s=+f[i];b.style.background=s>1?'transparent':s===1?'#4a1a4a':ok?'repeating-linear-gradient(90deg,#e0a868 0 31%,#a86f3c 31% 33.3%)':'repeating-linear-gradient(90deg,#a99b8c 0 31%,#857868 31% 33.3%)';b.style.boxShadow=s>1?'inset 0 0 0 3px rgba(255,255,255,.35)':'';b.style.borderColor=s>1?'transparent':''});posa();
+    B.forEach((b,i)=>b.addEventListener('pointerdown',e=>{e.preventDefault();if(!ok||f[i]!=='0')return;send('pica',i);buzz(35);ok=0;f=f.slice(0,i)+'1'+f.slice(i+1);posa()}));
+    GPS=m=>{if(m.f!==undefined&&live(B[0])){ok=m.al;f=m.f;posa()}};return true}
   if(d.g==='comba'){
     /* un sol botó; cada toc porta l'hora exacta. A dalt, les vides que queden (a vi: el camp n el fa servir la connexió per numerar els missatges) */
     box.innerHTML=`<div class="lnd" style="grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)"><h2 style="background:${d.col};color:#fff;border-radius:18px;padding:6px;margin:0"><span>${d.eq.replace(/</g,'&lt;')}</span> <span id="vv" style="font-family:Nunito,sans-serif;letter-spacing:3px"></span></h2><button id="vb" style="font-size:clamp(38px,20vmin,96px);background:${d.cj};color:#fff;text-shadow:0 3px 0 rgba(31,45,61,.45)">SALTA!</button></div>`;
@@ -3287,7 +3416,7 @@ function lineup(el,L,drop,opts){
     order(l){const t=performance.now();l.forEach((i,s)=>{const q=it[i];q.win=s===0;if(q.td)q.td.out=t;if(X(s)!==q.x)q.mv={a:q.x,b:X(s),t}})},
     dice(){shown=performance.now()}}}
 window.MG3D={foto(){if(!CUR||!(CUR.dr>0))return null;if(!R.getScissorTest())R.render(CUR.S,CUR.C);return R.domElement}, /* el minijoc tal com es veu, per a la transició */
-  worldLand,worldWarm:()=>loadWorld().catch(()=>{}),busy:()=>!!CUR&&!(CUR.dr>1), /* l'escena encara no s'ha dibuixat */init(a){A=a;return{cegues,salta,trilero,drac,tren,punys,atura,memory,gel,golf,cadires,pica,talla,corda,castellers,cec,kart,volei,tira,comba,ganxo,allau}},gps(m){if(m.b)buzz([80,40,120]);if(GPS)GPS(m)},equips,globe,podium,lineup,lineupWarm,phone,joy,fingers,rect,end,open,get P3(){return P3},
+  worldLand,worldWarm:()=>loadWorld().catch(()=>{}),busy:()=>!!CUR&&!(CUR.dr>1), /* l'escena encara no s'ha dibuixat */init(a){A=a;return{cegues,salta,trilero,drac,tren,punys,atura,memory,gel,golf,cadires,pica,talla,corda,castellers,cec,kart,volei,tira,comba,ganxo,allau,pop:popEnfadat}},gps(m){if(m.b)buzz([80,40,120]);if(GPS)GPS(m)},equips,globe,podium,lineup,lineupWarm,phone,joy,fingers,rect,end,open,get P3(){return P3},
   HOW:{
     cegues:{d:'joy',t:['La tele diu quants metres has de córrer. Joystick a la dreta: avances.','Quan creguis que hi ets, mantén premut JA HI SÓC!','Són 2 curses. Guanya qui s\'hi acosta més.']},
     salta:{d:'tap',t:['Saltes sol! Mou-te amb les fletxes ◀ ▶.','Cau al mig daurat: saltaràs molt més amunt.','Tens 40 segons. Guanya qui arriba més amunt!']},
@@ -3299,7 +3428,8 @@ window.MG3D={foto(){if(!CUR||!(CUR.dr>0))return null;if(!R.getScissorTest())R.re
     pica:{d:'run',t:['Mantén premut el botó per córrer mentre l\'ogre pica.','Quan es gira, quiet! Si et veu, toca SALTA per esquivar el tronc.','Guanya qui toca la paret primer. L\'ogre fa trampes!']},
     corda:{d:'tap',t:['Toca el mòbil a cada cop de tambor, tot l\'equip alhora.','Com més a temps aneu, més estireu. Si falles, rellisques!','Guanya l\'equip que tira l\'altre al drac 2 vegades.']},
     comba:{d:'tap',t:['Prem SALTA! just abans que t\'arribi la corda.','Quan els ogres riuen, preparen una trampa!','Tens 3 vides. Guanya l\'equip que aguanta més.']},
-    allau:{d:'tap',t:['Un tira troncs des de dalt: cada botó és un carril.','Els altres pugen sols. Canvieu de carril amb les fletxes!','Si un arriba a dalt abans de 40 segons, guanyen ells.']},
+    pop:{d:'joy',t:['El pop toca una fusta al mòbil i hi clava el tentacle.','Els altres corren amb el joystick. Si la fusta es fa fosca, fugiu!','Si en queda un de dret als 40 segons, guanyen ells.']},
+    allau:{d:'arrows',t:['El gegant tira troncs: cada botó és un carril.','Els altres pugen sols. Esquiveu amb les fletxes!','El gegant recula si pugeu. Feu-lo caure al cràter abans de 40 segons!']},
     ganxo:{d:'joy',t:['Un mou el ganxo amb el joystick i prem AGAFA! perquè caigui.','Els altres corren amb el joystick. Vigileu l\'ombra!','El ganxo guanya si els agafa tots abans de 40 segons.']},
     tira:{d:'tap',t:['Primer toc: tries la direcció.','Segon toc: tries on caus. La diana gira!','Punts com als dards. Al mig hi ha un forat amb aigua!']},
     volei:{d:'joy',t:['Ves amb el joystick fins a la rodona.','Prem el botó just quan es tanqui l\'anella.','Si remates, apunta amb el joystick. Guanya qui arriba a 5!']},
