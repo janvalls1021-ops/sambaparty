@@ -48,7 +48,7 @@ window.SPNet={BROKERS,
       let k=conns.get(id);
       let V=via.get(id);if(!V)via.set(id,V=new Map());
       /* aquest servidor ha perdut el mòbil: només és fora si tampoc no se'l sent per cap altre camí */
-      if(d.t==='bye'){const n=Date.now(),dc=chan.get(id);V.delete(c);if(k&&k.open&&![...V.values()].some(t=>n-t<12000)&&!(dc&&dc.readyState==='open'&&n-(seen.get(id)||0)<4000)){k.open=false;k.emit('close')}return}
+      if(d.t==='bye'){const n=Date.now(),dc=chan.get(id);V.delete(c);if(d.f)V.clear();/* f: ha tancat la pàgina, és fora segur */if(k&&k.open&&(d.f||![...V.values()].some(t=>n-t<12000)&&!(dc&&dc.readyState==='open'&&n-(seen.get(id)||0)<4000))){k.open=false;k.emit('close')}return}
       seen.set(id,Date.now());V.set(c,Date.now());
       if(!k||!k.open){
         k=mkConn(m=>{const s=JSON.stringify(Object.assign({},m,{u:rid(),n:++num})),dc=chan.get(id),up=cs.filter(c=>c.connected);if(dc&&dc.readyState==='open'&&s.length<15000)try{dc.send(s)}catch(e){}
@@ -93,6 +93,8 @@ window.SPNet={BROKERS,
       const ok=c=>c.connected&&now-(heard.get(c)||0)<7000,o=cs.find(ok);
       if(o&&o!==cl){cl=o;found=true;k.open=true;k.emit('open');direct()}
       const l=!o&&now-ack>7000;if(l!==lost){lost=l;k.emit('lost',l)}};
+    /* en tancar la pàgina avisa la tele, que si no triga fins a 30 s a saber-ho */
+    window.addEventListener('pagehide',()=>cs.forEach(c=>{if(c.connected)try{c.publish(T(code)+'/up/'+id,'{"t":"bye","f":1}',{qos:0})}catch(e){}}));
     const wt=setInterval(watch,1000);
     cs.forEach(c=>c.on('message',(topic,buf)=>{
       if(topic.endsWith('/tv')){if(buf.length)heard.set(c,Date.now());else heard.delete(c)}

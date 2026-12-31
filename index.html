@@ -95,6 +95,10 @@ window.QRIN=/[?&]sala=[^&]{4}(&|$)/.test(location.search)&&!/[?&]proves\b/.test(
 .join .big{font-size:clamp(56px,min(6.6vw,11vh),120px);letter-spacing:.08em;color:var(--coral);margin:6px 0}
 #qr{display:grid;place-items:center;margin:8px auto;width:min(100%,38vh);aspect-ratio:1}
 #qr img,#qr canvas{width:100%;height:100%;border:12px solid #fff;border-radius:12px;image-rendering:pixelated}
+/* algú ha sortit a mitja partida: QR petit a baix a l'esquerra; al cap d'un minut s'encongeix perquè no molesti */
+#fora{position:fixed;left:14px;bottom:70px;z-index:69;width:clamp(150px,13vw,250px);box-sizing:border-box;padding:12px;background:#fff;color:#0b3c5d;border-radius:18px;box-shadow:0 5px 0 rgba(0,0,0,.25);text-align:center;transform-origin:0 100%;animation:foraIn .4s 3s both,foraMini .6s 63s forwards}
+#fora .q img{width:100%!important;height:auto;image-rendering:pixelated}#fora b{display:block;font:400 clamp(18px,1.5vw,28px)/1.15 'Titols',sans-serif;margin:6px 0 2px;overflow-wrap:anywhere}#fora small{display:block;font:800 clamp(13px,1vw,18px)/1.25 Nunito,sans-serif}
+@keyframes foraIn{from{opacity:0}}@keyframes foraMini{to{transform:scale(.5)}}
 #joinUrl{font-size:14px;overflow-wrap:anywhere;opacity:.8}
 .beach{display:flex;flex-direction:column;justify-content:flex-end;gap:clamp(14px,3vh,34px)}
 /* els jugadors, drets a la sorra; els llocs buits només són una marca a terra */
@@ -193,6 +197,7 @@ window.QRIN=/[?&]sala=[^&]{4}(&|$)/.test(location.search)&&!/[?&]proves\b/.test(
 /* entrada amb el QR: només l'espera */
 #pWait{display:none;justify-items:center;gap:14px;text-align:center;padding:14px 0}#pWait i{width:56px;height:56px;border-radius:50%;border:7px solid #d8e3e8;border-top-color:var(--coral);animation:gira .9s linear infinite}@keyframes gira{to{transform:rotate(360deg)}}
 #pJoin.auto>*{display:none}#pJoin.auto>#pWait{display:grid}
+#pQui{display:none;gap:12px;text-align:center}#pJoin.qui:not(.auto)>*{display:none}#pJoin.qui:not(.auto)>#pQui{display:grid}#pQui button{width:100%;min-height:64px;font:400 26px 'Titols',sans-serif;color:#fff;text-shadow:0 1px 3px rgba(11,40,70,.65)}
 .av{background-size:cover;background-position:center}
 #pIn{text-align:center}#pIn button[hidden]{display:none}
 /* mentre es canvia el personatge, la barra de l'amfitrió no ha de tapar «Llest!» */
@@ -214,6 +219,7 @@ body:has(#phone.pick:not([hidden])){padding-bottom:0!important}body:has(#phone.p
     <h1 class="logo" aria-label="SambaParty"><span aria-hidden="true" style="--i:0;--r:-4deg">S</span><span aria-hidden="true" style="--i:1;--r:3deg">a</span><span aria-hidden="true" style="--i:2;--r:-2deg">m</span><span aria-hidden="true" style="--i:3;--r:4deg">b</span><span aria-hidden="true" style="--i:4;--r:-3deg">a</span><span aria-hidden="true" style="--i:5;--r:-4deg">P</span><span aria-hidden="true" style="--i:6;--r:3deg">a</span><span aria-hidden="true" style="--i:7;--r:-2deg">r</span><span aria-hidden="true" style="--i:8;--r:4deg">t</span><span aria-hidden="true" style="--i:9;--r:-3deg">y</span></h1>
     <form class="card" id="pJoin">
       <div id="pWait" role="status"><i></i><h2>Entrant a la sala…</h2></div>
+      <div id="pQui"></div>
       <label for="iCode">Codi de la sala</label>
       <input id="iCode" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="ABCD">
       <button type="submit" id="bJoin">Entrar a la sala</button>
@@ -268,28 +274,28 @@ body:has(#phone.pick:not([hidden])){padding-bottom:0!important}body:has(#phone.p
 (function(){const box=t=>{if(window.__ok)return;let b=document.getElementById('bootErr');if(!b){b=document.createElement('div');b.id='bootErr';b.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;z-index:99;background:#fffdf6;color:#1f2d3d;border:4px solid #1f2d3d;border-radius:16px;padding:12px 14px;font:700 15px/1.35 sans-serif;text-align:center';document.body.appendChild(b)}b.innerHTML=t+'<br><button onclick="location.reload()" style="margin-top:8px;font:800 16px sans-serif;padding:8px 18px;border-radius:12px;border:3px solid #1f2d3d;background:#ffd166">Torna-ho a provar</button>'};
 addEventListener('error',e=>{const s=e.target&&e.target.tagName==='SCRIPT'?e.target.src.split('/').pop().split('?')[0]:null;if(s)box('No s\'ha pogut carregar el joc ('+s+'). Revisa la connexió.');else if(e.message)box('El joc ha fallat en aquest mòbil: '+e.message+' <small>('+String(e.filename||'').split('/').pop()+':'+e.lineno+':'+e.colno+')</small>')},true);
 setTimeout(()=>{if(!window.__ok)box('El joc està tardant molt a carregar. Si no avança, torna-ho a provar.')},25000)})();</script>
-<script src="dit.js?v=1713"></script>
+<script src="dit.js?v=1714"></script>
 <script src="lib/mqtt.min.js"></script>
-<script src="net.js?v=1713"></script>
+<script src="net.js?v=1714"></script>
 <script src="lib/qrcode.min.js"></script>
-<script src="chars.js?v=1713"></script>
+<script src="chars.js?v=1714"></script>
 <script src="lib/three.min.js"></script>
-<script src="audio.js?v=1713"></script>
-<script src="lod.js?v=1713"></script>
-<script src="figures.js?v=1713"></script>
-<script src="persona.js?v=1713"></script>
-<script src="scan.js?v=1713"></script>
-<script src="gestos.js?v=1713"></script>
-<script src="mii3d.js?v=1713"></script>
-<script src="show.js?v=1713"></script>
-<script src="ball.js?v=1713"></script>
+<script src="audio.js?v=1714"></script>
+<script src="lod.js?v=1714"></script>
+<script src="figures.js?v=1714"></script>
+<script src="persona.js?v=1714"></script>
+<script src="scan.js?v=1714"></script>
+<script src="gestos.js?v=1714"></script>
+<script src="mii3d.js?v=1714"></script>
+<script src="show.js?v=1714"></script>
+<script src="ball.js?v=1714"></script>
 <script>/* el tauler només és a la tele: el mòbil que entra pel QR se'l baixa al final, quan ja és a dins */
-{const u='board3d.js?v=1713';if(QRIN)addEventListener('load',()=>setTimeout(()=>{const s=document.createElement('script');s.src=u;document.body.appendChild(s)},6000));else document.write('<script src="'+u+'"><\/script>')}</script>
-<script src="figs.js?v=1713"></script>
-<script src="mg3d.js?v=1713"></script>
-<script src="records.js?v=1713"></script>
-<script src="minigames.js?v=1713"></script>
-<script src="game.js?v=1713"></script>
+{const u='board3d.js?v=1714';if(QRIN)addEventListener('load',()=>setTimeout(()=>{const s=document.createElement('script');s.src=u;document.body.appendChild(s)},6000));else document.write('<script src="'+u+'"><\/script>')}</script>
+<script src="figs.js?v=1714"></script>
+<script src="mg3d.js?v=1714"></script>
+<script src="records.js?v=1714"></script>
+<script src="minigames.js?v=1714"></script>
+<script src="game.js?v=1714"></script>
 <script>
 /* GitHub Pages deixa la pàgina guardada uns minuts: si n'hi ha una de més nova, la baixem i recarreguem (un sol cop) */
 (function(){const cur=(document.querySelector('script[src*="game.js"]').src.match(/v=(\d+)/)||[])[1];
@@ -404,7 +410,7 @@ async function onTV(conn,d){
   if(d.t==='hello'){
     const p=players.find(p=>p.id===d.id);
     if(p){p.conn=conn;p.online=true;conn.send(p.edit&&!started?lobbyMsg(conn):okMsg(p,true));if(p===hostP()){lastHost=p;setTimeout(()=>{try{conn.send({t:'host',mode:HMODE})}catch(e){}},400)}if(p.lastUI)setTimeout(()=>{try{conn.send(Game.back(p))}catch(e){}},300);renderTV();hop(p.id);return}
-    conn.send({t:'lobby',nou:1,taken:taken(),faces:takenFaces(),full:players.length>=MAX,started});
+    conn.send(nouMsg());
   }else if(d.t==='edit'){
     const p=players.find(p=>p.conn===conn);if(!p||started)return;p.edit=true;p.ready=false;conn.send(lobbyMsg(conn));renderTV();
   }else if(d.t==='join'){
@@ -445,7 +451,18 @@ function checkReady(){const on=players.filter(p=>p.online||p.bot),ok=!started&&H
 function hostP(){return players.find(p=>!p.bot&&p.conn)}
 let lastHost=null;function refreshHost(){const h=hostP();if(h===lastHost)return;if(lastHost&&lastHost.conn)try{lastHost.conn.send({t:'host',mode:'none'})}catch(e){}lastHost=h;if(h&&h.conn)setTimeout(()=>{try{h.conn.send({t:'host',mode:HMODE})}catch(e){}},400)}
 let HMODE='lobby';window.hostMode=m=>{HMODE=m;const h=hostP();lastHost=h;if(h&&h.conn)try{h.conn.send({t:'host',mode:m})}catch(e){}};
+/* a mitja partida, qui ha sortit pot tornar: la tele torna a ensenyar el QR i, si el mòbil no el reconeix (un altre navegador o un altre mòbil), tria el seu nom */
+const fora=()=>{const g=Game._G();return started&&!/[?&]prova=/.test(location.search)?players.filter(p=>!p.bot&&!p.online&&(!g||g.players.includes(p))):[]};
+const nouMsg=()=>({t:'lobby',nou:1,taken:taken(),faces:takenFaces(),full:players.length>=MAX,started,fora:fora().map(p=>({id:p.id,name:p.name,color:p.color}))});
+let foraK='';
+function drawFora(){const L=fora(),k=L.map(p=>p.id).join();if(k===foraK)return;foraK=k;
+  conns.forEach(c=>{if(c.open&&!players.some(p=>p.conn===c||p.id===c.id))c.send(nouMsg())}); /* els que esperen al mòbil veuen la llista al dia */
+  let e=$('#fora');if(e)e.remove();if(!L.length||!window.QRCode)return;
+  e=document.createElement('div');e.id='fora';e.setAttribute('role','status');
+  e.innerHTML=`<div class="q"></div><b>${L.map(p=>`<span style="color:${p.color}">●</span> ${esc(p.name)}`).join('<br>')}</b><small>Per tornar, escaneja'm<br>Sala ${esc(window.__room)}</small>`;
+  document.body.appendChild(e);new QRCode(e.firstChild,{text:location.origin+location.pathname+'?sala='+window.__room,width:300,height:300,correctLevel:QRCode.CorrectLevel.M})}
 function renderTV(){
+  drawFora();
   /* cada jugador conserva el seu element: així només cau del cel la primera vegada */
   const box=$('#slots'),dr=[...drafts.values()];
   for(let i=0;i<MAX;i++){
@@ -617,6 +634,9 @@ function startPhone(code){
   /* amb el codi a l'enllaç (QR) s'entra sol a la sala */
   if(AUTO||code.length===4)setTimeout(()=>$('#pJoin').requestSubmit(),200);
 }
+/* torna a la partida com el jugador que era: agafa el seu número i entra com si no hagués marxat */
+$('#pQui').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;myId=b.dataset.id;store.set('sp-id',myId);
+  const J=$('#pJoin');J.classList.remove('qui');J.classList.add('auto');setTimeout(()=>J.classList.remove('auto'),15000);J.requestSubmit()});
 /* en tornar a obrir el mòbil, demanem a la tele que ens torni a enviar la pantalla */
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&conn&&conn.open)try{conn.send({t:'hello',id:myId})}catch(e){}});
 $('#pJoin').addEventListener('submit',e=>{
@@ -666,7 +686,9 @@ function onPhone(d){
     if(AUTO&&!autoSent&&!d.started){autoSent=true;const b=BOTS[5];conn.send({t:'join',id:myId,name:'Jo',face:b.face,look:b.look,color:COLORS[5]});return}
     if(uiN&&d.nou&&!d.started){uiN=0;location.reload();return} /* la tele ha començat una partida nova: tornem a la tria de personatge */
     if(!$('#pIn').hidden)return;
-    if(d.started){phView('pJoin');$('#pJoin').classList.remove('auto');$('#pMsg').textContent='La partida ja ha començat.';$('#bJoin').disabled=false;return}
+    if(d.started){const F=d.fora||[],J=$('#pJoin');phView('pJoin');J.classList.remove('auto');J.classList.toggle('qui',!!F.length);$('#bJoin').disabled=false;
+      $('#pMsg').textContent=F.length?'':'La partida ja ha començat. Si hi jugaves, espera uns segons i sortirà el teu nom.';
+      $('#pQui').innerHTML='<h2>Qui ets?</h2>'+F.map(p=>`<button type="button" data-id="${esc(p.id)}" style="background:${esc(p.color)}">${esc(p.name)}</button>`).join('');return}
     if(d.full){phView('pJoin');$('#pJoin').classList.remove('auto');$('#pMsg').textContent='La sala és plena (màxim 6).';$('#bJoin').disabled=false;return}
     if($('#pPick').hidden)phView('pPick');Creator.lobby();
   }
