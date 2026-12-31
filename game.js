@@ -1050,7 +1050,7 @@ window.Game={preIntro,
     css();
     const box=$('#pGame');if(!box)return;
     for(const q of['#pIn','#pJoin','#pPick'])$(q).hidden=true; /* si el mòbil s'ha recarregat a mitja partida, la pantalla d'entrar no s'ha de quedar a sobre del comandament */box.hidden=false;box.classList.remove('mgp');document.body.classList.add('playing');scrollTo(0,0);
-    const esc1=d.mode==='mg'&&(d.g==='text'||d.g==='word');document.body.classList.toggle('escriu',esc1);document.body.classList.toggle('dret',esc1||d.mode==='mg'&&Minigames.DRETS.includes(d.gi));Dit.screen(d);
+    const esc1=d.mode==='mg'&&(d.g==='text'||d.g==='word');document.body.classList.toggle('escriu',esc1);document.body.classList.toggle('dret',esc1||d.mode==='mg'&&Minigames.DRETS.includes(d.gi));
     {const a=document.activeElement;if(a&&a.tagName==='INPUT'&&!(esc1&&a.id==='txv'))a.blur()} /* tanca bé el teclat abans de treure el camp: si no, a l'iPhone la pantalla pot quedar desplaçada */
     /* capçalera amb la teva cara i el teu nom */
     const me=window.ME_INFO;if(me&&!$('#pHdr')){const c=charOf(me);box.insertAdjacentHTML('beforebegin',`<div id="pHdr" class="card"><span class="hc" style="background:${me.color}">${c?`<img src="${c.round}" alt="">`:''}</span><b>${esc(me.name)}</b><button type="button" id="rfPh" aria-label="Refrescar">↻</button></div>`);$('#rfPh').onclick=()=>location.reload()}

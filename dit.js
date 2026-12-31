@@ -1,12 +1,12 @@
 /* iPhone: el sistema puja una mica cada toc cap a on creu que és «amunt», i això no es pot apagar. Amb el gir bloquejat i el mòbil de costat,
    aquest «amunt» és l'esquerra de qui juga, i tot es detectava a l'esquerra del dit.
    Aquí es corregeix abans que el toc arribi a cap joc: s'atura el toc original i se'n fa un d'igual al lloc bo. Així val per al tauler, els botons, els joysticks i els jocs nous.
-   Quant s'ha de moure es mesura amb 4 tocs mentre s'espera al començament (cada mòbil i cada mà són diferents); fins llavors, un valor prudent */
+   Durant la partida no es demana res: es fa servir un valor prudent o, si el mòbil ha fet la prova ?dit, el que s'hi va mesurar (queda desat al mòbil) */
 (()=>{
-if(!/iP(hone|ad|od)/.test(navigator.userAgent)&&!(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)){window.Dit={screen(){}};return}
+if(!/iP(hone|ad|od)/.test(navigator.userAgent)&&!(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)){window.Dit={};return}
 const KEY='sp-dit',BASE=[0,10],MAX=60,P=[[.3,.35],[.72,.68],[.3,.68],[.72,.35]];
-let C=BASE,done=false,raw=null; /* raw: es mesura, i els tocs han d'arribar tal com són */
-try{const s=JSON.parse(sessionStorage.getItem(KEY));if(Array.isArray(s)&&s.length===2&&s.every(Number.isFinite)){C=s;done=true}}catch(e){}
+let C=BASE,raw=null; /* raw: es mesura, i els tocs han d'arribar tal com són */
+try{const s=JSON.parse(localStorage.getItem(KEY)||sessionStorage.getItem(KEY));if(Array.isArray(s)&&s.length===2&&s.every(Number.isFinite))C=s}catch(e){}
 const turned=()=>document.body.classList.contains('playing')&&!document.body.classList.contains('dret')&&matchMedia('(orientation:portrait)').matches,
   on=()=>!raw&&turned(),at=(x,y)=>document.elementFromPoint(x,y),
   T=new Map(),W=new Map(); /* a quin element va cada dit, i quanta correcció porta, de principi a fi del toc */
@@ -46,9 +46,8 @@ function measure(cb){if(cb)then=cb;if(raw||!turned())return;const box=document.g
     if(Math.hypot(...d)>90)return; /* un toc sense voler */
     R.push(d);if(R.length<P.length){put();return}
     const mid=k=>{const a=R.map(q=>q[k]).sort((x,y)=>x-y);return(a[1]+a[2])/2},m=[mid(0),mid(1)];
-    if(R.filter(q=>Math.hypot(q[0]-m[0],q[1]-m[1])<22).length>=3){C=m.map(v=>Math.max(-MAX,Math.min(MAX,Math.round(v))));try{sessionStorage.setItem(KEY,JSON.stringify(C))}catch(_){}}
-    done=true;setTimeout(()=>{stop();if(then)then();then=null},250)},{passive:false});
+    if(R.filter(q=>Math.hypot(q[0]-m[0],q[1]-m[1])<22).length>=3){C=m.map(v=>Math.max(-MAX,Math.min(MAX,Math.round(v))));try{localStorage.setItem(KEY,JSON.stringify(C))}catch(_){}}
+    setTimeout(()=>{stop();if(then)then();then=null},250)},{passive:false});
   box.parentNode.appendChild(L)}
-/* es mesura un sol cop, mentre es mira la tele; si comença un torn o un joc, no hi fa nosa i es torna a provar a la propera espera */
-window.Dit={get c(){return C},measure,screen(d){if(done)return;if(d.mode==='watch'&&!d.skip)measure();else stop()}};
+window.Dit={get c(){return C},measure};
 })();
