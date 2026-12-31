@@ -2711,7 +2711,7 @@ async function memory(list){
 /* =============== LA MÀQUINA DE GANXO: un contra tots. El sol porta el ganxo i els altres són els peluixos de dins, que corren perquè no els agafi =============== */
 /* HX, HZ: meitat de l'amplada i de la fondària; Y: alçada del ganxo; SP: metres per segon dels peluixos; VG: del ganxo; VJ: del ganxo amb el joystick a fons; FRE: quant frena empènyer peluixos; R: fins on agafa, segons quants n'hi ha a dins;
    sense límit d'intents, només el temps (ho vol en Jan); CAU: segons que triga a caure; CX, CZ: mida del forat dels premis (cantonada de davant a l'esquerra) */
-const GANXO={HX:7.6,HZ:4.1,Y:8.3,SECS:40,SP:3.9,VG:7.5,VJ:6.2,FRE:.55,R:[1.3,1.3,1.07,1.25,1.5,1.6],CAU:.55,CX:2.5,CZ:2.3};
+const GANXO={HX:7.6,HZ:4.1,Y:8.3,SECS:40,SP:3.9,VG:7.5,VJ:6.2,FRE:.55,R:[1.3,1.3,1.1,1.25,1.34,1.42],CAU:.5,CX:2.5,CZ:2.3};
 /* qui juga sol: qui ha caigut a la casella (p.mgSol) o, a la sala de proves, un cop cadascú (amb un sol mòbil, un cop tu i un cop un bot). A l'enllaç, &soc=peluix o &soc=ganxo fixa el paper de qui juga amb mòbil */
 let SOLN=0;const solOf=list=>{let s=list.find(p=>p.mgSol);if(!s){const h=list.filter(p=>!p.bot),b=list.filter(p=>p.bot),soc=new URLSearchParams(location.search).get('soc'),L=soc==='peluix'&&b.length?b:h.length>1||soc==='ganxo'&&h.length?h:[...h,...b.slice(0,1)];s=L[SOLN++%L.length];s.mgSol=1}return s};
 /* caputxa de peluix: orelles d'ós, costura al mig i l'etiqueta del color del jugador */
@@ -2788,7 +2788,7 @@ async function ganxo(list){
   /* ---- bots ---- */
   const B={t:1,q:null,ex:0,ez:0,h:0};
   const pensaSol=dt=>{if(G.s!=='lliure')return;const L=lliures();if(!L.length)return;
-    if(!B.q||B.q.s!=='dins'){B.q=L.map(c=>[c,Math.hypot(c.x-G.x,c.z-G.z)*.5-L.filter(o=>o!==c&&Math.hypot(o.x-c.x,o.z-c.z)<1.7).length*2.5+rnd(0,2)]).sort((a,b)=>a[1]-b[1])[0][0];B.t=rnd(1.2,3.4);const a=rnd(0,TAU),r=rnd(0,1.05);B.ex=Math.cos(a)*r;B.ez=Math.sin(a)*r;B.h=rnd(.25,.75)}
+    if(!B.q||B.q.s!=='dins'){B.q=L.map(c=>[c,Math.hypot(c.x-G.x,c.z-G.z)*.5-L.filter(o=>o!==c&&Math.hypot(o.x-c.x,o.z-c.z)<1.7).length*2.5+rnd(0,2)]).sort((a,b)=>a[1]-b[1])[0][0];B.t=rnd(1.1,3);const a=rnd(0,TAU),r=rnd(0,1.05);B.ex=Math.cos(a)*r;B.ez=Math.sin(a)*r;B.h=rnd(.2,.55)}
     const c=B.q;[G.tx,G.tz]=lim(c.x+c.vx*B.h+B.ex,c.z+c.vz*B.h+B.ez);B.t-=dt;if(B.t<=0&&Math.hypot(G.x-G.tx,G.z-G.tz)<.7){B.q=null;deixa()}};
   const pensa=(c,dt)=>{c.th-=dt;const cau=G.s==='cau'||G.s==='va',dx=c.x-G.x,dz=c.z-G.z,d=Math.hypot(dx,dz)||.01;c.al=cau?(c.al||0)+dt:0;
     if(c.th<=0){c.th=rnd(.5,1.3);let k=0;do{c.wx=rnd(-HX+1,HX-1);c.wz=rnd(-HZ+1,HZ-1)}while(k++<20&&(dins(c.wx,c.wz,1)||Math.hypot(c.wx-G.x,c.wz-G.z)<3));c.qt=Math.random()<.22}
