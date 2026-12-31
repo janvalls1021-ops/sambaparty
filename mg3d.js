@@ -2988,9 +2988,9 @@ async function allau(list){
 
 /* =============== EL POP ENFADAT: un contra tots. El sol és un pop gegant i tria al mòbil quina fusta del rai vol trencar; els altres hi corren amb el joystick. Qui és a la fusta quan cau el tentacle, a l'aigua. Si en queda un de dret als 40 segons, guanyen ells =============== */
 /* W: costat d'una fusta; AV: segons que la fusta es veu fosca abans del cop; CD: segons entre cop i cop, segons quants corren (al final va més de pressa, fins a FI vegades); REG: segons que triga a tornar a surar una fusta trencada; VP: metres per segon dels que corren */
-const POPE={W:3,SECS:40,AV:1,CD:[2.3,2.3,2.3,1.8,1.4,1.25],FI:.7,REG:6.5,VP:4.6};
+const POPE={W:3,SECS:40,AV:.82,CD:[1.95,1.95,1.95,1.55,1.35,1.36],FI:.7,REG:7,VP:4.6};
 async function popEnfadat(list){
-  const THREE=T(),kit=K(),{W,SECS,AV,FI,REG,VP}=POPE,PR0=MG3D.q<1,sol=solOf(list),pug=list.filter(p=>p!==sol),n=pug.length,CD=POPE.CD[n]||1.25,SC=sol.color||'#ff5a5f',HB2=W*2,PZ=-11.5,
+  const THREE=T(),kit=K(),{W,SECS,AV,FI,REG,VP}=POPE,PR0=MG3D.q<1,sol=solOf(list),pug=list.filter(p=>p!==sol),n=pug.length,CD=POPE.CD[n]||1.36,SC=sol.color||'#ff5a5f',HB2=W*2,PZ=-11.5,
     st=stage({shadow:17,sky:'#6cc6ee',fov:32,fog:[70,210],sun:[-13,28,14]}),{S,C}=st,fx=sparks(S);
   const cx=i=>((i&3)-1.5)*W,cz=i=>((i>>2)-1.5)*W,V=(x,y,z)=>new THREE.Vector3(x,y,z);
   /* ---- el mar, amb escuma al voltant del rai i del pop ---- */
@@ -3063,11 +3063,11 @@ async function popEnfadat(list){
   A.listen((p,d)=>{if(p===sol){if(d.a==='pica')pica(+d.v|0);return}const c=of.get(p);if(c&&d.a==='mv'&&Array.isArray(d.v)&&isFinite(d.v[0])&&isFinite(d.v[1])){c.jx=clamp(+d.v[0],-1,1);c.jz=clamp(+d.v[1],-1,1)}});
   /* ---- bots ---- */
   const veins=i=>[[-1,0],[1,0],[0,-1],[0,1]].map(([a,b])=>{const c=(i&3)+a,r=(i>>2)+b;return c<0||c>3||r<0||r>3?-1:r*4+c}).filter(i=>i>=0),sort=i=>veins(i).filter(j=>F[j].s===0).length;
-  let bt=.8;const botSol=dt=>{if(cd>0)return;bt-=dt;if(bt>0)return;bt=rnd(.05,.45);const L=vius();if(!L.length)return;
+  let bt=.8;const botSol=dt=>{if(cd>0)return;bt-=dt;if(bt>0)return;bt=rnd(.03,.25);const L=vius();if(!L.length)return;
       /* busca el que té menys sortides o els que van junts; de vegades li talla el pas en lloc d'anar-hi de dret */
       const c=L.map(c=>{const i=cel4(c.x,c.z);return[i,sort(i)-L.filter(o=>cel4(o.x,o.z)===i).length*1.5+rnd(0,2)]}).sort((a,b)=>a[1]-b[1])[0];if(c[0]<0)return;const v=veins(c[0]).filter(j=>F[j].s===0);pica(Math.random()<.25&&v.length?pick(v):F[c[0]].s?(v.length?pick(v):-1):c[0])},
     botCorre=(c,dt)=>{const i=cel4(c.x,c.z);if(i<0)return;const h=HT.find(h=>h.i===i&&!h.p);
-      if(h){if(c.vist!==h){c.vist=h;c.rk=rnd(.22,.6);c.err=Math.random()<.07}c.rk-=dt;if(c.rk<=0&&!c.err&&(c.wf===i||!ferm(c.wf)||F[c.wf].s)){const v=veins(i).filter(j=>F[j].s===0);if(v.length)c.wf=v.map(j=>[j,sort(j)+rnd(0,1.5)]).sort((a,b)=>b[1]-a[1])[0][0]}}
+      if(h){if(c.vist!==h){c.vist=h;c.rk=rnd(.16,.36);c.err=Math.random()<.04}c.rk-=dt;if(c.rk<=0&&!c.err&&(c.wf===i||!ferm(c.wf)||F[c.wf].s)){const v=veins(i).filter(j=>F[j].s===0);if(v.length)c.wf=v.map(j=>[j,sort(j)+rnd(0,1.5)]).sort((a,b)=>b[1]-a[1])[0][0]}}
       else{if(F[c.wf].s&&c.wf!==i)c.wf=i;if((c.th-=dt)<0){c.th=rnd(1,2.8);const v=veins(i).filter(j=>F[j].s===0).map(j=>[j,sort(j)+rnd(0,2)]).sort((a,b)=>b[1]-a[1]);if(v.length&&v[0][1]>sort(i))c.wf=v[0][0]}}
       const o=((c.k%3)-1)*.55,dx=cx(c.wf)+o-c.x,dz=cz(c.wf)+((c.k&1)-.5)*.7-c.z,d=Math.hypot(dx,dz);const k=d<.15?0:Math.min(1,d*1.5);c.jx=d?dx/d*k:0;c.jz=d?dz/d*k:0};
   const step=dt=>{tt+=dt;if(run)rt+=dt;xoc*=Math.exp(-dt*7);riu=Math.max(0,riu-dt);if(cd>0&&(cd-=dt)<=0)avisa();if(run&&sol.bot)botSol(dt);
