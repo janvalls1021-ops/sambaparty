@@ -16,8 +16,8 @@ const pose=(p,k,ms=2800)=>{if(window.Board3D&&Board3D.pose)Board3D.pose(p,k,ms)}
 /* 3 zones de 20 caselles: platja, jungla i muntanya. X = camí estret vora el precipici */
 /* sense cofre. Cada zona amb bons i dolents equilibrats; res de dolent just després de l'ogre;
    el duel de la muntanya on s'hi cau de veritat (després de la cova tothom tira des del mateix lloc) */
-const LAYOUT='SNNANZNRNINTNNDNNJNN'+'NNYLNJNTNHNWNUNINENN'+'ANINXNNDNENRNNQNNIKF'; /* abans del cim: OVNI i −6 */
-/* duels: si sou 3 o menys, d'1 contra 1; si sou 4, 5 o 6, sempre per equips (mai 1 contra 1) */
+const LAYOUT='SNNANZNRNINNNNDNNJNN'+'NNYLNJNTNHNWNUNINENN'+'ANINXNNDNENRNNQNNIKF'; /* abans del cim: OVNI i −6 */
+/* duels: si sou 3 o menys, d'1 contra 1; si sou 4, 5 o 6, sempre per equips (mai 1 contra 1). Aquests jocs només surten aquí, mai a les rondes (ho vol en Jan) */
 const EQUIP=['corda','cec','kart','volei','tira','comba'];
 /* 1 contra tots: qui cau a la casella U juga sol contra la resta (amb 2 jugadors, és un duel normal) */
 const UNS=['ganxo','allau','pop'];
@@ -689,10 +689,12 @@ async function contraTots(p,others){
    Qui hi cau tria joc i companys (o els deixa a l'atzar). Si guanya el seu equip, +5 per a ells i −5 per als rivals */
 async function duelEquips(p,others){
   const tria=async(title,L)=>{ui(p,'pick',{title,opts:L.map(c=>({id:c.id,name:c.name}))});const v=await waitAct(p,'pick',()=>pickR(L).id,Infinity);ui(p,'watch',{msg:'Mira la tele!'});return L.find(c=>c.id===v)||L[0]};
-  const opts=Minigames.GAMES.filter(g=>EQUIP.includes(g.id)&&!g.proves);
+  /* 3 per triar; el que ja s'ha triat no torna a sortir fins que han sortit tots (al final en poden quedar menys de 3) */
+  const tots=Minigames.GAMES.filter(g=>EQUIP.includes(g.id)&&!g.proves);if(tots.every(g=>G.eqs.includes(g.id)))G.eqs=[];
+  const opts=freshOpts(tots,new Set(G.eqs));
   say('Duel per equips!',p.name+' tria joc i companys');
   center(`<div class="toy" style="padding:24px 30px;text-align:center;pointer-events:auto"><div class="ttl" style="font-size:42px">Duel per equips!</div><div style="font-weight:800;margin:6px 0 16px">${esc(p.name)} tria el joc. Si guanya el seu equip: +5 per a ells i −5 per als rivals</div>${gameCards(opts)}</div>`);
-  const g=await tria('Tria el joc del duel',opts);center('');
+  const g=await tria('Tria el joc del duel',opts);center('');G.eqs.push(g.id);
   /* companys: qui hi ha caigut els tria d'un en un o ho deixa a l'atzar; a la tele, cada triat salta al seu costat */
   let R=[...others];const A=[p],mida=R.length===5&&['corda','volei','tira','comba'].includes(g.id)?3:2,fig=x=>`<div class="tqF" id="tq-${x.id}">${figOf(x)}<b>${esc(x.name)}</b></div>`;
   center(`<div class="tq${others.length>3?' tq6':''}"><div class="ttl" id="tqT">${esc(p.name)} tria equip!</div><div class="tqR"><div class="tqA">${fig(p)}${'<i></i>'.repeat(mida-1)}</div><div class="tqB">${R.map(fig).join('')}</div></div></div>`);
@@ -732,7 +734,7 @@ const SAVE='sp-partida',SAVEPH='sp-partida-fotos';let KEEPS=false,LEAVE=false;
 addEventListener('beforeunload',e=>{if(KEEPS&&!LEAVE){e.preventDefault();e.returnValue=''}});
 const PF=['id','char','name','face','look','color','bot','pos','beatX','inV','burn','st','mgDau','cecR'];
 function save(order,i){if(!KEEPS)return;try{localStorage.setItem(SAVE,JSON.stringify({v:1,t:Date.now(),room:window.__room||'',n:G.players.length,round:G.round,order:order?order.map(p=>p.id):null,i:i||0,
-  players:G.players.map(p=>Object.fromEntries(PF.map(k=>[k,p[k]]))),gates:GATES.map(q=>({need:q.need,open:q.open})),hist:G.hist,played:[...G.played],uns:G.uns}))}catch(e){console.warn('no es pot desar la partida',e)}}
+  players:G.players.map(p=>Object.fromEntries(PF.map(k=>[k,p[k]]))),gates:GATES.map(q=>({need:q.need,open:q.open})),hist:G.hist,played:[...G.played],uns:G.uns,eqs:G.eqs}))}catch(e){console.warn('no es pot desar la partida',e)}}
 /* al saló de la fama només hi compten les partides amb dues persones o més */
 const deVeres=()=>G.players.filter(p=>!p.bot).length>1;
 function saveClear(){KEEPS=false;try{localStorage.removeItem(SAVE);localStorage.removeItem(SAVEPH)}catch(e){}}
@@ -1016,8 +1018,8 @@ window.Game={preIntro,
     css();
     G={players,round:0,winner:null};
     const sp=Math.max(0,Math.min(LAST,parseInt(new URLSearchParams(location.search).get('pos')||'0',10)||0));
-    players.forEach(p=>{p.pos=sp;p.dice=null;p.st={luck:0,wins:0,last:0,vol:0,back:0,fwd:0,duel:0,dob:0}});G.hist=[players.map(p=>p.pos)];G.played=new Set();G.uns=[];
-    if(back){players.forEach(p=>{const q=back.players.find(x=>x.id===p.id);PF.slice(7).forEach(k=>p[k]=q[k])});G.round=back.round-1;G.hist=back.hist;G.played=new Set(back.played);G.uns=Array.isArray(back.uns)?back.uns.filter(id=>UNS.includes(id)):[];back.gates.forEach((q,i)=>{GATES[i].need=q.need;GATES[i].open=q.open});G.res=back}
+    players.forEach(p=>{p.pos=sp;p.dice=null;p.st={luck:0,wins:0,last:0,vol:0,back:0,fwd:0,duel:0,dob:0}});G.hist=[players.map(p=>p.pos)];G.played=new Set();G.uns=[];G.eqs=[];
+    if(back){players.forEach(p=>{const q=back.players.find(x=>x.id===p.id);PF.slice(7).forEach(k=>p[k]=q[k])});G.round=back.round-1;G.hist=back.hist;G.played=new Set(back.played);G.uns=Array.isArray(back.uns)?back.uns.filter(id=>UNS.includes(id)):[];G.eqs=Array.isArray(back.eqs)?back.eqs.filter(id=>EQUIP.includes(id)):[];back.gates.forEach((q,i)=>{GATES[i].need=q.need;GATES[i].open=q.open});G.res=back}
     /* ?prova=joc: s'hi va de dret, sense muntar l'illa, que no es veu */
     {const q=new URLSearchParams(location.search),j=q.get('prova');if(j&&!q.has('cine'))for(;;)await this.playTest(players,j)}
     let el=$('#game');
