@@ -16,7 +16,7 @@ const pose=(p,k,ms=2800)=>{if(window.Board3D&&Board3D.pose)Board3D.pose(p,k,ms)}
 /* 3 zones de 20 caselles: platja, jungla i muntanya. X = camí estret vora el precipici */
 /* sense cofre. Cada zona amb bons i dolents equilibrats; res de dolent just després de l'ogre;
    el duel de la muntanya on s'hi cau de veritat (després de la cova tothom tira des del mateix lloc) */
-const LAYOUT='SNNANZNRNINNNNDNNJNN'+'NNYLNJNTNHNWNUNINENN'+'ANINXNNDNENRNNQNNIKF'; /* abans del cim: OVNI i −6 */
+const LAYOUT='SNNANZNRNINNNNDNNJNN'+'NNYLNJUTNHNWNNNINENN'+'ANINXNNDNENRNNQNNIKF'; /* abans del cim: OVNI i −6. La U és on menys s'hi cau (simulat, ~0,2 cops per partida): ho vol en Jan */
 /* duels: si sou 3 o menys, d'1 contra 1; si sou 4, 5 o 6, sempre per equips (mai 1 contra 1). Aquests jocs només surten aquí, mai a les rondes (ho vol en Jan) */
 const EQUIP=['corda','cec','kart','tira','comba'];
 /* 1 contra tots: qui cau a la casella U juga sol contra la resta (amb 2 jugadors, és un duel normal) */
