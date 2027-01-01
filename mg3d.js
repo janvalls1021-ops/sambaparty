@@ -224,8 +224,8 @@ async function cegues(list){
 
 /* =============== SALTA AMUNT =============== */
 /* PERF: mitja amplada de la zona del mig (part de la plataforma); PUJA: quant més fort se salta per cada salt perfecte seguit, fins a MAXP; COET: segons d'empenta;
-   CAU: quant es baixa en caure (50 = 1 m); FUIG: des d'on hi ha plataformes que desapareixen en trepitjar-les, i quantes */
-const SALTA={PERF:.22,PUJA:.06,MAXP:5,COET:.6,CAU:400,FUIG:[4000,.3]};
+   FUIG: des d'on hi ha plataformes que desapareixen en trepitjar-les, i quantes */
+const SALTA={PERF:.22,PUJA:.06,MAXP:5,COET:.6,FUIG:[4000,.3]};
 async function salta(list){
   const THREE=T(),secs=40,n=list.length,CW=300,G=1500,JUMP=820,SPR=1400,k=1/34,st=stage({}),{S,C}=st,R1=A.rng(Math.floor(Math.random()*1e9)),pl=[{y:20,x:150,w:120,t:'n'}];
   /* les plataformes bones mai estan a més d'un salt */
@@ -267,8 +267,8 @@ async function salta(list){
       a.vy=q.spring?SPR:JUMP*(1+SALTA.PUJA*Math.min(SALTA.MAXP,a.pf));if(q.t==='f'){a.br.add(i);a.fx.burst(X(q.x),Y(q.y),.4,12,['#c79bff','#8f6bff','#ffffff'],1);A.sfx('swap')}if(q.spring)A.sfx('whoosh');
       if(q.rocket&&!a.rk.has(i)){a.rk.add(i);a.boost=SALTA.COET;A.sfx('whoosh')}break}
     a.best=Math.max(a.best,a.y);a.cam+=(Math.max(a.cam,a.y)-a.cam)*Math.min(1,dt*6);
-    if(a.y<a.cam-330){/* es torna unes quantes plataformes més avall, i els cristalls hi tornen a ser */
-      let b=0;for(let j=0;j<a.lp&&pl[j].y<=pl[a.lp].y-SALTA.CAU;j++)if(pl[j].t==='n')b=j;a.lp=b;a.br.clear();if(a.pf){a.pf=0;combo(a)}const q=pl[b];a.y=q.y+30;a.x=px(q,tt);a.vy=JUMP*.6;a.cam=a.y;a.tg=null;A.sfx('bad')}};
+    if(a.y<a.cam-330){/* es torna a la plataforma des d'on havia saltat (ho vol en Jan), i els cristalls hi tornen a ser */
+      a.br.clear();if(a.pf){a.pf=0;combo(a)}const q=pl[a.lp];a.y=q.y+30;a.x=px(q,tt);a.vy=JUMP*.6;a.cam=a.y;a.tg=null;A.sfx('bad')}};
   /* les posicions es calculen un sol cop per fotograma, i per a cada jugador només es dibuixa el tros de món que veu */
   S.matrixWorldAutoUpdate=false;S.updateMatrixWorld(true);let lead=null,lt=0;
   const draw=dt=>{pl.forEach(q=>{if(q.t==='m')q.m.position.x=X(px(q,tt));if(q.r)q.r.rotation.y=tt*2});
@@ -1844,7 +1844,7 @@ async function castellers(list){
   const W0=2.5,xTop=(c,t)=>c.X+c.amp*Math.sin(t*W0+c.i),xRope=(c,t)=>c.xc+CAST.AMP*c.side*Math.cos((t-c.t0)/c.P*TAU),cap=c=>.3+.15*Math.min(c.N,10) /* fins on se'n va el de dalt de tot quan la torre és a punt de caure */,perOf=k=>PR0?CAST.PER[0]:Math.max(CAST.PMIN,lerp(CAST.PER[0],CAST.PER[1],(k-1)/(CAST.PIS-2)));
   const hang=c=>{const t=now();c.mode='swing';c.t0=t;c.xc=c.X*.7;c.P=perOf(c.N);c.side*=-1;if(!c.L[c.N])c.mes(c.N);const q=c.h=c.L[c.N];q.g.visible=true;q.pose='hang';q.d=0;
     if(c.p.bot){/* el bot espera que passi pel mig (de vegades deixa passar una volta) i s'equivoca una mica en el temps */const go=clamp(-c.cp*c.lean/(CAST.EMP*CAST.PES[pes(c.N)]*UP(c.N+1)),-.4,.4),f=u=>xRope(c,t+u)-xTop(c,t+u)-go;let w=Math.random()<.2?1:0,a=f(.35);c.bt=t+c.P;for(let u=.36;u<c.P*2;u+=.01){const b=f(u);if(a*b<=0&&!w--){c.bt=t+u;break}a=b}c.bt+=(Math.random()+Math.random()+Math.random()-1.5)*c.sk}};
-  const drop=(c,tm)=>{if(c.mode!=='swing'||tm<c.t0+.12)return;const t=now();c.mode='fall';c.e=xRope(c,tm)-xTop(c,tm);c.f0=t;c.fx=xRope(c,t);c.h.pose='fall';A.sfx('hop')};
+  const drop=(c,tm)=>{if(c.mode!=='swing'||tm<c.t0+.12)return;const t=now();c.mode='fall';c.e=xRope(c,tm)-xTop(c,tm);/* la caiguda comença quan s'ha tocat, no quan n'arriba l'avís: si no, sembla que caigui tard */c.f0=Math.max(tm,t-.1);c.fr=t;c.fx=xRope(c,t);c.h.pose='fall';A.sfx('hop')};
   const crash=c=>{c.best=Math.max(c.best,c.N);const un=!PR0&&run&&c.tr===1&&fiT-now()>5; /* encara té la segona torre */c.mode='rag';c.out=true;c.done=!un;c.top=0;c.shake=.5;c.cr=now();const d=Math.sign(Math.abs(c.lean)>=100?c.lean:c.e||0)||1,sl=A.shuffle(Array.from({length:Math.max(12,c.N+1)},(_,k)=>[(k%4-1.5)*1.08+((k/4|0)%2?.3:-.1),[-1.3,.2,1.6][k/4|0]??1.7-1.5*(k/4|0)]));c.m.spr.material.map='sad';
     c.rag=c.L.slice(0,c.N+(c.h?1:0)).map((q,k,a)=>{const p=q.g.position,y=p.y;q.pose='fall';return{q,x:p.x,y,z:p.z,r:q.g.rotation.z,tx:k?sl[k][0]:rnd(-.4,.4),tz:k?sl[k][1]-.4:2.2,dl:(a.length-1-k)*.045,T:.32+Math.sqrt(y/9),sp:k>1?-d*TAU*(k>5?2:1):0,ry:rnd(-.6,.6)}});c.h=null;if(un)c.again=c.cr+Math.max(...c.rag.map(r=>r.dl+r.T))+.7;
     A.sfx('crash');say(c,Math.abs(c.lean)>=100?'Massa inclinat!':'No l\'ha tocat!','#ff8a80',1.8);if(!PR0&&!un){A.mg(c.p,{g:'buzz'});A.mg(c.p,{g:'msg',msg:`S'ha ensorrat! El teu millor castell: ${pis(c.best)}. Mira la tele`})}else A.mg(c.p,{g:'buzz'})};
@@ -1888,7 +1888,7 @@ async function castellers(list){
         q.pose=k<c.N-1||c.cor?'hold':k===PIS-1?'ala':'free';q.g.position.set(xk[k],y,0);q.g.rotation.z=-a;q.step(dt,t,un);y+=H*Math.cos(a)-q.d}
       c.ty=y;
       if(c.h){const g=c.h.g;if(c.mode==='swing'){const w=t-c.t0,x=xRope(c,t),k=ease(Math.min(1,w/.3));g.position.set(x,y+1.05+(1-k)*3.5,0);g.rotation.z=x*.06;c.rx=x;c.ry=0}
-        else if(c.mode==='fall'){const u=Math.min(1,(t-c.f0)/.3),k=ease(Math.min(1,u*1.6));g.position.set(lerp(c.fx,xTop(c,t)+c.e,k),y+1.05*(1-u*u),0);g.rotation.z*=1-Math.min(1,dt*12);if(u>=1){landed(c)}}
+        else if(c.mode==='fall'){const u=Math.min(1,(t-c.f0)/.25),k=ease(Math.min(1,(t-c.fr)/.07));g.position.set(lerp(c.fx,xTop(c,t)+c.e,k),y+1.05*(1-u*(.5+.5*u)),0);g.rotation.z*=1-Math.min(1,dt*12);if(u>=1){landed(c)}}
         else if(c.mode==='miss'){const u=(t-c.ms)/.5,k=Math.min(1,u);g.position.set(c.mp[0]+c.mp[2]*.9*k,c.mp[1]*(1-k*k)+(u>1?Math.max(0,Math.sin((u-1)*5)*.3*(u<1.63)):0),1.5*k);g.rotation.z*=1-Math.min(1,dt*8);
           if(u>=1&&!c.on){c.on=1;c.h.pose='sit';fx.burst(c.g.position.x+g.position.x,.15,1.5,4,PUF,.6);A.sfx('hop')}if(u>=2.4){g.visible=false;c.h=null;c.mode='wait';c.next=t}}
         if(c.h)c.h.step(dt,t,1)}}
