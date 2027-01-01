@@ -4,7 +4,7 @@
 'use strict';
 /* músiques en fitxers a audio/: tauler, minijoc i victoria (en bucle) i entrada i classificacio (curtes).
    Si un fitxer no hi és, sona la cançó d'abans (music.mp3) al tauler i res als minijocs. VOL: volum de cada peça */
-const BGV=.01,VOL={menu:.25,tauler:.25,minijoc:.25,'minijoc-calma1':.2,'minijoc-calma2':.2,'minijoc-accio':.2,victoria:.3,entrada:.45,classificacio:.45},AU={};let curV=BGV,want=null,held=false;
+const BGV=.01,VOL={menu:.25,tauler:.25,minijoc:.25,'minijoc-calma1':.2,'minijoc-calma2':.2,'minijoc-accio':.2,prova:.2,victoria:.3,entrada:.45,classificacio:.45},AU={};let curV=BGV,want=null,held=false;
 function fade(a,to,done,ms){if(!a)return;clearInterval(a._ft);const from=a.volume,t0=performance.now(),d=ms||1500;a._ft=setInterval(()=>{const k=Math.min(1,(performance.now()-t0)/d);a.volume=Math.max(0,Math.min(1,from+(to-from)*k));if(k>=1){clearInterval(a._ft);if(done)done()}},40)}
 const fadeBgm=(to,done,ms)=>fade(window.__bgm,to,done,ms);
 /* carrega una sola vegada; cb(null) si el fitxer no existeix */
@@ -16,7 +16,7 @@ function track(n){if(n==='tauler')n='menu'; /* de moment, a l'illa sona la matei
   if(!a){if(n==='victoria')return; /* sense fitxer de victòria, segueix la que sonava */
     if(n==='tauler'){el=AU.music||(AU.music=new Audio('audio/music.mp3'));v=BGV}else el=null}
   const old=window.__bgm;if(old&&old!==el)fade(old,0,()=>old.pause(),900);window.__bgm=el;curV=v;if(!el)return;
-  el.loop=true;if(el!==old){if(n!=='menu')el.currentTime=0;el.volume=0}if(on&&musicOn!==false&&!held){el.play().catch(()=>{});fade(el,v)}})}
+  el.loop=true;if(el!==old){if(n!=='menu')el.currentTime=0;el.playbackRate=1;el.volume=0}if(on&&musicOn!==false&&!held){el.play().catch(()=>{});fade(el,v)}})}
 let ctx=null,master=null,fx=null,mus=null,lp=null,on=true,musicOn=true,timer=null;
 function ac(){
   if(!ctx){
@@ -119,7 +119,7 @@ const MES={};function lliure(f){const a=ffGet(f);if(!VARIA.has(f)||a.paused||a.e
 function ff(e){if(!on)return;const a=lliure(e[0]);if(VARIA.has(e[0])){a.preservesPitch=false;a.playbackRate=.93+Math.random()*.14}a.currentTime=0;a.volume=e[1];a.play().catch(()=>{})}
 window.Sfx={
   /* música de fons a l'illa: la cançó, fluixeta i en bucle */
-  start(){ac();track('tauler')},
+  start(){ac();track('tauler');get('prova',()=>{})},
   warm(){ac()}, /* obrir l'àudio atura la pantalla 0,3 s: es fa mentre hi ha el cartell de càrrega */
   /* canvia la música de fons amb un fos: 'menu', 'tauler', 'minijoc', 'victoria' o null (silenci) */
   track,

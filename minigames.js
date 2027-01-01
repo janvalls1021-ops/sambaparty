@@ -881,6 +881,7 @@ function setStage(g,list){MG3D.id=g.id;
 /* pantalla d'explicació. A l'esquerra corre el joc de debò, en petit, i tothom el pot provar amb el mòbil tantes vegades com vulgui;
    quan tots han premut «Estic llest!» la prova s'atura i comença la partida. No compta cap punt */
 async function readyScreen(g,list,rec){
+  if(window.Sfx)Sfx.track(g.id==='corda'?null:'prova'); /* música de la prova; a la corda no, que s'ha de sentir el tambor */
   const h=HOW[g.id]||{d:'tap',t:[g.desc]},sol=list.find(p=>p.mgSol);/* als d'1 contra tots, les regles diuen qui va sol: {…} és el text si encara no se sap */aPunt().then(()=>{if(!over&&window.Sfx&&Sfx.jingle)Sfx.jingle('entrada')});
   if(!$('#demoCss')){const st=document.createElement('style');st.id='demoCss';st.textContent=DEMO_CSS;document.head.appendChild(st)}
   const ready=new Set(),M=$('#mg'),B=$('#board');
@@ -1219,7 +1220,7 @@ window.Minigames={irisWarm,
          Als jocs per equips, l'última imatge de la cinemàtica es queda fins llavors, i es passa a la targeta de cop */
       let rs;if(r0!=='skip'){rs=await readyScreen(g,list,ctx.records);if(fi)aPunt().then(fi);else iris(false);r0=await Promise.race([rs.done,skipP]);rs.close(r0!=='skip')}
       if(r0!=='skip'){mgAll(list,{g:'msg',msg:'Comença la partida! Mira la tele'})}
-      if(r0!=='skip'&&window.Sfx&&Sfx.mg)Sfx.mg(g.id); /* la música del minijoc comença quan es comença a jugar */
+      if(window.Sfx&&Sfx.mg)r0==='skip'?Sfx.track(null):Sfx.mg(g.id); /* la música del minijoc comença quan es comença a jugar */
       if(r0!=='skip')setStage(g,list);
       if(r0!=='skip'){if(ctx.records)RECG=[g.id,list];const run=g.run(list).catch(e=>{if(e!==SKIP){console.error('minijoc',g.id,e);halt()}return'skip'}) ; /* un minijoc que falla es salta: no pot aturar la festa */
         rs.obre();ranked=await Promise.race([run,skipP])}else ranked='skip';

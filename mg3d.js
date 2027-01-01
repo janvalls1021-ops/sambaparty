@@ -733,7 +733,6 @@ async function cadires(list){
   const pad=()=>live().forEach(c=>{c.jx=c.jz=0;A.mg(c.p,{g:'golf'})});
   const order=[];hud();setup(n-1);
   A.listen((p,d)=>{const c=of.get(p);if(c&&d.a==='mv'&&Array.isArray(d.v)){c.jx=clamp(+d.v[0]||0,-1,1);c.jz=clamp(+d.v[1]||0,-1,1)}});
-  if(MG3D.q<1&&window.Sfx&&!window.__bgm)Sfx.mg('cadires'); /* a la sala de proves no hi ha cap música posada */
   try{
     cadires.st=st;music(false);pad();await count(st,tick); /* comença en silenci: es posen a voltar quan sona la música */
     for(let r=1;;r++){
