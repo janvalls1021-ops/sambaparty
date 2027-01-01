@@ -131,8 +131,8 @@ window.Sfx={
   toggle(){on=!on;if(ac())master.gain.value=on?.8:0;if(window.__bgm){if(on&&musicOn!==false&&!held)window.__bgm.play().catch(()=>{});else window.__bgm.pause()}return on},
   /* true: música del tauler; false: la del minijoc */
   music(v){track(v?'tauler':null)},
-  /* música de cada minijoc, quan comença a jugar-se: el drac i la corda (hi ha el tambor) en silenci; els altres, una de les dues cançons a l'atzar */
-  mg(id){track(id==='drac'||id==='corda'?null:'minijoc-calma'+(1+Math.floor(Math.random()*2)))},
+  /* música de cada minijoc, quan comença a jugar-se: el drac i la corda (hi ha el tambor) en silenci; els de moure's, la d'acció; els altres, una de les dues tranquil·les a l'atzar */
+  mg(id){track(id==='drac'||id==='corda'?null:['salta','cegues','punys','gel','cadires','pica','kart','tira','comba','ganxo','allau','pop'].includes(id)?'minijoc-accio':'minijoc-calma'+(1+Math.floor(Math.random()*2)))},
   /* talla la música en sec (true) i la torna a engegar on era (false): cadires musicals */
   hold(v){held=v;const a=window.__bgm;if(!a)return;if(v)a.pause();else if(on&&musicOn!==false){a.play().catch(()=>{});fade(a,curV,null,60)}},
   /* canvia la velocitat (1 = normal) i el volum de la música sense aturar-la: trampes de cadires musicals */
