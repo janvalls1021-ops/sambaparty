@@ -2716,11 +2716,11 @@ async function ganxo(list){
   const P0=[...cs].sort((a,b)=>(b.s==='dins'?1e9:b.out)-(a.s==='dins'?1e9:a.out)).map(c=>c.p),ord=W?[sol,...P0]:[...P0,sol];ord.forEach(p=>{const w=(p===sol)===W;p.mgLabel=w?'Guanya':'Perd';if(!PR0)p.mgDau=w?[6,6]:[6]});
   await results(st,ord.map(p=>({p,txt:((p===sol)===W?'★ ':'')+p.mgRes,n:(p===sol)===W?1:2})),PR0?1800:4000,tic);return Object.assign(ord,{team:true})}
 
-/* =============== L'ALLAU: un contra tots. El sol, un gegant, camina de costat amb el joystick i TIRA! un tronc pel carril on és; un cop, a mitja partida, li surt a les mans una roca que tapa dos carrils; els altres pugen sols i canvien de carril amb dues fletxes. Quan pugen, ell recula; quan tomba el primer, avança. Si el fan caure al cràter abans de 40 segons, guanyen ells =============== */
-/* CY, CB: alçada de la càmera i metres per darrere; TY, TD: on mira; L: metres que se l'ha de fer recular; DG: metres entre el gegant i qui va primer, sempre els mateixos (així hi ha el mateix temps per esquivar a baix que a dalt); LW: amplada d'un carril; AN: pendent; VU: metres per segon pujant, segons quants pugen; VL: dels troncs; VR: de la roca; ENR: metres que es cau; CD: segons entre tronc i tronc, segons quants pugen; PRE: segons que el tronc vola abans de tocar terra; VG: metres per segon del gegant de costat; ROCA: a quin segon surt la roca; PREM: segons abans d'hora que ja val prémer el botó */
-const ALLAU={L:24,DG:14,LW:2.9,AN:.62,SECS:40,VU:[.8,.8,.67,.64,.63,.62],VL:14,VR:8.5,ENR:6,CD:[.6,.6,.42,.3,.27,.24],PRE:.28,CY:7.4,CB:11.8,TY:2.7,TD:8.5,VG:13,ROCA:16,PREM:.3};
+/* =============== L'ALLAU: un contra tots. El sol, un gegant, camina de costat amb el joystick i TIRA! un tronc pel carril on és; els altres pugen sols i canvien de carril amb dues fletxes. Quan pugen, ell recula; quan tomba el primer, avança. Si el fan caure al cràter abans de 40 segons, guanyen ells =============== */
+/* CY, CB: alçada de la càmera i metres per darrere; TY, TD: on mira; L: metres que se l'ha de fer recular; DG: metres entre el gegant i qui va primer, sempre els mateixos (així hi ha el mateix temps per esquivar a baix que a dalt); LW: amplada d'un carril; AN: pendent; VU: metres per segon pujant, segons quants pugen; VL: dels troncs; ENR: metres que es cau; CD: segons entre tronc i tronc, segons quants pugen; PRE: segons que el tronc vola abans de tocar terra; VG: metres per segon del gegant de costat; PREM: segons abans d'hora que ja val prémer el botó */
+const ALLAU={L:24,DG:14,LW:2.9,AN:.62,SECS:40,VU:[.8,.8,.67,.64,.63,.62],VL:14,ENR:6,CD:[.6,.6,.42,.3,.27,.24],PRE:.28,CY:7.4,CB:11.8,TY:2.7,TD:8.5,VG:13,PREM:.3};
 async function allau(list){
-  const THREE=T(),kit=K(),{L,DG,LW,AN,SECS,VL,VR,ENR,PRE,VG,ROCA,PREM}=ALLAU,PR0=MG3D.q<1,sol=solOf(list),pug=list.filter(p=>p!==sol),n=pug.length,CD=ALLAU.CD[n]||.44,VU=ALLAU.VU[n]||.71,SC=sol.color||'#ff5a5f',HW=LW*2,LR=L+DG,
+  const THREE=T(),kit=K(),{L,DG,LW,AN,SECS,VL,ENR,PRE,VG,PREM}=ALLAU,PR0=MG3D.q<1,sol=solOf(list),pug=list.filter(p=>p!==sol),n=pug.length,CD=ALLAU.CD[n]||.44,VU=ALLAU.VU[n]||.71,SC=sol.color||'#ff5a5f',HW=LW*2,LR=L+DG,
     st=stage({shadow:33,sky:'#6fc3f0',fov:46,fog:[60,150],sun:[-13,30,15]}),{S,C}=st,fx=sparks(S),H=new THREE.Group();H.rotation.x=AN;S.add(H);{const q=[0,(LR*.5)*Math.sin(AN),-(LR*.5)*Math.cos(AN)];st.sun.target.position.set(...q);st.sun.position.set(q[0]-13,q[1]+30,q[2]+15);S.add(st.sun.target)}
   /* tot el que és al pendent va dins de H: x de costat, y cap enfora, z=-d (d: metres pujats). on() ho passa al món */
   const sA=Math.sin(AN),cA=Math.cos(AN),on=(x,y,d)=>[x,y*cA+d*sA,y*sA-d*cA],lx=i=>(i-1.5)*LW;
@@ -2764,7 +2764,7 @@ async function allau(list){
   for(const[x,y,z,s]of[[-34,30,-62,4],[36,34,-66,4.6],[-15,43,-80,3.4],[20,47,-84,3]])cloud(S,x,y,z,s);
   /* banderes: el color i el número de cada carril, com als botons del mòbil */
   const BN=['#3a86ff','#ffc93c','#2ea84f','#ff6fae'].map((c,i)=>{const g=new THREE.PlaneGeometry(1.75,1.2,10,1);g.translate(.875,0,0);const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({side:THREE.DoubleSide,map:canvasTex(256,176,(g,w,h)=>{g.fillStyle=c;g.fillRect(0,0,w,h);g.fillStyle='rgba(255,255,255,.28)';g.fillRect(0,0,w,14);g.fillRect(0,h-14,w,14);g.font='400 128px "Titols",sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=16;g.strokeStyle='#1f2d3d';g.lineJoin='round';g.strokeText(i+1,w/2,h/2+8);g.fillStyle='#fff';g.fillText(i+1,w/2,h/2+8)})})),q=on(lx(i)-.75,0,LR+.7),P=kit.Part();P.add(cyl(.09,.11,3,8),'#8a5a34',[q[0],q[1]+1.2,q[2]]);P.add(kit.ball(10,8),'#ffd34d',[q[0],q[1]+2.76,q[2]],{s:.17});S.add(P.mesh());m.position.set(q[0]+.06,q[1]+2.02,q[2]);S.add(m);return m});
-  /* llum al carril on caurà el tronc, del color del gegant; amb la roca en fa dos d'amplada */
+  /* llum al carril on caurà el tronc, del color del gegant */
   const MC=new THREE.Mesh(new THREE.PlaneGeometry(1,7),new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-3,map:canvasTex(64,256,(g,w,h)=>{const q=g.createLinearGradient(0,0,0,h);q.addColorStop(0,SC);q.addColorStop(1,SC+'00');g.fillStyle=q;g.fillRect(0,0,w,h);g.fillStyle='#fff';for(const y of[40,95,150]){g.globalAlpha=.85*(1-y/210);g.beginPath();g.moveTo(8,y);g.lineTo(32,y+30);g.lineTo(56,y);g.lineTo(56,y+16);g.lineTo(32,y+46);g.lineTo(8,y+16);g.fill()}})}));MC.rotation.x=-Math.PI/2;H.add(MC);
   /* ---- qui tira, enorme, al mig del camí: recula quan pugen i avança quan tomba el primer ---- */
   const geg=actor(S,A.charOf(sol),{bare:1}),GS=3.5;geg.g.scale.setScalar(GS);let tir=0,enf=0,cara=0;
@@ -2775,13 +2775,12 @@ async function allau(list){
       P.add(geoOf(p,null,ix),(x,y,z)=>{const a=Math.atan2(y,z);return a>.7&&a<2.1&&Math.sin(x*5)>-.35?at(ramp('#4f8f3a','#86c552'),.5+.4*Math.sin(x*9)):at(ramp('#4f301c','#7d4e2c','#a56d40'),.5+.5*Math.sin(a*7+Math.sin(x*3)))});
       for(const s of[-1,1])for(const[q,c,o]of[[.55,'#c08a50',0],[.47,'#f0cf97',.012],[.34,'#d6a566',.024],[.27,'#f0cf97',.036],[.12,'#c08a50',.048]])P.add(new THREE.CircleGeometry(q,20),c,[s*(LT/2+o),0,0],{r:[0,s*Math.PI/2,0],flat:1});
       P.add(kit.tube([[.35,.4,0,.17],[.45,.85,.05,.13],[.62,1.05,.1,.12]],{seg:8,sub:3}),'#7d4e2c');P.add(new THREE.CircleGeometry(.12,10),'#f0cf97',[.63,1.07,.1],{r:[-1.1,.5,0]});P.add(kit.tube([[-.5,-.35,.25,.15],[-.6,-.75,.45,.11]],{seg:8,sub:3}),'#6b4024');return P.mesh()})(),
-    rG=(()=>{const P=kit.Part(),g=new THREE.IcosahedronGeometry(1,3),p=g.attributes.position,f=(x,y,z)=>Math.sin(x*3.1+y*2.2)+Math.sin(z*3.4-x*1.7)+Math.sin(y*3.9+z*2);for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),e=Math.abs(f(x,y,z)),s=1+.05*f(x*1.7,y*1.7,z*1.7)-(e<.3?.08:0);p.setXYZ(i,x*s,y*s,z*s)}g.computeVertexNormals();P.add(g,(x,y,z)=>{const e=Math.abs(f(x,y,z));return e<.2?'#ffd34d':e<.36?'#ff7a1f':at(ramp('#3a2c38','#65505c','#8b737a'),.45+.4*Math.sin(x*5+z*4))},[0,0,0],{s:[LW*.93,1.95,1.95],flat:1});return P.mesh()})(),
-    TR=[],pool={t:[],r:[]};let id=0;
-  const fes=k=>{const b=k==='r'?rG:tG,m=new THREE.Mesh(b.geometry,b.material);m.castShadow=m.receiveShadow=true;m.position.y=-60;H.add(m);return m},nou=k=>pool[k].pop()||fes(k);
+    TR=[],pool=[];let id=0;
+  const fes=()=>{const m=new THREE.Mesh(tG.geometry,tG.material);m.castShadow=m.receiveShadow=true;m.position.y=-60;H.add(m);return m},nou=()=>pool.pop()||fes();
   /* ja hi són des del principi, sota terra: crear-los o pujar-los a la gràfica a mitja partida faria estrebades */
-  for(let i=0;i<10;i++)pool.t.push(fes('t'));pool.r.push(fes('r'));
+  for(let i=0;i<10;i++)pool.push(fes());
   /* el tronc que el gegant té a les mans */
-  const ma=new THREE.Mesh(tG.geometry,tG.material);ma.castShadow=true;S.add(ma);const mr=new THREE.Mesh(rG.geometry,rG.material);mr.castShadow=true;S.add(mr);
+  const ma=new THREE.Mesh(tG.geometry,tG.material);ma.castShadow=true;S.add(ma);
   /* pols: boles que s'inflen i s'encongeixen */
   const NP=70,PO=Array.from({length:NP},()=>({t:1,x:0,y:0,d:0,vx:0,vy:0,s:0})),po=new THREE.InstancedMesh(kit.ball(9,7),new THREE.MeshLambertMaterial({color:'#f0d3a8',transparent:true,opacity:.5,depthWrite:false}),NP),M4=new THREE.Matrix4();let ip=0;po.frustumCulled=false;H.add(po);
   const pols=(x,y,d,n,s)=>{for(let i=0;i<n;i++){const o=PO[ip=(ip+1)%NP];o.t=0;o.x=x+rnd(-.9,.9);o.y=y;o.d=d+rnd(-.3,.3);o.vx=rnd(-1.2,1.2);o.vy=rnd(.8,2.4);o.s=s*rnd(.45,.95)}};
@@ -2793,37 +2792,36 @@ async function allau(list){
   /* ---- marcador ---- */
   st.add(`<div class="scb">${cs.map((c,i)=>`<div class="pill" id="ax${i}" style="font-size:24px">${A.headHTML(c.p,50)}<span></span></div>`).join('')}</div>`);
   st.add(`<div class="pill" id="axs" style="right:112px;top:20px;font-size:24px;background:${SC};color:#fff">${A.headHTML(sol,54)}<span></span></div>`);
-  let tt=0,rt=0,run=false,cd=0,roca=1,rm=0,nt=0,xoc=0,fi=null,cau=0,tomb=0,gua=null,gd=DG,gv=0;
+  let tt=0,rt=0,run=false,cd=0,xoc=0,fi=null,cau=0,tomb=0,gua=null,gd=DG,gv=0;
   const hud=()=>{cs.forEach((c,i)=>{const e=$('#ax'+i),v=Math.max(0,Math.floor(c.d))+' m';if(e&&c.tx!==v){c.tx=v;e.lastElementChild.textContent=v}});const e=$('#axs'),v='Cràter a '+Math.max(0,Math.ceil(LR-gd))+' m';if(e&&e.tx!==v){e.tx=v;e.lastElementChild.textContent=v}};
-  const avisa=()=>raw(sol,{al:run&&cd<=0?1:0}),G={x:0,vx:0,jx:0,prem:0,w:-1,t:0},on4=()=>clamp(Math.round(G.x/LW+(rm?1:1.5)),0,rm?2:3);/* on4: carril on és; amb la roca, el de l'esquerra dels dos que tapa */
-  const tira=()=>{if(!run||cd>0)return;const l=on4(),r=rm;if(r)rm=0;nt++;cd=CD*(r?1.4:1);tir=.4;A.sfx(r?'rumble':'whoosh');TR.push({id:++id,l,r,x:G.x,x0:G.x,x1:r?(lx(l)+lx(l+1))/2:lx(l),w:r?LW:LW/2,d:gd-.8,g0:gd,y:7.5,t:0,rot:0,m:nou(r?'r':'t')});avisa()},
+  const avisa=()=>raw(sol,{al:run&&cd<=0?1:0}),G={x:0,vx:0,jx:0,prem:0,w:-1,t:0},on4=()=>clamp(Math.round(G.x/LW+1.5),0,3);/* on4: carril on és */
+  const tira=()=>{if(!run||cd>0)return;const l=on4();cd=CD;tir=.4;A.sfx('whoosh');TR.push({id:++id,l,x:G.x,x0:G.x,x1:lx(l),d:gd-.8,g0:gd,y:7.5,t:0,rot:0,m:nou()});avisa()},
     pas=(c,k)=>{if(c.s!=='puja'||fi)return;const l=clamp(c.l+k,0,3);if(l!==c.l){c.l=l;if(!c.p.bot)A.sfx('hop')}};
   A.listen((p,d)=>{if(p===sol){if(d.a==='fire'){if(run)G.prem=PREM}else if(d.a==='mv'&&Array.isArray(d.v)&&isFinite(d.v[0]))G.jx=clamp(+d.v[0],-1,1);return}const c=of.get(p);if(c&&d.a==='pas')pas(c,+d.v<0?-1:1)});
   /* ---- bots ---- */
-  const toca=(o,l)=>o.r?l===o.l||l===o.l+1:l===o.l,perill=(c,l)=>{let b=9;for(const o of TR)if(toca(o,l)&&o.d>c.d-.9)b=Math.min(b,(o.d-c.d)/((o.r?VR:VL)+VU)+Math.max(0,PRE-o.t));return b};
+  const toca=(o,l)=>l===o.l,perill=(c,l)=>{let b=9;for(const o of TR)if(toca(o,l)&&o.d>c.d-.9)b=Math.min(b,(o.d-c.d)/(VL+VU)+Math.max(0,PRE-o.t));return b};
   let bt=rnd(.3,.6);const botSol=dt=>{const Q=cs.filter(c=>c.s==='puja');if(!Q.length){G.jx=0;return}
       /* tria a qui tira i hi va caminant, com una persona */
       if((G.t-=dt)<0||G.w<0){G.t=rnd(.3,.6);const c=Q.map(c=>[c,c.d+rnd(0,7)+Q.filter(o=>o!==c&&o.l===c.l).length*3]).sort((a,b)=>b[1]-a[1])[0][0];G.w=c.l;if(Math.random()<.3)G.w=clamp(G.w+(Math.random()<.5?-1:1),0,3)}
-      const dx=clamp(lx(G.w),rm?-LW:-9,rm?LW:9)-G.x;G.jx=Math.abs(dx)>.5?Math.sign(dx):0;if(cd>0){bt=rnd(.02,.2);return}if(Math.abs(dx)<1&&(bt-=dt)<0){G.prem=PREM;G.t=0}},
+      const dx=lx(G.w)-G.x;G.jx=Math.abs(dx)>.5?Math.sign(dx):0;if(cd>0){bt=rnd(.02,.2);return}if(Math.abs(dx)<1&&(bt-=dt)<0){G.prem=PREM;G.t=0}},
     botPuja=(c,dt)=>{if(c.s!=='puja')return;const o=TR.filter(o=>toca(o,c.l)&&o.d>c.d-.5).sort((a,b)=>a.d-b.d)[0];
       if(o){if(c.vist!==o.id){c.vist=o.id;c.rk=rnd(.24,.62);c.err=Math.random()<.1}c.rk-=dt;if(c.rk<=0&&!c.err){const k=[-1,1].filter(k=>c.l+k>=0&&c.l+k<4).map(k=>[k,perill(c,c.l+k)+rnd(0,.25)]).sort((a,b)=>b[1]-a[1])[0];if(k[1]>perill(c,c.l)){pas(c,k[0]);c.rk=.25}}}
       else if((c.th-=dt*(on4()===c.l?2:1))<0){c.th=rnd(1.5,4);const k=Math.random()<.5?-1:1;if(perill(c,clamp(c.l+k,0,3))>1.2)pas(c,k)}};
   const step=dt=>{tt+=dt;if(run)rt+=dt;xoc*=Math.exp(-dt*7);tir=Math.max(0,tir-dt);enf=Math.max(0,enf-dt);if(cd>0&&(cd-=dt)<=0)avisa();
     if(run&&sol.bot)botSol(dt);
     /* el gegant camina de costat, també durant el compte enrere; en deixar el joystick es posa al mig del carril */
-    if(!fi){const l=on4(),m=rm?(lx(l)+lx(l+1))/2:lx(l),v=Math.abs(G.jx)>.1?G.jx*VG:clamp((m-G.x)*9,-VG,VG);G.vx+=(v-G.vx)*Math.min(1,dt*16);G.x=clamp(G.x+G.vx*dt,lx(0),lx(3));
-      if(roca&&!rm&&cd<=0&&(PR0?nt>=4:rt>=ROCA)){roca=0;rm=1;A.sfx('rumble')}G.prem=Math.max(0,G.prem-dt);if(G.prem>0&&cd<=0){G.prem=0;tira()}}else G.vx=0;
-    for(let i=TR.length-1;i>=0;i--){const o=TR[i],R0=o.r?1.8:.55;o.t+=dt;if(o.t<PRE){const k=o.t/PRE;o.x=lerp(o.x0,o.x1,k);o.d=lerp(o.g0-.8,o.g0-3,k);o.y=lerp(7.5,R0,k*k)}else{const v=o.r?VR:VL;if(o.y!==R0){o.y=R0;o.x=o.x1;pols(o.x,.1,o.d,o.r?12:5,o.r?1:.6);xoc=Math.max(xoc,o.r?1:.35);A.sfx(o.r?'crash':'cop')}o.d-=v*dt;o.rot+=v/R0*dt;{const a=o.vj||0,b=o.vj=a+v*dt*1.15;if(Math.floor(a/Math.PI)!==Math.floor(b/Math.PI)){pols(o.x,.1,o.d,o.r?6:3,o.r?.8:.45);if(o.r)xoc=Math.max(xoc,.7)}}if(o.d<-9){o.m.position.y=-60;pool[o.r?'r':'t'].push(o.m);TR.splice(i,1);continue}}
-      if(run&&o.t>=PRE)for(const c of cs)if(c.s==='puja'&&c.inv<=0&&Math.abs(c.d-o.d)<(o.r?1.7:.8)&&Math.abs(c.x-o.x)<o.w+.1){c.s='rod';c.t=0;c.f=0;c.d0=c.d;c.log=o;c.gir=0;c.a0=-.9;c.rr=o.r?2:.95;c.ry=R0;c.lv=o.r?VR:VL;c.lr=R0;pols(c.x,.6,c.d,6,.6);c.hits++;tomb++;enf=1;xoc=Math.max(xoc,.7);A.sfx('bad');fx.burst(...on(c.x,1,c.d),8,['#e2b98c','#ffffff','#8a5530'],.9);A.mg(c.p,{g:'buzz'})}}
+    if(!fi){const m=lx(on4()),v=Math.abs(G.jx)>.1?G.jx*VG:clamp((m-G.x)*9,-VG,VG);G.vx+=(v-G.vx)*Math.min(1,dt*16);G.x=clamp(G.x+G.vx*dt,lx(0),lx(3));
+      G.prem=Math.max(0,G.prem-dt);if(G.prem>0&&cd<=0){G.prem=0;tira()}}else G.vx=0;
+    for(let i=TR.length-1;i>=0;i--){const o=TR[i],R0=.55;o.t+=dt;if(o.t<PRE){const k=o.t/PRE;o.x=lerp(o.x0,o.x1,k);o.d=lerp(o.g0-.8,o.g0-3,k);o.y=lerp(7.5,R0,k*k)}else{if(o.y!==R0){o.y=R0;o.x=o.x1;pols(o.x,.1,o.d,5,.6);xoc=Math.max(xoc,.35);A.sfx('cop')}o.d-=VL*dt;o.rot+=VL/R0*dt;{const a=o.vj||0,b=o.vj=a+VL*dt*1.15;if(Math.floor(a/Math.PI)!==Math.floor(b/Math.PI))pols(o.x,.1,o.d,3,.45)}if(o.d<-9){o.m.position.y=-60;pool.push(o.m);TR.splice(i,1);continue}}
+      if(run&&o.t>=PRE)for(const c of cs)if(c.s==='puja'&&c.inv<=0&&Math.abs(c.d-o.d)<.8&&Math.abs(c.x-o.x)<LW/2+.1){c.s='rod';c.t=0;c.f=0;c.d0=c.d;c.log=o;c.gir=0;c.a0=-.9;c.rr=.95;c.ry=R0;c.lv=VL;c.lr=R0;pols(c.x,.6,c.d,6,.6);c.hits++;tomb++;enf=1;xoc=Math.max(xoc,.7);A.sfx('bad');fx.burst(...on(c.x,1,c.d),8,['#e2b98c','#ffffff','#8a5530'],.9);A.mg(c.p,{g:'buzz'})}}
     /* el gegant segueix qui va primer: recula de seguida (mai no s'hi acosten més de DG) i torna a baixar més a poc a poc */
     {const v=clamp(cs.reduce((a,c)=>Math.max(a,c.d),0)+DG-gd,-2.6*dt,4*dt);gd+=v;gv+=(v/Math.max(dt,.001)-gv)*Math.min(1,dt*8)}
     for(const c of cs){c.inv=Math.max(0,c.inv-dt);const dx=lx(c.l)+c.of-c.x;c.vx=dx*Math.min(1,dt*17)/Math.max(dt,.001);c.x+=c.vx*dt;
       if(c.s==='rod'){c.t+=dt;if(c.f<1){/* baixa enganxat al tronc */c.d-=c.lv*dt;c.gir+=c.lv/c.lr*dt;if(c.d<=Math.max(0,c.d0-ENR)){c.d=Math.max(Math.min(0,c.d0),c.d0-ENR);c.f=1;c.t=0;A.sfx('boing')}}else if(c.f<2){if(c.t>.38){c.f=2;c.t=0;pols(c.x,.1,c.d,6,.5)}}else if(c.t>.3){c.s='puja';c.inv=.7}}
-      else if(run){if(c.p.bot)botPuja(c,dt);c.d+=VU*dt;c.top=Math.max(c.top,c.d);if(c.d>=L){if(PR0){c.d=0;c.top=0;c.inv=1;A.sfx('coin')}else if(!gua){c.d=L;c.s='dalt';gua=c}}}}
-    if(PR0&&!roca&&!rm&&!TR.some(o=>o.r)){roca=1;nt=0}};
+      else if(run){if(c.p.bot)botPuja(c,dt);c.d+=VU*dt;c.top=Math.max(c.top,c.d);if(c.d>=L){if(PR0){c.d=0;c.top=0;c.inv=1;A.sfx('coin')}else if(!gua){c.d=L;c.s='dalt';gua=c}}}}};
   /* ---- dibuix ---- */
   let cam=0;const draw=dt=>{lt.offset.y+=dt*.1;Board3D.foc.t.value=tt;
-    for(const o of TR){o.m.position.set(o.x,o.y+(o.t>PRE?Math.abs(Math.sin(o.vj||0))*(o.r?.22:.42):0),-o.d);o.m.rotation.set(o.rot,0,o.r?0:.05*Math.sin(o.vj||0));o.m.scale.setScalar(o.t<PRE?lerp(o.r?1:1.45,1,o.t/PRE):1)}
+    for(const o of TR){o.m.position.set(o.x,o.y+(o.t>PRE?Math.abs(Math.sin(o.vj||0))*.42:0),-o.d);o.m.rotation.set(o.rot,0,.05*Math.sin(o.vj||0));o.m.scale.setScalar(o.t<PRE?lerp(1.45,1,o.t/PRE):1)}
     PO.forEach((o,i)=>{o.t+=dt*1.5;const k=Math.min(1,o.t),s=k<1?o.s*Math.sin(Math.PI*Math.sqrt(k)):0;o.x+=o.vx*dt;o.y+=o.vy*dt*(1-k);po.setMatrixAt(i,M4.makeScale(s,s*.85,s).setPosition(o.x,o.y,-o.d))});po.instanceMatrix.needsUpdate=true;
     BN.forEach((m,i)=>{const p=m.geometry.attributes.position;for(let j=0;j<p.count;j++){const x=p.getX(j);p.setZ(j,Math.sin(x*3.2-tt*5+i)*.16*x)}p.needsUpdate=true;m.geometry.computeVertexNormals()});
     cs.forEach((c,i)=>{const w=fi==='pug',r=c.s==='rod',g=c.g,q=c.a.m.spr,R=c.a.m.root;c.a.pose(w&&cau>2.1?'win':r||fi==='sol'?'sad':'');q.bum=0;delete q.ball;
@@ -2841,8 +2839,8 @@ async function allau(list){
       geg.m.spr.ball=win?null:q>0?b=>b.arms.forEach((a,i)=>{if(!(b.fix&&i))a.rotation.set(-tt*13+(i?Math.PI:0),0,(i?1:-1)*.7)}):alca;
       if(tomba>.75&&!st.xof){st.xof=1;A.sfx('splash');xoc=1;fx.burst(...on(G.x,1.5,LR+2.6),60,['#ff7a1f','#ffd64a','#ff4a1f'],3.4)}geg.step(dt,fi?0:Math.min(2.4,Math.abs(gv)*1.6+Math.abs(G.vx)*.4));if(Math.abs(gv)>.3&&(tt*2.2|0)!==st.pg){st.pg=tt*2.2|0;pols(G.x+(st.pg%2?1.3:-1.3),.4,gd-.4,2,.7)}
       /* el tronc nou li puja a les mans quan ja en pot tirar un altre */
-      const pu=ease(clamp(1-Math.max(0,cd)/(CD*.4),0,1));ma.visible=!fi&&tir<=0&&pu>.02&&!rm;mr.visible=!fi&&tir<=0&&!!rm;ma.scale.setScalar(1.45*lerp(.5,1,pu));{const h=mans();if(h){ma.position.set(h.x,h.y+1,h.z+.3);mr.position.set(h.x,h.y+1.9,h.z+.3)}}ma.rotation.set(.3,0,.05*Math.sin(tt*4));mr.rotation.set(tt*.6,0,0);
-      {const l=on4();MC.visible=!fi;MC.position.set(rm?(lx(l)+lx(l+1))/2:lx(l),.3,-(gd-5));MC.scale.x=rm?LW*1.9:LW*.72;MC.material.opacity=cd<=0?.85:.4}}
+      const pu=ease(clamp(1-Math.max(0,cd)/(CD*.4),0,1));ma.visible=!fi&&tir<=0&&pu>.02;ma.scale.setScalar(1.45*lerp(.5,1,pu));{const h=mans();if(h)ma.position.set(h.x,h.y+1,h.z+.3)}ma.rotation.set(.3,0,.05*Math.sin(tt*4));
+      {MC.visible=!fi;MC.position.set(lx(on4()),.3,-(gd-5));MC.scale.x=LW*.72;MC.material.opacity=cd<=0?.85:.4}}
     hud();fx.step(dt);
     /* la càmera va darrere de l'últim i puja amb ells, però sempre amb el gegant a dalt */
     const mn=run||fi?cs.reduce((a,c)=>Math.min(a,c.d),99):0,mx=cs.reduce((a,c)=>Math.max(a,c.d),0),cd0=fi==='pug'?L+4:mn;/* si cau, s'hi acosta */cam+=(clamp(cd0,0,fi==='pug'?L+4:L-3)-cam)*(1-Math.exp(-dt*(fi?3.2:1.7)));const e=clamp(1.78/C.aspect,1,1.5),[a,b,c]=on(0,ALLAU.CY*e,cam-ALLAU.CB*e),t=on(0,ALLAU.TY,cam+ALLAU.TD);
