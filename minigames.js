@@ -889,7 +889,7 @@ async function readyScreen(g,list,rec){
   /* sota la prova hi ha el vídeo del joc (o l'exemple animat): es veu mentre carrega, o si la prova fallés */
   const mr=rec&&window.Records&&Records.DEF[g.id]&&(Records.load().g[g.id]||[])[0]; /* el rècord a batre */
   I.innerHTML=`<div class="icard"><div class="iban">${esc(g.name)}</div>${mr?`<div class="irec"><small>🏆 Rècord:</small><b>${esc(mr.n)}</b><span>${esc(Records.txt(g.id,mr))}</span></div>`:''}
-    <div class="irow"><div class="ivid"><div class="demo">${demoHTML(h.d)}</div>${['golf','cadires','pica','talla','corda','castellers','cec','kart','volei','tira','comba','ganxo','allau','pop'].includes(g.id)?'':`<video src="mgv/${g.id}.mp4?v=1" autoplay muted loop playsinline></video>`}</div><div class="irules">${h.t.map((x,i)=>`<div class="irule"><b>${i+1}</b><span>${esc(x.replace(/\{(.+?)\}/,(_,q)=>sol?sol.name:q))}</span></div>`).join('')}</div></div>
+    <div class="irow"><div class="ivid"><div class="demo">${demoHTML(h.d)}</div>${['golf','cadires','pica','talla','corda','castellers','cec','kart','tira','comba','ganxo','allau','pop'].includes(g.id)?'':`<video src="mgv/${g.id}.mp4?v=1" autoplay muted loop playsinline></video>`}</div><div class="irules">${h.t.map((x,i)=>`<div class="irule"><b>${i+1}</b><span>${esc(x.replace(/\{(.+?)\}/,(_,q)=>sol?sol.name:q))}</span></div>`).join('')}</div></div>
     <div class="ifoot"><div class="iplayers">${pl()}</div><div class="ihint">${DRETS.includes(g.id)?'📱 Poseu el mòbil dret. ':'Al mòbil: '} 🎮 Provar-ho i, quan ho tingueu clar,<span class="illest">👍 Estic llest!</span><small id="iquants"></small></div><button id="rdGo" class="ibtn">Començar ja</button></div></div>`;
   B.appendChild(I);const v=I.querySelector('video');if(v)v.onerror=()=>v.remove();
   const bd=document.createElement('div');bd.id='ibadge';bd.textContent='🎮 PROVA · no compta';B.appendChild(bd);
@@ -993,7 +993,6 @@ const GAMES=[
   {id:'castellers',icon:'🧍',name:'Castellers',desc:'Deixa caure els castellers, compensa la torre i aixeca el castell més alt',color:'#c2303c',run:J3.castellers},
   {id:'cec',icon:'🔦',name:'El cec i el guia',desc:'Un corre a les fosques i l\'altre el guia cridant amb el mapa al mòbil',color:'#4b3f9e',run:J3.cec},
   {id:'kart',icon:'🏎️',name:'Cotxe boig',desc:'Per parelles: un condueix i l\'altre llança plàtans i cocos',color:'#ff7a3d',run:J3.kart},
-  {id:'volei',icon:'🏐',name:'Vòlei platja',desc:'Per equips: rebeu i remateu just quan es tanqui l\'anella',color:'#f2b134',run:J3.volei},
   {id:'tira',icon:'🎯',name:'Tiraxines',desc:'Per equips: surts volant i has de caure en picat a una diana de dards gegant que gira',color:'#2ba9cd',run:J3.tira},
   {id:'comba',icon:'🤸',name:'Salta la corda',desc:'Per equips: tots a la mateixa corda superllarga! Salteu i aguanteu més que els altres',color:'#ff8a2b',run:J3.comba,proves:1},
   {id:'ganxo',icon:'🧸',name:'La màquina de ganxo',desc:'1 contra tots: un porta el ganxo i els altres són els peluixos',color:'#e23d4b',run:J3.ganxo},
@@ -1176,7 +1175,7 @@ let last=[],timers=new Set();
 /* quins minijocs tenen gràcia amb n jugadors: amb 5 o 6, Salta amunt parteix massa la pantalla; amb 2, els de grup no funcionen */
 /* Castellers, fins a 4 */
 /* els d'equips només surten a la casella de duel, i els d'1 contra tots a la seva: mai a les rondes */
-const fits=(g,n)=>!g.proves&&!['ganxo','allau','pop','corda','cec','kart','volei','tira','comba'].includes(g.id)&&!(n>4&&['salta','castellers'].includes(g.id))&&!(n<3&&['mentider','dibuixa'].includes(g.id))&&!(n<4&&g.id==='cadires');
+const fits=(g,n)=>!g.proves&&!['ganxo','allau','pop','corda','cec','kart','tira','comba'].includes(g.id)&&!(n>4&&['salta','castellers'].includes(g.id))&&!(n<3&&['mentider','dibuixa'].includes(g.id))&&!(n<4&&g.id==='cadires');
 /* desa els rècords de la partida i, si algú ha batut el millor de tots, ho anuncia a la tele i al seu mòbil */
 async function newRecord(g,list){
   let r=null;try{r=await Records.add(g.id,list,charOf)}catch(e){console.error('rècords',e)}if(!r)return;
@@ -1202,7 +1201,7 @@ window.Minigames={irisWarm,
     const g=forced?GAMES.find(x=>x.id===forced)||GAMES[0]:pool[Math.floor(Math.random()*pool.length)];
     list.forEach(p=>{delete p.mgTie;delete p.mgRes;delete p.mgRec;delete p.mgEq;delete p.mgSol;if(!ctx.duel)delete p.mgDau});/* duel per equips: els equips ja vénen triats */if(ctx.equips)ctx.equips.forEach((t,e)=>t.forEach(p=>p.mgEq=e));if(ctx.sol)ctx.sol.mgSol=1;/* 1 contra tots: qui juga sol */played.delete(g.id);played.add(g.id); /* al final de la llista: l'últim jugat */
     last=[g.id,...last].slice(0,2);CURG=g.id;
-    X.sfx('zone');if(window.Board3D)Board3D.covered=true; /* l'illa queda quieta des que es comença a tapar: si no, es continuava dibuixant a sota i la transició anava a batzegades */await iris(true,g.name,ctx.sobre);if(ctx.tapat)ctx.tapat();screen(g.name,g.desc,g.color);const parelles=['cec','kart'].includes(g.id),eqs=['corda','volei','tira','comba'].includes(g.id)||parelles&&list.length>3;
+    X.sfx('zone');if(window.Board3D)Board3D.covered=true; /* l'illa queda quieta des que es comença a tapar: si no, es continuava dibuixant a sota i la transició anava a batzegades */await iris(true,g.name,ctx.sobre);if(ctx.tapat)ctx.tapat();screen(g.name,g.desc,g.color);const parelles=['cec','kart'].includes(g.id),eqs=['corda','tira','comba'].includes(g.id)||parelles&&list.length>3;
     let skipRes;const skipP=new Promise(r=>skipRes=r);
     const doSkip=()=>{halt();skipRes('skip')};
     const quit=()=>{if(!ctx.practice)return;const o=$('#mgSkip');if(o)o.remove();const b=document.createElement('button');b.textContent='✖ Sortir del joc';b.id='mgSkip';b.style.cssText='position:absolute;'+(['mapa','castellers'].includes(g.id)?'top:16px':'bottom:14px')+';left:18px;z-index:42;min-height:44px;padding:0 18px;font-size:18px;background:#1f2d3d';b.onclick=doSkip;$('#board').appendChild(b)};quit();

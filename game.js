@@ -18,7 +18,7 @@ const pose=(p,k,ms=2800)=>{if(window.Board3D&&Board3D.pose)Board3D.pose(p,k,ms)}
    el duel de la muntanya on s'hi cau de veritat (després de la cova tothom tira des del mateix lloc) */
 const LAYOUT='SNNANZNRNINNNNDNNJNN'+'NNYLNJNTNHNWNUNINENN'+'ANINXNNDNENRNNQNNIKF'; /* abans del cim: OVNI i −6 */
 /* duels: si sou 3 o menys, d'1 contra 1; si sou 4, 5 o 6, sempre per equips (mai 1 contra 1). Aquests jocs només surten aquí, mai a les rondes (ho vol en Jan) */
-const EQUIP=['corda','cec','kart','volei','tira','comba'];
+const EQUIP=['corda','cec','kart','tira','comba'];
 /* 1 contra tots: qui cau a la casella U juga sol contra la resta (amb 2 jugadors, és un duel normal) */
 const UNS=['ganxo','allau','pop'];
 const N=LAYOUT.length, LAST=N-1, NEED=6;
@@ -697,7 +697,7 @@ async function duelEquips(p,others){
   center(`<div class="toy" style="padding:24px 30px;text-align:center;pointer-events:auto"><div class="ttl" style="font-size:42px">Duel per equips!</div><div style="font-weight:800;margin:6px 0 16px">${esc(p.name)} tria el joc. Si guanya el seu equip: +5 per a ells i −5 per als rivals</div>${gameCards(opts)}</div>`);
   const g=await tria('Tria el joc del duel',opts);center('');G.eqs.push(g.id);
   /* companys: qui hi ha caigut els tria d'un en un o ho deixa a l'atzar; a la tele, cada triat salta al seu costat */
-  let R=[...others];const A=[p],mida=R.length===5&&['corda','volei','tira','comba'].includes(g.id)?3:2,fig=x=>`<div class="tqF" id="tq-${x.id}">${figOf(x)}<b>${esc(x.name)}</b></div>`;
+  let R=[...others];const A=[p],mida=R.length===5&&['corda','tira','comba'].includes(g.id)?3:2,fig=x=>`<div class="tqF" id="tq-${x.id}">${figOf(x)}<b>${esc(x.name)}</b></div>`;
   center(`<div class="tq${others.length>3?' tq6':''}"><div class="ttl" id="tqT">${esc(p.name)} tria equip!</div><div class="tqR"><div class="tqA">${fig(p)}${'<i></i>'.repeat(mida-1)}</div><div class="tqB">${R.map(fig).join('')}</div></div></div>`);
   const triat=async(x,descansa)=>{R=R.filter(y=>y!==x);const e=$('#tq-'+x.id);if(!e)return;Sfx.play(descansa?'whoosh':'hop');
     if(descansa){e.classList.add('off');e.querySelector('b').textContent='Descansa';await sleep(700);return}
