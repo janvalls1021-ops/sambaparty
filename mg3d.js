@@ -286,9 +286,9 @@ async function salta(list){
   await results(st,onlyOrder(ord.map(a=>a.p)),3600,dt=>{draw(dt)});return ord.map(a=>a.p)}
 
 /* =============== TRILERO =============== */
-/* Dificultat de cada ronda amb N gots. m: cops que es mou cada bola (el mateix per a totes, siguin 3 o 6 gots); d: segons per canvi; two: dues parelles alhora; e: enganys; bot: quants bots l'encerten.
-   Una última de 30 moviments a .18 s era impossible (en Jan ho va provar): la d'ara és el màxim. Si surt massa fàcil o difícil, toca m i d */
-const TRI=(r,N)=>({m:[6,10,16][r],d:[.4,.32,.26][r],two:r>1&&N>3,e:[0,1,2][r],bot:[.95,.6,.2][r]});
+/* Dificultat de cada ronda amb N gots. m: cops que es mou cada bola (el mateix per a totes, siguin 3 o 6 gots); d: segons per canvi; two: quantes vegades es mouen dues parelles alhora (0 mai, 1 sempre); e: enganys; bot: quants bots l'encerten.
+   Una última de 30 moviments a .18 s era impossible (en Jan ho va provar): la d'ara és el màxim. La fàcil és la mitjana d'abans, i la mitjana queda entremig. Si surt massa fàcil o difícil, toca m i d */
+const TRI=(r,N)=>({m:[10,13,16][r],d:[.32,.29,.26][r],two:N>3?[0,.5,1][r]:0,e:[1,1,2][r],bot:[.6,.4,.2][r]});
 async function trilero(list){
   const THREE=T(),n=list.length,N=Math.max(3,n),SP=2.5,TX=(N*SP+2.4)/2,st=stage({shadow:16,fog:[60,160],sky:'#a6dcf5',fov:34}),{S,C}=st,kit=K();
   /* parada de fira: taula amb tapet, tendal de ratlles i banderoles */
@@ -303,8 +303,8 @@ async function trilero(list){
   const balls=list.map(p=>{const m=ballOf(p);S.add(m);return m});
   const cups=Array.from({length:N},(_,i)=>{const m=new THREE.Mesh(cupG,mat);m.castShadow=m.receiveShadow=true;m.position.set(sx(i),6,0);S.add(m);return{m,slot:i,ball:-1}});
   const nums=Array.from({length:N},(_,i)=>{const q=tag(String(i+1),{bg:'#ffd166',h:.85});q.position.set(sx(i),.2,2.3);S.add(q);q.visible=false;return q});
-  /* mans amb guant blanc i màniga */
-  const hand=s=>{const g=new THREE.Group(),P=kit.Part(),b=kit.ball(16,12);P.add(b,'#ffffff',[0,.28,0],{s:[.6,.34,.62]});for(let i=0;i<4;i++)P.add(kit.tube([[-.42+i*.28,.3,.35,.17],[-.46+i*.3,.12,.82,.16],[-.44+i*.29,-.28,.98,.13]],{seg:9}),'#ffffff');P.add(kit.tube([[s*.45,.28,.1,.18],[s*.82,.06,.3,.16],[s*.86,-.25,.45,.12]],{seg:9}),'#ffffff');P.add(kit.loft([[0,.42,.42],[.3,.5,.5],[.5,.44,.44]],{seg:18}),'#ffd166',[0,.35,-.5],{r:[-1.2,0,0]});P.add(kit.tube([[0,.45,-.7,.4],[0,1,-2.2,.5],[s*.6,1.7,-5,.62]],{seg:14}),(x,y,z)=>Math.floor(-z*2)%2?'#7b3fe4':'#9a63f5');g.add(P.mesh());g.position.set(s*(TX+2),4.5,-1);S.add(g);return g};
+  /* mans amb guant blanc, sense braços: tapaven els gots */
+  const hand=s=>{const g=new THREE.Group(),P=kit.Part(),b=kit.ball(16,12);P.add(b,'#ffffff',[0,.28,0],{s:[.6,.34,.62]});for(let i=0;i<4;i++)P.add(kit.tube([[-.42+i*.28,.3,.35,.17],[-.46+i*.3,.12,.82,.16],[-.44+i*.29,-.28,.98,.13]],{seg:9}),'#ffffff');P.add(kit.tube([[s*.45,.28,.1,.18],[s*.82,.06,.3,.16],[s*.86,-.25,.45,.12]],{seg:9}),'#ffffff');P.add(kit.loft([[0,.42,.42],[.3,.5,.5],[.5,.44,.44]],{seg:18}),'#ffd166',[0,.35,-.5],{r:[-1.2,0,0]});g.add(P.mesh());g.position.set(s*(TX+2),4.5,-1);S.add(g);return g};
   const H=[hand(-1),hand(1)],home=[[-(TX*.55+1),4.2,-2],[TX*.55+1,4.2,-2]],pts=new Map(list.map(p=>[p,0]));
   const D=(TX+1.2)/Math.tan(C.fov*Math.PI/360)/st.C.aspect;C.position.set(0,5.4+D*.3,Math.max(11,D*.84)+1.5);C.lookAt(0,.75,0);
   const draw=dt=>{cups.forEach(c=>{if(c.ball>=0&&!c.open){const b=balls[c.ball];b.position.x=c.m.position.x;b.position.z=c.m.position.z}});st.render()};
@@ -319,10 +319,10 @@ async function trilero(list){
     /* tapa-les d'una en una */
     for(let i=0;i<N;i++){A.sfx('hop');await play(170,(dt,el)=>{const q=ease(Math.min(1,el/160));cups[i].m.position.y=lerp(6.4,0,q);H[i<N/2?0:1].position.lerp(new THREE.Vector3(cups[i].m.position.x,cups[i].m.position.y+2.1,0),.35);balls.forEach(b=>{b.position.y=.74;b.rotation.set(0,0,0)});draw(dt)});cups[i].m.position.y=0}
     await play(350,dt=>draw(dt));
-    const{m,d:dur,e,two,bot}=TRI(r,N),mv=new Map(cups.map(c=>[c,0])),tot=m*N;let last=[],done=0,nE=e;const left=()=>Math.ceil((tot-done)/(two?4:2)),key=(a,b)=>Math.min(a.slot,b.slot)+'-'+Math.max(a.slot,b.slot);
+    const{m,d:dur,e,two:p2,bot}=TRI(r,N),mv=new Map(cups.map(c=>[c,0])),tot=m*N;let last=[],done=0,nE=e;const left=()=>Math.ceil((tot-done)/(2+2*p2)),key=(a,b)=>Math.min(a.slot,b.slot)+'-'+Math.max(a.slot,b.slot);
     while(done<tot){
       /* es mouen els gots que s'han mogut menys: totes les boles costen igual de seguir */
-      let prs;for(let k=0;k<12;k++){const by=cups.map(c=>[c,mv.get(c)+Math.random()*2.2]).sort((x,y)=>x[1]-y[1]).slice(0,two?4:2).map(x=>x[0]),o=A.shuffle(by);prs=two?[[o[0],o[1]],[o[2],o[3]]]:[o];if(k>5&&!two)prs=[A.shuffle(cups).slice(0,2)];if(!prs.some(([a,b])=>last.includes(key(a,b))))break}
+      const two=Math.random()<p2;let prs;for(let k=0;k<12;k++){const by=cups.map(c=>[c,mv.get(c)+Math.random()*2.2]).sort((x,y)=>x[1]-y[1]).slice(0,two?4:2).map(x=>x[0]),o=A.shuffle(by);prs=two?[[o[0],o[1]],[o[2],o[3]]]:[o];if(k>5&&!two)prs=[A.shuffle(cups).slice(0,2)];if(!prs.some(([a,b])=>last.includes(key(a,b))))break}
       last=prs.map(([a,b])=>key(a,b));
       /* engany: les mans ajunten dos gots i els tornen on eren */
       const fake=nE>0&&done>tot*.15&&left()>1&&Math.random()<nE/Math.max(nE,left()-1);if(fake)nE--;
