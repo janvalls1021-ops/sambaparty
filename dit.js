@@ -2,6 +2,7 @@
    Aquí es corregeix abans que el toc arribi a cap joc: s'atura el toc original i se'n fa un d'igual al lloc bo. Així val per al tauler, els botons, els joysticks i els jocs nous.
    Només corregeix el mòbil que ha fet la prova (botó petit de la sala, o ?dit): el que s'hi mesura queda desat al mateix mòbil. Durant la partida no es demana res */
 (()=>{
+const{setTimeout}=REAL; /* es pot calibrar amb el joc en pausa */
 if(!/iP(hone|ad|od)/.test(navigator.userAgent)&&!(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)){window.Dit={};return}
 const KEY='sp-dit',MAX=60,P=[[.3,.35],[.72,.68],[.3,.68],[.72,.35]];
 let C=[0,0],raw=null; /* raw: es mesura, i els tocs han d'arribar tal com són */

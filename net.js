@@ -3,6 +3,7 @@
    sense que tele i mòbils hagin de ser a la mateixa xarxa. */
 (function(){
 'use strict';
+const{setTimeout,setInterval,clearTimeout,clearInterval,Date}=REAL; /* la pausa no atura la connexió (pausa.js) */
 const BROKERS=['wss://broker.hivemq.com:8884/mqtt','wss://broker.emqx.io:8084/mqtt'];
 const T=code=>'sambaparty/v2/'+code;
 /* el que s'envia moltes vegades per segon va sense confirmació i no fa cua: si la connexió s'encalla, val més l'últim valor que una pila de vells (retard al joystick) */

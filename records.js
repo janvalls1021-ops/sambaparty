@@ -23,16 +23,19 @@ function write(d){const used=new Set(Object.values(d.g).flat().map(r=>r.f));for(
   try{localStorage.setItem(KEY,JSON.stringify(d))}catch(e){console.warn('no es poden desar els rècords',e.message)}}
 /* la figura de cos sencer amb la skin, en petit: així el rècord es veu igual encara que el jugador ja no hi sigui */
 async function fig(c){const im=new Image();im.src=Mii3D.shot(c,'win','body');await im.decode();const q=document.createElement('canvas');q.width=150;q.height=290;const g=q.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(im,0,0,150,290);return q.toDataURL('image/webp',.85)}
-/* desa les marques d'una partida. Torna {win:[jugadors],rec,old} si s'ha batut el millor rècord del joc, o null */
-async function add(id,list,charOf){
-  if(!DEF[id])return null;const d=load(),L=d.g[id]||(d.g[id]=[]),old=L[0]||null,now=[];
+/* apunta les marques i les desa a l'instant, sense figures: així no es perden encara que es tanqui la tele. nous: les que han entrat al top 10 */
+function posa(id,list){if(!DEF[id])return null;const d=load(),L=d.g[id]||(d.g[id]=[]),old=L[0]||null,now=[],nous=[];
   for(const p of list){if(p.bot||!p.mgRec||!Number.isFinite(p.mgRec.v))continue;
     const r={k:p.id+'|'+p.name.toLowerCase(),n:p.name,c:p.color,v:p.mgRec.v,d:Date.now()};now.push([p,r]);
     const i=L.findIndex(q=>q.k===r.k);if(i>=0){if(cmp(id,r,L[i])>=0)continue;L.splice(i,1)}
-    let j=L.findIndex(q=>cmp(id,r,q)<0);if(j<0)j=L.length;if(j>=TOP)continue;L.splice(j,0,r);L.length=Math.min(L.length,TOP); /* si empata, es queda davant qui ho va fer primer */
-    const c=charOf(p);if(c)try{const s=await fig(c);r.f=r.k+'|'+[c.face,c.look,c.color].join('|')+(c.photoIm?'|'+c.photoIm.src.length:'');d.f[r.f]=s}catch(e){console.warn('rècord sense figura',e)}}
+    let j=L.findIndex(q=>cmp(id,r,q)<0);if(j<0)j=L.length;if(j>=TOP)continue;L.splice(j,0,r);L.length=Math.min(L.length,TOP);nous.push([p,r])} /* si empata, es queda davant qui ho va fer primer */
+  if(nous.length)write(d);return{old,now,nous}}
+/* desa les marques d'un minijoc acabat i després hi posa les figures. Torna {win:[jugadors],rec,old} si s'ha batut el millor rècord del joc, o null */
+async function add(id,list,charOf){
+  const q=posa(id,list);if(!q||!q.now.length)return null;const{old,now,nous}=q,f={};
+  for(const[p,r]of nous){const c=charOf(p);if(c)try{const s=await fig(c);r.f=r.k+'|'+[c.face,c.look,c.color].join('|')+(c.photoIm?'|'+c.photoIm.src.length:'');f[r.f]=s}catch(e){console.warn('rècord sense figura',e)}}
   /* mentre es feien les figures poden haver arribat rècords d'una altra tele: s'ajunten, no es trepitgen */
-  const D=load();join(D,id,L,d.f);write(D);if(!now.length)return null;send(id);
+  const D=load();join(D,id,nous.map(x=>x[1]),f);write(D);send(id);
   const best=now.map(x=>x[1]).sort((a,b)=>cmp(id,a,b))[0];if(old&&cmp(id,best,old)>=0)return null;
   return{win:now.filter(x=>!cmp(id,x[1],best)).map(x=>x[0]),rec:best,old}}
 /* ---------- els mateixos rècords a totes les teles ----------
@@ -85,10 +88,11 @@ function famaIn(buf,c){let m;try{m=JSON.parse(buf.toString())}catch(e){m=null}co
   for(const [k,o] of famaLoad().P){const q=I.get(k);if(!q||Object.keys(o.t).some(tv=>!q.t[tv]||o.t[tv].some((v,i)=>v>q.t[tv][i]))){famaSend(c);return}}}
 /* suma 1 al comptador i (0 partida guanyada, 1 minijoc guanyat, 2 partida jugada) de cada jugador de veritat */
 function fama(list,i){const d=famaLoad();for(const p of list){if(p.bot)continue;const k=p.id+'|'+p.name.toLowerCase(),o=d.P.get(k)||{t:{}};o.n=p.name;o.c=p.color;o.d=Date.now();(o.t[d.tv]=o.t[d.tv]||[0,0,0])[i]++;d.P.set(k,o)}famaWrite(d)}
-/* en acabar la partida: la figura de cadascú, i s'envia tot */
-async function famaFi(list,charOf){for(const p of list){const c=!p.bot&&charOf(p);if(!c)continue;try{const s=await fig(c),d=famaLoad(),o=d.P.get(p.id+'|'+p.name.toLowerCase());if(!o)continue;o.f=s;if(c.face==='foto'||c.photoIm)o.x=1;else delete o.x;famaWrite(d)}catch(e){console.warn('saló sense figura',e)}}famaSend()}
+/* després de cada minijoc (qui l'ha guanyat) i en acabar la partida (tothom): la figura, un sol cop per partida, i s'envia tot. Així compta encara que la partida no s'acabi */
+const FET=new Set();
+async function famaFi(list,charOf){for(const p of list){const k=p.id+'|'+p.name.toLowerCase(),c=!p.bot&&!FET.has(k)&&charOf(p);if(!c)continue;try{const s=await fig(c),d=famaLoad(),o=d.P.get(k);if(!o)continue;o.f=s;if(c.face==='foto'||c.photoIm)o.x=1;else delete o.x;famaWrite(d);FET.add(k)}catch(e){console.warn('saló sense figura',e)}}famaSend()}
 /* els deu primers, a punt per ensenyar */
 const famaTop=()=>[...famaLoad().P].map(([k,q])=>[k,q]).sort(ordF).filter(x=>suma(x[1],0)||suma(x[1],1)).slice(0,TOP).map(([,q])=>({n:q.n,f:q.f,g:suma(q,0),m:suma(q,1),j:suma(q,2)}));
 const txt=(id,r)=>DEF[id].s(r.v);
-return{DEF,load,add,txt,sync,fama,famaFi,famaTop};
+return{DEF,load,posa,add,txt,sync,fama,famaFi,famaTop};
 })();

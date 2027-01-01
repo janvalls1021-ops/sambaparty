@@ -34,7 +34,7 @@ let handler=null;
 function listen(fn){handler=fn}
 function stop(){handler=null}
 /* CURG: el joc que s'està jugant. Als de DRETS el mòbil va dret, perquè s'hi escriu; a la resta, de costat */
-let CURG=null;const DRETS=['dibuixa','mentider'];
+let CURG=null,RECG=null;/* RECG: la prova en marxa, si compta per als rècords. Si es tanca la tele a mig joc, es desen les marques que ja s'havien fet */addEventListener('pagehide',()=>{if(RECG)Records.posa(...RECG)});const DRETS=['dibuixa','mentider'];
 function mg(p,data){X.ui(p,'mg',Object.assign({},data,CURG&&{gi:CURG},PRAC&&{prac:1,rd:PRAC.ready.has(p),gi:PRAC.id,pk:PRAC.t}))}
 function mgAll(list,data){list.forEach(p=>mg(p,data))}
 
@@ -723,6 +723,7 @@ async function color(list){
       if(cq[i]){cq[i].style.opacity=1;cq[i].style.transform='none'}if(MG3D.P3)MG3D.P3.paint(q.p,q.a?hslS(q.a):'#555');foot(list,null,tot);
       mg(q.p,q.a?{g:'colres',a:q.a,b:tg,pt:q.n,sum:PRAC?null:pts.get(q.p),diu:q.n>=95?'Gairebé idèntic!':cdiu(q.a,tg)}:{g:'msg',msg:'No ha arribat cap color'});
       if(i){X.sfx('tick');await sleep(i===1?1000:600)}}
+    if(r===2&&!PRAC)list.forEach(p=>{if(rec.get(p))p.mgRec={v:rec.get(p)}}); /* el rècord ja està fet: el tercer color no hi compta */
     X.sfx('good');if(MG3D.P3)MG3D.P3.cheer(rows.filter(q=>q.n&&q.n===top).map(q=>q.p));
     await sleep(3600);
   }
@@ -1222,9 +1223,9 @@ window.Minigames={irisWarm,
       if(r0!=='skip'){mgAll(list,{g:'msg',msg:'Comença la partida! Mira la tele'})}
       if(r0!=='skip'&&window.Sfx&&Sfx.mg)Sfx.mg(g.id); /* la música del minijoc comença quan es comença a jugar */
       if(r0!=='skip')setStage(g,list);
-      if(r0!=='skip'){const run=g.run(list).catch(e=>{if(e!==SKIP){console.error('minijoc',g.id,e);halt()}return'skip'}) ; /* un minijoc que falla es salta: no pot aturar la festa */
+      if(r0!=='skip'){if(ctx.records)RECG=[g.id,list];const run=g.run(list).catch(e=>{if(e!==SKIP){console.error('minijoc',g.id,e);halt()}return'skip'}) ; /* un minijoc que falla es salta: no pot aturar la festa */
         rs.obre();ranked=await Promise.race([run,skipP])}else ranked='skip';
-    }finally{window.setTimeout=oT;window.setInterval=oI;SEEN={};for(const q of['#mgSkip','#mgi']){const b=$(q);if(b)b.remove()}}
+    }finally{RECG=null;window.setTimeout=oT;window.setInterval=oI;SEEN={};for(const q of['#mgSkip','#mgi']){const b=$(q);if(b)b.remove()}}
     if(ranked==='skip'){EPOCH++;timers.forEach(t=>{clearTimeout(t);clearInterval(t)});ranked=shuffle(list);ranked.forEach(p=>{p.mgLabel='—';delete p.mgRes});ranked.ties=[];mgAll(list,{g:'msg',msg:'Joc saltat'})}
     else{ranked.forEach(p=>{if(!p.mgRes&&/^(\d+ (punts?|vid(a|es))|Fora a la ronda \d+)$/.test(p.mgLabel||''))p.mgRes=p.mgLabel}); /* als jocs de punts, al podi hi surten els punts */ranked.ties=findTies(ranked);if(ctx.records)await newRecord(g,list)}
     stop();
@@ -1268,7 +1269,7 @@ window.Minigames={irisWarm,
       box.innerHTML=`<div class="lnd" style="grid-template-columns:1fr;grid-template-rows:auto 1fr;gap:6px"><b style="display:flex;justify-content:space-between;gap:12px;font:400 22px 'Titols';color:#1f2d3d"><span>${esc(d.hd)} <span id="tsec"></span></span><span>${esc(d.pu)}</span></b><div style="display:grid;grid-template-columns:repeat(${+d.cols||5},1fr);grid-template-rows:repeat(${+d.rows||4},1fr);gap:8px;min-height:0">${d.done.map((f,i)=>{const o=sel.get(i),x=o||f;return`<button data-i="${i}" ${x||lock?'disabled':''} style="min-height:0;padding:0;border-radius:14px;font-size:clamp(24px,9vmin,44px);line-height:1;background:${x?x===d.or?'#ffc93c':'#fff':'#e63946'};opacity:${o?1:f?.3:lock?.6:1};${o?'box-shadow:0 0 0 5px #2ec4b6':''}">${esc(x||'')}</button>`}).join('')}</div></div>`;
       if(d.secs)enrere($('#tsec'),d.secs);let k=2-sel.size;
       box.querySelectorAll('button[data-i]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();if(b.disabled||k<1)return;k--;send('pick',+b.dataset.i);b.disabled=true;b.style.opacity=.5;try{navigator.vibrate(20)}catch(x){}}));return}
-    if(d.g==='msg'){const h=`<h2 style="font-size:34px;line-height:1.15">${esc(d.msg)}</h2>`;box.innerHTML=h;return}
+    if(d.g==='msg'){const h=`<h2 style="font-size:34px;line-height:1.15">${esc(d.msg)}</h2>`;box.innerHTML=h+'<button type="button" class="paB" aria-label="Pausa">⏸</button>';return}
     if(d.g==='die'){box.innerHTML=`<h2>Empat! 🎲</h2><p>Tira el dau per desempatar</p><button class="big fill" id="dieB" style="background:#7b61ff">🎲 TIRA!</button>`;$('#dieB').addEventListener('pointerdown',e=>{e.preventDefault();send('roll',1);try{navigator.vibrate(40)}catch(z){}box.innerHTML='<h2>🎲</h2><p>Mira la tele!</p>'});return}
     if(d.g==='choice'||d.g==='quiz'){
       this.choices(box,d.title||'Tria la resposta',d.opts,id=>send('choice',id));

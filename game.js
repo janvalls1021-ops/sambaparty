@@ -266,8 +266,9 @@ body.ingame #phone h1{display:none}
 body.ingame .card{background:var(--cream,#fff8e8);border:4px solid #1f2d3d;border-radius:22px;box-shadow:0 6px 0 rgba(31,45,61,.35)}
 #pHdr{display:flex;align-items:center;gap:12px;padding:10px 14px;margin-bottom:16px;text-align:left}
 #pHdr .hc{width:56px;height:56px;border-radius:50%;border:4px solid #1f2d3d;overflow:hidden;flex:none}
-#rfTV{position:fixed;left:14px;bottom:14px;z-index:70;width:44px;height:44px;min-height:0;padding:0;border:0;border-radius:50%;background:#fff;color:#1f2d3d;font:800 24px/44px Nunito,sans-serif;box-shadow:0 4px 0 rgba(0,0,0,.12);opacity:.45;cursor:pointer}#rfTV:hover,#rfTV:focus-visible{opacity:1}
-#rfPh{margin-left:auto;flex:none;width:44px;height:44px;min-height:0;padding:0;border:0;border-radius:50%;background:#e8eef4;color:#1f2d3d;font:800 24px/44px Nunito,sans-serif;box-shadow:none}
+#rfTV,#paTV{position:fixed;left:14px;bottom:14px;z-index:70;width:44px;height:44px;min-height:0;padding:0;border:0;border-radius:50%;background:#fff;color:#1f2d3d;font:800 24px/44px Nunito,sans-serif;box-shadow:0 4px 0 rgba(0,0,0,.12);opacity:.45;cursor:pointer}#paTV{left:68px}#rfTV:hover,#rfTV:focus-visible,#paTV:hover,#paTV:focus-visible{opacity:1}
+#rfPh,#phone button.paB{flex:none;width:44px;height:44px;min-height:0;padding:0;border:0;border-radius:50%;background:#e8eef4;color:#1f2d3d;font:800 24px/44px Nunito,sans-serif;box-shadow:none}
+#pHdr .paB{margin-left:auto}#pGame>.paB{position:absolute;right:12px;top:12px}
 #pHdr b{font:400 26px "Titols",sans-serif;color:#1f2d3d}
 body.ingame button{border:4px solid #1f2d3d;box-shadow:inset 0 -7px 0 rgba(0,0,0,.18),inset 0 4px 0 rgba(255,255,255,.35),0 6px 0 #1f2d3d;font-family:"Titols",sans-serif;font-weight:400;transition:transform .06s}
 body.ingame button:active{transform:translateY(4px);box-shadow:inset 0 -5px 0 rgba(0,0,0,.18),0 2px 0 #1f2d3d}
@@ -829,7 +830,7 @@ async function loop(){
     if(PRACT){$('#hMsg').style.visibility='';await podiumRow(ranked);continue}
     $('#hMsg').style.visibility='';
     ranked=await podiumRow(ranked); /* amb els empats ja desfets */
-    ranked.forEach((p,i)=>p.dice=diceFor(i,p));const TM=ranked.some(p=>p.mgDau),WN=TM?ranked.filter(p=>p.mgDau[1]===6):[ranked[0]],LS=TM?ranked.filter(p=>p.mgDau.length<2):ranked.length>1?[ranked[ranked.length-1]]:[];WN.forEach(p=>{if(p.st)p.st.wins++});if(KEEPS&&deVeres())Records.fama(WN,1);LS.forEach(p=>{if(p.st)p.st.last++});
+    ranked.forEach((p,i)=>p.dice=diceFor(i,p));const TM=ranked.some(p=>p.mgDau),WN=TM?ranked.filter(p=>p.mgDau[1]===6):[ranked[0]],LS=TM?ranked.filter(p=>p.mgDau.length<2):ranked.length>1?[ranked[ranked.length-1]]:[];WN.forEach(p=>{if(p.st)p.st.wins++});if(KEEPS&&deVeres()){Records.fama(WN,1);Records.famaFi(WN,charOf).catch(e=>console.warn('saló',e))}LS.forEach(p=>{if(p.st)p.st.last++});
     G.players.filter(p=>!ranked.includes(p)).forEach(p=>p.dice=[6]);
     drawRank(null);
     /* al tauler: qui ha guanyat la prova ho celebra, l'últim està trist */
@@ -1037,7 +1038,7 @@ window.Game={preIntro,
     /* ?cine: per provar les cinemàtiques una a una. No arrenca la partida; __tile('A') fa caure el primer jugador en aquella casella */
     if(new URLSearchParams(location.search).has('cine')){window.__tile=(t,i)=>{const p=G.players[i||0];FORCE=t;return resolveTile(p,0)};window.__G=G;return}
     KEEPS=!PROVA&&!new URLSearchParams(location.search).get('jocs');
-    if(KEEPS&&!$('#rfTV')){const b=document.createElement('button');b.id='rfTV';b.type='button';b.textContent='↻';b.title='Refrescar (la partida no es perd)';b.setAttribute('aria-label',b.title);b.onclick=()=>{LEAVE=true;location.reload()};document.body.appendChild(b)}
+    if(KEEPS&&!$('#rfTV')){const b=document.createElement('button');b.id='rfTV';b.type='button';b.textContent='↻';b.title='Refrescar (la partida no es perd)';b.setAttribute('aria-label',b.title);b.onclick=()=>{LEAVE=true;location.reload()};document.body.appendChild(b);const q=document.createElement('button');q.id='paTV';q.type='button';q.textContent='⏸';q.title='Pausa (tecla P)';q.setAttribute('aria-label',q.title);q.onclick=()=>pausaTV(true);document.body.appendChild(q)}
     if(KEEPS){const ph={};players.forEach(p=>{if(p.photo)ph[p.id]=p.photo});try{localStorage.setItem(SAVEPH,JSON.stringify(ph))}catch(e){}}
     if(back){const w=GATES.find(q=>LAYOUT[q.g]==='Q');Board3D.restore({open:w&&w.open,need:w&&w.need});drawRank(null);Sfx.start();uiAll('watch',{msg:'Continuem la partida! Mira la tele'});say('Continuem!','La partida segueix on era');
       for(let i=0;i<40&&players.some(p=>!p.bot&&!p.online);i++)await sleep(200); /* fins a 8 s perquè tornin els mòbils: si no, la tele jugaria per ells */
@@ -1081,7 +1082,7 @@ window.Game={preIntro,
     const esc1=d.mode==='mg'&&(d.g==='text'||d.g==='word');document.body.classList.toggle('escriu',esc1);document.body.classList.toggle('dret',esc1||d.mode==='mg'&&Minigames.DRETS.includes(d.gi));
     {const a=document.activeElement;if(a&&a.tagName==='INPUT'&&!(esc1&&a.id==='txv'))a.blur()} /* tanca bé el teclat abans de treure el camp: si no, a l'iPhone la pantalla pot quedar desplaçada */
     /* capçalera amb la teva cara i el teu nom */
-    const me=window.ME_INFO;if(me&&!$('#pHdr')){const c=charOf(me);box.insertAdjacentHTML('beforebegin',`<div id="pHdr" class="card"><span class="hc" style="background:${me.color}">${c?`<img src="${c.round}" alt="">`:''}</span><b>${esc(me.name)}</b><button type="button" id="rfPh" aria-label="Refrescar">↻</button></div>`);$('#rfPh').onclick=()=>location.reload()}
+    const me=window.ME_INFO;if(me&&!$('#pHdr')){const c=charOf(me);box.insertAdjacentHTML('beforebegin',`<div id="pHdr" class="card"><span class="hc" style="background:${me.color}">${c?`<img src="${c.round}" alt="">`:''}</span><b>${esc(me.name)}</b><button type="button" class="paB" aria-label="Pausa">⏸</button><button type="button" id="rfPh" aria-label="Refrescar">↻</button></div>`);$('#rfPh').onclick=()=>location.reload()}
     phoneInit(box);requestAnimationFrame(()=>box._fit());
     Minigames.pracBar(d,sendAct,box);if(d.mode==='mg'){Minigames.phone(d,sendAct,box);return}
     if(d.mode==='watch'&&d.emo&&!d.skip){emoPhone(box,d);return}
