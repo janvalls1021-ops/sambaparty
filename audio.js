@@ -3,20 +3,21 @@
 (function(){
 'use strict';
 /* músiques en fitxers a audio/: tauler, minijoc i victoria (en bucle) i entrada i classificacio (curtes).
-   Si un fitxer no hi és, sona la cançó d'abans (music.mp3) al tauler i res als minijocs. VOL: volum de cada peça */
-const BGV=.01,VOL={menu:.25,tauler:.25,minijoc:.25,'minijoc-calma1':.2,'minijoc-calma2':.2,'minijoc-accio':.2,'minijoc-mig':.23,prova:.2,victoria:.3,entrada:.45,classificacio:.45},AU={};let curV=BGV,want=null,held=false;
-function fade(a,to,done,ms){if(!a)return;clearInterval(a._ft);const from=a.volume,t0=performance.now(),d=ms||1500;a._ft=setInterval(()=>{const k=Math.min(1,(performance.now()-t0)/d);a.volume=Math.max(0,Math.min(1,from+(to-from)*k));if(k>=1){clearInterval(a._ft);if(done)done()}},40)}
+   Si un fitxer no hi és, sona la cançó d'abans (music.mp3) al tauler i res als minijocs. VOL: volum de cada peça, ajustat perquè totes se sentin igual de fortes (la de victòria, una mica més) */
+const BGV=.01,VOL={menu:.28,tauler:.28,minijoc:.25,'minijoc-calma1':.235,'minijoc-calma2':.235,'minijoc-accio':.22,'minijoc-mig':.26,prova:.23,victoria:.34,entrada:.45,classificacio:.45},AU={};let curV=BGV,want=null,held=false,dk=1,dkT=0; /* dk: quant s'abaixa la música mentre parla algú per damunt */
+/* corba de potència constant: quan una cançó en tapa una altra, el volum total no fa cap clot */
+function fade(a,to,done,ms){if(!a)return;clearInterval(a._ft);const from=a.volume,t0=performance.now(),d=ms||1200;a._ft=setInterval(()=>{const k=Math.min(1,(performance.now()-t0)/d);const c=to>from?Math.sin(k*Math.PI/2):1-Math.cos(k*Math.PI/2);a.volume=Math.max(0,Math.min(1,from+(to-from)*c));if(k>=1){clearInterval(a._ft);if(done)done()}},40)}
 const fadeBgm=(to,done,ms)=>fade(window.__bgm,to,done,ms);
 /* carrega una sola vegada; cb(null) si el fitxer no existeix */
 function get(n,cb){if(n in AU){const v=AU[n];if(v&&v.then)v.then(cb);else cb(v);return}
-  AU[n]=new Promise(r=>{const a=new Audio('audio/'+n+'.mp3');a.preload='auto';a.addEventListener('canplaythrough',()=>r(a),{once:true});a.addEventListener('error',()=>r(null),{once:true});a.load()}).then(a=>AU[n]=a);AU[n].then(cb)}
+  AU[n]=new Promise(r=>{const a=new Audio('audio/'+n+'.mp3?v=2');a.preload='auto';a.addEventListener('canplaythrough',()=>r(a),{once:true});a.addEventListener('error',()=>r(null),{once:true});a.load()}).then(a=>AU[n]=a);AU[n].then(cb)}
 function track(n){if(n==='tauler')n='menu'; /* de moment, a l'illa sona la mateixa cançó del menú */
   want=n;if(!n){const o=window.__bgm;if(o)fade(o,0,()=>o.pause(),900);window.__bgm=null;return} /* track(null): silenci */
   get(n,a=>{if(want!==n)return;let el=a,v=VOL[n];
   if(!a){if(n==='victoria')return; /* sense fitxer de victòria, segueix la que sonava */
     if(n==='tauler'){el=AU.music||(AU.music=new Audio('audio/music.mp3'));v=BGV}else el=null}
-  const old=window.__bgm;if(old&&old!==el)fade(old,0,()=>old.pause(),900);window.__bgm=el;curV=v;if(!el)return;
-  el.loop=true;if(el!==old){if(n!=='menu')el.currentTime=0;el.playbackRate=1;el.volume=0}if(on&&musicOn!==false&&!held){el.play().catch(()=>{});fade(el,v)}})}
+  const old=window.__bgm;if(old&&old!==el)fade(old,0,()=>old.pause());window.__bgm=el;curV=v;if(!el)return;
+  el.loop=true;if(el!==old){if(el.paused){if(n!=='menu')el.currentTime=0;el.volume=0}el.playbackRate=1} /* si encara s'estava apagant, torna a pujar des d'on és */if(on&&musicOn!==false&&!held){el.play().catch(()=>{});fade(el,v*dk)}})}
 let ctx=null,master=null,fx=null,mus=null,lp=null,on=true,musicOn=true,timer=null;
 function ac(){
   if(!ctx){
@@ -107,7 +108,7 @@ function scheduleBar(t){
 function tick(){if(!ctx||!musicOn)return;while(nextT<ctx.currentTime+1.5)nextT+=scheduleBarWrap(nextT)}
 function scheduleBarWrap(t){const g=mus;return scheduleBar(t)}
 /* el navegador no deixa sonar música fins que algú toca la pantalla: al primer toc (o tecla), si la música està parada, la torna a engegar */
-['pointerdown','keydown'].forEach(t=>document.addEventListener(t,()=>{const a=window.__bgm;if(a&&a.paused&&on&&musicOn!==false&&!held)a.play().then(()=>fade(a,curV)).catch(()=>{})},true));
+['pointerdown','keydown'].forEach(t=>document.addEventListener(t,()=>{const a=window.__bgm;if(a&&a.paused&&on&&musicOn!==false&&!held)a.play().then(()=>fade(a,curV*dk)).catch(()=>{})},true));
 /* efectes en fitxer (audio/fx/): [fitxer, volum]. Al tauler, el dau; als minijocs, encert i error en lloc de les campanetes */
 const FILE={roll:['dau',.9],compte:['compte',.5],whoosh:['whoosh',.5],fall:['aterra',.8],crash:['cop',.6],cop:['cop',.6],foto:['foto',1]},MGF={good:['encert',.9],bad:['error',.6]},FF={};
 function ffGet(f){return FF[f]||(FF[f]=Object.assign(new Audio('audio/fx/'+f+'.mp3?v=2'),{preload:'auto'}))}
@@ -117,6 +118,9 @@ const VARIA=new Set(['cop','aterra','whoosh']);
 /* si el mateix so encara sona, en fa servir un de recanvi (3 com a molt): abans, cada cop tallava en sec l'anterior */
 const MES={};function lliure(f){const a=ffGet(f);if(!VARIA.has(f)||a.paused||a.ended)return a;const L=MES[f]||(MES[f]=[]);let b=L.find(x=>x.paused||x.ended);if(!b&&L.length<3)L.push(b=a.cloneNode());return b||a}
 function ff(e){if(!on)return;const a=lliure(e[0]);if(VARIA.has(e[0])){a.preservesPitch=false;a.playbackRate=.93+Math.random()*.14}a.currentTime=0;a.volume=e[1];a.play().catch(()=>{})}
+/* quina cançó toca a cada minijoc */
+let triada=null;
+const canco=id=>id==='drac'||id==='corda'?null:['salta','punys','gel','cadires','pica','kart','comba','ganxo','allau','pop'].includes(id)?'minijoc-accio':['golf','castellers','talla','trilero','tren','cec','tira','cegues'].includes(id)?'minijoc-mig':'minijoc-calma'+(1+Math.floor(Math.random()*2));
 window.Sfx={
   /* música de fons a l'illa: la cançó, fluixeta i en bucle */
   start(){ac();track('tauler');get('prova',()=>{})},
@@ -128,15 +132,18 @@ window.Sfx={
   play(n,k){if(FILE[n])return ff(FILE[n]);if(!on||!ac()||!FX[n])return;try{FX[n](ctx.currentTime+.01,k)}catch(e){}},
   /* so d'un minijoc: encert/error en fitxer, la resta com sempre */
   mgPlay(n,k){if(MGF[n])return ff(MGF[n]);Sfx.play(n,k)},
-  toggle(){on=!on;if(ac())master.gain.value=on?.8:0;if(window.__bgm){if(on&&musicOn!==false&&!held)window.__bgm.play().catch(()=>{});else window.__bgm.pause()}return on},
+  toggle(){on=!on;if(ac())master.gain.value=on?.8:0;if(window.__bgm){if(on&&musicOn!==false&&!held){window.__bgm.play().catch(()=>{});fadeBgm(curV*dk,null,300)}else window.__bgm.pause()}return on},
   /* true: música del tauler; false: la del minijoc */
   music(v){track(v?'tauler':null)},
   /* música de cada minijoc, quan comença a jugar-se: el drac i la corda (hi ha el tambor) en silenci; els de moure's, la d'acció; els d'acció mitjana, la del mig; els altres, una de les dues tranquil·les a l'atzar */
-  mg(id){track(id==='drac'||id==='corda'?null:['salta','punys','gel','cadires','pica','kart','comba','ganxo','allau','pop'].includes(id)?'minijoc-accio':['golf','castellers','talla','trilero','tren','cec','tira','cegues'].includes(id)?'minijoc-mig':'minijoc-calma'+(1+Math.floor(Math.random()*2)))},
+  mg(id){track(triada&&triada[0]===id?triada[1]:canco(id));triada=null},
+  /* la baixa mentre es fa la prova, perquè entri a l'instant quan comença el joc */
+  prep(id){triada=[id,canco(id)];if(triada[1])get(triada[1],()=>{})},
   /* talla la música en sec (true) i la torna a engegar on era (false): cadires musicals */
-  hold(v){held=v;const a=window.__bgm;if(!a)return;if(v)a.pause();else if(on&&musicOn!==false){a.play().catch(()=>{});fade(a,curV,null,60)}},
+  hold(v){held=v;const a=window.__bgm;if(!a)return;if(v)a.pause();else if(on&&musicOn!==false){a.play().catch(()=>{});fade(a,curV*dk,null,60)}},
   /* canvia la velocitat (1 = normal) i el volum de la música sense aturar-la: trampes de cadires musicals */
   warp(r,v){const a=window.__bgm;if(!a)return;a.preservesPitch=false;a.playbackRate=r;clearInterval(a._ft);a.volume=Math.min(1,curV*v)},
-  duck(v){const a=window.__bgm;if(a&&!a.paused)fadeBgm(v?curV*.35:curV,null,300)}
+  duck(v){clearTimeout(dkT);dk=v?.35:1;if(v)dkT=setTimeout(()=>Sfx.duck(false),6000); /* si la veu no arriba a acabar, la música torna igualment */
+    const a=window.__bgm;if(a&&!a.paused)fadeBgm(curV*dk,null,300)}
 };
 })();

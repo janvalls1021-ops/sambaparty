@@ -881,7 +881,7 @@ function setStage(g,list){MG3D.id=g.id;
 /* pantalla d'explicació. A l'esquerra corre el joc de debò, en petit, i tothom el pot provar amb el mòbil tantes vegades com vulgui;
    quan tots han premut «Estic llest!» la prova s'atura i comença la partida. No compta cap punt */
 async function readyScreen(g,list,rec){
-  if(window.Sfx)Sfx.track(g.id==='corda'?null:'prova'); /* música de la prova; a la corda no, que s'ha de sentir el tambor */
+  if(window.Sfx){Sfx.track(g.id==='corda'?null:'prova');Sfx.prep&&Sfx.prep(g.id)} /* música de la prova; a la corda no, que s'ha de sentir el tambor */
   const h=HOW[g.id]||{d:'tap',t:[g.desc]},sol=list.find(p=>p.mgSol);/* als d'1 contra tots, les regles diuen qui va sol: {…} és el text si encara no se sap */aPunt().then(()=>{if(!over&&window.Sfx&&Sfx.jingle)Sfx.jingle('entrada')});
   if(!$('#demoCss')){const st=document.createElement('style');st.id='demoCss';st.textContent=DEMO_CSS;document.head.appendChild(st)}
   const ready=new Set(),M=$('#mg'),B=$('#board');
