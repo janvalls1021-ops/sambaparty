@@ -283,29 +283,29 @@ body:has(#phone.pick:not([hidden])){padding-bottom:0!important}body:has(#phone.p
 (function(){const box=t=>{if(window.__ok)return;let b=document.getElementById('bootErr');if(!b){b=document.createElement('div');b.id='bootErr';b.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;z-index:99;background:#fffdf6;color:#1f2d3d;border:4px solid #1f2d3d;border-radius:16px;padding:12px 14px;font:700 15px/1.35 sans-serif;text-align:center';document.body.appendChild(b)}b.innerHTML=t+'<br><button onclick="location.reload()" style="margin-top:8px;font:800 16px sans-serif;padding:8px 18px;border-radius:12px;border:3px solid #1f2d3d;background:#ffd166">Torna-ho a provar</button>'};
 addEventListener('error',e=>{const s=e.target&&e.target.tagName==='SCRIPT'?e.target.src.split('/').pop().split('?')[0]:null;if(s)box('No s\'ha pogut carregar el joc ('+s+'). Revisa la connexió.');else if(e.message)box('El joc ha fallat en aquest mòbil: '+e.message+' <small>('+String(e.filename||'').split('/').pop()+':'+e.lineno+':'+e.colno+')</small>')},true);
 setTimeout(()=>{if(!window.__ok)box('El joc està tardant molt a carregar. Si no avança, torna-ho a provar.')},25000)})();</script>
-<script src="pausa.js?v=1730"></script>
-<script src="dit.js?v=1730"></script>
-<script src="lib/mqtt.min.js?v=1730"></script>
-<script src="net.js?v=1730"></script>
+<script src="pausa.js?v=1731"></script>
+<script src="dit.js?v=1731"></script>
+<script src="lib/mqtt.min.js?v=1731"></script>
+<script src="net.js?v=1731"></script>
 <script src="lib/qrcode.min.js"></script>
-<script src="chars.js?v=1730"></script>
+<script src="chars.js?v=1731"></script>
 <script src="lib/three.min.js"></script>
-<script src="audio.js?v=1730"></script>
-<script src="lod.js?v=1730"></script>
-<script src="figures.js?v=1730"></script>
-<script src="persona.js?v=1730"></script>
-<script src="scan.js?v=1730"></script>
-<script src="gestos.js?v=1730"></script>
-<script src="mii3d.js?v=1730"></script>
-<script src="show.js?v=1730"></script>
-<script src="ball.js?v=1730"></script>
+<script src="audio.js?v=1731"></script>
+<script src="lod.js?v=1731"></script>
+<script src="figures.js?v=1731"></script>
+<script src="persona.js?v=1731"></script>
+<script src="scan.js?v=1731"></script>
+<script src="gestos.js?v=1731"></script>
+<script src="mii3d.js?v=1731"></script>
+<script src="show.js?v=1731"></script>
+<script src="ball.js?v=1731"></script>
 <script>/* el tauler només és a la tele: el mòbil que entra pel QR se'l baixa al final, quan ja és a dins */
-{const u='board3d.js?v=1730';if(QRIN)addEventListener('load',()=>setTimeout(()=>{const s=document.createElement('script');s.src=u;document.body.appendChild(s)},6000));else document.write('<script src="'+u+'"><\/script>')}</script>
-<script src="figs.js?v=1730"></script>
-<script src="mg3d.js?v=1730"></script>
-<script src="records.js?v=1730"></script>
-<script src="minigames.js?v=1730"></script>
-<script src="game.js?v=1730"></script>
+{const u='board3d.js?v=1731';if(QRIN)addEventListener('load',()=>setTimeout(()=>{const s=document.createElement('script');s.src=u;document.body.appendChild(s)},6000));else document.write('<script src="'+u+'"><\/script>')}</script>
+<script src="figs.js?v=1731"></script>
+<script src="mg3d.js?v=1731"></script>
+<script src="records.js?v=1731"></script>
+<script src="minigames.js?v=1731"></script>
+<script src="game.js?v=1731"></script>
 <script>
 /* GitHub Pages deixa la pàgina guardada uns minuts: si n'hi ha una de més nova, la baixem i recarreguem (un sol cop) */
 (function(){const cur=(document.querySelector('script[src*="game.js"]').src.match(/v=(\d+)/)||[])[1];
@@ -562,9 +562,9 @@ const Creator=(()=>{
   /* ---- opcions: tres pestanyes amb una graella cadascuna ---- */
   const nameOf=(L,v)=>(L.find(f=>f.id===v)||{}).name||'';
   function label(){$('#cLbl').textContent=nameOf(Persona.FACES,me.face)+' · '+nameOf(Persona.SKINS,me.look);$('#phBox').hidden=me.face!=='foto';grids()}
-  /* si un altre ja ha agafat la teva cara, et passa a la següent lliure */
+  /* si un altre ja ha agafat la teva cara, et passa a la següent lliure. No es desa fins que prems «Llest!»: el mòbil ha de recordar la que vas triar tu */
   const fTaken=id=>(lobby.faces||[]).includes(id),fList=()=>Persona.FACES.filter(f=>f.id!=='foto');
-  function faceFix(){if(me.face==='foto'||!fTaken(me.face))return;const L=fList(),i=L.findIndex(f=>f.id===me.face);for(let k=1;k<=L.length;k++){const f=L[(i+k)%L.length];if(!fTaken(f.id)){me.face=f.id;label();build();save();return}}}
+  function faceFix(){if(me.face==='foto'||!fTaken(me.face))return;const L=fList(),i=L.findIndex(f=>f.id===me.face);for(let k=1;k<=L.length;k++){const f=L[(i+k)%L.length];if(!fTaken(f.id)){me.face=f.id;label();build();draft();return}}}
   function cols(){faceFix();grids();const t=lobby.taken||[];if(t.includes(me.color)){const f=COLORS.find(c=>!t.includes(c));if(f){me.color=f;build()}}
     $('#cols').innerHTML=COLORS.map(c=>`<button type="button" style="background:${c}" data-c="${c}" aria-label="Color${t.includes(c)?' agafat':''}" aria-pressed="${c===me.color}"${t.includes(c)?' disabled':''}></button>`).join('')}
   /* les graelles: les skins es veuen amb la teva cara. Els dibuixos es fan d'un en un perquè el mòbil no s'encalli */
@@ -741,6 +741,7 @@ function onPhone(d){
   if(d.t==='ok'){
     store.set('sp-room',($('#iCode').value.trim().toUpperCase())+'|'+Date.now());
     if(uiN&&window.ME_INFO)return; /* ja s'està jugant: només ha tornat la connexió (si el mòbil s'ha recarregat, encara li falten el nom i el color) */
+    if(d.face!=='foto'||me.photo)Object.assign(me,{face:d.face,look:d.look,color:d.color}); /* el creador s'obre amb el personatge que portes de debò */
     backGuard();
     new Image().src='world.svg'; /* el mapa pesa: que ja hi sigui quan toqui jugar-hi */
     if(d.face==='foto'&&!d.photo)d.photo=me.photo;
