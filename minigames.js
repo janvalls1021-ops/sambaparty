@@ -70,7 +70,7 @@ function css(){
 .simon i.on{opacity:1;transform:scale(1.06);box-shadow:0 0 40px currentColor}
 .zoomBox{width:min(380px,52vh);aspect-ratio:1;border-radius:30px;overflow:hidden;background:#fff3d1;border:6px solid #fff;box-shadow:0 10px 0 rgba(0,0,0,.3)}
 .zoomBox img{width:100%;height:100%;object-fit:contain;transition:transform 9s linear}
-.qopts{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:min(900px,100%)}.qopts.gr{grid-template-columns:1fr;gap:16px;width:600px;flex:none}#mg .qopts.gr>div{font-size:36px;line-height:1.05;min-height:62px}#mg .qopts.gr b{width:52px;height:52px;font-size:30px}
+.qopts{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:min(900px,100%)}.qopts.ban{width:min(1120px,58vw);gap:14px 18px}#mg .qopts.ban>div{font-size:clamp(24px,1.9vw,36px);line-height:1.05;min-height:58px;padding:8px 18px}#mg .qopts.ban b{width:48px;height:48px;font-size:28px}
 #mgi{position:absolute;inset:0;z-index:39;display:grid;place-items:center;font-family:Nunito,sans-serif;background:repeating-conic-gradient(from 0deg at 50% 45%,rgba(255,255,255,.08) 0 10deg,transparent 10deg 20deg),radial-gradient(circle at 50% 40%,#5fd0ff,#1c6fd6)}
 #mgi .icard{position:relative;box-sizing:border-box;width:96vw;background:#fff8e8;border:4px solid #1f2d3d;border-radius:26px;box-shadow:0 8px 0 rgba(31,45,61,.35);padding:52px 24px 18px;color:#1f2d3d;display:grid;gap:36px;margin-top:34px}
 #mgi .iban{position:absolute;left:50%;top:-40px;transform:translateX(-50%);white-space:nowrap;font:400 clamp(36px,4.4vw,64px) "Titols",sans-serif;color:#1f2d3d;background:#fff;border-radius:20px;padding:4px 40px;box-shadow:0 4px 0 rgba(0,0,0,.12),0 10px 24px rgba(0,0,0,.14)}
@@ -244,8 +244,8 @@ async function banderes(list){
   const src=c=>'flags/'+c+'.webp',ims=qs.map(q=>{const i=new Image();i.src=src(q[0]);return i});await Promise.race([Promise.all(ims.map((i,j)=>i.decode().catch(e=>console.warn('bandera',qs[j][0],e.message)))),sleep(5000)]);
   for(const [cc,right,lv,like] of qs){
     n++;const opts=shuffle([right,...like]);
-    const im=ims[n-1],bh=Math.round(Math.min(420,680*(im.naturalHeight||2)/(im.naturalWidth||3)));info('Bandera '+n+' de '+qs.length+' · '+LV[lv-1]);foot(list,null,p=>nPts(pts.get(p)));
-    body(`<div style="display:grid;gap:14px;justify-items:center;width:100%"><div class="big" style="font-size:clamp(26px,3vw,40px)"><small style="font-size:.6em;opacity:.85">${LV[lv-1]} · </small>De quin país és aquesta bandera?</div><div style="display:flex;gap:44px;align-items:center;margin-top:8px"><img src="${src(cc)}" alt="" style="height:${bh}px;flex:none;border-radius:12px;border:5px solid #fff;box-shadow:0 10px 0 rgba(0,0,0,.25)"><div class="qopts gr">${opts.map((x,i)=>`<div id="qo${i}"><b style="background:${LC[i]}">${L[i]}</b>${esc(x)}<span class="who"></span></div>`).join('')}</div></div></div>`);
+    const im=ims[n-1],bh=Math.round(Math.min(420,innerHeight*.385,680*(im.naturalHeight||2)/(im.naturalWidth||3)));info('Bandera '+n+' de '+qs.length+' · '+LV[lv-1]);foot(list,null,p=>nPts(pts.get(p)));
+    body(`<div style="display:grid;gap:14px;justify-items:center;width:100%"><div class="big" style="font-size:clamp(26px,3vw,40px)"><small style="font-size:.6em;opacity:.85">${LV[lv-1]} · </small>De quin país és aquesta bandera?</div><img src="${src(cc)}" alt="" style="height:${bh}px;border-radius:12px;border:5px solid #fff;box-shadow:0 8px 0 rgba(0,0,0,.25)"><div class="qopts ban">${opts.map((x,i)=>`<div id="qo${i}"><b style="background:${LC[i]}">${L[i]}</b>${esc(x)}<span class="who"></span></div>`).join('')}</div></div>`);
     const ans=new Map(),t0=Date.now();
     mgAll(list,{g:'quiz',title:'De quin país és la bandera?',opts:opts.map((x,i)=>({id:String(i),name:x}))});
     listen((p,d)=>{if(d.a==='choice'&&!ans.has(p)){ans.set(p,{v:+d.v,t:Date.now()});mg(p,{g:'msg',msg:'Resposta enviada!'})}});
@@ -618,17 +618,33 @@ function mmChain(set,dif){
   const noz=Math.random()<.6;let best=null,bc=1e9;
   for(let k=0;k<80;k++){const q=[Math.floor(Math.random()*V.length)];let c=Math.random()*.15,up=0,zz=0,ls=0;
     for(const t of dif){let bi=-1,bd=1e9;const l=q[q.length-1];V.forEach((v,i)=>{if(q.includes(i)||v===V[l])return;const d=Math.abs(pc(D(l,i))-t)+Math.random()*.06;if(d<bd){bd=d;bi=i}});if(bi<0){c=1e9;break}c+=bd;const g=V[bi]>V[l]?1:-1;up+=g;if(g===-ls)zz++;ls=g;q.push(bi)}
-    if(dif.length>2)c+=Math.abs(up)===dif.length?.25:noz&&zz===2?.2:0; /* mai tres respostes iguals, i sovint tampoc una sí i una no: que no es pugui endevinar */
+    if(dif.length>2)c+=Math.abs(up)===dif.length?.25:noz&&zz===dif.length-1?.2:0; /* mai tres respostes iguals, i sovint tampoc una sí i una no: que no es pugui endevinar */
     if(c<bc){bc=c;best=q}}
   return best.map(i=>set.it[i])}
+/* rondes 5 a 10: temes amb dades que gairebé es toquen. d: diferència (en anys, unitats o metres) a les rondes 5-7 i a les 8-10 */
+const MMF=[
+  {q:'Any d\'estrena',u:'',d:[[2,3],[1,2]],it:[['Star Wars',1977],['Grease',1978],['Alien',1979],['E.T.',1982],['Retorn al futur',1985],['Dirty Dancing',1987],['Pretty Woman',1990],['Sol a casa',1990],['Jurassic Park',1993],['El rei lleó',1994],['Forrest Gump',1994],['Toy Story',1995],['Titanic',1997],['Matrix',1999],['Gladiator',2000],['Shrek',2001],['Buscant en Nemo',2003],['Ratatouille',2007],['Up',2009],['Avatar',2009],['Origen (Inception)',2010],['Frozen',2013],['Interstellar',2014],['La La Land',2016],['Coco',2017],['Joker',2019]]},
+  {q:'Any de naixement',u:'',d:[[2,3],[1,1]],it:[['Shakira',1977],['Carles Puyol',1978],['Ronaldinho',1980],['Pau Gasol',1980],['Beyoncé',1981],['Britney Spears',1981],['Andrés Iniesta',1984],['Cristiano Ronaldo',1985],['Rafa Nadal',1986],['Messi',1987],['Rihanna',1988],['Adele',1988],['Taylor Swift',1989],['Neymar',1992],['Rosalía',1992],['Alexia Putellas',1994],['Bad Bunny',1994],['Dua Lipa',1995],['Mbappé',1998],['Aitana Bonmatí',1998]]},
+  {q:'Any de llançament',u:'',d:[[2,3],[1,1]],it:[['Viquipèdia (en anglès)',2001],['Xbox',2001],['Skype',2003],['Facebook',2004],['YouTube',2005],['Twitter',2006],['Wii',2006],['iPhone',2007],['WhatsApp',2009],['Instagram',2010],['iPad',2010],['Snapchat',2011],['Minecraft',2011],['Tinder',2012],['Telegram',2013],['PlayStation 4',2013],['Nintendo Switch',2017],['PlayStation 5',2020],['ChatGPT',2022]]},
+  {q:'Any',u:'',d:[[2,3],[1,2]],it:[['Mort de Franco',1975],['Mort d\'Elvis',1977],['Constitució espanyola',1978],['Mort de John Lennon',1980],['Cop d\'estat del 23-F',1981],['Mundial d\'Espanya',1982],['Accident de Txernòbil',1986],['Caiguda del mur de Berlín',1989],['Mandela surt de la presó',1990],['Fi de la Unió Soviètica',1991],['Jocs de Barcelona',1992],['Neix l\'ovella Dolly',1996],['Mort de Lady Di',1997],['Mundial de França',1998],['Atemptat de les Torres Bessones',2001],['Euro en monedes',2002],['Atemptats d\'Atocha',2004],['Mort de Michael Jackson',2009],['Espanya guanya el Mundial',2010],['Referèndum de l\'1 d\'octubre',2017],['Incendi de Notre-Dame',2019],['Confinament per la covid',2020],['Messi marxa del Barça',2021]]},
+  {q:'Número a la taula periòdica',u:'',d:[[2,3],[1,2]],it:[['Hidrogen',1],['Heli',2],['Liti',3],['Carboni',6],['Nitrogen',7],['Oxigen',8],['Fluor',9],['Neó',10],['Sodi',11],['Magnesi',12],['Alumini',13],['Silici',14],['Fòsfor',15],['Sofre',16],['Clor',17],['Potassi',19],['Calci',20],['Ferro',26],['Níquel',28],['Coure',29],['Zinc',30]]},
+  {q:'Òscars guanyats',u:'Òscars',d:[[2,3],[1,1]],it:[['Titanic',11],['El retorn del rei',11],['West Side Story',10],['L\'últim emperador',9],['Slumdog Millionaire',8],['Allò que el vent s\'endugué',8],['Oppenheimer',7],['La llista de Schindler',7],['Forrest Gump',6],['La La Land',6],['Gladiator',5],['Parasite',4],['El padrí',3],['Avatar',3],['Toy Story 3',2]]},
+  {q:'Alçada',u:'m',d:[[130,420],[5,130]],it:[['Everest',8849],['K2',8611],['Kangchenjunga',8586],['Mont Blanc',4806],['Matterhorn (Cerví)',4478],['Teide',3715],['Mulhacén',3479],['Aneto',3404],['Posets',3369],['Mont Perdut',3355],['Vinhamala',3298],['Pica d\'Estats',3143],['Carlit',2921],['Puigmal',2910],['Canigó',2784],['Pedraforca',2506]]}
+];
+/* n+1 dades seguides que sempre es porten entre a i b; mai totes cap al mateix costat. Si el tema no en té prou, s'eixampla una mica */
+function mmFi(set,n,[a,b]){
+  for(let k=1,bo=null;;k++){const q=[pickOne(set.it)];let up=0;
+    while(q.length<=n){const l=q[q.length-1],V=set.it.filter(x=>{const d=Math.abs(x[1]-l[1]);return!q.includes(x)&&d>=a&&d<=b});if(!V.length)break;const x=pickOne(V);up+=x[1]>l[1]?1:-1;q.push(x)}
+    if(q.length>n){if(Math.abs(up)<n)return q;bo=q}
+    if(k%400===0){if(bo)return bo;b+=Math.max(1,b*.2)}}}
 async function mesmenys(list){
-  const VID=2,NR=PRAC?1:10,PER=3; /* vides, rondes com a màxim i rondes de cada tema */
+  const VID=2,NR=PRAC?1:10,INI=[1,5,8,11]; /* vides, rondes com a màxim i en quina comença cada tema: les 4 primeres, de fàcil a mitjana; de la 5 a la 7, molt ajustades; de la 8 a la 10, mínimes */
   const alive=new Set(list),st=new Map(list.map(p=>[p,{v:VID,ok:0,f1:99,out:0}])),cor=p=>{const v=st.get(p).v;return v?'♥'.repeat(v):'fora'};
   let set,seq,cur;
   for(let i=1;i<=NR&&alive.size>1;i++){
-    const b=Math.floor((i-1)/PER),k=(i-1)%PER;
+    const b=INI.findIndex((x,j)=>i<INI[j+1]),k=i-INI[b];
     if(!k){
-      set=fresh('mm',MM,1)[0];seq=mmChain(set,PRAC?[.85]:[.85,.6,.4].slice(0,Math.min(PER,NR-b*PER)).map(t=>Math.max(.12,t-b*.13)));cur=seq[0];
+      if(!b){set=fresh('mm',MM,1)[0];seq=mmChain(set,PRAC?[.85]:[.85,.65,.45,.3])}else{const q0=set.q;do set=fresh('mmf',MMF,1)[0];while(set.q===q0);seq=mmFi(set,3,set.d[b-1])}cur=seq[0];
       if(!PRAC){info('Tema '+(b+1));foot(list,p=>alive.has(p)?'':'out',cor);
         body(`<div style="display:grid;gap:10px;justify-items:center;text-align:center"><div class="big" style="font-size:34px;color:#ffd166">${b?'Canvi de tema!':'Primer tema'}</div><div class="big" style="font-size:clamp(44px,6vw,96px);line-height:1.1">${esc(set.q)}</div></div>`);
         mgAll(list,{g:'msg',msg:'Tema: '+set.q});X.sfx('whoosh');await sleep(2200)}
@@ -645,7 +661,7 @@ async function mesmenys(list){
     /* la resposta es pot canviar mentre falti algú. Porta el número de ronda perquè un toc endarrerit no compti a la següent */
     const put=(p,v)=>{const nou=!ans.has(p);ans.set(p,v);if(nou)caps()};
     listen((p,d)=>{if(d.a==='choice'&&alive.has(p)&&(d.v==='up'+i||d.v==='dn'+i))put(p,d.v.slice(0,2))});
-    const pb=PRAC?.85:.9-.07*k-.05*b;
+    const pb=PRAC?.85:b?.68-.06*b:.9-.06*k;
     al.filter(p=>p.bot).forEach(p=>setTimeout(()=>{if(!ans.has(p)){hit(p);put(p,(Math.random()<pb)===up?'up':'dn')}},1200+Math.random()*5000));
     await timerBar(10000,()=>ans.size>=al.length);await sleep(250);stop();
     /* el número puja fins al de veritat; qui ha encertat i qui no es diu després, amb paraules i al cartell de cadascú */

@@ -527,6 +527,20 @@ async function moveBy(p,steps){
   while(p.pos!==target)await stepTo(p,p.pos+(target>p.pos?1:-1));
   drawRank(p);await zoneCheck(p);
 }
+/* moviment de premi o de càstig d'un duel. Qui és lligat a la foguera o dins el volcà ni avança ni recula. Endavant, si es troba la liana, el baby ogre o l'ogre,
+   hi arriba i s'hi enfronta allà mateix, però les caselles que li quedaven es perden: d'allà no passa (ho vol en Jan) */
+async function duelMou(p,n){
+  if(p.inV||p.pos>=LAST||n<0&&!p.pos)return;
+  if(p.burn&&LAYOUT[p.pos]==='Y'){setMe(p);camOn(p);say(p.name+' és a la foguera!','Lligat com està, ni avança ni recula');await sleep(1700);return}
+  if(n<0)return moveBy(p,n);
+  setMe(p);camOn(p);await sleep(250);
+  if(LAYOUT[p.pos]==='L'){await liana(p,0);return}
+  for(let q=Math.min(n,LAST-1-p.pos);q>0;q--){
+    const gt=gateBefore(p.pos+1,p);if(gt){await gateEvent(p,gt,0);drawRank(p);return}
+    await stepTo(p,p.pos+1);if(LAYOUT[p.pos]==='L'){drawRank(p);await liana(p,0);return}
+  }
+  drawRank(p);await zoneCheck(p);
+}
 async function flyTo(p,target,h){Sfx.play('whoosh');await Board3D.fly(p,target,h||22,1300);drawRank(p);await zoneCheck(p)}
 /* moviment amb daus: les barreres aturen i la liana s'activa en passar-hi */
 /* compte enrere de les caselles que falten, a dalt de la pantalla */
@@ -593,7 +607,7 @@ async function wallEvent(p,gt,left){
 async function liana(p,left){
   say(p.name+' s\'agafa a la liana!','Treu 3 o més per sortir propulsat');
   await sleep(700);
-  const v=await rollDice(p,[6],p.name+': salta amb la liana!','Menys de 3: caus al forat i perds la resta · 3 o més: dau + el que et quedava');
+  const v=await rollDice(p,[6],p.name+': salta amb la liana!',left?'Menys de 3: caus al forat i perds la resta · 3 o més: dau + el que et quedava':'Menys de 3: caus al forat · 3 o més: avances el que digui el dau');
   if(v<3){
     say('Ai! '+p.name+' rellisca...',left?'Cau al forat i perd les '+left+' caselles que li quedaven':'Cau al forat');
     Sfx.play('whoosh');setTimeout(()=>Sfx.play('crash'),2600);await Board3D.lianaSwing(p,false,capFwd(p.pos,1));pose(p,'sit');drawRank(p);return 0; /* caure té càstig: es perden els passos que quedaven */
@@ -623,7 +637,7 @@ async function resolveTile(p,rank){
   else if(t==='W'){say('L\'arc de Sant Martí!','El follet del calder d\'or envia '+p.name+' 10 caselles enrere');Sfx.play('rumble');await sleep(400);
     quip('bad');await Board3D.slide(p,Math.max(0,p.pos-10));pose(p,'sit');Sfx.play('bad');drawRank(p)}
   else if(t==='I'){
-    const others=G.players.filter(x=>x!==p&&x.pos<LAST&&!x.inV);if(!others.length)return;
+    const others=G.players.filter(x=>x!==p&&x.pos<LAST&&!x.inV&&!x.burn);if(!others.length){say('Un OVNI!','No hi ha ningú per canviar-se');await sleep(1500);return} /* a qui és lligat a la foguera no se l'enduu */
     const o=await faceDice(p,others);
     say('Un OVNI!',p.name+' i '+o.name+' són abduïts i canvien de lloc');Sfx.play('whoosh');
     const before=p.pos;await Board3D.ufoSwap(p,o);
@@ -649,7 +663,7 @@ async function resolveTile(p,rank){
     Sfx.music(true);if(res.ties.length)res=await podiumRow(res,true); /* empat: es tira el dau */
     if(res[0].st)res[0].st.duel++;
     if(res[0]===p){await banner(p.name+' guanya el duel!','+5 per a '+p.name+' · −5 per a '+o.name,'#2ec4b6',1800);
-      if(p.pos<LAST)await moveBy(p,Math.min(5,LAST-1-p.pos));if(o.pos>0&&o.pos<LAST&&!o.inV)await moveBy(o,-Math.min(5,o.pos))}
+      await duelMou(p,5);await duelMou(o,-5)}
     else{await banner(o.name+' aguanta!','El duel no té premi: ningú es mou','#8a99a8',1800)}
   }
   else if(t==='T'){
@@ -684,8 +698,8 @@ async function contraTots(p,others){
   const sol=W.includes(p);W.forEach(x=>{if(x.st)x.st.duel++});
   if(sol)await banner(p.name+' guanya contra tots!','+7 per a '+p.name+' · −3 per als altres','#e0379b',2200);
   else await banner('Els altres guanyen!','+3 per a '+W.map(x=>x.name).join(', ').replace(/, ([^,]*)$/,' i $1'),'#2ec4b6',2200);
-  for(const x of W)if(x.pos<LAST&&!x.inV)await moveBy(x,Math.min(sol?7:3,LAST-1-x.pos));
-  if(sol)for(const x of others)if(x.pos>0&&x.pos<LAST&&!x.inV)await moveBy(x,-Math.min(3,x.pos));
+  for(const x of W)await duelMou(x,sol?7:3);
+  if(sol)for(const x of others)await duelMou(x,-3);
 }
 
 /* duel per equips, amb tothom: 2 contra 2 si sou 4; 3 contra 3 (corda) o 2 contra 2 contra 2 (els altres) si sou 6; si sou 5, 2 contra 2 i un descansa.
@@ -725,8 +739,8 @@ async function duelEquips(p,others){
   W[0].forEach(x=>{if(x.st)x.st.duel++});
   if(W[0]!==A){await banner(noms(W[0])+' guanyen!','El duel no té premi: ningú es mou','#8a99a8',2200);return}
   const V=T.filter(x=>!A.includes(x));await banner(noms(A)+' guanyen el duel!','+5 per a ells · −5 per a '+noms(V),'#2ec4b6',2400);
-  for(const x of A)if(x.pos<LAST)await moveBy(x,Math.min(5,LAST-1-x.pos));
-  for(const x of V)if(x.pos>0&&x.pos<LAST&&!x.inV)await moveBy(x,-Math.min(5,x.pos));
+  for(const x of A)await duelMou(x,5);
+  for(const x of V)await duelMou(x,-5);
 }
 
 /* ================= PARTIDA GUARDADA =================
