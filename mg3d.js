@@ -3262,6 +3262,14 @@ function lineup(el,L,drop,opts){
     /* drop: cauen de dalt de la pantalla, un darrere l'altre en ordre de classificació, i reboten una mica en tocar el podi */
     it.forEach(({a,o,dz},i)=>{a.step(dt,0);const q=it[i];a.pose(q.win?'win':o.sad?'sad':'');const u=drop&&!cold?Math.min(1,Math.max(0,((now-t0)/1000-.15-i*.3)/.5)):1,b=(now-t0)/1000-.65-i*.3,fy=u<1?(1-u*u)*(cy*2+4):b<.35?Math.sin(b/.35*Math.PI)*.35:0;
       a.g.position.y=fy+(q.win&&u>=1&&b>=.35?Math.abs(Math.sin(now/180))*.18:0);
+      /* gest de la insígnia del final */
+      if(q.ge){const e=(now-q.ge.t)/1000,k=q.ge.k,s=a.m.spr,fi=e>=2.2,z=Math.min(1,e/.25,(2.2-e)/.25);a.g.rotation.set(0,-.18,0);a.g.position.x=q.x;s.act=null;s.bum=0;
+        if(fi)q.ge=null;else{a.pose(k==='lligat'?'tied':k==='trist'||k==='cul'||k==='volta'?'sad':'win');
+          if(k==='salt')a.g.position.y=Math.abs(Math.sin(e*Math.PI/.55))*.55*z;
+          else if(k==='volta'){const v=Math.min(1,e/1.3),w=1-(1-v)*(1-v);a.g.rotation.y=-.18+w*Math.PI*6;a.g.position.y=Math.sin(v*Math.PI)*.8;if(v===1)a.g.rotation.z=Math.sin(e*9)*.1*z}
+          else if(k==='cul'){const v=Math.min(1,e/.35);a.g.position.y=Math.sin(v*Math.PI)*.7;s.bum=e<.35?0:z}
+          else if(k==='lligat'){a.g.rotation.z=Math.sin(e*17)*.07*z;a.g.position.x=q.x+Math.sin(e*23)*.04*z}
+          else if(k==='cop'){const c=e%1.1,o=e>=1.1?1:0;s.act={kind:'punch',side:o,w:Math.min(1,c/.3),h:c<.3?0:c<.4?(c-.3)/.1:c<.75?1:Math.max(0,1-(c-.75)/.3)}}}}
       /* canvi de lloc: un salt, i uns passen per davant i els altres per darrere */
       if(q.mv){const k=Math.min(1,(now-q.mv.t)/750),e=k*k*(3-2*k),h=Math.sin(Math.PI*k);a.g.position.x=q.mv.a+(q.mv.b-q.mv.a)*e;a.g.position.y+=h*.7;a.g.position.z=h*(q.mv.b>q.mv.a?-1:1);if(k===1){q.x=q.mv.b;q.mv=null}}
       if(q.td){const{m,t,v,out}=q.td,k=t?Math.min(1,(now-t)/950):0,z=out?Math.max(0,1-(now-out)/250):Math.min(1,(now-q.td.t0)/250),s=(1-k)*(1-k);
@@ -3276,6 +3284,8 @@ function lineup(el,L,drop,opts){
     ask(i){const m=new THREE.Mesh(Board3D._dieGeo(),LD[6].map(v=>Board3D._dieMat(v,'w')));m.scale.setScalar(0);m.rotation.set(1,.6,0);S.add(m);it[i].td={m,t0:performance.now()}},
     roll(i,v){const d=it[i].td;d.v=v;d.t=performance.now()},
     order(l){const t=performance.now();l.forEach((i,s)=>{const q=it[i];q.win=s===0;if(q.td)q.td.out=t;if(X(s)!==q.x)q.mv={a:q.x,b:X(s),t}})},
+    /* gest(i,k): el personatge i fa un gest de 2,2 s: salt, volta, cul (cau de cul), lligat, cop o trist */
+    gest(i,k){it[i].ge={k,t:performance.now()}},
     dice(){shown=performance.now()}}}
 window.MG3D={foto(){if(!CUR||!(CUR.dr>0))return null;if(!R.getScissorTest())R.render(CUR.S,CUR.C);return R.domElement}, /* el minijoc tal com es veu, per a la transició */
   worldLand,worldWarm:()=>loadWorld().catch(()=>{}),busy:()=>!!CUR&&!(CUR.dr>1), /* l'escena encara no s'ha dibuixat */init(a){A=a;return{cegues,salta,trilero,drac,tren,punys,atura,memory,gel,golf,cadires,pica,talla,corda,castellers,cec,kart,tira,comba,ganxo,allau,pop:popEnfadat}},gps(m){if(m.b)buzz([80,40,120]);if(GPS)GPS(m)},equips,globe,podium,lineup,lineupWarm,phone,joy,fingers,rect,end,open,get P3(){return P3},

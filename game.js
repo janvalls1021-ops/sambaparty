@@ -206,7 +206,7 @@ function css(){
 #hRank .rk.now{border-color:#ff5a5f;transform:translateX(8px) scale(1.04)}
 #hRank .ps{font:400 22px "Titols";width:32px;height:32px;border-radius:9px;border:3px solid var(--navy);display:grid;place-items:center;flex:none}
 #hRank .hc{width:50px;height:50px;border-radius:50%;border:3px solid var(--navy);overflow:hidden;flex:none}
-#bdg{display:grid;gap:12px;width:min(40vw,520px)}.bdg{display:flex;align-items:center;gap:12px;padding:10px 18px 10px 10px;background:#fffaf0;opacity:1;animation:bdgIn .5s cubic-bezier(.2,1.6,.4,1)}.bdg .med{width:76px;height:76px;border-radius:50%;border:5px solid #fff;box-shadow:0 0 0 4px #1f2d3d,inset 0 -7px 0 rgba(0,0,0,.18),0 6px 14px rgba(0,0,0,.25);display:grid;place-items:center;font-size:42px;flex:none}.bdg .hc{width:52px;height:52px;border-radius:50%;overflow:hidden;box-shadow:0 0 0 4px #1f2d3d;flex:none;margin-left:-26px;align-self:flex-end;background:#fff}.bdg b{display:block;font:400 28px/1.05 "Titols";color:#1f2d3d}.bdg small{display:block;margin-top:3px;font:800 16px Nunito;color:#1f2d3d;opacity:.8}#bdg.many{gap:6px}#bdg.many .bdg{padding:5px 14px 5px 6px}#bdg.many .med{width:54px;height:54px;font-size:30px}#bdg.many b{font-size:22px}#bdg.many small{font-size:13px}#bdg.many .hc{width:40px;height:40px;margin-left:-20px}@keyframes bdgIn{from{transform:scale(.2) rotate(-12deg);opacity:0}}
+#bdg{display:grid}#bdg>div{padding:0 6px;min-width:0}#bdgT{height:112px;display:grid;place-items:center;position:relative;z-index:3}.med{width:76px;height:76px;border-radius:50%;display:grid;place-items:center;font-size:42px;flex:none}.bdgA{display:flex;align-items:center;gap:18px;padding:12px 34px 12px 14px;animation:bdgIn .4s cubic-bezier(.2,1.6,.4,1)}.bdgA b{display:block;font:400 36px/1.05 'Titols';white-space:nowrap}.bdgA small{display:block;font:800 24px/1.2 Nunito;opacity:.75}.bdgA .qui{font:400 32px/1.1 'Titols';color:#e5383b;opacity:1}.bgr{min-height:200px;padding-bottom:5px;box-sizing:border-box}.bdgG{display:grid;justify-items:center;align-content:start;gap:6px;text-align:center;padding:10px 10px 12px;min-height:174px;position:relative;z-index:2}.bdgG b{text-wrap:balance;font:400 23px/1.05 'Titols'}.bdgG small{text-wrap:balance;font:800 17px/1.15 Nunito;opacity:.85}.bps{display:grid;gap:4px;align-content:start;min-height:calc(var(--mp)*42px)}.bdgP{display:flex;align-items:center;gap:8px;padding:4px 10px 4px 4px;font:400 15px/1 'Titols';animation:bdgIn .35s cubic-bezier(.2,1.6,.4,1)}.bdgP .med{width:32px;height:32px;font-size:18px}@keyframes bdgIn{from{transform:scale(.2) rotate(-12deg);opacity:0}}
 #hRank .nm{font-weight:800;font-size:16px;line-height:1.1;flex:1;min-width:0}#hRank .bar{display:block;height:7px;margin-top:5px;border-radius:5px;background:#e3e8ec;overflow:hidden}#hRank .bar i{display:block;height:100%;border-radius:5px}
 #hMsg{background:var(--cream)!important;border:4px solid var(--navy);border-radius:22px!important;box-shadow:0 6px 0 rgba(31,45,61,.35)!important;padding-left:110px!important;padding-right:28px!important;text-align:left!important;min-height:64px}
 #hMsg .hm{position:absolute;left:14px;top:-28px;width:84px;height:84px;border-radius:50%;border:4px solid var(--navy);overflow:hidden}.hc img,.hm img{width:100%;height:100%;display:block}
@@ -276,9 +276,9 @@ body.ingame button{border:4px solid #1f2d3d;box-shadow:inset 0 -7px 0 rgba(0,0,0
 body.ingame button:active{transform:translateY(4px);box-shadow:inset 0 -5px 0 rgba(0,0,0,.18),0 2px 0 #1f2d3d}
 .ttl{font-family:"Titols",sans-serif;color:#fff;text-shadow:var(--relleu)}
 /* tele: estil clar minimalista (targetes blanques, sense vores gruixudes, color només als detalls) */
-#hRank .rk,#hRound,#hMute,#hMsg,.pr,.bdg,#quip .qb,#hCenter .toy:not(button),.card2,.dtot-x{background:#fff!important;border:0!important;box-shadow:0 4px 0 rgba(0,0,0,.12),0 10px 24px rgba(0,0,0,.1)!important;color:#1f2d3d}
+#hRank .rk,#hRound,#hMute,#hMsg,.pr,.bdgA,.bdgG,.bdgP,#quip .qb,#hCenter .toy:not(button),.card2,.dtot-x{background:#fff!important;border:0!important;box-shadow:0 4px 0 rgba(0,0,0,.12),0 10px 24px rgba(0,0,0,.1)!important;color:#1f2d3d}
 #hRank .rk.now{box-shadow:0 0 0 3px #ff5a5f,0 4px 0 rgba(0,0,0,.12)!important}
-#hRank .ps{border:0;border-radius:50%;color:#fff}#hRank .rk:nth-child(n+4) .ps{background:#a3afbb!important}#hRank .lf{display:block;font:800 13px Nunito,sans-serif;color:#5f6d7c;margin-top:2px}#hRank .hc,#hMsg .hm,.pr .hc,.bdg .hc{border:3px solid #fff!important;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+#hRank .ps{border:0;border-radius:50%;color:#fff}#hRank .rk:nth-child(n+4) .ps{background:#a3afbb!important}#hRank .lf{display:block;font:800 13px Nunito,sans-serif;color:#5f6d7c;margin-top:2px}#hRank .hc,#hMsg .hm,.pr .hc{border:3px solid #fff!important;box-shadow:0 2px 6px rgba(0,0,0,.2)}
 #hZoneW .ttl{-webkit-text-stroke:0;text-shadow:none;border-radius:99px!important;font-size:22px;padding:5px 16px}
 #hZone{border:0!important;text-shadow:0 2px 0 rgba(0,0,0,.2)!important;box-shadow:0 4px 0 rgba(0,0,0,.12)!important}
 #hRound{color:#1f2d3d}#hRound::before{content:'';display:inline-block;width:10px;height:10px;border-radius:50%;background:#ff5a5f;margin-right:8px;vertical-align:2px}
@@ -291,7 +291,7 @@ body.ingame button:active{transform:translateY(4px);box-shadow:inset 0 -5px 0 rg
 .hSteps{text-shadow:var(--relleu)}.hSteps.pop{animation:stepPop .22s}@keyframes stepPop{from{transform:translateX(-50%) scale(1.3)}to{transform:translateX(-50%)}}
 #hCenter .ttl,.vs b,.hnd em{text-shadow:var(--relleu)}
 #hCenter .toy .ttl,#pGame .ttl{color:#1f2d3d;text-shadow:none}.pnum.late>div{opacity:0}.pnum.late>.on{opacity:1;animation:pnumIn .32s cubic-bezier(.3,1.5,.5,1)}@keyframes pnumIn{from{opacity:0;transform:scale(.4)}}.pnum{display:grid;justify-items:center}.pnum div{display:grid;justify-items:center;align-content:start;gap:8px}.pnum b{font:400 24px 'Titols';color:#1f2d3d;background:#fff8e8;border:3px solid #1f2d3d;border-radius:99px;padding:2px 12px;white-space:nowrap}.pnum span{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;font:400 32px 'Titols';color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.25);box-shadow:0 4px 0 rgba(0,0,0,.15),0 8px 18px rgba(0,0,0,.2)}#bdg.cols{display:grid;gap:8px;align-items:start}#bdg.cols>div{display:grid;gap:6px;padding:0 4px}#bdg.cols .bdg{gap:8px;padding:6px 10px 6px 6px}#bdg.cols .med{width:44px;height:44px;font-size:24px;flex:none}#bdg.cols b{font-size:15px;line-height:1.1}#bdg.cols small{font-size:12px}#hCenter .toy .toy>div:first-child{border-bottom:0!important}.hnd span{border-color:#fff!important}
-.bdg .med{border:0;box-shadow:inset 0 -6px 0 rgba(0,0,0,.15),0 4px 10px rgba(0,0,0,.2)}/* mentre es juga, el mòbil és un comandament: la capçalera és una tira fina i els botons omplen la pantalla */
+.med{border:0;box-shadow:inset 0 -6px 0 rgba(0,0,0,.15),0 4px 10px rgba(0,0,0,.2)}/* mentre es juga, el mòbil és un comandament: la capçalera és una tira fina i els botons omplen la pantalla */
 html:has(body.playing){overflow:hidden;overscroll-behavior:none}
 body.playing{overflow:hidden;padding:0!important;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 body.playing #phone{touch-action:none}body.playing #pGame{touch-action:pan-y;overscroll-behavior:contain}@media(orientation:portrait){body.playing #pGame,body.playing #pGame button{touch-action:none}}/* girada, la llista la mou phoneInit */
@@ -596,7 +596,7 @@ async function wallEvent(p,gt,left){
   await stepTo(p,gt.g);drawRank(p);Sfx.play('rumble');
   await banner('L\'ogre sogre!','Treu un '+gt.need+' o més per passar. Si falles... l\'ogre et perseguirà!','#3f5a24',2000);
   const v=await rollDice(p,[6],p.name+': treu un '+gt.need+' o més!','Si no, l\'ogre et persegueix muntanya avall');
-  if(v>=gt.need){Sfx.play('fanfare');say(p.name+' s\'encara a l\'ogre sogre!','Ara sí que rebrà de valent!');await Board3D.wallBreak(p);gt.open=true;pose(p,'win'); /* l'ogre, derrotat, se'n va al seu tron: el pas queda obert per a tothom */await banner('L\'ogre, derrotat!','Se\'n va trist al seu tron: el pas queda obert per a tothom','#6f9a44',1800);return Math.max(0,left-1)}
+  if(v>=gt.need){Sfx.play('fanfare');say(p.name+' s\'encara a l\'ogre sogre!','Ara sí que rebrà de valent!');await Board3D.wallBreak(p);gt.open=true;mom(p,'ogr');pose(p,'win'); /* l'ogre, derrotat, se'n va al seu tron: el pas queda obert per a tothom */await banner('L\'ogre, derrotat!','Se\'n va trist al seu tron: el pas queda obert per a tothom','#6f9a44',1800);return Math.max(0,left-1)}
   const victims=G.players.filter(q=>!q.inV&&q.pos>=WALL_FROM&&q.pos<=gt.g);
   say('L\'ogre s\'enfada!',victims.length>1?'Persegueix tothom qui és al camí!':'Corre muntanya avall!');Sfx.play('crash');
   await Board3D.wallBoulder(victims,WALL_FROM);victims.forEach(q=>pose(q,'sit',3200));
@@ -609,7 +609,7 @@ async function liana(p,left){
   await sleep(700);
   const v=await rollDice(p,[6],p.name+': salta amb la liana!',left?'Menys de 3: caus al forat i perds la resta · 3 o més: dau + el que et quedava':'Menys de 3: caus al forat · 3 o més: avances el que digui el dau');
   if(v<3){
-    say('Ai! '+p.name+' rellisca...',left?'Cau al forat i perd les '+left+' caselles que li quedaven':'Cau al forat');
+    mom(p,'lia');say('Ai! '+p.name+' rellisca...',left?'Cau al forat i perd les '+left+' caselles que li quedaven':'Cau al forat');
     Sfx.play('whoosh');setTimeout(()=>Sfx.play('crash'),2600);await Board3D.lianaSwing(p,false,capFwd(p.pos,1));pose(p,'sit');drawRank(p);return 0; /* caure té càstig: es perden els passos que quedaven */
   }
   /* la liana el llança el que diu el dau; després camina, una a una, les caselles que li quedaven */
@@ -623,24 +623,25 @@ async function flySwap(a,b){
   drawRank(a);
 }
 let FORCE=new URLSearchParams(location.search).get('force');
-async function resolve(p,rank){const b=p.pos;await resolveTile(p,rank);if(p.st&&!p.inV){const d=p.pos-b;if(d>0)p.st.fwd+=d;else p.st.back-=d}}
-async function resolveTile(p,rank){
+/* compta un moment de la partida, per a les insígnies del final */
+const mom=(p,k,n=1)=>{if(p.st)p.st[k]+=n};
+async function resolve(p,rank){
   let t=LAYOUT[p.pos];if(FORCE){t=FORCE;FORCE=null;if(LAYOUT[p.pos]!==t&&LAYOUT.includes(t)){p.pos=LAYOUT.indexOf(t);Board3D.place()}if(t==='F'){G.winner=p;return}if(t==='X'){p.beatX=false;await gateEvent(p,GATES.find(q=>LAYOUT[q.g]==='X'),0);return}if(t==='Q'&&!GATES[1].open){GATES[1].need=1;await wallEvent(p,GATES[1],0);return}} /* ?force=W, per provar: el porta a una casella d'aquella mena (Q: guanya l'ogre; F: guanya la partida; X: el canó) */
   if(t!=='N'&&!p.inV){camOn(p,1.3);await sleep(500)} /* acostament curt a la casella especial */
   const PLUS={A:3,E:4,H:5},MINUS={R:3,J:4,M:5,K:6};
   if(PLUS[t]){const n=PLUS[t];say('Trampolí!',p.name+' rebota '+n+' caselles endavant');Sfx.play('good');await sleep(600);
-    const to=capFwd(p.pos,Math.min(n,LAST-1-p.pos));Sfx.play('whoosh');await Board3D.trampoline(p,to,n);pose(p,'win');drawRank(p);await zoneCheck(p)}
+    const to=capFwd(p.pos,Math.min(n,LAST-1-p.pos));mom(p,'tra');mom(p,'traC',to-p.pos);Sfx.play('whoosh');await Board3D.trampoline(p,to,n);pose(p,'win');drawRank(p);await zoneCheck(p)}
   else if(MINUS[t]){const n=MINUS[t];say('Compte, un goril·la!',p.name+' rep una puntada: '+n+' enrere');Sfx.play('rumble');
-    await Board3D.gorilla(p,Math.max(0,p.pos-n));pose(p,'sit');Sfx.play('bad');drawRank(p)}
+    mom(p,'gor');mom(p,'gorC',Math.min(n,p.pos));await Board3D.gorilla(p,Math.max(0,p.pos-n));pose(p,'sit');Sfx.play('bad');drawRank(p)}
   else if(t==='Z'){say('Limusina!',p.name+' puja al cotxe: 10 caselles endavant');Sfx.play('fanfare');await sleep(500);
-    const to=capFwd(p.pos,10);quip('good');await Board3D.limo(p,to);pose(p,'win');drawRank(p);await zoneCheck(p)}
+    const to=capFwd(p.pos,10);mom(p,'lim');quip('good');await Board3D.limo(p,to);pose(p,'win');drawRank(p);await zoneCheck(p)}
   else if(t==='W'){say('L\'arc de Sant Martí!','El follet del calder d\'or envia '+p.name+' 10 caselles enrere');Sfx.play('rumble');await sleep(400);
     quip('bad');await Board3D.slide(p,Math.max(0,p.pos-10));pose(p,'sit');Sfx.play('bad');drawRank(p)}
   else if(t==='I'){
     const others=G.players.filter(x=>x!==p&&x.pos<LAST&&!x.inV&&!x.burn);if(!others.length){say('Un OVNI!','No hi ha ningú per canviar-se');await sleep(1500);return} /* a qui és lligat a la foguera no se l'enduu */
     const o=await faceDice(p,others);
     say('Un OVNI!',p.name+' i '+o.name+' són abduïts i canvien de lloc');Sfx.play('whoosh');
-    const before=p.pos;await Board3D.ufoSwap(p,o);
+    const before=p.pos;mom(p,'ovn');mom(o,'ovn');await Board3D.ufoSwap(p,o);
     /* qui guanya amb el canvi cau de peu i content; qui hi perd, de cul */
     const [up,down]=p.pos>before?[p,o]:[o,p];pose(up,'win',3200);pose(down,'sit',3200);drawRank(p);
   }
@@ -670,12 +671,12 @@ async function resolveTile(p,rank){
     const tg=tigreTo(p.pos),forat=p.pos-tg<7&&tg>0,tt=forat?'fins al forat de la liana':'7 caselles enrere';say('Casella de les feres!','Àliga: 7 endavant · Tigre: '+(forat?tt:'7 enrere'));await sleep(800);
     const kind=await dinoDice(p);
     if(kind==='ptero'){Sfx.play('whoosh');say('Una àliga s\'emporta '+p.name+'!','7 caselles endavant');await Board3D.eagle(p,capFwd(p.pos,7));pose(p,'win');drawRank(p);await zoneCheck(p)}
-    else{Sfx.play('rumble');say('GRRRR! Un tigre de Bengala!',p.name+' fuig '+tt);await Board3D.tiger(p,tg);pose(p,'sad');drawRank(p)}
+    else{mom(p,'tig');Sfx.play('rumble');say('GRRRR! Un tigre de Bengala!',p.name+' fuig '+tt);await Board3D.tiger(p,tg);pose(p,'sad');drawRank(p)}
   }
   else if(t==='Y'){
     if(LAYOUT[p.pos]!=='Y'||G.players.some(x=>x!==p&&x.burn)){say('Bruixa!','La foguera ja està ocupada: avui t\'escapes');await sleep(1800);return}
     say('Bruixa!','Els vilatans de Samba vénen a buscar '+p.name+'...');Sfx.play('rumble');await sleep(900);
-    await Board3D.witchHunt(p);p.burn=G.round+1;Sfx.play('bad');
+    await Board3D.witchHunt(p);p.burn=G.round+1;mom(p,'fog');Sfx.play('bad');
     await banner(p.name+' a la foguera!','Al proper torn, amb dobles s\'escapa i avança; si no, perd el torn','#5b2a86',2600);
   }
 }
@@ -773,6 +774,7 @@ function duelOpts(n,played){
 async function topRoll(p,dice){
   const s=await throwDice(p,dice,p.name+' al cim: treu '+NEED+' o més!','Prem el botó del mòbil',NEED);
   if(s>=NEED){G.winner=p;return}
+  mom(p,'cim');
   say(s?'Uf! Només '+s:'Res de res!',p.name+' es queda al cim i ho tornarà a provar a la propera ronda');await sleep(1800);
 }
 /* arribar al cim: de seguida, una tirada d'un sol dau */
@@ -951,37 +953,73 @@ async function presenterIntro(){
   requestAnimationFrame(tick);
   await fin;return{salt};
 }
-/* final: tots els personatges en 3D (el guanyador a l'esquerra) i, a sota de cadascú, les seves insígnies */
+/* final: tots els personatges en 3D (el guanyador a l'esquerra). Cadascú rep una insígnia gran: surt a dalt, redoble, «i és per a…», baixa fins a la seva columna i el ninot fa el gest que hi lliga.
+   De l'últim al guanyador; les petites, al final i de pressa */
 async function progressChart(){
-  const L=[...G.players].sort((a,b)=>(b===G.winner)-(a===G.winner)||b.pos-a.pos),n=L.length,B=badges(G.players),
-    /* tan gran com hi càpiga (fins a 1,6): des del sofà, les targetes no es podien llegir. 74: alçada d'una targeta; 420: ninots i botons */
-    k=Math.max(1,Math.min(Math.max(1.6,innerWidth/1200),innerWidth*.94/(n*210),innerHeight*.93/(420+74*Math.max(...[...B.values()].map(b=>b.length))))),cw=Math.min(210*k,Math.floor(innerWidth*.94/n));
-  center(`<div style="display:grid;justify-items:center;gap:6px"><div id="pc" style="width:${n*cw}px;height:${330*k}px"></div><div id="bdg" class="cols" style="zoom:${k};width:${n*cw/k}px;grid-template-columns:repeat(${n},minmax(0,1fr))">${L.map(()=>'<div></div>').join('')}</div></div>`,true);
-  Board3D.paused=true;$('#hCenter').style.background='rgba(11,40,60,.62)'; /* l'illa, quieta i fosca al darrere: desenfocar-la en directe feia anar la foto final a batzegades */
-  MG3D.lineup($('#pc'),L.map((p,i)=>({ch:charOf(p),win:i===0,sad:n>1&&i===n-1})));
-/* i ara, les insígnies, una a una */
-  const got=[...B],el=$('#bdg');
-  for(const [p,bs] of got)for(const b of bs){await sleep(650);Sfx.play('ready');
-    el.children[L.indexOf(p)].insertAdjacentHTML('beforeend',`<div class="bdg toy"><span class="med" style="background:${b[5]}">${b[0]}</span><span><b>${esc(b[1])}</b><small>${esc(b[2])}</small></span></div>`)}
+  const L=[...G.players].sort((a,b)=>(b===G.winner)-(a===G.winner)||b.pos-a.pos),n=L.length,B=badges(L),
+    /* tan gran com hi càpiga (fins a 1,6): des del sofà, les targetes no es podien llegir. 730: rètol, ninots, insígnia gran i botons; 42: alçada d'una de petita */
+    mp=Math.max(...[...B.values()].map(b=>b.length-1)),k=Math.max(.7,Math.min(Math.max(1.6,innerWidth/1200),innerWidth*.94/(n*210),innerHeight*.95/(730+42*mp))),cw=Math.min(220*k,Math.floor(innerWidth*.94/n));
+  center(`<div style="display:grid;justify-items:center"><div id="bdgT" style="zoom:${k}"></div><div id="pc" style="width:${n*cw}px;height:${1.85*cw}px;margin-top:${-.33*cw}px"></div><div id="bdg" style="--mp:${mp};zoom:${k};width:${n*cw/k}px;grid-template-columns:repeat(${n},minmax(0,1fr))">${L.map(()=>'<div><div class="bgr"></div><div class="bps"></div></div>').join('')}</div></div>`,true);
+  Board3D.paused=true;$('#hRank').style.opacity=0;$('#hCenter').style.background='rgba(11,40,60,.62)'; /* l'illa, quieta i fosca al darrere: desenfocar-la en directe feia anar la foto final a batzegades */
+  const row=MG3D.lineup($('#pc'),L.map((p,i)=>({ch:charOf(p),win:i===0,sad:n>1&&i===n-1}))),T=$('#bdgT'),col=i=>$('#bdg').children[i],med=b=>`<span class="med" style="background:${b.col}">${b.ico}</span>`;
+  await sleep(900);
+  for(let i=n-1;i>=0;i--){
+    const p=L[i],b=B.get(p)[0];
+    T.innerHTML=`<div class="bdgA toy">${med(b)}<span><b>${esc(b.tit)}</b><small>i és per a…</small></span></div>`;Sfx.play('ready');
+    await sleep(200);for(const t of[130,110,95,85,75,65]){Sfx.play('tambor');await sleep(t)}
+    T.querySelector('small').textContent=p.name+'!';T.querySelector('small').classList.add('qui');Sfx.play('fanfare');row.gest(i,b.gest);await sleep(380);
+    /* la targeta baixa des del rètol fins a la columna */
+    const c=col(i).firstElementChild,de=T.firstElementChild.getBoundingClientRect();
+    c.innerHTML=`<div class="bdgG toy">${med(b)}<b>${esc(b.tit)}</b><small>${esc(b.txt)}</small></div>`;T.innerHTML='';
+    const e=c.firstElementChild,a=e.getBoundingClientRect(),z=e.currentCSSZoom||1;
+    e.animate([{transform:`translate(${(de.left+de.width/2-a.left-a.width/2)/z}px,${(de.top+de.height/2-a.top-a.height/2)/z}px) scale(.8)`},{transform:'none',offset:.75},{transform:'scale(1.06,.94)',offset:.88},{transform:'none'}],{duration:480,easing:'ease-in'});
+    await sleep(380);Sfx.play('land');await sleep(600);
+  }
+  for(let i=n-1;i>=0;i--)for(const b of B.get(L[i]).slice(1)){Sfx.play('tick');col(i).lastElementChild.insertAdjacentHTML('beforeend',`<div class="bdgP toy">${med(b)}<span>${esc(b.tit)}</span></div>`);await sleep(160)}
 }
-/* insígnies de final de partida: cadascuna va a qui més la mereix i ningú marxa sense */
+/* comptadors de cada jugador per a les insígnies. Una partida desada d'abans pot no tenir-los tots: els que falten, a zero */
+const ST0=()=>({luck:0,wins:0,last:0,duel:0,dob:0,vol:0,fog:0,lia:0,ogr:0,gor:0,gorC:0,tra:0,traC:0,tig:0,lim:0,ovn:0,cim:0});
+const cops=n=>n===1?'1 cop':n+' cops',plu=(n,a,b)=>n+' '+(n===1?a:b),ORD=['','1r','2n','3r','4t','5è','6è'];
+/* insígnies: v, quant la mereix; min, a partir de quant es dona; pes, com n'és d'especial; txt, sempre una dada real de la partida; gest, què fa el ninot (gestos de MG3D.lineup) */
 const BADGES=[
-  ['🍀','La flor al cul','Els daus l\'estimen',p=>p.st.luck,2,'#2ec46a'],
-  ['🐈‍⬛','Gafe oficial','Ni un dau a favor',p=>-p.st.luck,2,'#6b5a8e'],
-  ['🏆','Crac dels minijocs','Qui més n\'ha guanyat',p=>p.st.wins,1,'#ffb400'],
-  ['🌋','Client VIP del volcà','Hi té habitació pròpia',p=>p.st.vol,1,'#ff5a1f'],
-  ['🦍','Sac de boxa del goril·la','Qui més ha volat enrere',p=>p.st.back,4,'#d62839'],
-  ['🦘','As del trampolí','Qui més ha volat endavant',p=>p.st.fwd,4,'#2ec4b6'],
-  ['⚔️','Duelista temut','Millor no reptar-lo',p=>p.st.duel,1,'#f77f00'],
-  ['🎲','Mà de dobles','Dos iguals? Cada dia',p=>p.st.dob,2,'#7b61ff'],
-  ['🐌','El fanalet vermell','Últim, però amb estil',p=>p.st.last,2,'#8a6a4a']
+  {ico:'🚀',tit:'La gran remuntada',v:p=>p.rem.gap,min:8,pes:9,col:'#3a86ff',gest:'salt',txt:p=>`Anava ${ORD[p.rem.de]}, a ${p.rem.gap} caselles del primer, i ha acabat ${ORD[p.rem.a]}`},
+  {ico:'👊',tit:'Terror de l\'ogre',v:p=>p.st.ogr,min:1,pes:8,col:'#6f9a44',gest:'cop',txt:()=>'Ha vençut l\'ogre sogre i ha obert el pas'},
+  {ico:'🔥',tit:'Carn de foguera',v:p=>p.st.fog,min:1,pes:7,col:'#e0531f',gest:'lligat',txt:p=>'Lligat a la foguera '+cops(p.st.fog)},
+  {ico:'🌋',tit:'Client VIP del volcà',v:p=>p.st.vol,min:1,pes:7,col:'#ff5a1f',gest:'volta',txt:p=>'Hi ha caigut '+cops(p.st.vol)},
+  {ico:'🌿',tit:'Tarzan de pa sucat amb oli',v:p=>p.st.lia,min:1,pes:6,col:'#3f9f50',gest:'cul',txt:p=>'Ha caigut de la liana '+cops(p.st.lia)},
+  {ico:'🏆',tit:'Crac dels minijocs',v:p=>p.st.wins,min:1,pes:6,col:'#ffb400',gest:'salt',txt:p=>'N\'ha guanyat '+p.st.wins},
+  {ico:'⚔️',tit:'Duelista temut',v:p=>p.st.duel,min:1,pes:6,col:'#f77f00',gest:'cop',txt:p=>'Ha guanyat '+plu(p.st.duel,'duel','duels')},
+  {ico:'🏰',tit:'A les portes del castell',v:p=>p.st.cim,min:2,pes:6,col:'#8a6fd1',gest:'trist',txt:p=>p.st.cim+' tirades al cim sense treure un '+NEED},
+  {ico:'🦍',tit:'Sac de boxa del goril·la',v:p=>p.st.gorC,min:3,pes:5,col:'#d62839',gest:'cul',txt:p=>cops(p.st.gor)+' de puny: '+p.st.gorC+' caselles enrere'},
+  {ico:'🐅',tit:'El berenar del tigre',v:p=>p.st.tig,min:1,pes:5,col:'#e07b1f',gest:'volta',txt:p=>'L\'ha hagut de córrer '+cops(p.st.tig)},
+  {ico:'🍀',tit:'La flor al cul',v:p=>Math.round(p.st.luck),min:3,pes:5,col:'#2ec46a',gest:'salt',txt:p=>'Els daus li han regalat '+Math.round(p.st.luck)+' punts de més'},
+  {ico:'🐈‍⬛',tit:'Gafe oficial',v:p=>Math.round(-p.st.luck),min:3,pes:5,col:'#6b5a8e',gest:'trist',txt:p=>'Els daus li han pres '+Math.round(-p.st.luck)+' punts'},
+  {ico:'👑',tit:'Sempre al davant',v:p=>p.lid,min:3,pes:4,col:'#d99a00',gest:'salt',txt:p=>p.lid+' rondes en primer lloc'},
+  {ico:'🦘',tit:'As del trampolí',v:p=>p.st.traC,min:3,pes:4,col:'#2ec4b6',gest:'salt',txt:p=>plu(p.st.tra,'salt','salts')+': '+p.st.traC+' caselles endavant'},
+  {ico:'🕶️',tit:'Vida de luxe',v:p=>p.st.lim,min:1,pes:4,col:'#39424e',gest:'salt',txt:p=>'Ha anat en limusina '+cops(p.st.lim)},
+  {ico:'🛸',tit:'Amic dels marcians',v:p=>p.st.ovn,min:1,pes:4,col:'#7b61ff',gest:'volta',txt:p=>'Un OVNI se l\'ha endut '+cops(p.st.ovn)},
+  {ico:'🎲',tit:'Mà de dobles',v:p=>p.st.dob,min:2,pes:3,col:'#9a63f5',gest:'salt',txt:p=>'Ha tret dobles '+cops(p.st.dob)},
+  {ico:'🐌',tit:'El fanalet vermell',v:p=>p.st.last,min:2,pes:3,col:'#8a6a4a',gest:'trist',txt:p=>'Últim en '+p.st.last+' minijocs'}
 ];
-function badges(players){
-  const got=new Map(players.map(p=>[p,[]]));
-  for(const b of BADGES){const v=p=>b[3](p),mx=Math.max(...players.map(v));if(mx<b[4])continue;
-    got.get(players.filter(p=>v(p)===mx).sort((a,c)=>got.get(a).length-got.get(c).length)[0]).push(b)}
-  players.forEach(p=>{if(!got.get(p).length)got.get(p).push(['🤗','Ànima de la festa','Sense tu no seria el mateix',null,0,'#ff6fa5'])});
-  return got;
+/* L: de primer a últim. Torna, per a cadascú, la gran primer i fins a dues de petites. Una insígnia només la té qui més la mereix; qui no lidera res en rep una de pròpia, també amb una dada seva */
+function badges(L){
+  const H=G.hist,lloc=(h,i)=>1+h.filter(x=>x>h[i]).length;
+  L.forEach((p,f)=>{const i=G.players.indexOf(p);p.lid=0;p.rem={gap:0};
+    H.slice(1).forEach(h=>{const q=lloc(h,i),gap=Math.max(...h)-h[i];if(q===1&&h.filter(x=>x===h[i]).length===1)p.lid++;/* un sol lloc no és cap remuntada, si no és per guanyar */if((f?q>f+2:q>1)&&gap>p.rem.gap)p.rem={gap,de:q,a:f+1}})});
+  /* W: les que lidera cadascú; si empaten, totes dues poden rebre-la, però només una se la queda */
+  const W=new Map(L.map(p=>[p,[]])),val=(b,p)=>b.pes+Math.min(2,(b.v(p)/b.min-1)*.5),fets=new Set(),got=new Map();
+  for(const b of BADGES){const mx=Math.max(...L.map(b.v));if(mx>=b.min)L.filter(p=>b.v(p)===mx).forEach(p=>W.get(p).push(b))}
+  /* primer tria qui en té menys per triar, així en queda una de gran per a més gent */
+  for(const q=[...L];q.length;){const m=p=>W.get(p).filter(b=>!fets.has(b));q.sort((a,b)=>(m(a).length||99)-(m(b).length||99));const p=q.shift(),b=m(p).sort((a,c)=>val(c,p)-val(a,p))[0];if(b){fets.add(b);got.set(p,[b])}}
+  const i0=p=>G.players.indexOf(p),R=H.length-1,own=[
+    {ico:'🤗',tit:'Ànima de la festa',col:'#ff6fa5',gest:'salt',txt:()=>'Ha aguantat '+plu(R,'ronda','rondes')},
+    {ico:'🥾',tit:'Cames d\'acer',col:'#b9763f',gest:'salt',txt:p=>'Ha arribat fins a la casella '+(Math.max(p.pos,...H.map(h=>h[i0(p)]))+1)+' de '+N},
+    {ico:'🧭',tit:'Explorador de l\'illa',col:'#1fa99b',gest:'volta',txt:p=>{const c=new Set(H.map(h=>h[i0(p)])).size;return'Ha dormit en '+plu(c,'casella diferent','caselles diferents')}},
+    {ico:'🏃',tit:'Bona gambada',col:'#5b8def',gest:'salt',txt:p=>'La ronda que ha corregut més: '+Math.max(0,...H.slice(1).map((h,r)=>h[i0(p)]-H[r][i0(p)]))+' caselles'},
+    {ico:'🧗',tit:'Tossut de mena',col:'#8a99a8',gest:'salt',txt:p=>'S\'ha quedat a '+plu(LAST-p.pos,'casella','caselles')+' del cim'}];
+  L.forEach(p=>{if(!got.has(p))got.set(p,[own.shift()||{ico:'🤗',tit:'Bon company',col:'#ff6fa5',gest:'salt',txt:()=>'Ha jugat '+plu(R,'ronda','rondes')}])});
+  for(const b of[...BADGES].sort((a,c)=>c.pes-a.pes)){if(fets.has(b))continue;const p=L.filter(p=>W.get(p).includes(b)&&got.get(p).length<3).sort((a,c)=>got.get(a).length-got.get(c).length)[0];if(p)got.get(p).push(b)}
+  return new Map(L.map(p=>[p,got.get(p).map(b=>Object.assign({},b,{txt:b.txt(p)}))]));
 }
 /* fets: jocs que ja han sortit i no es poden triar */
 function gameCards(opts,fets=[]){return `<div style="display:flex;gap:18px;justify-content:center">${opts.map(o=>`<div class="toy" style="position:relative;width:190px;padding:0;overflow:hidden;text-align:center${fets.includes(o.id)?';filter:grayscale(1);opacity:.55':''}">${fets.includes(o.id)?'<b style="position:absolute;left:50%;top:48px;transform:translateX(-50%) rotate(-6deg);white-space:nowrap;background:#1f2d3d;color:#fff;border-radius:10px;padding:4px 14px;font:400 22px \'Titols\'">Ja jugat</b>':''}<div style="height:130px;background:${o.color} url(mgv/${o.id}.jpg?v=4) center/cover"></div><div style="font:400 24px 'Titols';padding:8px 6px">${esc(o.name)}</div></div>`).join('')}</div>`}
@@ -1035,8 +1073,8 @@ window.Game={preIntro,
     css();
     G={players,round:0,winner:null};
     const sp=Math.max(0,Math.min(LAST,parseInt(new URLSearchParams(location.search).get('pos')||'0',10)||0));
-    players.forEach(p=>{p.pos=sp;p.dice=null;p.st={luck:0,wins:0,last:0,vol:0,back:0,fwd:0,duel:0,dob:0}});G.hist=[players.map(p=>p.pos)];G.played=new Set();G.uns=[];G.eqs=[];
-    if(back){players.forEach(p=>{const q=back.players.find(x=>x.id===p.id);PF.slice(7).forEach(k=>p[k]=q[k])});G.round=back.round-1;G.hist=back.hist;G.played=new Set(back.played);G.uns=Array.isArray(back.uns)?back.uns.filter(id=>UNS.includes(id)):[];G.eqs=Array.isArray(back.eqs)?back.eqs.filter(id=>EQUIP.includes(id)):[];back.gates.forEach((q,i)=>{GATES[i].need=q.need;GATES[i].open=q.open});G.res=back}
+    players.forEach(p=>{p.pos=sp;p.dice=null;p.st=ST0()});G.hist=[players.map(p=>p.pos)];G.played=new Set();G.uns=[];G.eqs=[];
+    if(back){players.forEach(p=>{const q=back.players.find(x=>x.id===p.id);PF.slice(7).forEach(k=>p[k]=q[k]);p.st=Object.assign(ST0(),q.st)});G.round=back.round-1;G.hist=back.hist;G.played=new Set(back.played);G.uns=Array.isArray(back.uns)?back.uns.filter(id=>UNS.includes(id)):[];G.eqs=Array.isArray(back.eqs)?back.eqs.filter(id=>EQUIP.includes(id)):[];back.gates.forEach((q,i)=>{GATES[i].need=q.need;GATES[i].open=q.open});G.res=back}
     /* ?prova=joc: s'hi va de dret, sense muntar l'illa, que no es veu */
     {const q=new URLSearchParams(location.search),j=q.get('prova');if(j&&!q.has('cine'))for(;;)await this.playTest(players,j)}
     let el=$('#game');
@@ -1054,7 +1092,7 @@ window.Game={preIntro,
     try{MG3D.lineupWarm(players.map(charOf))}catch(e){console.warn(e)}
     const PROVA=new URLSearchParams(location.search).get('prova'); /* enllaç de prova d'un joc: sense intro ni cinemàtiques */
     /* ?cine: per provar les cinemàtiques una a una. No arrenca la partida; __tile('A') fa caure el primer jugador en aquella casella */
-    if(new URLSearchParams(location.search).has('cine')){window.__tile=(t,i)=>{const p=G.players[i||0];FORCE=t;return resolveTile(p,0)};window.__G=G;return}
+    if(new URLSearchParams(location.search).has('cine')){window.__tile=(t,i)=>{const p=G.players[i||0];FORCE=t;return resolve(p,0)};window.__G=G;return}
     KEEPS=!PROVA&&!new URLSearchParams(location.search).get('jocs');
     if(KEEPS&&!$('#rfTV')){const b=document.createElement('button');b.id='rfTV';b.type='button';b.textContent='↻';b.title='Refrescar (la partida no es perd)';b.setAttribute('aria-label',b.title);b.onclick=()=>{LEAVE=true;location.reload()};document.body.appendChild(b);const q=document.createElement('button');q.id='paTV';q.type='button';q.textContent='⏸';q.title='Pausa (tecla P)';q.setAttribute('aria-label',q.title);q.onclick=()=>pausaTV(true);document.body.appendChild(q)}
     if(KEEPS){const ph={};players.forEach(p=>{if(p.photo)ph[p.id]=p.photo});try{localStorage.setItem(SAVEPH,JSON.stringify(ph))}catch(e){}}
