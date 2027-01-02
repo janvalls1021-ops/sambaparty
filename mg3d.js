@@ -288,8 +288,9 @@ async function salta(list){
 
 /* =============== TRILERO =============== */
 /* Dificultat de cada ronda amb N gots. m: cops que es mou cada bola (el mateix per a totes, siguin 3 o 6 gots); d: segons per canvi; two: quantes vegades es mouen dues parelles alhora (0 mai, 1 sempre); e: enganys; bot: quants bots l'encerten.
-   Una última de 30 moviments a .18 s era impossible (en Jan ho va provar): la d'ara és el màxim. La fàcil és la mitjana d'abans, i la mitjana queda entremig. Si surt massa fàcil o difícil, toca m i d */
-const TRI=(r,N)=>({m:[10,13,16][r],d:[.32,.29,.26][r],two:N>3?[0,.5,1][r]:0,e:[1,1,2][r],bot:[.6,.4,.2][r]});
+   Una última de 30 moviments a .18 s era impossible (en Jan ho va provar): la d'ara és el màxim. La fàcil és la mitjana d'abans, i la mitjana queda entremig. Si surt massa fàcil o difícil, toca m i d.
+   v1734: la 2 i la 3, una mica més fàcils (eren 13 i 16 moviments a .29 i .26 s, amb més canvis dobles i 2 enganys al final) */
+const TRI=(r,N)=>({m:[10,12,14][r],d:[.32,.305,.285][r],two:N>3?[0,.3,.65][r]:0,e:[1,1,1][r],bot:[.6,.45,.3][r]});
 async function trilero(list){
   const THREE=T(),n=list.length,N=Math.max(3,n),SP=2.5,TX=(N*SP+2.4)/2,st=stage({shadow:16,fog:[60,160],sky:'#a6dcf5',fov:34}),{S,C}=st,kit=K();
   /* parada de fira: taula amb tapet, tendal de ratlles i banderoles */
@@ -304,8 +305,8 @@ async function trilero(list){
   const balls=list.map(p=>{const m=ballOf(p);S.add(m);return m});
   const cups=Array.from({length:N},(_,i)=>{const m=new THREE.Mesh(cupG,mat);m.castShadow=m.receiveShadow=true;m.position.set(sx(i),6,0);S.add(m);return{m,slot:i,ball:-1}});
   const nums=Array.from({length:N},(_,i)=>{const q=tag(String(i+1),{bg:'#ffd166',h:.85});q.position.set(sx(i),.2,2.3);S.add(q);q.visible=false;return q});
-  /* mans amb guant blanc, sense braços: tapaven els gots */
-  const hand=s=>{const g=new THREE.Group(),P=kit.Part(),b=kit.ball(16,12);P.add(b,'#ffffff',[0,.28,0],{s:[.6,.34,.62]});for(let i=0;i<4;i++)P.add(kit.tube([[-.42+i*.28,.3,.35,.17],[-.46+i*.3,.12,.82,.16],[-.44+i*.29,-.28,.98,.13]],{seg:9}),'#ffffff');P.add(kit.tube([[s*.45,.28,.1,.18],[s*.82,.06,.3,.16],[s*.86,-.25,.45,.12]],{seg:9}),'#ffffff');P.add(kit.loft([[0,.42,.42],[.3,.5,.5],[.5,.44,.44]],{seg:18}),'#ffd166',[0,.35,-.5],{r:[-1.2,0,0]});g.add(P.mesh());g.position.set(s*(TX+2),4.5,-1);S.add(g);return g};
+  /* mans amb guant blanc, sense braços i mig transparents: tapaven els gots. Primer es dibuixa només la fondària, perquè no es vegin els dits per dins */
+  const hand=s=>{const g=new THREE.Group(),P=kit.Part(),b=kit.ball(16,12);P.add(b,'#ffffff',[0,.28,0],{s:[.6,.34,.62]});for(let i=0;i<4;i++)P.add(kit.tube([[-.42+i*.28,.3,.35,.17],[-.46+i*.3,.12,.82,.16],[-.44+i*.29,-.28,.98,.13]],{seg:9}),'#ffffff');P.add(kit.tube([[s*.45,.28,.1,.18],[s*.82,.06,.3,.16],[s*.86,-.25,.45,.12]],{seg:9}),'#ffffff');P.add(kit.loft([[0,.42,.42],[.3,.5,.5],[.5,.44,.44]],{seg:18}),'#ffd166',[0,.35,-.5],{r:[-1.2,0,0]});const h=P.mesh(),f=h.clone();h.material=h.material.clone();h.material.transparent=true;h.material.opacity=.4;h.castShadow=false;h.renderOrder=2;f.material=new THREE.MeshBasicMaterial({colorWrite:false,transparent:true});f.castShadow=false;f.renderOrder=1;g.add(f,h);g.position.set(s*(TX+2),4.5,-1);S.add(g);return g};
   const H=[hand(-1),hand(1)],home=[[-(TX*.55+1),4.2,-2],[TX*.55+1,4.2,-2]],pts=new Map(list.map(p=>[p,0]));
   const D=(TX+1.2)/Math.tan(C.fov*Math.PI/360)/st.C.aspect;C.position.set(0,5.4+D*.3,Math.max(11,D*.84)+1.5);C.lookAt(0,.75,0);
   const draw=dt=>{cups.forEach(c=>{if(c.ball>=0&&!c.open){const b=balls[c.ball];b.position.x=c.m.position.x;b.position.z=c.m.position.z}});st.render()};
