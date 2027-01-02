@@ -4,7 +4,7 @@
 (function(){
 const T=()=>window.THREE,K=Fig.kit,{loft,tube,Part,ball,ring,tone,mix,block,cap,arm,leg,hand,person,head,hair,gmat,smooth}=K,TAU=Math.PI*2;
 const FACES=[['foto','La teva foto'],['guineu','Guineu'],['anec','Ànec'],['iaia','Iaia Magdalena'],['ninja','Ninja'],['castor','Pereira'],['pesols','Pèsols'],['gripau','Gripau'],['tronc','Tronc'],['pressec','Préssec'],['caca','Caca'],['peix','Peix'],['sushi','Sushi'],['bolet','Bolet'],['alberginia','Albergínia'],['girasol','Gira-sol'],['gnom','Gnom']].map(([id,name])=>({id,name}));
-const SKINS=[['normal','Xandall'],['esquiador','Esquiador'],['granger','Granger'],['estilos','Amb estil'],['cavaller','Cavaller'],['rei','Rei'],['gilaba','Halal'],['catala','Català'],['centaure','Centaure'],['monjo','Monjo budista'],['nado','Nadó']].map(([id,name])=>({id,name}));
+const SKINS=[['normal','Xandall'],['futbol','Futbolista'],['esquiador','Esquiador'],['granger','Granger'],['estilos','Amb estil'],['cavaller','Cavaller'],['rei','Rei'],['gilaba','Halal'],['catala','Català'],['centaure','Centaure'],['monjo','Monjo budista'],['nado','Nadó']].map(([id,name])=>({id,name}));
 const HIP=.52,SH=1.02,CHIN=1.12;
 
 /* ================= CARES =================
@@ -329,6 +329,15 @@ function robaNinja(c,f){const K='#2e3350',W='#f1e8d6',BE='#e9dcc3',DC=tone(c,-.2
 
 const WEAR={
 normal:(c,f)=>{if(f.own)return f.own(c,f);const F=Fig.miiBody(1,c,f.glove||f.skin,'#2f4468','#e9eef5');return F},
+
+/* futbolista: samarreta de ratlles blaves i grana, calces blaves i mitges amb gira; el braçalet de capità i les botes són del color del jugador */
+futbol(c,f){const B1='#1f3f94',GR='#a3123f',OR='#f4c430',N=14,band=(x,y,z)=>Math.floor((Math.atan2(x,z)/TAU+1)*N+.5)%2?B1:GR,
+  r=build({skin:f.skin,bottom:B1,torso:0,arm:{top:GR,trim:B1,sleeve:.5,r:.215,glove:f.glove},leg:{bare:.6,shoe:c,sole:'#20242e',laces:1},
+    legExtra:P=>{P.add(tube([[0,-1.34,.01,.15],[0,-1.05,-.02,.175],[0,-.9,-.02,.18]],{seg:16,sub:3}),B1);P.add(tube([[0,-.93,-.02,.188],[0,-.84,-.01,.19]],{seg:16,sub:2}),GR);P.add(ring(.27,.022,24),GR,[0,-.76,0],{r:[Math.PI/2,0,0]})},
+    body:B=>{B.add(loft([[HIP-.05,.235,.195],[HIP,.265,.212],[HIP+.1,.268,.217],[HIP+.28,.278,.218],[HIP+.42,.277,.197],[HIP+.485,.2,.155],[HIP+.52,.11,.105]],{seg:N*6,sub:5}),band);
+      B.add(ring(.112,.026,24),OR,[0,SH+.01,.01],{r:[Math.PI/2+.2,0,0]});
+      /* escut inventat, petit, al pit */B.add(tube([[.13,HIP+.37,.205,.03],[.13,HIP+.33,.215,.034],[.13,HIP+.28,.22,.006]],{seg:10,flat:.35}),OR)}});
+  r.arms[0].children[0].add(Part().add(tube([[-.02,-.3,.06,.235],[-.02,-.43,.08,.232]],{seg:18,sub:2}),c).mesh());return r},
 
 esquiador(c,f){const N='#26344f',W='#f7f9fc',r=build({skin:f.skin,bottom:N,top:(x,y)=>y>HIP+.3?c:y>HIP+.24?W:N,mod:(a,k)=>1+.035*Math.abs(Math.sin(k*15)),arm:{top:c,trim:W,glove:N,r:.235},leg:{shoe:'#e9edf3',sole:'#c9382f',boot:1},gap:.125,
     body:B=>{B.add(tube([[0,HIP-.02,.205,.012],[0,HIP+.25,.225,.014],[0,SH-.03,.17,.012]],{seg:6}),W);B.add(ring(.125,.055,24),tone(c,-.25),[0,SH+.02,.0],{r:[Math.PI/2,0,0]});B.add(ring(.118,.045,24),tone(c,-.12),[0,SH+.075,.0],{r:[Math.PI/2,0,0]});B.add(block(.1,.13,.02,.008),'#ffd23a',[.13,HIP+.2,.215],{r:[0,.3,0]})},

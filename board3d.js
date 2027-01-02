@@ -2592,11 +2592,11 @@ window.Board3D={
     p.spr.dice='wait';await sleep(650);return B;
   },
   async diceHit(B,vals){
-    const THREE=T(),{p,P,o,blocks}=B,face=[1,6,3,4,2,5],sides={6:[1,6,3,4,2,5],3:[1,1,2,2,3,3],2:[1,2,1,2,1,2]};
+    const THREE=T(),{p,P,o,blocks}=B,face=[1,6,3,4,2,5],J=p.spr.diceStay?0:1/* hi ha skins que el piquen de lluny, sense saltar */,sides={6:[1,6,3,4,2,5],3:[1,1,2,2,3,3],2:[1,2,1,2,1,2]};
     p.spr.dice='hit';setTimeout(()=>{delete p.spr.dice},900);
     /* ajup-se i salta */
-    await anim(180,k=>{p.g.position.y=P.y-k*.8;p.spr.scale.y=17*(1-k*.12)});
-    await anim(260,k=>{p.g.position.y=P.y-.8+6.2*Math.sin(k*Math.PI/2);p.spr.air=k;p.spr.scale.y=17*(.88+.24*k)});
+    await anim(180,k=>{p.g.position.y=P.y-k*.8*J;p.spr.scale.y=17*(1-k*.12*J)});
+    await anim(260,k=>{p.g.position.y=P.y+(-.8+6.2*Math.sin(k*Math.PI/2))*J;p.spr.air=k*J;p.spr.scale.y=17*(J?.88+.24*k:1)});
     cam.shake=.5;
     /* cop: els blocs salten i mostren el número cap a la càmera */
     const target=new THREE.Vector3(P.x+o.x*55,P.y+15,P.z+o.y*55);
@@ -2609,7 +2609,7 @@ window.Board3D={
       m.userData.q0=m.quaternion.clone();m.userData.q1=q;m.userData.y0=m.position.y;
       this.burst(m.position.x,m.position.y,m.position.z,{n:18,col:0xffd166})});
     await Promise.all([
-      anim(260,k=>{p.g.position.y=P.y+5.4*(1-k*k);p.spr.air=1-k;p.spr.scale.y=17}),
+      anim(260,k=>{p.g.position.y=P.y+5.4*(1-k*k)*J;p.spr.air=(1-k)*J;p.spr.scale.y=17}),
       anim(520,k=>{blocks.forEach(m=>{m.quaternion.copy(m.userData.q0).slerp(m.userData.q1,ease(k));m.position.y=m.userData.y0+Math.sin(k*Math.PI)*3.5;m.scale.setScalar(1+.25*Math.sin(k*Math.PI))})})]);
     p.g.position.y=P.y;p.spr.scale.y=17;
     await anim(250,k=>blocks.forEach(m=>m.scale.setScalar(1+.3*Math.sin(k*Math.PI))));
@@ -2639,10 +2639,10 @@ window.Board3D={
     const boom=(y,big)=>{const q=pt(-5.5,0,y);cam.shake=big?1.5:.6;this._wave(q.x,q.y,q.z,0xffffff,big?10:5,big?320:200);play(big?'crash':'cop')};
     /* un cop: embranzida curta, cop, instant congelat i torna */
     const G0=s.ogre||[['punch',1,10,0],['punch',0,11,0],['punch',1,13,2.5,0,1],['kick',1,21,12,1,1]],big=G0.find(q=>q[4])||G0[G0.length-1],sm=G0.filter(q=>!q[4]),up3=sm.find((q,i)=>i>1&&q[5])||sm[sm.length-1];
-    const strike=async(m,cam1,o2)=>{const[kind,side,,up=0]=m,reach=m[6]||3.6,A=s.act={kind:s.moves&&s.moves[kind]||kind,side,w:0,h:0},bk=st.clone().addScaledVector(d,-1.8),ht=st.clone().addScaledVector(d,reach);ht.y+=up;
+    const strike=async(m,cam1,o2)=>{const[kind,side,,up=0]=m,reach=m[6]||3.6,A=s.act={kind:s.moves&&s.moves[kind]||kind,side,w:0,h:0},lluny=m[7]||0/* els que peguen de lluny (xuts, forca) s'hi planten més enrere */,s0=st.clone().addScaledVector(d,-lluny),bk=s0.clone().addScaledVector(d,-1.8),ht=s0.clone().addScaledVector(d,reach);ht.y+=up;
       const yc=Math.atan2(cam1[0].x-st.x,cam1[0].z-st.z);s.face=yF+angd(yc-yF)*.22;shot(...cam1);
-      await anim(130,k=>{A.w=ease(k);p.g.position.lerpVectors(st,bk,ease(k))});await anim(75,k=>{A.h=k*k;p.g.position.lerpVectors(bk,ht,k)});A.h=1;hurt(o2);boom(o2.belly?12:19);await sleep(65);
-      await anim(130,k=>{A.h=1-k;A.w=0;p.g.position.lerpVectors(ht,st,ease(k))})};
+      await anim(130,k=>{A.w=ease(k);p.g.position.lerpVectors(s0,bk,ease(k))});await anim(75,k=>{A.h=k*k;p.g.position.lerpVectors(bk,ht,k)});A.h=1;hurt(o2);boom(o2.belly?12:19);await sleep(65);
+      await anim(130,k=>{A.h=1-k;A.w=0;p.g.position.lerpVectors(ht,s0,ease(k))})};
     p._rx=(p._rx||0)+1;this.pose(p,'');s.face=yF;s.scale.set(W,17,1);
     try{
       /* 1. s'hi planta al davant i l'ogre li rugeix a la cara: el vent se l'emporta enrere */
@@ -2668,7 +2668,7 @@ window.Board3D={
       anim(1900,k=>{o.stars.rotation.y=k*13;o.stars.scale.setScalar(Math.min(1,k*8))});
       await anim(860,k=>{const e=ease(k),w=1-k*.5;o.g.position.lerpVectors(og,pre,e);o.g.position.y+=Math.abs(Math.sin(k*13))*.7;o.g.rotation.y=r0+dr*ease(Math.min(1,k*1.5));o.g.rotation.z=Math.sin(k*13)*.13*w;o.legs[0].rotation.x=Math.sin(k*13)*.6;o.legs[1].rotation.x=-Math.sin(k*13)*.6;
         opSet(o,[-1.5+Math.sin(k*15)*.9,-.4,-1.5-Math.sin(k*15)*.9,-.4,bk0[4]]);o.head.rotation.set(-.3*(1-k),Math.sin(k*13)*.3,Math.cos(k*13)*.25);o.jaw.rotation.x=.35;o.body.rotation.x=-.25*(1-k);o.jelly.value.set(0,.3*(1-k),k);
-        const f=Math.min(1,k/.42);p.g.position.lerpVectors(ht,st,f);p.g.position.y+=Math.sin(f*Math.PI)*5;s.material.rotation=f<1&&!hs?f*Math.PI*2:0;if(hs)A.h=1-f;if(k>.42&&!cut){cut=1;s.act=null;s.material.rotation=0;play('land')}
+        const f=Math.min(1,k/.42);p.g.position.lerpVectors(ht,st,f);p.g.position.y+=Math.sin(f*Math.PI)*5;s.material.rotation=f<1&&!hs&&!s.dret?f*Math.PI*2:0;if(hs)A.h=1-f;if(k>.42&&!cut){cut=1;s.act=null;s.material.rotation=0;play('land')}
         if(cut){WALL.th.visible=true;p.g.position.copy(pl);s.face=undefined;shot(TC,TL)}});
       /* 5. cau assegut: el tron s'esquerda i salten pedres */
       const o1=o.g.position.clone(),a1=opGet(o);await anim(230,k=>{const e=k*k;o.g.position.lerpVectors(o1,b,e);o.g.position.y+=Math.sin(k*Math.PI)*3;o.g.rotation.z=0;o.legs.forEach(l=>l.rotation.x=-1.3*e);o.body.rotation.x=-.2*k;o.body.position.y=-.1*k;opSet(o,a1.map((v,i)=>v+(OP.sit[i]-v)*e))});
@@ -3115,7 +3115,7 @@ window.Board3D={
     const M2=players.filter(q=>q!==p&&q.pos===p.pos&&!q.inV&&!q.stake);
     this._walk(M2.map((q,i)=>{const u=(i-(M2.length-1)/2)*6,sx=P.x+s.x*12+t.x*u,sz=P.z+s.z*12+t.z*u,st=along&&Math.abs(H(sx,sz)-P.y)>6,x=st?P.x+t.x*(15+i*7):sx,z=st?P.z+t.z*(15+i*7):sz; /* si al costat hi ha paret o precipici, camí enllà */return[q,{x,y:Math.max(H(x,z),P.y-6)+.3,z}]}),300)},
   async hop(p,to,h,ms){
-    const a=p.g.position.clone();p.pos=to;const b=this.slot(p),s=p.spr,W=17*368/1160,sq=q=>s.scale.set(W*(2-q),17*q,1),gl=s.glide,up=(gl||h||8)+Math.max(0,b.y-a.y)*.5;
+    const a=p.g.position.clone();p.pos=to;const b=this.slot(p),s=p.spr,W=17*368/1160,sq=q=>s.scale.set(W*(2-q),17*q,1),gl=typeof s.glide==='function'?s.glide(to):s.glide,up=(gl||h||8)+Math.max(0,b.y-a.y)*.5;
     this.focus(p,.7); /* mentre avança, la càmera més lluny: es veu on va */
     s.hopN=to;clearTimeout(s._hop);let sn=0;
     /* hi ha skins que no salten: llisquen o leviten arran de terra (gestos.js) */
