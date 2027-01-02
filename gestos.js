@@ -36,6 +36,11 @@ const P3={
   basto:c=>{const g=Part();g.add(loft([[-.14,.02,.02],[-.13,.042,.042],[.62,.042,.042],[.64,.02,.02]],{seg:12,sub:2}),'#d9a45f');for(const y of[.1,.5])g.add(loft([[y,.045,.045],[y+.005,.05,.05],[y+.065,.05,.05],[y+.07,.045,.045]],{seg:12,sub:2}),y<.3?'#c8252f':c.col);return g.mesh()},
   /* calçot gegant, agafat per les fulles: la punta és la part blanca, una mica socarrimada */
   calcot:()=>{const g=Part();g.add(tube([[0,.35,0,.1],[0,.9,.02,.12],[0,1.5,0,.13],[0,1.85,0,.19],[0,2.05,0,.15],[0,2.12,0,.03]],{seg:18,sub:6}),(x,y)=>y<.95?'#5d9a35':y<1.2?'#b9d67c':sin(x*40+y*23)+sin(y*31)>1.25?'#3a2f2a':'#fbf7e8');for(let k=0;k<5;k++){const a=k/5*TAU,x=sin(a),z=cos(a);g.add(tube([[x*.03,.5,z*.03,.07],[x*.07,.05,z*.07,.06],[x*.2,-.35,z*.2,.05],[x*.34,-.55,z*.34,.005]],{seg:8,flat:.5}),k%2?'#3f7d2a':'#6aa83e')}for(let k=0;k<6;k++){const a=k/6*TAU;g.add(tube([[sin(a)*.05,2.08,cos(a)*.05,.012],[sin(a)*.1,2.25,cos(a)*.1,.003]],{seg:5,sub:3}),'#cdb98a')}return g.mesh()},
+  /* tetera daurada: agafada per la nansa (l'origen), amb el broc cap endavant */
+  tetera:c=>{const g=Part(),D='#c9922a',z=.25;g.add(loft([[-.2,.09,.09],[-.185,.1,.1],[-.16,.075,.075],[-.1,.15,.15],[0,.18,.18],[.08,.14,.14],[.15,.085,.085],[.18,.1,.1],[.19,.08,.08]],{seg:28,sub:4}),GO,[0,0,z]);g.add(ring(.178,.014,32),c.col,[0,0,z],{r:[PI/2,0,0]});
+    g.add(loft([[.185,.095,.095],[.21,.085,.085],[.28,.03,.03],[.3,.012,.012]],{seg:22,sub:4}),D,[0,0,z]);g.add(ball(12,10),c.col,[0,.32,z],{s:.032});
+    g.add(tube([[0,-.05,z+.13,.055],[0,-.02,z+.23,.045],[0,.1,z+.29,.03],[0,.17,z+.37,.022]],{seg:12}),GO);g.add(tube([[0,.15,z-.09,.02],[0,.19,.05,.022],[0,.11,-.03,.024],[0,-.03,-.01,.024],[0,-.08,z-.15,.018]],{seg:9}),D);const m=g.mesh();m.material=gmat();return m},
+  raig:()=>{const g=Part();g.add(tube([[0,0,0,.022],[.006,.3,0,.034],[-.006,.65,0,.04],[0,.94,0,.05],[0,1,0,.008]],{seg:9,sub:5}),(x,y)=>x>.012?'#f0b052':'#c8741c',[0,0,0],{flat:1});return g.mesh()},
   /* estela del tall de l'espasa */
   estela:()=>Part().add(tube(Array.from({length:17},(_,k)=>{const q=k/16,a=q*2.3-1.15;return[sin(a)*1.25,0,cos(a)*1.25,.004+.15*Math.pow(sin(q*PI),.8)*(.35+.65*q)]}),{seg:8,flat:.25}),(x,y,z)=>z>.9?'#ffffff':'#bfe3ff',[0,0,0],{flat:1}).mesh(),
   /* companys de sardana: un home i una dona petits, amb barretina o mocador */
@@ -155,12 +160,27 @@ const G={};
    ogre:[['creuat',1,10,0,0,0,2.2],['creuat',0,11,0,0,0,2.2],['escut',0,12,1,0,0,4],['creuat',1,13,2.5,0,1,2.2],['tall',1,20,12,1,1,3]]}}
 
 /* HALAL: porta la mà al cor per saludar, demana sort amb els palmells amunt i, quan guanya, dona gràcies resant a la catifa */
-{const palmells=(c,u,x=-1.05)=>{for(let i=0;i<2;i++)c.A(i,x+.03*sin(u*2),-.18,.82)};
- G.gilaba={calm:1,
-   idle(c,t,mv){const f=t%8;if(mv<.1&&f<1.8){const k=kf(f,[[0,0],[.4,1],[1.3,1],[1.8,0]]);c.A(1,-1.0*k,lp(.2,-.85,k),lp(1,.72,k));c.bow(.16*k);c.head(.14*k,0,0)}},
-   dice(c,u,h){if(h)return;palmells(c,u);c.head(-.16+.1*sin(u*1.6),0,0)},
+{const pot=(c,x,z,s)=>{const m=c.hold('tetera',0,x||0,0,z||0);if(s)m.scale.setScalar(s);return m},
+   /* el te surt del broc i va fins a b: se'n veu el tros de k0 a k1 */
+   raig=(c,m,b,k0,k1,g=1)=>{if(k1-k0<.02)return;const V=T().Vector3,a=c.at(m,new V(0,.17,.62)),d=new V(...b).sub(a),l=d.length(),r=c.prop('raig',0),w=m.scale.x*g;r.position.copy(a).addScaledVector(d,k0);r.quaternion.setFromUnitVectors(new V(0,1,0),d.multiplyScalar(1/l));r.scale.set(w,l*(k1-k0),w)};
+ G.gilaba={calm:1,stay:1,dret:1,
+   idle(c,t,mv){const f=t%8;if(mv<.1&&f<1.8){const k=kf(f,[[0,0],[.4,1],[1.3,1],[1.8,0]]);c.A(1,-1.0*k,lp(.2,-.85,k),lp(1,.72,k));c.bow(.16*k);c.head(.14*k,0,0)}
+     if(c.board()){c.A(0,-.95,.22,.9);pot(c,.03*sin(t*13)*mv)}},
+   /* salta amb la tetera ben alta i dreta, sense vessar ni una gota */
+   hop(c,k,n){const j=sin(cl(k*1.1)*PI);c.A(0,-1.35-.45*j,.25);c.A(1,-.1,.35+1.3*j);c.L(0,-.6*j,.07);c.L(1,.4*j,.07);c.head(-.08*j,.3*j,0);pot(c,.1*sin(k*TAU))},
+   dice(c,u,h){if(h){/* raig de te amunt: toca el dau a .44 s */
+       const w=kf(u,[[0,0],[.16,1],[.26,0]]),k=kf(u,[[.1,0],[.24,1],[.62,1],[.88,0]]);c.A(0,lp(-.95,-1.55,k)+.35*w,.3,.95);c.A(1,-.2*k,.3+1.1*k);c.bow(.1*w-.14*k);c.head(-.34*k,0,-.1*k);const m=pot(c,.35*w-.95*k);raig(c,m,[0,3.8,.1],cl((u-.56)/.16),cl((u-.24)/.2));return}
+     /* demana sort amb el palmell amunt i remena el te */
+     c.A(1,-1.05+.03*sin(u*2),-.18,.82);c.A(0,-1.05,.25,.9);c.head(-.14+.08*sin(u*1.6),0,0);pot(c,.14*sin(u*5),.14*cos(u*5))},
    win(c,u){const f=u<4.4?u:1+(u-1)%3.4,kn=kf(u,[[.1,0],[.55,1]]),th=kf(f,[[.55,.04],[1.05,.06],[1.45,1.12],[2.15,1.12],[2.6,.06],[4.4,.06]]),d=cl(th/1.1);
-     c.prop('catifa',0);c.kneel(kn);for(let i=0;i<2;i++)c.A(i,lp(-1.1,-1.95,d),lp(-.16,.12,d),lp(.82,1,d));c.bow(th,-.29*kn,-.12*kn-.12*d);c.head(lp(.1,.2,d),0,0)}}}
+     c.prop('catifa',0);c.kneel(kn);for(let i=0;i<2;i++)c.A(i,lp(-1.1,-1.95,d),lp(-.16,.12,d),lp(.82,1,d));c.bow(th,-.29*kn,-.12*kn-.12*d);c.head(lp(.1,.2,d),0,0)},
+   act:{/* cop de tetera de costat */
+     tetera(c,w,h){c.body.rotation.y=-hit(w,h,0,.6,-.65);c.bow(.1*h);c.L(0,hit(w,h,.15,.3,-.3),.08);c.L(1,hit(w,h,-.15,-.3,.3),.08);c.A(0,hit(w,h,-1.0,-.5,-1.5),hit(w,h,.2,1.2,-.1),1+.15*h);c.A(1,-.5,.6);c.head(-.06,hit(w,h,0,-.3,.4),0);pot(c,hit(w,h,0,-.3,.15),0,1+.35*h)},
+     /* de baix a dalt, a la barbeta */
+     amunt(c,w,h){c.bow(hit(w,h,.05,.28,-.16));c.L(0,-.3,.08);c.L(1,.3,.08);c.A(0,hit(w,h,-1.0,.2,-2.05),.08,1+.15*h);c.A(1,hit(w,h,-.3,.3,.5),.5);c.head(-.25*h,0,0);pot(c,hit(w,h,0,.4,-.5),0,1+.35*h)},
+     /* la tetera es fa gegant i l'hi buida a la cara */
+     buida(c,w,h){const e=Math.max(w,h);c.bow(hit(w,h,0,-.2,.06));c.L(0,hit(w,h,-.1,-.4,-.7),.1);c.L(1,hit(w,h,.1,.4,.6),.1);for(let i=0;i<2;i++)c.A(i,hit(w,h,-1,-2.1,-2.3),-.1,1.15);c.head(-.1,0,0);const m=pot(c,hit(w,h,0,-.5,.3),0,1+2.8*sm(e));raig(c,m,[0,-1.1,2.8],0,cl((h-.6)/.4),1.5)}},
+   ogre:[['tetera',0,11,0,0,0,.8],['tetera',0,11,0,0,0,.8],['amunt',0,13,2,0,1,.8],['buida',0,21,16,1,1,-10.5]]}}
 
 /* REI: camina saludant el poble, dona ordres amb el ceptre i fa ploure monedes */
 {const saluda=(c,t)=>{c.A(0,-.45,2.0+.1*sin(t*3),.95);c.arms[0].rotation.y=sin(t*6)*.5};
@@ -239,6 +259,7 @@ function rig(look,o){const g=G[look];if(!g)return null;const THREE=T(),{W,arms,l
     /* peça agafada amb la mà i: el gir és respecte del cos, faci el que faci el braç; d = quant s'avança */
     hold(name,i,x,y,z,d){const m=c.prop(name,i,arms[i]);m.quaternion.copy(IQ.copy(arms[i].quaternion).invert()).multiply(IQ.setFromEuler(EU.set(x,y||0,z||0)));m.position.set((i?1:-1)*.01,-.45,.02);m.scale.setScalar(1);if(d)m.translateY(d);return m},
     flip(x){pv.rotation.x=x},
+    /* on cau un punt d'una peça, en mides del ninot */at(m,v){m.updateWorldMatrix(true,false);return sq.worldToLocal(m.localToWorld(v))},
     A(i,x,out,len){arms[i].rotation.set(x,0,(i?1:-1)*out);arms[i].scale.set(1,len===undefined?1:len,1)},
     L(i,x,out,len){legs[i].rotation.set(x-bow,0,(i?1:-1)*(out||0));if(!c.k)legs[i].scale.set(1,len===undefined?1:len,1)},
     E(i,x,z){if(elb[i])elb[i].rotation.set(x,0,(i?1:-1)*z)},H(i,x,z){if(wri[i])wri[i].rotation.set(x,0,(i?1:-1)*z)},
