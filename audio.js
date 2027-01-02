@@ -4,7 +4,7 @@
 'use strict';
 /* músiques en fitxers a audio/: tauler, minijoc i victoria (en bucle) i entrada i classificacio (curtes).
    Si un fitxer no hi és, sona la cançó d'abans (music.mp3) al tauler i res als minijocs. VOL: volum de cada peça */
-const BGV=.01,VOL={menu:.25,tauler:.25,minijoc:.25,'minijoc-calma1':.2,'minijoc-calma2':.2,'minijoc-accio':.2,prova:.2,victoria:.3,entrada:.45,classificacio:.45},AU={};let curV=BGV,want=null,held=false;
+const BGV=.01,VOL={menu:.25,tauler:.25,minijoc:.25,'minijoc-calma1':.2,'minijoc-calma2':.2,'minijoc-accio':.2,'minijoc-mig':.23,prova:.2,victoria:.3,entrada:.45,classificacio:.45},AU={};let curV=BGV,want=null,held=false;
 function fade(a,to,done,ms){if(!a)return;clearInterval(a._ft);const from=a.volume,t0=performance.now(),d=ms||1500;a._ft=setInterval(()=>{const k=Math.min(1,(performance.now()-t0)/d);a.volume=Math.max(0,Math.min(1,from+(to-from)*k));if(k>=1){clearInterval(a._ft);if(done)done()}},40)}
 const fadeBgm=(to,done,ms)=>fade(window.__bgm,to,done,ms);
 /* carrega una sola vegada; cb(null) si el fitxer no existeix */
@@ -131,8 +131,8 @@ window.Sfx={
   toggle(){on=!on;if(ac())master.gain.value=on?.8:0;if(window.__bgm){if(on&&musicOn!==false&&!held)window.__bgm.play().catch(()=>{});else window.__bgm.pause()}return on},
   /* true: música del tauler; false: la del minijoc */
   music(v){track(v?'tauler':null)},
-  /* música de cada minijoc, quan comença a jugar-se: el drac i la corda (hi ha el tambor) en silenci; els de moure's, la d'acció; els altres, una de les dues tranquil·les a l'atzar */
-  mg(id){track(id==='drac'||id==='corda'?null:['salta','cegues','punys','gel','cadires','pica','kart','tira','comba','ganxo','allau','pop'].includes(id)?'minijoc-accio':'minijoc-calma'+(1+Math.floor(Math.random()*2)))},
+  /* música de cada minijoc, quan comença a jugar-se: el drac i la corda (hi ha el tambor) en silenci; els de moure's, la d'acció; els d'acció mitjana, la del mig; els altres, una de les dues tranquil·les a l'atzar */
+  mg(id){track(id==='drac'||id==='corda'?null:['salta','cegues','punys','gel','cadires','pica','kart','comba','ganxo','allau','pop'].includes(id)?'minijoc-accio':['golf','castellers','talla','trilero','tren','cec','tira'].includes(id)?'minijoc-mig':'minijoc-calma'+(1+Math.floor(Math.random()*2)))},
   /* talla la música en sec (true) i la torna a engegar on era (false): cadires musicals */
   hold(v){held=v;const a=window.__bgm;if(!a)return;if(v)a.pause();else if(on&&musicOn!==false){a.play().catch(()=>{});fade(a,curV,null,60)}},
   /* canvia la velocitat (1 = normal) i el volum de la música sense aturar-la: trampes de cadires musicals */
