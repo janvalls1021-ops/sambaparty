@@ -1190,7 +1190,7 @@ async function newRecord(g,list){
   $('#board').appendChild(o);X.sfx('fanfare');r.win.forEach(p=>mg(p,{g:'msg',msg:'Nou rècord! '+Records.txt(g.id,r.rec)}));
   await new Promise(f=>rawT(f,4200));o.style.opacity=0;await new Promise(f=>rawT(f,300));o.remove()}
 window.Minigames={irisWarm,
-  GAMES,fits,DRETS,
+  GAMES,fits,DRETS,get joc(){return CURG}, /* per al registre d'errors */
   iris,
   async play(...a){try{return await this._play(...a)}finally{CURG=null;if(window.Board3D)Board3D.covered=false}},
   async _play(list,ctx,forced){
