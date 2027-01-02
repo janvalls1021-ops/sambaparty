@@ -299,24 +299,26 @@ function slope(x,z){const e=1.5;return Math.hypot(H(x+e,z)-H(x-e,z),H(x,z+e)-H(x
 /* cel amb degradat i halo de sol */
 const SKYN={value:0}; /* 0 de dia, 1 cap al tard: els focs del final */
 function skyDome(){
-  const THREE=T(),mat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{nit:SKYN,sun:{value:new THREE.Vector3(220,300,160).normalize()}},
+  const THREE=T(),mat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{nit:SKYN,nt:{value:noiseTex()},sun:{value:new THREE.Vector3(220,300,160).normalize()}},
     vertexShader:'varying vec3 vP;void main(){vP=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     /* núvols de conte: bancs de boles amb la vora neta, blancs a dalt i blavosos a baix */
-    fragmentShader:`uniform vec3 sun;uniform float nit;varying vec3 vP;
+    fragmentShader:`uniform vec3 sun;uniform float nit;uniform sampler2D nt;varying vec3 vP;
       vec3 fosc(vec3 c){float l=dot(c,vec3(.3,.5,.2));return mix(c,mix(vec3(.05,.06,.2),vec3(.36,.24,.5),pow(1.-clamp(vP.y*1.6,0.,1.),3.))*(.55+.75*l),nit);}
       float h1(float n){return fract(sin(n*127.1)*43758.5453);}
       vec4 bank(float a,float e,float N,float base,float sz,float seed){
         if(e<base-sz*.4||e>base+sz*1.05)return vec4(0.); /* fora de la franja d'aquest banc no hi pot haver cap núvol */
-        float u=a*N,id=floor(u),d=-1.,sh=0.;
+        /* vora de cotó: el soroll empeny els contorns, i les boles es fonen entre elles sense talls */
+        vec2 t=vec2(a*N*.25,e/sz*.28+seed*.13);vec4 n1=textureLod(nt,t*.5,0.),n2=textureLod(nt,t*1.5+.37,0.);vec2 wq=(n1.rg-.5)*.34+(n2.rg-.5)*.17;
+        float u=a*N,id=floor(u),d=-1.,sh=0.,sw=0.,ww;vec2 nq=vec2(0.);
         for(int k=-2;k<=2;k++){float i=mod(id+float(k)+N,N),env=.35+.65*smoothstep(.25,.75,.5+.5*sin(i/N*6.283*3.+seed)+.35*(h1(i+seed)-.5));
           float r=sz*env*(.55+.6*h1(i*1.7+seed)),cx=(id+float(k)+.5+(h1(i+seed*3.)-.5)*.7)/N*6.283;
-          vec2 q=vec2(a*6.283-cx,e-base);q.y*=q.y<0.?3.:1.15;float m=1.-length(q)/r;if(m>d){d=m;sh=q.y/r;}/* als de dalt (seed 4), que van solts, dues boles petites als costats: una de sola semblava un ou */if(seed==4.&&abs(q.x)<r*1.7&&abs(q.y)<r){float z=h1(i*2.3+seed),l=.5+.22*z,g=.72-.2*z;m=(1.-length(q-vec2(-.88*r,0.))/(r*l))*l;if(m>d){d=m;sh=q.y/r+.1;}m=(1.-length(q-vec2(.92*r,0.))/(r*g))*g;if(m>d){d=m;sh=q.y/r+.1;}}}
-        return vec4(smoothstep(0.,.035,d),clamp(sh,0.,1.),d,1.);}
+          vec2 q=vec2(a*6.283-cx,e-base)+wq*r;q.y*=q.y<0.?3.:1.15;float m=1.-length(q)/r;d=max(d,m);ww=exp(m*7.);sw+=ww;nq+=ww*q/r;/* als de dalt (seed 4), que van solts, dues boles petites als costats: una de sola semblava un ou */if(seed==4.&&abs(q.x)<r*1.7&&abs(q.y)<r){float z=h1(i*2.3+seed),l=.5+.22*z,g=.72-.2*z;m=(1.-length(q-vec2(-.88*r,0.))/(r*l))*l;d=max(d,m);ww=exp(m*7.);sw+=ww;nq+=ww*(q-vec2(-.88*r,0.))/(r*l);m=(1.-length(q-vec2(.92*r,0.))/(r*g))*g;d=max(d,m);ww=exp(m*7.);sw+=ww;nq+=ww*(q-vec2(.92*r,0.))/(r*g);}}
+        /* volum: cada bola es pinta com una bola de debò, amb la llum de dalt a l'esquerra */nq=nq/max(sw,1e-4)+(n1.ba-.5)*.5+(n2.ba-.5)*.25;sh=.14+.62*nq.y-.26*nq.x+.26*sqrt(max(0.,1.-dot(nq,nq)));return vec4(smoothstep(0.,.11,d),clamp(sh,0.,1.),d,1.);}
       void main(){if(vP.y<-.1){gl_FragColor=vec4(fosc(vec3(.6,.84,.93)),1.);return;} /* sota l'horitzó tot és d'un color, i el tapa el mar */
       float e=asin(clamp(vP.y,-1.,1.)),a=atan(vP.z,vP.x)/6.28318+.5,h=max(vP.y,0.);
       vec3 c=mix(vec3(.62,.85,.97),vec3(.1,.42,.86),pow(h,.5));
       float s=max(dot(vP,sun),0.);c+=vec3(1.,.85,.55)*(pow(s,90.)*.8+pow(s,8.)*.14);
-      vec3 lo=vec3(.67,.82,.94),hi=vec3(1.,.99,.96);
+      vec3 lo=vec3(.6,.75,.92),hi=vec3(1.,.99,.95);
       vec4 b=bank(a,e,22.,.3,.13,4.);c=mix(c,mix(lo,hi,smoothstep(.0,.55,b.y)),b.x*.9);
       b=bank(a,e,30.,.05,.24,1.);c=mix(c,mix(lo,hi,smoothstep(.1,.75,b.y))*.97,b.x*.95);
       b=bank(a,e,44.,.0,.13,7.);c=mix(c,mix(vec3(.74,.88,.96),hi,smoothstep(.1,.8,b.y)),b.x);
@@ -338,11 +340,28 @@ function scatterZ(zone,count,minPath,fn,seed,opt){
 const LP=(c,o)=>M(c,o); /* estil net i arrodonit, com un joc de Wii */
 /* massa facetada (fulles o pedra) amb el degradat pintat als vèrtexs: clar i càlid a dalt, fosc i blavós a baix */
 const LUMPS={};
+/* fulles encavallades en gris (fosques al fons, clares a sobre): el color el posa cada arbre */
+let FUL=null;function fullesTex(){if(FUL)return FUL;const THREE=T(),n=512,c=document.createElement('canvas');c.width=c.height=n;const g=c.getContext('2d',{willReadFrequently:true});let q=0;const r=(a,b)=>a+(b-a)*hash2(++q%977+5,(q/977|0)+23);
+  g.fillStyle='#2c2c2c';g.fillRect(0,0,n,n);const N=1100;for(let i=0;i<N;i++){const x=r(0,n),y=r(0,n),l=r(20,34),a=r(0,6.283),v=Math.round(50+150*i/N+r(-22,30)),w=l*.36;
+    for(const ox of[0,x<40?n:x>n-40?-n:0])for(const oy of[0,y<40?n:y>n-40?-n:0]){g.setTransform(Math.cos(a),Math.sin(a),-Math.sin(a),Math.cos(a),x+ox,y+oy);for(const s of[-1,1]){const k=v+s*16;g.fillStyle=`rgb(${k},${k},${k})`;g.beginPath();g.moveTo(-l/2,0);g.quadraticCurveTo(0,s*w,l/2,0);g.fill()}}}
+  FUL=new THREE.DataTexture(new Uint8Array(g.getImageData(0,0,n,n).data.buffer),n,n);FUL.wrapS=FUL.wrapT=THREE.RepeatWrapping;FUL.magFilter=THREE.LinearFilter;FUL.minFilter=THREE.LinearMipmapLinearFilter;FUL.generateMipmaps=true;FUL.anisotropy=2;FUL.needsUpdate=true;return FUL}
+/* material de fulles: la textura es projecta des del costat que mira cada cara (una sola lectura). k: repeticions per unitat */
+const FMAT={};function fulla(k){if(FMAT[k])return FMAT[k];const m=FMAT[k]=new (T().MeshLambertMaterial)({vertexColors:true});m.customProgramCacheKey=()=>'fulla'+k;
+  m.onBeforeCompile=sh=>{sh.uniforms.fu={value:fullesTex()};sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 fP,fN;').replace('#include <begin_vertex>','#include <begin_vertex>\nfP=(modelMatrix*vec4(position,1.)).xyz;fN=mat3(modelMatrix)*normal;');
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 fP,fN;uniform sampler2D fu;').replace('#include <color_fragment>',`#include <color_fragment>
+      {vec3 w=abs(fN);vec2 q=w.y>w.x&&w.y>w.z?fP.xz:w.x>w.z?fP.zy:fP.xy;float l=texture2D(fu,q*${k.toFixed(3)}).r;diffuseColor.rgb*=mix(vec3(.5,.56,.62),vec3(1.5,1.42,1.12),l);}`)};return m}
+/* mata de fulles: una bola per dins i puntes de fulla que en surten, perquè el contorn no sigui llis */
+function fullaGeo(v,small){const key='F'+v+small;if(LUMPS[key])return LUMPS[key];const p=[],n=[],c=[],ix=[],W=small?7:9,L=small?4:6,M2=small?46:92,hw=small?.27:.2,f=(x,y,z)=>1+.1*Math.sin(x*5+v*2)*Math.cos(z*5-v)+.06*Math.sin(y*7+x*4+v),col=(y,e)=>{const t=sstep(-.85,.9,y);c.push((.46+.7*t)*e,(.56+.54*t)*e,(.7+.2*t)*e)};
+  for(let i=0;i<=L;i++)for(let j=0;j<W;j++){const a=i/L*Math.PI,b=(j+(i%2)/2)/W*6.28318,x=Math.sin(a)*Math.cos(b),y=Math.cos(a),z=Math.sin(a)*Math.sin(b),r=f(x,y,z)*.97;p.push(x*r,y*r,z*r);n.push(x,y,z);col(y,.94)}
+  for(let i=0;i<L;i++)for(let j=0;j<W;j++){const A=i*W+j,B=i*W+(j+1)%W,C=A+W,D=B+W;i%2?ix.push(A,B,D,A,D,C):ix.push(A,B,C,B,D,C)}
+  for(let i=0;i<M2;i++){const y=1-2*(i+.5)/M2,q=Math.sqrt(1-y*y),a=i*2.4+v,N=[q*Math.cos(a),y,q*Math.sin(a)],U=[-Math.sin(a),0,Math.cos(a)],V=[y*Math.cos(a),-q,y*Math.sin(a)],r=f(...N),t=Math.sin(i*7.1)*.14,b=p.length/3;
+    for(const[u,w,o]of[[-hw,-.06,.96],[hw,-.06,.96],[t,.3,1.16]]){for(let k=0;k<3;k++)p.push(N[k]*o*r+U[k]*u+V[k]*w);n.push(...N);col(y,o>1?1.14:.9)}ix.push(b,b+1,b+2)}
+  const g=new (T().BufferGeometry)();g.setAttribute('position',new (T().Float32BufferAttribute)(p,3));g.setAttribute('normal',new (T().Float32BufferAttribute)(n,3));g.setAttribute('color',new (T().Float32BufferAttribute)(c,3));g.setIndex(ix);return LUMPS[key]=g}
 function lumpGeo(v,stone,small){const key=(stone?'s':small?'m':'f')+v;if(LUMPS[key])return LUMPS[key];const THREE=T(),g=new THREE.IcosahedronGeometry(1,stone||small?1:2),p=g.attributes.position,c=new Float32Array(p.count*3);
   for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),q=n=>Math.round(n*40),h=hash2(q(x)*7+v*991,q(y)*131+q(z)*17),k=stone?.74+h*.42:.86+h*.24;p.setXYZ(i,x*k,(stone&&y<-.3?-.3:y)*k,z*k);
     const t=sstep(-.8,.9,y);c[i*3]=stone?.66+.42*t:.5+.72*t;c[i*3+1]=stone?.66+.4*t:.6+.52*t;c[i*3+2]=stone?.76+.24*t:.72+.2*t}
   g.setAttribute('color',new THREE.BufferAttribute(c,3));g.computeVertexNormals();return LUMPS[key]=g}
-function lump(r,col,rnd,stone){const m=new (T().Mesh)(lumpGeo(Math.floor(rnd()*4),stone,r<4&&r!==1),M(col,{flatShading:true,roughness:stone?.95:.8}));m.scale.setScalar(r);m.rotation.y=rnd()*6.28;m.castShadow=true;return m}
+function lump(r,col,rnd,stone){const v=Math.floor(rnd()*4),m=new (T().Mesh)(stone?lumpGeo(v,stone):fullaGeo(v,r<4),M(col,stone?{flatShading:true,roughness:.95}:{roughness:.8,userData:{fulla:1}}));m.scale.setScalar(r);m.rotation.y=rnd()*6.28;m.castShadow=true;return m}
 /* tronc corbat que s'eixampla a la base */
 function trunk(h,r,col,lean){const THREE=T(),g=new THREE.CylinderGeometry(r*.6,r,h,7,4),p=g.attributes.position;for(let i=0;i<p.count;i++){const t=p.getY(i)/h+.5,f=1+Math.pow(1-t,4)*.9;p.setXYZ(i,p.getX(i)*f+t*t*lean,p.getY(i)+h/2,p.getZ(i)*f)}g.computeVertexNormals();const m=new THREE.Mesh(g,M(col,{flatShading:true,roughness:.95}));m.castShadow=true;return m}
 function rock(x,z,rnd,col){const THREE=T(),g=new THREE.Group(),c=new THREE.Color(col||0x8d8f86);for(let i=0,n=2+Math.floor(rnd()*3);i<n;i++){const r=(i?1.2:2.6)+rnd()*1.8,m=lump(r,c.clone().multiplyScalar(.9+rnd()*.2).getHex(),rnd,true),a=rnd()*6.28;m.position.set(i?Math.cos(a)*3.2:0,r*.2,i?Math.sin(a)*3.2:0);m.scale.set(r*(1+rnd()*.4),r*(.75+rnd()*.4),r);g.add(m)}g.position.set(x,H(x,z),z);return g}
@@ -613,11 +632,15 @@ function life(root){
    (palmeres, cristalls...) s'ajunten dins el seu propi grup. Passa de ~1500 peces a poques desenes. */
 let DECOR=null;
 /* el color va dins el model (colors per vèrtex): així cada grup queda en una sola peça per tipus de material */
-function matKey(m){return[Math.round(m.roughness*3),m.metalness,m.side,m.flatShading,m.emissive.getHex(),m.emissiveIntensity,!!m.polygonOffset].join('|')}
+function matKey(m){return[Math.round(m.roughness*3),m.metalness,m.side,m.flatShading,m.emissive.getHex(),m.emissiveIntensity,!!m.polygonOffset].join('|')+(m.userData.fulla?'|fulla':'')}
 const MERGED_MATS=new Map();
 /* rendiment: el mar i el gronxar de les palmeres els calcula la targeta gràfica (abans el processador movia milers de punts cada fotograma) */
 const OCEAN_T={value:0},SWAY_T={value:0};
-function oceanWaves(m,fora){m.customProgramCacheKey=()=>'mar'+!!fora;m.onBeforeCompile=sh=>{sh.uniforms.oT=OCEAN_T;if(!fora)sh.uniforms.oP={value:PIT?new (T().Vector2)(PIT.x,PIT.z):new (T().Vector2)(9999,9999)};if(!fora)sh.fragmentShader='uniform vec2 oP;varying vec2 vOx;\n'+sh.fragmentShader.replace('void main() {','void main() {\nif(distance(vOx,oP)<15.)discard;');sh.vertexShader='uniform float oT;varying vec2 vOx;\n'+sh.vertexShader
+function oceanWaves(m,fora){m.customProgramCacheKey=()=>'mar'+!!fora;m.onBeforeCompile=sh=>{sh.uniforms.oT=OCEAN_T;sh.uniforms.oN={value:noiseTex()};sh.fragmentShader='uniform float oT;uniform sampler2D oN;'+(fora?'varying vec2 vOx;':'')+'\n'+sh.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+/* ones petites que corren en dos sentits: trenquen el reflex del sol i fan clapes clares */
+float oF=1./(1.+pow(length(fwidth(vOx))*.9,2.)); /* de lluny s'esvaeix: si no, faria gra i pampalluguejaria */
+vec4 o1=texture2D(oN,vOx*.011+vec2(oT*.006,oT*.004)),o2=texture2D(oN,vOx.yx*.023-vec2(oT*.009,oT*.005));vec2 oR=(o1.rg+o2.ba-1.);normal=normalize(normal+mat3(viewMatrix)*vec3(oR.x,0.,oR.y)*.34*oF);`).replace('#include <color_fragment>',`#include <color_fragment>
+{float n=texture2D(oN,vOx*.016+vec2(oT*.005,-oT*.003)).r+texture2D(oN,vOx*.021-vec2(oT*.006,oT*.002)).g;float ca=1.-smoothstep(0.,.085,abs(n-1.));diffuseColor.rgb*=.93+.14*n*.5;diffuseColor.rgb+=vec3(.16,.26,.24)*ca/(1.+pow(length(fwidth(vOx))*.6,2.))*(1.-smoothstep(.2,.62,diffuseColor.b-diffuseColor.g+.35));}`);if(!fora)sh.uniforms.oP={value:PIT?new (T().Vector2)(PIT.x,PIT.z):new (T().Vector2)(9999,9999)};if(!fora)sh.fragmentShader='uniform vec2 oP;varying vec2 vOx;\n'+sh.fragmentShader.replace('void main() {','void main() {\nif(distance(vOx,oP)<15.)discard;');sh.vertexShader='uniform float oT;varying vec2 vOx;\n'+sh.vertexShader
   .replace('#include <beginnormal_vertex>','float wa=position.x*.05+oT*1.2,wb=position.z*.06+oT,wc=(position.x+position.z)*.11+oT*2.1;vOx=position.xz;vec3 objectNormal=normalize(vec3(-(.03*cos(wa)+.0198*cos(wc)),1.,-(-.03*sin(wb)+.0198*cos(wc))));')
   .replace('#include <begin_vertex>','vec3 transformed=vec3(position);transformed.y+=sin(wa)*.6+cos(wb)*.5+sin(wc)*.18;')};return m}
 function swayMat(m){m.onBeforeCompile=sh=>{sh.uniforms.sT=SWAY_T;sh.vertexShader='uniform float sT;attribute vec4 sw;attribute vec3 sax;\nvec3 swr(vec3 r,float a){return r*cos(a)+cross(sax,r)*sin(a)+sax*dot(sax,r)*(1.-cos(a));}\n'+sh.vertexShader
@@ -634,10 +657,16 @@ function mergeMeshes(list,inv){const THREE=T(),by=new Map();
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));g.setAttribute('color',new THREE.BufferAttribute(CA,3));g.setIndex(e.I);g.computeBoundingSphere();
     /* peces que es gronxen (palmeres): cada vèrtex sap on és la seva base, l'eix i la fase, i el gronxa la targeta gràfica */
     const sw=e.s.some(Boolean);if(sw){const n=L/3,SW=new Float32Array(n*4),AX=new Float32Array(n*3);let v=0;e.p.forEach((a,i)=>{const q=e.s[i]||[0,0,0,0,0,0,0];for(let j=0;j<a.length/3;j++,v++){SW.set(q.slice(0,4),v*4);AX.set(q.slice(4,7),v*3)}});g.setAttribute('sw',new THREE.BufferAttribute(SW,4));g.setAttribute('sax',new THREE.BufferAttribute(AX,3))}
-    const k=matKey(e.m)+(sw?'|sway':'');if(!MERGED_MATS.has(k)){const m=e.m;MERGED_MATS.set(k,(sw?swayMat:x=>x)(new THREE[!(m.roughness<.8||m.metalness)?'MeshLambertMaterial':'MeshStandardMaterial']({vertexColors:true,...(!(m.roughness<.8||m.metalness)?{}:{roughness:m.roughness,metalness:m.metalness}),side:m.side,flatShading:m.flatShading,emissive:m.emissive,emissiveIntensity:m.emissiveIntensity,polygonOffset:m.polygonOffset,polygonOffsetFactor:m.polygonOffsetFactor})))}
+    const k=matKey(e.m)+(sw?'|sway':'');if(e.m.userData.fulla&&!sw)MERGED_MATS.set(k,fulla(.14));if(!MERGED_MATS.has(k)){const m=e.m;MERGED_MATS.set(k,(sw?swayMat:x=>x)(new THREE[!(m.roughness<.8||m.metalness)?'MeshLambertMaterial':'MeshStandardMaterial']({vertexColors:true,...(!(m.roughness<.8||m.metalness)?{}:{roughness:m.roughness,metalness:m.metalness}),side:m.side,flatShading:m.flatShading,emissive:m.emissive,emissiveIntensity:m.emissiveIntensity,polygonOffset:m.polygonOffset,polygonOffsetFactor:m.polygonOffsetFactor})))}
     const mesh=new THREE.Mesh(g,MERGED_MATS.get(k));mesh.castShadow=true;mesh.receiveShadow=true;out.push(mesh)}
   return out}
 const OCC=[],SLIDE=[];
+/* ombra suau on les coses toquen a terra (arbres, cases, roques): es pinta un sol cop al color del terreny i després no costa res */
+function contacte(){const t=root.children[0].children[0];if(!t)return;const a=t.geometry.attributes.color,K=new Float32Array(421*421).fill(1),c=new (T().Vector3)();
+  DECOR.traverse(o=>{if(!o.isMesh||o.isInstancedMesh)return;const g=o.geometry;if(!g.boundingSphere)g.computeBoundingSphere();c.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld);const r=g.boundingSphere.radius*o.matrixWorld.getMaxScaleOnAxis();if(r<.9||r>26)return;const gap=c.y-r-H(c.x,c.z),f=.34*Math.max(0,1-Math.max(0,gap)/11);if(f<.03)return;
+    const R=Math.min(r,9)*1.25+1.5,i0=Math.max(0,Math.ceil((c.x-R+420)/2)),i1=Math.min(420,Math.floor((c.x+R+420)/2)),j0=Math.max(0,Math.ceil((c.z-R+420)/2)),j1=Math.min(420,Math.floor((c.z+R+420)/2));
+    for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const d=Math.hypot(i*2-420-c.x,j*2-420-c.z)/R;if(d<1)K[j*421+i]*=1-f*(1-d*d)*(1-d*d)}});
+  for(let i=0;i<K.length;i++)if(K[i]<1){const k=Math.max(.5,K[i]);a.setXYZ(i,a.getX(i)*k,a.getY(i)*(k*.94+.06),a.getZ(i)*(k*.8+.2))}a.needsUpdate=true}
 async function flattenDecor(br){const THREE=T();if(!DECOR)return;
   {const hit=o=>(o.position.x||o.position.z)&&(SLIDE.some(p=>Math.hypot(p.x-o.position.x,p.z-o.position.z)<9)||TRAP&&Math.hypot(o.position.x-TRAP.c.x-TRAP.out.x*21,o.position.z-TRAP.c.z-TRAP.out.z*21)<34&&H(o.position.x,o.position.z)<TRAP.y-25); /* ni al tobogan ni dins de la lava */for(const ch of DECOR.children.slice()){if(hit(ch))DECOR.remove(ch);else if(!ch.position.x&&!ch.position.z)for(const t of ch.children.slice())if(hit(t))ch.remove(t)}}
   DECOR.updateMatrixWorld(true);
@@ -1128,14 +1157,19 @@ function rainbow(i,to){
   SLIDES[i]={curve,K,e,elf,pot,arc,coins,toss,B,show(k){grow.value=k;cl.material.opacity=Math.min(.8,k*3)},fade(k){band.material.opacity=ARCO*k;cl.material.opacity=.8*k}};return g;
 }
 function coastFoam(){
-  const THREE=T(),pos=[],col=[],idx=[],N=360,W=[[-2.5,1],[2.5,1],[4.5,.6],[8,0]],M=W.length;
+  const THREE=T(),pos=[],col=[],idx=[],N=360,W=[[-5,1],[1,.66],[7,.33],[13,0]],M=W.length;
   /* on la sorra de veritat entra a l'aigua, venint de mar endins; suavitzat perquè la franja no faci esglaons */
   let R=Array.from({length:N},(_,i)=>{const a=i/N*Math.PI*2,c=Math.cos(a),s=Math.sin(a),r0=coastR(a);let r=r0*1.12;while(r>r0*.8&&H(c*r,s*r)<-.35)r-=.5;return r});
   for(let k=0;k<3;k++)R=R.map((r,i)=>(R[(i+N-1)%N]+r*2+R[(i+1)%N])/4);
   for(let i=0;i<=N;i++){const a=i/N*Math.PI*2,r=R[i%N];for(const[o,k]of W){pos.push(Math.cos(a)*(r+o),.95 /* just per sobre de l'onada més alta */,Math.sin(a)*(r+o));col.push(1,1,1,k)}
     if(i)for(let j=0;j<M-1;j++){const b=(i-1)*M+j;idx.push(b,b+1,b+M,b+1,b+M+1,b+M)}}
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(col,4));geo.setIndex(idx);
-  const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:0xffffff,vertexColors:true,transparent:true,opacity:.5,side:THREE.DoubleSide,depthWrite:false}));m.userData.foam=true;return m;
+  const fm=new THREE.MeshBasicMaterial({color:0xffffff,vertexColors:true,transparent:true,opacity:.95,side:THREE.DoubleSide,depthWrite:false});
+  /* l'onada va i ve i es desfà en puntes: w és la distància a la sorra, de 0 (terra) a 1 (mar) */
+  fm.onBeforeCompile=sh=>{sh.uniforms.oT=OCEAN_T;sh.uniforms.oN={value:noiseTex()};sh.vertexShader='varying vec2 eP;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\neP=position.xz;');
+    sh.fragmentShader='uniform float oT;uniform sampler2D oN;varying vec2 eP;\n'+sh.fragmentShader.replace('#include <color_fragment>',`float n=texture2D(oN,eP*.03+oT*.004).r,n2=texture2D(oN,eP*.09-oT*.008).g,w=1.-vColor.a,t=oT*.55+n*5.,c=.38+.26*sin(t);
+      float l=smoothstep(c+.16,c,w+.3*(n2-.5))*smoothstep(c-.34,c,w+.3*(n2-.5)),r=smoothstep(.12,0.,abs(w-.82+.2*(n-.5)+.05*sin(t*.7)))*.45*smoothstep(.35,.6,n2);diffuseColor.a*=clamp(l+r,0.,1.)*smoothstep(1.,.9,w)*smoothstep(0.,.05,w);`)};fm.customProgramCacheKey=()=>'escuma';
+  const m=new THREE.Mesh(geo,fm);m.userData.foam=true;return m;
 }
 
 /* --- decorats --- */
@@ -1843,7 +1877,7 @@ function kept(k){let e=KEPT[k];if(!e){const o=KEEP[k](),L=[];(o.g||o).traverse(n
   else e.L.forEach(([n,p,q,z,v])=>{n.position.copy(p);n.quaternion.copy(q);n.scale.copy(z);n.visible=v});return e.o}
 /* ---------- API ---------- */
 const QL={'-2':1.3,'-1':1.15,0:1,1:.84,2:.7,3:.58};
-window.Board3D={
+window.Board3D={fulla, /* material de fulles, també per als minijocs */
   popPeces:{cos:popCos,bracos:popBracos},
   foc:{mesh:fireMesh,t:FIRE.uT}, /* flames, espurnes i fum, també per als minijocs */
   ready:false,_tsq:TILE_SQ, /* per a proves: el bot de les caselles */
@@ -1890,13 +1924,13 @@ window.Board3D={
     S=new THREE.Scene();S.fog=new THREE.Fog(0x99d4ee,380,1700);sky=skyDome();S.add(sky);
     /* sense reflex del cel (environment): el que hi havia sortia negre i costava uns 3 ms per fotograma */
     C=new THREE.PerspectiveCamera(42,1,1,3400);
-    S.add(new THREE.HemisphereLight(0xc4ddff,0xd9b27c,1.55)); /* cel blau a dalt, rebot càlid de sorra a baix */
-    const sun=new THREE.DirectionalLight(0xffe6bd,3.1);sun.position.set(260,330,190);sun.castShadow=true;
+    S.add(new THREE.HemisphereLight(0xb2d2ff,0xd9b27c,1.5)); /* cel blau a dalt, rebot càlid de sorra a baix */
+    const sun=new THREE.DirectionalLight(0xffdfa8,3.3);sun.position.set(260,330,190);sun.castShadow=true;
     sun.shadow.mapSize.set(3072,3072);Object.assign(sun.shadow.camera,{left:-430,right:430,top:430,bottom:-430,near:10,far:1200});sun.shadow.intensity=.78;sun.shadow.bias=-.0006;sun.shadow.normalBias=.8;S.add(sun);
     root=new THREE.Group();S.add(root);
     for(const f of[terrain,grass]){const m=await f(br);m.userData.noRay=1;root.add(m);await br()}
     const og=new THREE.PlaneGeometry(2600,2600,110,110);og.rotateX(-Math.PI/2);
-    {const op=og.attributes.position,oc=new Float32Array(op.count*4),c1=new THREE.Color(0x35c9c4),c2=new THREE.Color(0x0f6fb8),cx=new THREE.Color();for(let i=0;i<op.count;i++){const x=op.getX(i),z=op.getZ(i),r=Math.hypot(x,z)/coastR(Math.atan2(z,x));cx.copy(c1).lerp(c2,sstep(1,1.9,r));oc[i*4]=cx.r;oc[i*4+1]=cx.g;oc[i*4+2]=cx.b;oc[i*4+3]=x*x>401*401||z*z>401*401?1:.72+.28*sstep(.98,1.07,r)}og.setAttribute('color',new THREE.BufferAttribute(oc,4));og.userData.base=Float32Array.from(op.array)}
+    {const op=og.attributes.position,oc=new Float32Array(op.count*4),c1=new THREE.Color(0x35c9c4),c2=new THREE.Color(0x0f6fb8),cx=new THREE.Color();for(let i=0;i<op.count;i++){const x=op.getX(i),z=op.getZ(i),r=Math.hypot(x,z)/coastR(Math.atan2(z,x));cx.copy(c1).lerp(c2,sstep(1,1.9,r));oc[i*4]=cx.r;oc[i*4+1]=cx.g;oc[i*4+2]=cx.b;oc[i*4+3]=x*x>401*401||z*z>401*401?1:.42+.58*sstep(.97,1.09,r)}og.setAttribute('color',new THREE.BufferAttribute(oc,4));og.userData.base=Float32Array.from(op.array)}
     ocean=new THREE.Mesh(og,oceanWaves(new THREE.MeshStandardMaterial({vertexColors:true,transparent:true,roughness:.16,metalness:0})));ocean.position.y=-.4;ocean.userData.noRay=1;root.add(ocean);
     /* mar endins l'aigua és del tot opaca: aquest tros va a part, sense barrejar-se, sense mirar el forat de la lava i abans del cel (que així no es pinta a sota). Ocupa mitja pantalla i costava més que tota la resta del decorat */
     {const a=og.attributes.color,ix=og.index.array,I=[],O=[];for(let i=0;i<ix.length;i+=6){let op=true;for(let j=0;j<6;j++)if(a.getW(ix[i+j])<1)op=false;(op?O:I).push(...ix.slice(i,i+6))}og.setIndex(I);
@@ -1920,7 +1954,7 @@ window.Board3D={
     await br();scatterZ(2,6,9,(x,z,r)=>rock(x,z,r,0xa29d94),69,{slope:1.6,rmin:16});await br();scatterZ(2,4,9,crystal,71,{slope:1.6,rmin:16});
     await br();scatterZ(0,1,26,lighthouse,5,{coast:true});await br();scatterZ(1,1,28,ruins,47,{slope:.5});await br();scatterZ(2,1,24,stoneArch,77,{slope:1.4,rmin:40});await br();scatterZ(0,1,34,lagoon,9,{slope:.22});await br();scatterZ(0,6,16,grove(0,[meadowPalm,meadowTree],5,16,bush),15);
     await br();scatterZ(2,8,9,bush,73,{slope:1.2,maxY:34});await br();scatterZ(2,5,10,onHiHavia(roundTree),79,{slope:1.2,maxY:30});await br();corals(root);
-    clearView();await br();root.add(pop());await br();village(root);await br();await flattenDecor(br);await br();life(root);await br();
+    clearView();await br();root.add(pop());await br();village(root);await br();DECOR.updateMatrixWorld(true);contacte();await br();await flattenDecor(br);await br();life(root);await br();
     if(STAKE&&VILL){let s=991;const r=()=>{s=(s*16807)%2147483647;return s/2147483647};this._mobs=Array.from({length:7},(_,k)=>{const m=mob(VILL.x,VILL.z,r,k);m.visible=false;root.add(m);return m})} /* fets d'entrada: res de parades a mitja partida */
     /* versions lleugeres de les peces grosses (lod.js); fora la liana i la bandera, que canvien de forma */
     {const no=new Set();root.traverse(o=>{if(o.userData.flag||o.userData.noLod)o.traverse(q=>no.add(q))});root.updateMatrixWorld(true);
@@ -2081,7 +2115,7 @@ window.Board3D={
       if(u.sway!==undefined)o.rotation.z=Math.sin(t*1.3+u.sway)*.03;
       if(u.tick&&this._w==='vol')u.tick(dt,t);
       if(u.flow){const q=o.material.map.offset;q.x+=dt*u.flow;q.y+=dt*u.flow*.6}
-      if(u.foam)o.material.opacity=.35+Math.sin(t*2)*.15;
+      if(u.foam)o.material.opacity=.95;
       if(u.glow!==undefined)o.traverse(m=>{if(m.material&&m.material.emissive)m.material.emissiveIntensity=1+Math.sin(t*2+u.glow)*.4});
       if(u.bob)o.position.y+=Math.sin(t*2)*.01;
       if(u.zzz){const z=u.zzz,k=(t*.35+z.ph)%1;o.position.set(z.x+k*4,z.y+k*9,z.z+k*2);o.material.opacity=k<.2?k*5:1-(k-.2)/.8;o.scale.setScalar(.6+k*.8);o.lookAt(C.position)}
