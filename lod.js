@@ -123,13 +123,13 @@ function meter(R){const gl=R.getContext(),X=gl.getExtension('EXT_disjoint_timer_
 /* vores fines sense l'antialias de la gràfica (MSAA), que en un ordinador amb gràfics integrats costava tant com tota la resta del dibuix (13,7 -> 6,7 ms al tauler).
    Es dibuixa l'escena tal qual, es copia i un sol repàs (FXAA) suavitza només les vores: el que no és vora queda idèntic. El temps estalviat permet dibuixar amb més resolució.
    Amb la pantalla partida, el repàs es fa un sol cop, quan ja hi són tots els requadres */
-function smooth(R){const THREE=window.THREE,draw=R.render,sz=new THREE.Vector2(),vp=new THREE.Vector4(),S=new THREE.Scene(),C=new THREE.OrthographicCamera(-1,1,1,-1,0,1),U={t:{value:null},p:{value:new THREE.Vector2()},esc:{value:1},lim:{value:new THREE.Vector2(1,1)}};let tex=null,wait=false;
+function smooth(R){const THREE=window.THREE,draw=R.render,sz=new THREE.Vector2(),vp=new THREE.Vector4(),S=new THREE.Scene(),C=new THREE.OrthographicCamera(-1,1,1,-1,0,1),U={t:{value:null},p:{value:new THREE.Vector2()},esc:{value:1},nit:{value:.5},lim:{value:new THREE.Vector2(1,1)}};let tex=null,wait=false;
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3));
-  const q=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:U,depthTest:false,depthWrite:false,toneMapped:false,fog:false,vertexShader:'void main(){gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:`uniform sampler2D t;uniform vec2 p,lim;uniform float esc;
+  const q=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:U,depthTest:false,depthWrite:false,toneMapped:false,fog:false,vertexShader:'void main(){gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:`uniform sampler2D t;uniform vec2 p,lim;uniform float esc,nit;
     float L(vec2 u){return dot(textureLod(t,min(u,lim),0.).rgb,vec3(.299,.587,.114));}
     void main(){vec2 u=min(gl_FragCoord.xy*p*esc,lim);vec4 c=textureLod(t,u,0.);gl_FragColor=vec4(c.rgb,1.);float m=dot(c.rgb,vec3(.299,.587,.114));
       float n=L(u+vec2(0.,p.y)),s=L(u-vec2(0.,p.y)),e=L(u+vec2(p.x,0.)),w=L(u-vec2(p.x,0.)),hi=max(m,max(max(n,s),max(e,w))),lo=min(m,min(min(n,s),min(e,w))),r=hi-lo;
-      if(r<max(.035,hi*.11))return;
+      if(r<max(.035,hi*.11)){/* textura, no vora: se li torna el detall fi que es perd en estirar la imatge (surt de les mateixes lectures, no costa res) */gl_FragColor.rgb+=(m-(n+s+e+w)*.25)*nit;return;}
       float nw=L(u+vec2(-p.x,p.y)),ne=L(u+p),sw=L(u-p),se=L(u+vec2(p.x,-p.y));
       float eh=abs(nw+sw-2.*w)+2.*abs(n+s-2.*m)+abs(ne+se-2.*e),ev=abs(nw+ne-2.*n)+2.*abs(w+e-2.*m)+abs(sw+se-2.*s);bool hz=eh>=ev;
       float a=hz?s:w,b=hz?n:e,ga=abs(a-m),gb=abs(b-m),st=hz?p.y:p.x,lm,gr;if(ga>=gb){st=-st;lm=.5*(a+m);gr=ga;}else{lm=.5*(b+m);gr=gb;}gr*=.25;
@@ -137,15 +137,16 @@ function smooth(R){const THREE=window.THREE,draw=R.render,sz=new THREE.Vector2()
       vec2 A=v-d,B=v+d;float da=L(A)-lm,db=L(B)-lm;bool fa=abs(da)>=gr,fb=abs(db)>=gr;float k=1.5;
       for(int i=0;i<9;i++){if(fa&&fb)break;if(!fa){A-=d*k;da=L(A)-lm;fa=abs(da)>=gr;}if(!fb){B+=d*k;db=L(B)-lm;fb=abs(db)>=gr;}k=i<3?1.5:i<6?2.:4.;}
       float xa=hz?u.x-A.x:u.y-A.y,xb=hz?B.x-u.x:B.y-u.y;bool na=xa<xb;float o=((na?da:db)<0.)!=(m-lm<0.)?.5-min(xa,xb)/(xa+xb):0.;
-      float f=clamp(abs((2.*(n+s+e+w)+nw+ne+sw+se)/12.-m)/r,0.,1.);f=smoothstep(0.,1.,f);o=max(o,f*f*.5);
+      float f=clamp(abs((2.*(n+s+e+w)+nw+ne+sw+se)/12.-m)/r,0.,1.);f=smoothstep(0.,1.,f);o=max(o,f*f*.35);
       if(hz)u.y+=o*st;else u.x+=o*st;gl_FragColor=vec4(textureLod(t,min(u,lim),0.).rgb,1.);}`}));
   q.frustumCulled=false;S.add(q);
-  const pass=()=>{R.getDrawingBufferSize(sz);const w=sz.x|0,h=sz.y|0;if(w<2||h<2)return;if(!tex||tex.image.width!==w||tex.image.height!==h){if(tex)tex.dispose();tex=new THREE.FramebufferTexture(w,h);tex.minFilter=tex.magFilter=THREE.LinearFilter;U.t.value=tex;U.p.value.set(1/w,1/h)}
+  const pass=()=>{R.getDrawingBufferSize(sz);const w=Math.round(sz.x*R.base),h=Math.round(sz.y*R.base);/* només es copia el tros on hi ha escena */if(w<2||h<2)return;if(!tex||tex.image.width!==w||tex.image.height!==h){if(tex)tex.dispose();tex=new THREE.FramebufferTexture(w,h);tex.minFilter=tex.magFilter=THREE.LinearFilter;U.t.value=tex;U.p.value.set(1/w,1/h)}
     R.copyFramebufferToTexture(tex);const ac=R.autoClear;R.autoClear=false;try{draw.call(R,S,C)}finally{R.autoClear=ac}};
-  /* R.esc < 1: l'escena es dibuixa en un tros del llenç i el repàs l'estira a mida plena. Es pot canviar a cada fotograma sense refer res (setPixelRatio sí que ho refà tot) */
-  R.esc=1;
-  R.render=function(s,c){const z=R.esc<1&&!R.getRenderTarget()&&!R.getScissorTest();U.esc.value=1;U.lim.value.set(1,1);
-    if(z){R.getViewport(vp);R.getDrawingBufferSize(sz);const w=Math.round(sz.x*R.esc),h=Math.round(sz.y*R.esc),q=R.getPixelRatio();R.setViewport(0,0,w/q,h/q);try{draw.call(R,s,c)}finally{R.setViewport(vp)}U.esc.value=w/sz.x;U.lim.value.set((w-.5)/sz.x,(h-.5)/sz.y);return pass()}
+  /* R.base: mida fixa de l'escena respecte del llenç (el tauler: el llenç té la mida de la pantalla i l'escena, la del graó de nitidesa; així l'estira el repàs, que la deixa nítida, i no el navegador).
+     R.esc < 1: l'escena es dibuixa en un tros del llenç i el repàs l'estira a mida plena. Es pot canviar a cada fotograma sense refer res (setPixelRatio sí que ho refà tot) */
+  R.esc=R.base=1;
+  R.render=function(s,c){const k=R.esc*R.base,z=k<1&&!R.getRenderTarget()&&!R.getScissorTest();U.esc.value=1;U.nit.value=.5;U.lim.value.set(1,1);
+    if(z){R.getViewport(vp);R.getDrawingBufferSize(sz);const w=Math.round(sz.x*k),h=Math.round(sz.y*k),q=R.getPixelRatio();R.setViewport(0,0,w/q,h/q);try{draw.call(R,s,c)}finally{R.setViewport(vp)}U.esc.value=w/sz.x;U.nit.value=.9;U.lim.value.set((w-.5)/Math.round(sz.x*R.base),(h-.5)/Math.round(sz.y*R.base));return pass()}
     draw.call(R,s,c);if(R.getRenderTarget())return;if(!R.getScissorTest())return pass();if(wait)return;wait=true;
     queueMicrotask(()=>{wait=false;const on=R.getScissorTest();R.getViewport(vp);R.setScissorTest(false);R.setViewport(0,0,R.domElement.width/R.getPixelRatio(),R.domElement.height/R.getPixelRatio());pass();R.setScissorTest(on);R.setViewport(vp)})};
   return R}

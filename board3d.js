@@ -126,7 +126,8 @@ async function buildPath(n,zoneStarts,gateIdx,br){
   return out;
 }
 /* ---------- Textures ---------- */
-function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new (T().CanvasTexture)(c);t.colorSpace=T().SRGBColorSpace;t.anisotropy=4;return t}
+/* k: punts de debò per cada punt del dibuix. Els dibuixos de fins a 512 es pinten al doble (les coordenades no canvien); els que es fan punt a punt (createImageData) han de passar k=1 */
+function canvasTex(w,h,draw,k){k=k||(Math.min(w,h)>95&&Math.max(w,h)<513?2:1);const c=document.createElement('canvas'),g=c.getContext('2d');c.width=w*k;c.height=h*k;g.scale(k,k);draw(g,w,h);const t=new (T().CanvasTexture)(c);t.colorSpace=T().SRGBColorSpace;t.anisotropy=4;return t}
 /* icones pròpies de les caselles: formes planes amb vora, dibuixades en un quadre de 100×100 */
 const elp=(x,y,a,b=a)=>`M${x-a} ${y}a${a} ${b} 0 1 0 ${2*a} 0a${a} ${b} 0 1 0 ${-2*a} 0Z`;
 const ICON={
@@ -148,8 +149,9 @@ const ICON={
 };
 function drawIcon(g,k,x,y,s){g.save();g.translate(x-s/2,y-s/2);g.scale(s/100,s/100);g.lineJoin='round';g.lineCap='round';
   for(const [,d] of ICON[k]){g.lineWidth=11;g.strokeStyle='#1f2d3d';g.stroke(new Path2D(d))}for(const [c,d] of ICON[k]){const p=new Path2D(d);g.lineWidth=4.5;g.strokeStyle='#1f2d3d';g.stroke(p);g.fillStyle=c;g.fill(p)}g.restore()}
-function tileTex(label,fill){
-  return canvasTex(256,256,(g,w,h)=>{
+const TTX={}; /* les caselles repetides comparteixen dibuix */
+function tileTex(label,fill){const id=label+'|'+fill;
+  return TTX[id]||(TTX[id]=canvasTex(256,256,(g,w,h)=>{
     /* disc amb volum: més clar al mig i un cercle enfonsat a la vora */
     const c=new (T().Color)(fill),lt='#'+c.clone().lerp(new (T().Color)(0xffffff),.28).getHexString(),dk='#'+c.clone().lerp(new (T().Color)(0x1a1020),.16).getHexString(),gr=g.createRadialGradient(112,96,10,128,128,140);gr.addColorStop(0,lt);gr.addColorStop(.6,fill);gr.addColorStop(1,dk);g.fillStyle=gr;g.fillRect(0,0,w,h);
     g.beginPath();g.arc(128,128,108,0,7);g.lineWidth=6;g.strokeStyle='rgba(255,255,255,.65)';g.stroke();
@@ -157,7 +159,7 @@ function tileTex(label,fill){
     const n=/^([+−])(\d+)$/.exec(label),jump={LIMO:'+10',ARC:'−10'}[label],txt=n?label:jump,ic=n?(n[1]==='+'?'up':'mono'):ICON[label]?label:null;
     if(ic)drawIcon(g,ic,128,txt?100:128,txt?124:158);
     if(txt||!ic){const s=txt||label,fs=ic?76:s.length<3?112:60;g.font=`bold ${fs}px "Titols", Arial Black, sans-serif`;g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=14;g.strokeStyle='#1f2d3d';const y=ic?200:136;g.strokeText(s,128,y);g.fillStyle='#fff';g.fillText(s,128,y)}
-  });
+  }));
 }
 function blobTex(){return canvasTex(128,128,(g)=>{const r=g.createRadialGradient(64,64,4,64,64,62);r.addColorStop(0,'rgba(0,0,0,.45)');r.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=r;g.fillRect(0,0,128,128)})}
 function fallTex(){const t=canvasTex(64,256,(g,w,h)=>{const gr=g.createLinearGradient(0,0,w,0);gr.addColorStop(0,'#7fe0f0');gr.addColorStop(.5,'#e6fbff');gr.addColorStop(1,'#5fd0e6');g.fillStyle=gr;g.fillRect(0,0,w,h);for(let y=0;y<h;y+=24){g.fillStyle='rgba(255,255,255,.8)';g.fillRect(8+(y%48?24:0),y,14,12)}});t.wrapS=t.wrapT=T().RepeatWrapping;return t}
@@ -184,6 +186,13 @@ function noiseTex(){const THREE=T(),n=256,d=new Uint8Array(n*n*4),f=t=>t*t*(3-2*
 const cellOf=(x,z)=>Math.floor((x+500)/170)*10+Math.floor((z+500)/170);
 /* colors fixos ja convertits: només es llegeixen */
 const HXC=new Map(),HX=h=>{let c=HXC.get(h);if(!c)HXC.set(h,c=new (T().Color)(h));return c};
+/* detall fi del terra, vist de prop: R = brins d'herba, G = gra de roca i sorra. Es repeteix cada 16 unitats; de lluny les versions petites el deixen pla */
+function detallTex(){const THREE=T(),n=512,c=document.createElement('canvas');c.width=c.height=n;const g=c.getContext('2d',{willReadFrequently:true});let q=0;const r=(a,b)=>a+(b-a)*hash2(++q%977+3,(q/977|0)+11);
+  g.fillStyle='#808080';g.fillRect(0,0,n,n);g.lineCap='round';
+  for(let i=0;i<4200;i++){const x=r(0,n),y=r(0,n),l=r(9,24),d=r(-8,8),v=r(0,1);g.strokeStyle=v<.5?'rgba(40,40,40,.34)':'rgba(225,225,225,.34)';g.lineWidth=r(1.1,2.5);for(const ox of[0,x<32?n:x>n-32?-n:0])for(const oy of[0,y<32?n:y>n-32?-n:0]){g.beginPath();g.moveTo(x+ox,y+oy);g.quadraticCurveTo(x+ox+d*.2,y+oy-l*.6,x+ox+d,y+oy-l);g.stroke()}}
+  const D=g.getImageData(0,0,n,n).data,f=t=>t*t*(3-2*t),vn=(x,y,p,s)=>{const a=x*p/n,b=y*p/n,i=a|0,j=b|0,u=f(a-i),v=f(b-j),h=(k,l)=>hash2(k%p+s,l%p+s*3);return(h(i,j)*(1-u)+h(i+1,j)*u)*(1-v)+(h(i,j+1)*(1-u)+h(i+1,j+1)*u)*v};
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++)D[(y*n+x)*4+1]=255*(.3*vn(x,y,24,7)+.35*vn(x,y,72,19)+.35*vn(x,y,200,31));
+  const t=new THREE.DataTexture(new Uint8Array(D.buffer),n,n);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=4;t.needsUpdate=true;return t}
 async function terrain(br){
   const THREE=T(),g=new THREE.PlaneGeometry(840,840,420,420);g.rotateX(-Math.PI/2);
   const pos=g.attributes.position;
@@ -221,15 +230,16 @@ async function terrain(br){
   }
   g.setAttribute('color',new THREE.BufferAttribute(col,3));
   const mat=TERR_MAT=new THREE.MeshLambertMaterial({vertexColors:true}); /* mat: sense brillantor es veu igual i costa menys */
-  mat.onBeforeCompile=sh=>{sh.uniforms.nz={value:noiseTex()};
+  mat.onBeforeCompile=sh=>{sh.uniforms.nz={value:noiseTex()};sh.uniforms.dt={value:detallTex()};
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;varying vec3 vWN;').replace('#include <begin_vertex>','#include <begin_vertex>\nvWP=(modelMatrix*vec4(position,1.)).xyz;vWN=normalize(mat3(modelMatrix)*normal);');
-    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;varying vec3 vWN;float rk=0.;vec3 tilt=vec3(0.);uniform sampler2D nz;').replace('#include <color_fragment>',`#include <color_fragment>
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;varying vec3 vWN;float rk=0.;vec3 tilt=vec3(0.);uniform sampler2D nz,dt;').replace('#include <color_fragment>',`#include <color_fragment>
       float stp=1.-smoothstep(.5,.82,vWN.y);
-      {vec2 q=vWP.xz;vec4 a1=texture2D(nz,q*(.38/32.));vec2 a3=texture2D(nz,q*(.09/32.)+.12).rg;float n1=a1.r,n2=texture2D(nz,q*(1.7/32.)+.28).r,n3=a3.r;
-      diffuseColor.rgb*=.86+.1*n1+.08*n2+.16*n3;
+      {vec2 q=vWP.xz;vec4 a1=texture2D(nz,q*(.38/32.));vec2 a3=texture2D(nz,q*(.09/32.)+.12).rg;float n1=a1.r,n3=a3.r;vec2 dd=texture2D(dt,q/16.).rg;
+      diffuseColor.rgb*=.9+.1*n1+.16*n3;
       float gr=smoothstep(.02,.12,diffuseColor.g-max(diffuseColor.r,diffuseColor.b));
       diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.14,1.1,.85),gr*smoothstep(.5,.8,a1.g));
       diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.8,.88,.82),gr*smoothstep(.5,.85,a1.b));
+      diffuseColor.rgb*=1.+mix((dd.g-.5)*.5,(dd.r-.5)*.75,gr); /* brins a l'herba, gra a la roca i la sorra */
       /* roca: lloses planes, cadascuna amb el seu to i la seva inclinació, i esquerda fosca */
       float mx=max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b)),mn=min(diffuseColor.r,min(diffuseColor.g,diffuseColor.b));
       rk=(1.-smoothstep(.2,.36,(mx-mn)/max(mx,.001)))*step(1.,vWP.y);
@@ -993,7 +1003,7 @@ function caveMesh(ti){if(!CAVEP)return null;const THREE=T(),V=(x,y,z)=>new THREE
 const LAV={tx:null};
 function crustTex(){if(LAV.tx)return LAV.tx;const n=256,K=30,s=[];let r=11;const rn=()=>{r=(r*16807)%2147483647;return r/2147483647};for(let i=0;i<K;i++)s.push([rn()*n,rn()*n,rn()]);const W=Math.PI*2/n;
   const t=canvasTex(n,n,g=>{const d=g.createImageData(n,n);for(let y=0;y<n;y++)for(let x=0;x<n;x++){const wx=x+7*Math.sin(y*W*3)+4*Math.sin(x*W*5+1),wy=y+7*Math.sin(x*W*2+2)+4*Math.sin(y*W*6);let a=1e9,b=1e9,c=0;for(const[u,v,q]of s){let dx=Math.abs(wx-u),dy=Math.abs(wy-v);if(dx>=n)dx-=n;if(dy>=n)dy-=n;dx=Math.min(dx,n-dx);dy=Math.min(dy,n-dy);const e=dx*dx+dy*dy;if(e<a){b=a;a=e;c=q}else if(e<b)b=e}
-      const k=(y*n+x)*4,m=.5+.2*Math.sin(x*W*7+3*Math.sin(y*W*4))+.2*Math.sin(y*W*9+2*Math.sin(x*W*6))+.1*Math.sin((x+y)*W*16);d.data[k]=255*Math.min(1,(Math.sqrt(b)-Math.sqrt(a))/26);d.data[k+1]=255*c;d.data[k+2]=255*Math.max(0,Math.min(1,m));d.data[k+3]=255}g.putImageData(d,0,0)});
+      const k=(y*n+x)*4,m=.5+.2*Math.sin(x*W*7+3*Math.sin(y*W*4))+.2*Math.sin(y*W*9+2*Math.sin(x*W*6))+.1*Math.sin((x+y)*W*16);d.data[k]=255*Math.min(1,(Math.sqrt(b)-Math.sqrt(a))/26);d.data[k+1]=255*c;d.data[k+2]=255*Math.max(0,Math.min(1,m));d.data[k+3]=255}g.putImageData(d,0,0)},1);
   t.wrapS=t.wrapT=T().RepeatWrapping;t.colorSpace=T().NoColorSpace;return LAV.tx=t}
 function lavaMat(up,hot){const THREE=T();return new THREE.ShaderMaterial({uniforms:{uT:FIRE.uT,uM:{value:crustTex()},uK:{value:new THREE.Vector2(up,hot)}},side:THREE.DoubleSide,
   vertexShader:`uniform float uT;attribute vec3 aB;varying vec2 vU;varying vec2 vS;
@@ -1660,7 +1670,7 @@ function pop(){
 const VI={x:2400,z:0},VTILES=[];
 /* lava tranquil·la: taronja fosc amb poques taques grans i suaus (ones senceres: es repeteix sense que es vegi la junta) */
 function calmLavaTex(){const n=256,t=canvasTex(n,n,g=>{const d=g.createImageData(n,n),W=Math.PI*2/n,a=[205,58,14],b=[255,132,36];for(let y=0;y<n;y++)for(let x=0;x<n;x++){
-    const u=x*W,v=y*W,q=Math.sin(u+1.4*Math.sin(v))+Math.sin(v*2+1.1*Math.sin(u+1))+.7*Math.sin(u*2-v+2),e=sstep(1.05,1.5,q),k=(y*n+x)*4;for(let c=0;c<3;c++)d.data[k+c]=a[c]+(b[c]-a[c])*e;d.data[k+3]=255}g.putImageData(d,0,0)});
+    const u=x*W,v=y*W,q=Math.sin(u+1.4*Math.sin(v))+Math.sin(v*2+1.1*Math.sin(u+1))+.7*Math.sin(u*2-v+2),e=sstep(1.05,1.5,q),k=(y*n+x)*4;for(let c=0;c<3;c++)d.data[k+c]=a[c]+(b[c]-a[c])*e;d.data[k+3]=255}g.putImageData(d,0,0)},1);
   t.wrapS=t.wrapT=T().RepeatWrapping;return t}
 const VEXIT=i=>i===3||i===8; /* les dues sortides del volcà: la 4 i la 9 */
 /* només el número (o la fletxa de sortida), clar i gros, pintat damunt la roca */
@@ -1839,13 +1849,15 @@ window.Board3D={
   ready:false,_tsq:TILE_SQ, /* per a proves: el bot de les caselles */
   /* resolució: la de la pantalla (fins a 2×); si l'ordinador no pot, baixa a poc a poc però mai fins a veure's borrós */
   pr(w){const b=Math.min(2,devicePixelRatio||1);return Math.max(Math.min(b,.85,918/innerHeight),b*QL[this._quality(w||'b').lvl])}, /* 918: en una tele 4K sense escalar, .85 encara eren 6 milions de punts */
+  /* el tauler: llenç a la mida de la pantalla (fins a 1080 línies) i l'escena a la del graó; lod.js l'estira sense que quedi borrosa */
+  _mida(){const p=this.pr(),l=Math.max(p,Math.min(2,devicePixelRatio||1,1080/innerHeight));R.base=p<l?p/l*.95:1;/* .95: paga el repàs a mida plena; així costa igual que abans */if(R.getPixelRatio()!==l)R.setPixelRatio(l)},
   /* nitidesa automàtica (w: 'b' tauler, 'm-…' cada minijoc, cadascú amb el seu graó). Tornar a crear el llenç congela la imatge entre 80 i 280 ms:
      al tauler el graó es tria a la sala, mesurant-lo (_bench), i si després va lent només es canvia amb la pantalla tapada (settle).
      lvl: graó · next: el que toca posar quan no es vegi · fix: baixar la nitidesa no hi ajuda */
-  _quality(w){const A=this._q||(this._q={});if(A[w])return A[w];let l=NaN;try{l=parseInt(localStorage.getItem('sp-qual4-'+w),10)}catch(e){}
+  _quality(w){const A=this._q||(this._q={});if(A[w])return A[w];let l=NaN;try{l=parseInt(localStorage.getItem('sp-qual5-'+w),10)}catch(e){}
     if(!(l>=-2&&l<=3)){if(w!=='b'){l=this._quality('b').lvl;if(l<2)l=/^m-(castellers|memory|cadires|gel)$/.test(w)?1:0/* els minijocs pesen molt menys que l'illa: comencen a mida plena, menys els quatre més carregats. Si la gràfica va sobrada, fit ja els puja */}else{const b=Math.min(2,devicePixelRatio||1),px=innerWidth*innerHeight*b*b;l=0;while(l<2&&px*QL[l]*QL[l]>3e6)l++}}
     let mig=0;try{mig=+localStorage.getItem('sp-mig4-'+w)||0}catch(e){}return A[w]={mig,n:0,t0:performance.now(),prev:0,lvl:l,bad:0}},
-  _setQ(w,l){const q=this._quality(w);q.lvl=l;q.next=null;q.n=q.bad=0;q.t0=performance.now();try{localStorage.setItem('sp-qual4-'+w,l)}catch(e){}},
+  _setQ(w,l){const q=this._quality(w);q.lvl=l;q.next=null;q.n=q.bad=0;q.t0=performance.now();try{localStorage.setItem('sp-qual5-'+w,l)}catch(e){}},
   /* dos trams seguits de 2 s per sota de 45 imatges per segon: un graó menys. Una batzegada sola (carregar un model, un altre programa) no compta */
   tune(w,apply,ms){const q=this._quality(w),now=performance.now(),gap=now-q.prev;q.prev=now;
     if(document.hidden||gap>500){q.n=0;q.t0=now;return}if(gap>90){q.t0+=gap;return}q.n++;if(now-q.t0<2000)return;
@@ -1860,12 +1872,12 @@ window.Board3D={
     /* la prova es dibuixa petita i, amb poca feina, la gràfica va a mig gas: el càlcul surt massa alt. Pot fer el joc més nítid, mai més borrós; d'abaixar-la ja se n'ocupa tune, amb la partida de debò */
     if(l>0)l=Math.min(l,q.top||q.lvl<2?q.lvl:q.lvl-1); /* si va quedar molt abaixada un altre dia (potser per culpa d'un altre programa), es torna a provar un graó més */if(l!==q.lvl)this._setQ(w,l)},
   /* la pantalla està tapada (cercle negre): ara es pot canviar la nitidesa del tauler sense que es noti */
-  settle(){const q=this._q&&this._q.b;if(!this.ready||!q||q.next==null)return;this._setQ('b',q.next);R.setPixelRatio(this.pr())},
+  settle(){const q=this._q&&this._q.b;if(!this.ready||!q||q.next==null)return;this._setQ('b',q.next);this._mida()},
   /* a la sala, amb l'illa acabada: quant triga a dibuixar-se la vista general amb cada nitidesa. Es queda la més alta que va fluida */
   async _bench(br){const gl=R.getContext(),px=new Uint8Array(4),q=this._quality('b'),A=C.aspect,T=[],go=()=>{R.shadowMap.needsUpdate=true;const t=performance.now();R.render(S,C);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);return performance.now()-t};
     C.position.set(560,340,0);C.lookAt(0,10,0);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix();this._farStep();
-    for(let l=0;l<4;l++){q.lvl=l;R.setPixelRatio(this.pr());R.setSize(innerWidth,innerHeight,false);go();await br();const t=[];for(let k=0;k<5;k++){t.push(go());await br();if(this._hurry)break}T.push(Math.min(...t));if(T[l]<=18||this._hurry)break}
-    const n=T.length-1,ok=T[n]<=18;q.fix=!ok&&n===3&&T[3]>T[0]*.8;this._lite=!ok;this._setQ('b',q.fix?1:n); /* fix: triga gairebé igual amb totes les mides. A mida plena es perden 1-2 imatges per segon (28-12-2026) */R.setPixelRatio(this.pr());this._bt=T;C.aspect=A;C.updateProjectionMatrix()},
+    for(let l=0;l<4;l++){q.lvl=l;this._mida();R.setSize(innerWidth,innerHeight,false);go();await br();const t=[];for(let k=0;k<5;k++){t.push(go());await br();if(this._hurry)break}T.push(Math.min(...t));if(T[l]<=18||this._hurry)break}
+    const n=T.length-1,ok=T[n]<=18;q.fix=!ok&&n===3&&T[3]>T[0]*.8;this._lite=!ok;this._setQ('b',q.fix?1:n); /* fix: triga gairebé igual amb totes les mides. A mida plena es perden 1-2 imatges per segon (28-12-2026) */this._mida();this._bt=T;C.aspect=A;C.updateProjectionMatrix()},
   /* L'illa es construeix a trossets mentre la gent entra a la sala (abans, tot de cop en prémer «Començar»: la pantalla es quedava congelada uns 10 s).
      Entre tros i tros es deixa respirar la pàgina; si ja s'ha premut (_hurry), només el just perquè el navegador no la doni per penjada */
   prepare(layout,typeInfo,zoneStarts,gateIdx){return this._prep||(this._prep=this._build(layout,typeInfo,zoneStarts,gateIdx))},
@@ -1873,7 +1885,7 @@ window.Board3D={
     const THREE=T();let tb=performance.now();const br=async()=>{if(performance.now()-tb<(this._hurry?120:12))return;await sleep(this._hurry?0:30);tb=performance.now()};
     window.__LAYOUT=layout;this._wallI=layout.indexOf('Q')>0?layout.indexOf('Q'):0;PATH=await buildPath(layout.length,zoneStarts,gateIdx,br);await br();
     R=Lod.smooth(new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'}));
-    R.setPixelRatio(this.pr());R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFShadowMap;R.shadowMap.autoUpdate=false;R.debug.checkShaderErrors=false; /* comprovar cada material atura el joc uns 0,4 s */
+    this._mida();R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFShadowMap;R.shadowMap.autoUpdate=false;R.debug.checkShaderErrors=false; /* comprovar cada material atura el joc uns 0,4 s */
     R.toneMapping=THREE.NeutralToneMapping;R.toneMappingExposure=1; /* manté els colors vius (ACES els rentava) */
     S=new THREE.Scene();S.fog=new THREE.Fog(0x99d4ee,380,1700);sky=skyDome();S.add(sky);
     /* sense reflex del cel (environment): el que hi havia sortia negre i costava uns 3 ms per fotograma */
@@ -1983,7 +1995,7 @@ window.Board3D={
   _castCull(o,cam){if(o._in===2)return false;/* vilatà que no es veu: la seva ombra tampoc */const THREE=T(),q=this._cs||(this._cs=new THREE.Sphere()),c=this._cc||(this._cc=new THREE.Vector3());
     if(this._cn!==this._fr){this._cn=this._fr;this._cf=(this._cf||new THREE.Frustum()).setFromProjectionMatrix((this._cm=this._cm||new THREE.Matrix4()).multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))}
     if(o.userData.zona)q.copy(o.userData.zona);else{if(!o.frustumCulled||o.isInstancedMesh)return true;if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();
-    q.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld)}c.copy(q.center);if(q.radius*cam.projectionMatrix.elements[5]*R.domElement.height*.5<=5*c.distanceTo(cam.position))return false; /* l'ombra d'una peça de menys de 5 píxels no es veu */
+    q.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld)}c.copy(q.center);if(q.radius*cam.projectionMatrix.elements[5]*R.domElement.height*R.base*.5<=5*c.distanceTo(cam.position))return false; /* l'ombra d'una peça de menys de 5 píxels no es veu */
     /* el sol ve de (260,330,190): per cada unitat que es baixa, l'ombra se'n va .79 i .58 */
     for(let k=0,h=Math.min(90,Math.max(0,c.y+q.radius));k<4;k++){const t=h*k/3;q.center.set(c.x-.788*t,c.y-t,c.z-.576*t);if(this._cf.intersectsSphere(q))return true}
     return false},
@@ -2060,7 +2072,7 @@ window.Board3D={
     const dt=Math.min(.05,Math.max(0,(now-(this._ft||now))/1000)),t=this._t=(this._t||0)+dt;this._ft=now;
     if(SHOW&&SHOW.on){SHOW.frame(dt,C.aspect);return}
     OCEAN_T.value=t;this._fr=(this._fr||0)+1; /* les onades les mou la targeta gràfica (oceanWaves) */
-    SWAY_T.value=t;FIRE.uT.value=t%600;if(FW.p&&FW.p.visible){FW.uT.value+=dt;FW.uH.value=R.domElement.height}
+    SWAY_T.value=t;FIRE.uT.value=t%600;if(FW.p&&FW.p.visible){FW.uT.value+=dt;FW.uH.value=R.domElement.height*R.base}
     fallTexs.forEach(f=>f.offset.y+=dt*1.8);
     /* llista d'objectes animats: es refà cada segon en lloc de recórrer tota l'escena cada fotograma */
     if(!this._animObjs||this._fr%60===1){const L=[];root.traverse(o=>{const u=o.userData;for(const k in u){L.push(o);break}});this._animObjs=L}
