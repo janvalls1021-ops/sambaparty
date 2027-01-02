@@ -1931,7 +1931,7 @@ window.Board3D={
         try{R.render(S,C)}finally{o.visible=false;F.forEach(m=>m.frustumCulled=true)}await br()}}catch(e){console.warn(e)}finally{L.forEach(o=>o.visible=true)}}
     if(this._pl)this._pl.g.visible=false;this._sun=sun;
     if(!this._hurry)try{await this._mkInici(br)}catch(e){console.warn(e)}
-    if(!this._hurry)try{await this._bench(br)}catch(e){console.warn(e)}
+    if(!this._hurry)try{this.mesura=true;/* la platja de la sala s'atura mentre es mesura */await this._bench(br)}catch(e){console.warn(e)}finally{this.mesura=false}
     /* la cabina de l'avió de la intro: muntar-la en començar congelava la pantalla uns 4 s */
     if(!this._hurry)try{const s=this._show=this._mkShow();await br();if(mii)s.st.add(mii);for(const o of s.st.children.slice()){if(this._hurry)break;await R.compileAsync(o,s.C,s.S);await br()}
       if(!this._hurry)for(const q of['pilot','pantalla']){s.shot(q);s.frame(.001,16/9);await br()}s.shot('pilot');if(mii)s.st.remove(mii)}catch(e){console.warn(e);this._show=null}

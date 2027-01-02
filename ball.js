@@ -179,9 +179,7 @@ function camara(C,x){const H=2.94,y=H*.5-6/290*H;C.position.set(x,y+.35,H/2/Math
 /* pulsació de la cançó que sona (o null si està parada) */
 function canco(){const a=window.__bgm;return a&&!a.paused&&/menu\.mp3/.test(a.src)?(a.currentTime-INI)*BPM/60:null}
 function frame(now){raf=0;if(!st)return;const R=st.R,dpr=Math.min(1.5,devicePixelRatio||1),can=canco();
-  for(const [id,o] of live){/* si la tele s'encalla un moment (encara prepara l'illa), el gest no salta endavant */const dt=Math.min(.05,Math.max(0,now-(o.t||now))/1000);o.u+=dt*(o.d.r?o.d.d/o.d.r:1);o.t=now;
-    o.b+=dt*BPM/60;if(can!==null){let e=fr(can)-fr(o.b);e-=Math.round(e);o.b=Math.max(0,o.b+e*Math.min(1,dt*6))}
-    while(o.so&&o.so.length&&o.u>=o.so[0][0]){const s=o.so.shift();if(window.Sfx)Sfx.play(s[1],s[2])}
+  for(const [id,o] of live){/* si la tele s'encalla un moment (encara prepara l'illa), el gest no salta endavant */const dt=Math.min(.05,Math.max(0,now-(o.t||now))/1000);o.u+=dt*(o.d.r?o.d.d/o.d.r:1);o.t=now;pols(o,dt,can);
     if(o.u>o.d.d||!o.slot.isConnected||o.p.edit||!o.p.online&&!o.p.bot)off(id)}
   const g=document.getElementById('slots').getBoundingClientRect(),X=g.left-g.width*.16,Y=Math.max(0,g.top-g.height*.8),W=Math.round(Math.min(innerWidth,g.right+g.width*.12)-X),H=Math.round(g.bottom-Y+8);
   if(g.width<20||g.height<20||!live.size){R.setScissorTest(false);R.clear();cv.hidden=true;[...live.keys()].forEach(off);return}
@@ -193,7 +191,12 @@ function frame(now){raf=0;if(!st)return;const R=st.R,dpr=Math.min(1.5,devicePixe
     o.m.anim(now/1000,0);R.render(st.S,C)}
   raf=requestAnimationFrame(frame)}
 const gest=k=>Object.prototype.hasOwnProperty.call(REAC,k)?REAC[k]:Object.prototype.hasOwnProperty.call(BALLS,k)?BALLS[k]:null;
-function play(p,ch,slot,k){const d=gest(k);
+/* la platja en 3D (platja.js) ja té el ninot dret a la sorra: el gest el fa ell mateix */
+function salaFa(m,o,d){if(!o||o.m!==m)o=actor(null,m);const can=canco();Object.assign(o,{d,u:0,b:can===null?0:fr(can),so:(d.so||[[0,'hop']]).slice()});m.spr.ball=o.hook;return o}
+function pols(o,dt,can){o.b+=dt*BPM/60;if(can!==null){let e=fr(can)-fr(o.b);e-=Math.round(e);o.b=Math.max(0,o.b+e*Math.min(1,dt*6))}
+  while(o.so&&o.so.length&&o.u>=o.so[0][0]){const s=o.so.shift();if(window.Sfx)Sfx.play(s[1],s[2])}}
+function salaTic(o,dt){o.u+=dt*(o.d.r?o.d.d/o.d.r:1);pols(o,dt,canco());if(o.u>o.d.d){o.d=null;o.m.spr.material.map=''}}
+function play(p,ch,slot,k){const d=gest(k);if(d&&window.Platja&&Platja.on){Platja.gest(p.id,d);return}
   if(!d||!slot||!ch||slot.classList.contains('drop')||!slot.querySelector('.fig')||!slot.offsetWidth)return;
   if(!st){cv=document.createElement('canvas');cv.id='ballCv';document.body.appendChild(cv);st=Mii3D.studio(cv,300,300);st.R.autoClear=false}
   off(p.id);const key=Mii3D.key(ch);let q=kept.get(p.id);if(!q||q.key!==key)kept.set(p.id,q={key,o:actor(ch)});
@@ -219,5 +222,5 @@ function tic(dt,B){for(const [p,o] of host){o.u+=dt*(o.d.r?o.d.d/o.d.r:1);o.b+=d
   while(o.so.length&&o.u>=o.so[0][0]){const s=o.so.shift();if(window.Sfx)Sfx.play(s[1],s[2])}}}
 /* una de cada peça, perquè el tauler les prepari abans de començar (si no, el primer ball s'encallaria) */
 function mostres(){const g=new (T().Group)();for(const k in PECES)g.add(peca(k));g.add(peca('rajola',COL[0],1),feix(COL[0]));return g}
-window.Ball={BALLS,REAC,play,stop,icons,tauler,treu,tic,mostres};
+window.Ball={BALLS,REAC,play,salaFa,salaTic,stop,icons,tauler,treu,tic,mostres};
 })();

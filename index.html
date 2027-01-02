@@ -69,6 +69,7 @@ input{font:800 18px Nunito,system-ui,sans-serif;width:100%;min-height:52px;paddi
 #isla .pm{height:66%;aspect-ratio:46/62;overflow:visible;transform-origin:50% 100%;animation:palma 5s ease-in-out infinite alternate}#isla .p1{right:-5%;bottom:27%}#isla .p2{left:-4%;bottom:31%;height:52%;scale:-1 1;animation-duration:6.4s}
 @media(orientation:portrait) and (max-width:760px){#home:not([hidden])~#isla .pm,#phone:not(.pick):not([hidden])~#isla .pm{height:38%}#home~#isla .p1{right:-12%}#home~#isla .p2{left:-14%}}
 @keyframes palma{from{transform:rotate(-1.1deg)}to{transform:rotate(1.3deg)}}
+/* la platja en 3D de la tele (platja.js) tapa el dibuix quan és a punt */#isla #platCv{inset:0;width:100%;height:100%;animation:platIn .5s both}@keyframes platIn{from{opacity:0}}#isla:not(.d3) #platCv{display:none}#isla.d3>:not(#platCv){display:none}#tv.d3 .figbox{visibility:hidden}#tv.d3 .slot::before{display:none}
 #isla .st{width:4.6vmin;bottom:3%;left:33%}#isla .s2{left:auto;right:6%;bottom:14%;width:3.4vmin;rotate:25deg}
 </style>
 <section id="home">
@@ -283,29 +284,29 @@ body:has(#phone.pick:not([hidden])){padding-bottom:0!important}body:has(#phone.p
 (function(){const box=t=>{if(window.__ok)return;let b=document.getElementById('bootErr');if(!b){b=document.createElement('div');b.id='bootErr';b.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;z-index:99;background:#fffdf6;color:#1f2d3d;border:4px solid #1f2d3d;border-radius:16px;padding:12px 14px;font:700 15px/1.35 sans-serif;text-align:center';document.body.appendChild(b)}b.innerHTML=t+'<br><button onclick="location.reload()" style="margin-top:8px;font:800 16px sans-serif;padding:8px 18px;border-radius:12px;border:3px solid #1f2d3d;background:#ffd166">Torna-ho a provar</button>'};
 addEventListener('error',e=>{const s=e.target&&e.target.tagName==='SCRIPT'?e.target.src.split('/').pop().split('?')[0]:null;if(s)box('No s\'ha pogut carregar el joc ('+s+'). Revisa la connexió.');else if(e.message)box('El joc ha fallat en aquest mòbil: '+e.message+' <small>('+String(e.filename||'').split('/').pop()+':'+e.lineno+':'+e.colno+')</small>')},true);
 setTimeout(()=>{if(!window.__ok)box('El joc està tardant molt a carregar. Si no avança, torna-ho a provar.')},25000)})();</script>
-<script src="pausa.js?v=1731"></script>
-<script src="dit.js?v=1731"></script>
-<script src="lib/mqtt.min.js?v=1731"></script>
-<script src="net.js?v=1731"></script>
+<script src="pausa.js?v=1732"></script>
+<script src="dit.js?v=1732"></script>
+<script src="lib/mqtt.min.js?v=1732"></script>
+<script src="net.js?v=1732"></script>
 <script src="lib/qrcode.min.js"></script>
-<script src="chars.js?v=1731"></script>
+<script src="chars.js?v=1732"></script>
 <script src="lib/three.min.js"></script>
-<script src="audio.js?v=1731"></script>
-<script src="lod.js?v=1731"></script>
-<script src="figures.js?v=1731"></script>
-<script src="persona.js?v=1731"></script>
-<script src="scan.js?v=1731"></script>
-<script src="gestos.js?v=1731"></script>
-<script src="mii3d.js?v=1731"></script>
-<script src="show.js?v=1731"></script>
-<script src="ball.js?v=1731"></script>
+<script src="audio.js?v=1732"></script>
+<script src="lod.js?v=1732"></script>
+<script src="figures.js?v=1732"></script>
+<script src="persona.js?v=1732"></script>
+<script src="scan.js?v=1732"></script>
+<script src="gestos.js?v=1732"></script>
+<script src="mii3d.js?v=1732"></script>
+<script src="show.js?v=1732"></script>
+<script src="ball.js?v=1732"></script>
 <script>/* el tauler només és a la tele: el mòbil que entra pel QR se'l baixa al final, quan ja és a dins */
-{const u='board3d.js?v=1731';if(QRIN)addEventListener('load',()=>setTimeout(()=>{const s=document.createElement('script');s.src=u;document.body.appendChild(s)},6000));else document.write('<script src="'+u+'"><\/script>')}</script>
-<script src="figs.js?v=1731"></script>
-<script src="mg3d.js?v=1731"></script>
-<script src="records.js?v=1731"></script>
-<script src="minigames.js?v=1731"></script>
-<script src="game.js?v=1731"></script>
+{const u='board3d.js?v=1732';if(QRIN)addEventListener('load',()=>setTimeout(()=>{const s=document.createElement('script');s.src=u;document.body.appendChild(s)},6000));else document.write('<script src="'+u+'"><\/script><script src="platja.js?v=1732"><\/script>')}</script>
+<script src="figs.js?v=1732"></script>
+<script src="mg3d.js?v=1732"></script>
+<script src="records.js?v=1732"></script>
+<script src="minigames.js?v=1732"></script>
+<script src="game.js?v=1732"></script>
 <script>
 /* GitHub Pages deixa la pàgina guardada uns minuts: si n'hi ha una de més nova, la baixem i recarreguem (un sol cop) */
 (function(){const cur=(document.querySelector('script[src*="game.js"]').src.match(/v=(\d+)/)||[])[1];
@@ -362,7 +363,7 @@ function startTV(){
   if(!PROVA&&!PROVES&&!new URLSearchParams(location.search).has('cine'))setTimeout(()=>Game.preIntro(),1500);
   if(PROVA==='mapa')MG3D.worldWarm();
   if(!PROVES&&(!PROVA||new URLSearchParams(location.search).has('cine')))setTimeout(()=>Game.prepare(),old?300:1800); /* primer, que surti el QR */
-  tvStatus('Connectant…');
+  tvStatus('Connectant…');if(!PROVA&&!PROVES&&window.Platja){window.renderTV=renderTV;setTimeout(Platja.start,60)}
   Records.sync(()=>{if(!$('#recs').hidden)drawRecs()});
   SPNet.host(c,{
     onReady(){
@@ -498,18 +499,19 @@ function renderTV(){
     const p=players[i],q=!p&&dr[i-players.length],x=p||q,key=x?x.id:'buit'+i;let el=[...box.children].find(e=>e.dataset.id===key);
     if(!el){el=document.createElement('div');el.dataset.id=key;el.className=x?'slot on drop':'slot';el.addEventListener('animationend',()=>el.classList.remove('drop','hop'))}
     if(x){el.classList.toggle('off',!!p&&!p.online);el.classList.toggle('dr',!!q);el.style.setProperty('--c',x.color);
-      const f=avatarHTML(x),n=(p&&p===hostP()?'👑 ':'')+(x.name||'…'),t=q||p.edit&&!started?'Triant…':p.online?'':'Desconnectat';
+      const f=window.Platja&&Platja.on?'<div class="figbox"><i class="fig"></i></div>':avatarHTML(x),n=(p&&p===hostP()?'👑 ':'')+(x.name||'…'),t=q||p.edit&&!started?'Triant…':p.online?'':'Desconnectat';
       if(el._f!==f){const o=el.querySelector('.figbox'),w=document.createElement('div');w.innerHTML=f;if(o)o.replaceChildren(...w.firstChild.childNodes);else el.append(w.firstChild,Object.assign(document.createElement('div'),{className:'nm'}));el._f=f}
       el.querySelector('.nm').textContent=n;let m=el.querySelector('small');if(!m)el.append(m=document.createElement('small'));m.innerHTML=t?`<b>${t}</b>`:p&&p.ready&&!started?'<b class="ok">✔ Llest!</b>':''}
     if(box.children[i]!==el)box.insertBefore(el,box.children[i]||null);
   }
   while(box.children.length>MAX)box.lastChild.remove();
+  if(window.Platja)Platja.sync([...players,...dr].slice(0,MAX).map(x=>({id:x.id,char:x.char,on:x.online!==false})));
   checkReady();const on=players.filter(p=>p.online).length,rd=players.filter(p=>p.online&&!p.bot&&p.ready).length,hu=players.filter(p=>p.online&&!p.bot).length;
   $('#count').textContent=on+' de '+MAX+' jugadors'+(on<MIN?' · en falten '+(MIN-on):hu?' · '+rd+' de '+hu+' llestos':'');if(cdN)$('#count').textContent='Tothom llest! Comencem en '+cdN+'…';
   $('#bStart').disabled=started||on<MIN;
   if(window.pvPlayers)pvPlayers();
 }
-function hop(id){
+function hop(id){if(window.Platja&&Platja.on){Platja.hop(id);return}
   const el=[...document.querySelectorAll('.slot.on')].find(s=>s.dataset.id===id);
   if(!el||el.classList.contains('drop'))return;el.classList.remove('hop');void el.offsetWidth;el.classList.add('hop');
 }
