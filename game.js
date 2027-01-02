@@ -16,7 +16,9 @@ const pose=(p,k,ms=2800)=>{if(window.Board3D&&Board3D.pose)Board3D.pose(p,k,ms)}
 /* 3 zones de 20 caselles: platja, jungla i muntanya. X = camí estret vora el precipici */
 /* sense cofre. Cada zona amb bons i dolents equilibrats; res de dolent just després de l'ogre;
    el duel de la muntanya on s'hi cau de veritat (després de la cova tothom tira des del mateix lloc) */
-const LAYOUT='SNNANZNRNINNNNDNNJNN'+'NNYLNJUTNHNWNNNINENN'+'ANINXNNDNENRNNQNNIKF'; /* abans del cim: OVNI i −6. La U és on menys s'hi cau (simulat, ~0,2 cops per partida): ho vol en Jan */
+const LAYOUT='SNNANZNRNINNNNNNDJNN'+'NIYLNNNTNHNNJUNNNEWN'+'ANINXNNDNENRNNQNNIKF'; /* abans del cim: OVNI i −6. Els duels (D i U) són on, sent 4 o 5, s'hi cau cap a 1 cop per partida cadascun (simulat): ho vol en Jan */
+/* el tigre fa recular 7, però mai no fa tornar a passar la liana: s'atura a la primera casella després del forat */
+const tigreTo=i=>Math.max(0,i-7,i>LAYOUT.indexOf('L')?LAYOUT.indexOf('L')+1:0);
 /* duels: si sou 3 o menys, d'1 contra 1; si sou 4, 5 o 6, sempre per equips (mai 1 contra 1). Aquests jocs només surten aquí, mai a les rondes (ho vol en Jan) */
 const EQUIP=['corda','cec','kart','tira','comba'];
 /* 1 contra tots: qui cau a la casella U juga sol contra la resta (amb 2 jugadors, és un duel normal) */
@@ -33,7 +35,7 @@ const TYPE={
   X:{fill:'#6a3a28',side:'#3a1d12',txt:'PRECIPICI'},Q:{fill:'#6f9a44',side:'#3f5a24',txt:'OGRE'},T:{fill:'#c9a46a',side:'#7a5a3a',txt:'FERES'},Y:{fill:'#5b2a86',side:'#36184f',txt:'BRUIXA'}
 };
 /* cada salt del tauler ha de caber sencer i acabar en una casella blanca, sense topar amb la liana, l'ogre ni el cim */
-[...LAYOUT].forEach((c,i)=>{const J={A:[3],E:[4],H:[5],R:[-3],J:[-4],M:[-5],K:[-6],Z:[10],W:[-10],T:[7,-7]}[c]||[];J.forEach(d=>console.assert(LAYOUT[i+d]==='N'&&!/[LXQ]/.test(d>0?LAYOUT.slice(i+1,i+d+1):''),'casella incoherent',i,c,d))});
+[...LAYOUT].forEach((c,i)=>{const J={A:[3],E:[4],H:[5],R:[-3],J:[-4],M:[-5],K:[-6],Z:[10],W:[-10],T:[7,tigreTo(i)-i]}[c]||[];J.forEach(d=>console.assert(LAYOUT[i+d]==='N'&&!/[LXQ]/.test(d>0?LAYOUT.slice(i+1,i+d+1):''),'casella incoherent',i,c,d))});
 /* als jocs per equips (p.mgDau) tot l'equip té els mateixos daus */
 function diceFor(rank,p){return p&&p.mgDau?p.mgDau:rank===0?[6,6]:rank===1?[6,3]:rank===2?[6,2]:[6]}
 const diceTxt=d=>d.map(x=>'d'+x).join(' + ');
@@ -651,10 +653,10 @@ async function resolveTile(p,rank){
     else{await banner(o.name+' aguanta!','El duel no té premi: ningú es mou','#8a99a8',1800)}
   }
   else if(t==='T'){
-    say('Casella de les feres!','Àliga: 7 endavant · Tigre: 7 enrere');await sleep(800);
+    const tg=tigreTo(p.pos),forat=p.pos-tg<7&&tg>0,tt=forat?'fins al forat de la liana':'7 caselles enrere';say('Casella de les feres!','Àliga: 7 endavant · Tigre: '+(forat?tt:'7 enrere'));await sleep(800);
     const kind=await dinoDice(p);
     if(kind==='ptero'){Sfx.play('whoosh');say('Una àliga s\'emporta '+p.name+'!','7 caselles endavant');await Board3D.eagle(p,capFwd(p.pos,7));pose(p,'win');drawRank(p);await zoneCheck(p)}
-    else{Sfx.play('rumble');say('GRRRR! Un tigre de Bengala!',p.name+' fuig 7 caselles enrere');await Board3D.tiger(p,Math.max(0,p.pos-7));pose(p,'sad');drawRank(p)}
+    else{Sfx.play('rumble');say('GRRRR! Un tigre de Bengala!',p.name+' fuig '+tt);await Board3D.tiger(p,tg);pose(p,'sad');drawRank(p)}
   }
   else if(t==='Y'){
     if(LAYOUT[p.pos]!=='Y'||G.players.some(x=>x!==p&&x.burn)){say('Bruixa!','La foguera ja està ocupada: avui t\'escapes');await sleep(1800);return}
