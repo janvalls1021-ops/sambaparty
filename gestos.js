@@ -41,6 +41,8 @@ const P3={
     g.add(loft([[.185,.095,.095],[.21,.085,.085],[.28,.03,.03],[.3,.012,.012]],{seg:22,sub:4}),D,[0,0,z]);g.add(ball(12,10),c.col,[0,.32,z],{s:.032});
     g.add(tube([[0,-.05,z+.13,.055],[0,-.02,z+.23,.045],[0,.1,z+.29,.03],[0,.17,z+.37,.022]],{seg:12}),GO);g.add(tube([[0,.15,z-.09,.02],[0,.19,.05,.022],[0,.11,-.03,.024],[0,-.03,-.01,.024],[0,-.08,z-.15,.018]],{seg:9}),D);const m=g.mesh();m.material=gmat();return m},
   raig:()=>{const g=Part();g.add(tube([[0,0,0,.022],[.006,.3,0,.034],[-.006,.65,0,.04],[0,.94,0,.05],[0,1,0,.008]],{seg:9,sub:5}),(x,y)=>x>.012?'#f0b052':'#c8741c',[0,0,0],{flat:1});return g.mesh()},
+  /* bastó d'esquí, amb la punta amunt */
+  pal:c=>Part().add(tube([[0,-.16,0,.022],[0,1,0,.02],[0,1.16,0,.004]],{seg:8,sub:2}),'#dfe6ee').add(tube([[0,-.14,0,.034],[0,.06,0,.034]],{seg:8,sub:2}),'#22262e').add(ring(.085,.02,20),c.col,[0,.98,0],{r:[PI/2,0,0]}).mesh(),
   /* estela del tall de l'espasa */
   estela:()=>Part().add(tube(Array.from({length:17},(_,k)=>{const q=k/16,a=q*2.3-1.15;return[sin(a)*1.25,0,cos(a)*1.25,.004+.15*Math.pow(sin(q*PI),.8)*(.35+.65*q)]}),{seg:8,flat:.25}),(x,y,z)=>z>.9?'#ffffff':'#bfe3ff',[0,0,0],{flat:1}).mesh(),
   /* companys de sardana: un home i una dona petits, amb barretina o mocador */
@@ -60,12 +62,20 @@ const G={};
    c.L(0,.0,.05);c.L(1,.0,.05);c.bow(.72*e,-.07*e,-.06*e);c.body.rotation.z=-l*.3;c.body.position.x=l*.1;
    for(let i=0;i<2;i++)c.A(i,lp(.7,-1.45,p)*e-.25*(1-e),.32+.12*e,.92);
    c.lift.rotation.y=l*.45;c.head(-.6*e,-l*.3,l*.18)};
- G.esquiador={glide:.3,snow:1,
-   hop(c,k,n){esq(c,(n+k)*PI,1)},
+ /* cop d'esquí: recull la cama i planta l'esquí dret, amb la sola per davant */
+ const pla=(c,i,w,h,x)=>{c.bow(hit(w,h,0,.16,-.3));c.L(i,hit(w,h,0,-.75,x),.04,1+.12*h);c.L(1-i,hit(w,h,0,.12,.22),.05);for(let a=0;a<2;a++)c.A(a,hit(w,h,-.3,-.7,a===i?.7:-.9),hit(w,h,.35,.6,1.2));c.head(hit(w,h,0,-.05,.15),0,0)};
+ G.esquiador={glide:n=>n%3?.3:10,snow:1,
+   /* llisca i, cada tres caselles, salt amb gir sencer i esquís creuats */
+   hop(c,k,n){if(n%3){esq(c,(n+k)*PI,1);return}const q=cl((k-.1)/.8),j=sin(q*PI);c.spin(sm(q)*TAU);c.bow(.3+.25*j);c.L(0,-.55*j,.05);c.L(1,-.55*j,.05);c.legs.forEach((l,i)=>l.rotation.y=(i?-1:1)*.35*j);for(let i=0;i<2;i++)c.A(i,lp(-.4,.5,j),.35+1.1*j,.92);c.head(-.35,0,0)},
    idle(c,t,mv){const e=c.ease('e',mv);if(e>.02)esq(c,t*5,e);else{for(let i=0;i<2;i++)c.A(i,-.25,.3+sin(t*1.7+i)*.03)}},
-   dice(c,u,h){if(h)return;c.bow(.22+.05*sin(u*5),-.02+.02*sin(u*5));for(let i=0;i<2;i++)c.A(i,-.5+.2*sin(u*5),.35);c.head(-.3,0,0)},
+   dice(c,u,h){if(h){/* salta i el punxa amb el bastó */const k=kf(u,[[0,0],[.2,.1],[.42,1],[.6,1],[.9,0]]);c.A(1,lp(-.5,-2.2,k),lp(.3,.3,k),1+.15*k);c.hold('pal',1,lp(1.1,.02,k),0,.2*k).scale.set(1.9,1+.1*k,1.9);c.A(0,lp(-.3,.5,k),.35+.5*k);c.L(0,-.35*k,.05);c.L(1,-.35*k,.05);c.head(-.25*k,0,-.14*k);return}
+     c.bow(.22+.05*sin(u*5),-.02+.02*sin(u*5));for(let i=0;i<2;i++)c.A(i,-.5+.2*sin(u*5),.35);c.head(-.3,0,0)},
    /* celebra fent godille: salts curts amb els esquís d'una banda a l'altra i els bastons enlaire */
-   win(c,u){const b=u/.34,q=Math.floor(b),f=b-q,s=q%2?1:-1,y=lp(-s,s,sm(f*1.4));c.lift.rotation.y=y*.5;c.y+=sin(cl(f*1.4)*PI)*.13;c.bow(.1,-.03);c.body.rotation.z=-y*.12;for(let i=0;i<2;i++)c.A(i,-.3,2.35+.25*sin(u*9+i))}}}
+   win(c,u){const b=u/.34,q=Math.floor(b),f=b-q,s=q%2?1:-1,y=lp(-s,s,sm(f*1.4));c.lift.rotation.y=y*.5;c.y+=sin(cl(f*1.4)*PI)*.13;c.bow(.1,-.03);c.body.rotation.z=-y*.12;for(let i=0;i<2;i++)c.A(i,-.3,2.35+.25*sin(u*9+i))},
+   act:{esq0(c,w,h){pla(c,0,w,h,-1.3)},esq1(c,w,h){pla(c,1,w,h,-1.3)},esqalt(c,w,h){pla(c,1,w,h,-1.75)},
+     /* salt mortal enrere i, en sortir-ne, els dos esquís plantats a la cara */
+     mortal(c,w,h){const q=sm(cl(h/.85)),t=sm(cl((h-.45)/.5)),g=sin(q*PI);c.flip(-q*(TAU+.75));c.bow(.35*w*(1-h));for(let i=0;i<2;i++){c.L(i,-.35*w*(1-h)-1.0*g*(1-t)-.85*t,.05,1+.12*t);c.A(i,lp(.7*w,-.5,h),.4+1.3*h)}c.head(-.2*w*(1-h)+.3*t,0,0)}},
+   ogre:[['esq1',1,11,10,0,0,1.4,2],['esq0',0,11,10,0,0,1.4,2],['esqalt',1,13,14,0,1,2.6,2],['mortal',1,21,19,1,1,2.6]]}}
 
 /* FUTBOLISTA: la pilota sempre al peu. Corre conduint-la i, cada tres caselles, tombarella amb la pilota per damunt */
 {const pil=(c,x,y,z,r)=>{const m=c.prop('pilota',0);m.position.set(x,y,z);m.rotation.set(r||0,0,0);return m};
@@ -76,7 +86,7 @@ const G={};
        /* la pilota li passa per damunt, de darrere a davant */pil(c,.06,.2+2.9*j,lp(-.45,.5,q),q*14)}},
    dice(c,u,h){if(h){/* xut amunt: toca el dau a .44 s, i la pilota torna a baixar */
        const e=kf(u,[[0,0],[.16,1],[.3,0]]),x=kf(u,[[.14,0],[.3,1],[.5,1],[.8,0]]);c.bow(.16*e-.3*x);c.L(1,.9*e*(1-x)-1.9*x,.04,1+.12*x);c.L(0,.1*x,.05);c.A(0,-.5*x,.3+1.1*x);c.A(1,.7*x,.3+.8*x);c.head(-.35*x,0,0);
-       const y=u<.26?.2:u<.44?lp(.2,3.72,(u-.26)/.18):Math.max(.2,3.72-9.5*(u-.44)**2-2*(u-.44));pil(c,.1*(1-x),y,u<.26?.42:u<.44?lp(.5,.3,(u-.26)/.18):.3+(u-.44)*1.1,u*16);return}
+       const y=u<.26?.2:u<.44?lp(.2,c.dau(.54),(u-.26)/.18):Math.max(.2,c.dau(.54)-9.5*(u-.44)**2-2*(u-.44));pil(c,.1*(1-x),y,u<.26?.42:u<.44?lp(.5,.3,(u-.26)/.18):.3+(u-.44)*1.1,u*16);return}
      /* mentre espera, tocs amb el genoll */
      const b=u*1.7,q=Math.floor(b)%2,f=b%1,k=Math.max(0,cos(f*TAU));c.L(q,-1.25*k*(f<.5?1:0)-1.25*k*(f>=.5?0:0),.06);if(f>=.5)c.L(1-q,-1.25*k,.06);for(let i=0;i<2;i++)c.A(i,-.2,.75+.1*sin(u*5));c.bow(-.05);c.head(.16-.1*sin(f*PI),0,0);const s=q?1:-1;pil(c,lp(s,-s,f)*.13,.68+.38*4*f*(1-f),.5,u*5)},
    /* celebra fent tocs de cap amb els braços oberts */
@@ -86,9 +96,9 @@ const G={};
      xut(c,w,h){xut(c,w,h,2.25,2.2)},xutalt(c,w,h){xut(c,w,h,3.3,2.15)},
      /* xilena: d'esquena a l'aire, amb la cama ben amunt */
      xilena(c,w,h){c.flip(-2.15*h);c.bow(.25*w*(1-h));c.L(1,hit(w,h,.3,.8,-1.5),.05,1+.2*h);c.L(0,hit(w,h,-.3,-.7,.5),.08);c.A(0,.3*h,.5+1.0*h);c.A(1,.3*h,.5+1.0*h);c.head(.3*h,0,0);
-       pil(c,0,h?lp(2.1,1.5,h):lp(.2,2.1,w),h?lp(.6,1.75,h):.5,(w+h)*7)}},
+       pil(c,0,h?lp(2.1,1.5/c.spr.k,h):lp(.2,2.1,w),h?lp(.6,1.75/c.spr.k,h):.5,(w+h)*7)}},
    ogre:[['xut',1,10,0,0,0,1.2,7],['xut',1,11,0,0,0,1.2,7],['xutalt',1,13,0,0,1,1.2,7],['xilena',1,21,12,1,1,-4]]};
- function xut(c,w,h,y,z){c.bow(hit(w,h,0,.18,-.26));c.L(1,hit(w,h,.2,1.15,-1.65),.04,1+.15*h);c.L(0,hit(w,h,-.15,-.3,.15),.06);c.A(0,hit(w,h,-.2,-.6,-.5),hit(w,h,.4,1.0,1.4));c.A(1,hit(w,h,.1,.2,.8),hit(w,h,.4,.7,1.0));c.head(-.1,0,0);pil(c,.06,lp(.2,y,h),lp(.45,z,h),h*12)}}
+ function xut(c,w,h,y,z){c.bow(hit(w,h,0,.18,-.26));c.L(1,hit(w,h,.2,1.15,-1.65),.04,1+.15*h);c.L(0,hit(w,h,-.15,-.3,.15),.06);c.A(0,hit(w,h,-.2,-.6,-.5),hit(w,h,.4,1.0,1.4));c.A(1,hit(w,h,.1,.2,.8),hit(w,h,.4,.7,1.0));c.head(-.1,0,0);pil(c,.06,lp(.2,y/c.spr.k,h),lp(.45,z/c.spr.k,h),h*12)}}
 
 /* GRANGER: la forca a la mà i els animals en fila al darrere; la gallina li pica el dau i, contra l'ogre, acaba muntat a la vaca */
 {const forca=(c,x,z)=>c.hold('forca',1,x||0,0,z||0);
@@ -169,7 +179,7 @@ const G={};
    /* salta amb la tetera ben alta i dreta, sense vessar ni una gota */
    hop(c,k,n){const j=sin(cl(k*1.1)*PI);c.A(0,-1.35-.45*j,.25);c.A(1,-.1,.35+1.3*j);c.L(0,-.6*j,.07);c.L(1,.4*j,.07);c.head(-.08*j,.3*j,0);pot(c,.1*sin(k*TAU))},
    dice(c,u,h){if(h){/* raig de te amunt: toca el dau a .44 s */
-       const w=kf(u,[[0,0],[.16,1],[.26,0]]),k=kf(u,[[.1,0],[.24,1],[.62,1],[.88,0]]);c.A(0,lp(-.95,-1.55,k)+.35*w,.3,.95);c.A(1,-.2*k,.3+1.1*k);c.bow(.1*w-.14*k);c.head(-.34*k,0,-.1*k);const m=pot(c,.35*w-.95*k);raig(c,m,[0,3.8,.1],cl((u-.56)/.16),cl((u-.24)/.2));return}
+       const w=kf(u,[[0,0],[.16,1],[.26,0]]),k=kf(u,[[.1,0],[.24,1],[.62,1],[.88,0]]);c.A(0,lp(-.95,-1.55,k)+.35*w,.3,.95);c.A(1,-.2*k,.3+1.1*k);c.bow(.1*w-.14*k);c.head(-.34*k,0,-.1*k);const m=pot(c,.35*w-.95*k);raig(c,m,[0,c.dau(.46),.1],cl((u-.56)/.16),cl((u-.24)/.2));return}
      /* demana sort amb el palmell amunt i remena el te */
      c.A(1,-1.05+.03*sin(u*2),-.18,.82);c.A(0,-1.05,.25,.9);c.head(-.14+.08*sin(u*1.6),0,0);pot(c,.14*sin(u*5),.14*cos(u*5))},
    win(c,u){const f=u<4.4?u:1+(u-1)%3.4,kn=kf(u,[[.1,0],[.55,1]]),th=kf(f,[[.55,.04],[1.05,.06],[1.45,1.12],[2.15,1.12],[2.6,.06],[4.4,.06]]),d=cl(th/1.1);
@@ -234,11 +244,14 @@ const G={};
 /* NADÓ: camina fent tentines, salta de cul picant de mans i, si perd, fa una rabieta */
 {const son=(c,x=0)=>{const m=c.prop('sonall',0,c.arms[1]);m.position.set(.145,-.4,.06);m.rotation.x=-1.2+x;return m},
    seu=(c,e)=>{c.L(0,-1.3*e,.32);c.L(1,-1.3*e,.32);c.bow(-.04*e,-.29*e)};
- G.nado={calm:1,
+ G.nado={calm:1,stay:1,
    idle(c,t,mv){son(c);const e=c.ease('e',mv);if(e>.03){const w=sin(t*11);for(let i=0;i<2;i++){c.A(i,-.9*e,.75+.2*sin(t*11+i*2));c.L(i,(i?1:-1)*w*.4,.12)}c.body.rotation.z=w*.17*e;c.head(0,0,-w*.1*e)}else if(t%5<1.3)c.A(1,-1.1+.5*sin(t*16),.35)},
    hop(c,k,n){son(c);const j=sin(cl(k*1.1)*PI),s=n%2?1:-1;for(let i=0;i<2;i++){c.A(i,-.6*j,.4+1.5*j);c.L(i,-.5*j,.45*j)}c.body.rotation.z=s*.2*j;c.head(-.15*j,0,-s*.14*j)},
    /* el dau: braços amunt, obrint i tancant les mans perquè l'hi donin */
-   dice(c,u,h){son(c);if(h)return;for(let i=0;i<2;i++)c.A(i,-2.7+.18*sin(u*10+i*1.5),.12);c.y+=.05*Math.abs(sin(u*6));c.body.rotation.z=.07*sin(u*6);c.head(-.28,0,0)},
+   dice(c,u,h){if(h){/* li tira el sonall, que hi pica a .44 s i li torna a la mà */
+       const w=kf(u,[[0,0],[.14,1],[.28,0]]),x=kf(u,[[.14,0],[.28,1],[.5,1],[.8,1],[.9,.3]]);c.A(1,lp(-1.1,-2.8,x)+1.3*w,.2);c.A(0,-2.2*x,.4);c.bow(.16*w-.12*x);c.head(-.34*x,0,0);
+       if(u<.26||u>.8){son(c,-.4*w);return}const q=u<.44?(u-.26)/.18:1-((u-.44)/.36)**2,m=c.prop('sonall',1);m.position.set(lp(.36,.05,q),lp(1.75,c.dau(.62),q),.3);m.rotation.set(u*20,0,PI);m.scale.setScalar(1+1.1*sin(cl((u-.26)/.54)*PI)**.5);return}
+     son(c);for(let i=0;i<2;i++)c.A(i,-2.7+.18*sin(u*10+i*1.5),.12);c.y+=.05*Math.abs(sin(u*6));c.body.rotation.z=.07*sin(u*6);c.head(-.28,0,0)},
    win(c,u){const e=sm(u/.35),b=Math.abs(sin(u*6.3));son(c,.5*sin(u*20));seu(c,e);c.y+=.16*b*e;const k=.5+.5*sin(u*12.6);for(let i=0;i<2;i++)c.A(i,-1.45,lp(-.32,.35,k),.95);c.legs.forEach((l,i)=>l.rotation.x-=.15*sin(u*12.6+i*PI));c.head(-.08,0,.1*sin(u*6.3))},
    sad(c,u){const e=sm(u/.4);if(c.raw){seu(c,1);for(let i=0;i<2;i++)c.A(i,-1.9,-.35,.8);return}
      /* rabieta: d'esquena a terra picant de peus i de mans */
@@ -255,7 +268,7 @@ function rig(look,o){const g=G[look];if(!g)return null;const THREE=T(),{W,arms,l
   const parts=[...arms,...legs,...elb,...wri,body,hp,pv,lift,...(W.tool?[W.tool]:[]),...(W.skirt?[W.skirt]:[])],snap=parts.map(()=>({p:new THREE.Vector3(),q:new THREE.Quaternion(),s:new THREE.Vector3()})),q0=new THREE.Quaternion();
   let key='',t0=0,bl=1,tl=0,dt=.016,bow=0;
   const IQ=new THREE.Quaternion(),EU=new THREE.Euler();
-  const c={W,arms,legs,body,lift,raw,col:color,skin,y:0,pets:pets||[],top,board:()=>raw||root.scale.x>2,
+  const c={W,arms,legs,body,lift,raw,spr,/* alçada del dau, d per sota del centre */dau:d=>(23/5.4-d)/spr.k,col:color,skin,y:0,pets:pets||[],top,board:()=>raw||root.scale.x>2,
     /* peça agafada amb la mà i: el gir és respecte del cos, faci el que faci el braç; d = quant s'avança */
     hold(name,i,x,y,z,d){const m=c.prop(name,i,arms[i]);m.quaternion.copy(IQ.copy(arms[i].quaternion).invert()).multiply(IQ.setFromEuler(EU.set(x,y||0,z||0)));m.position.set((i?1:-1)*.01,-.45,.02);m.scale.setScalar(1);if(d)m.translateY(d);return m},
     flip(x){pv.rotation.x=x},

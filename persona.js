@@ -341,7 +341,7 @@ futbol(c,f){const B1='#1f3f94',GR='#a3123f',OR='#f4c430',N=14,band=(x,y,z)=>Math
 
 esquiador(c,f){const N='#26344f',W='#f7f9fc',r=build({skin:f.skin,bottom:N,top:(x,y)=>y>HIP+.3?c:y>HIP+.24?W:N,mod:(a,k)=>1+.035*Math.abs(Math.sin(k*15)),arm:{top:c,trim:W,glove:N,r:.235},leg:{shoe:'#e9edf3',sole:'#c9382f',boot:1},gap:.125,
     body:B=>{B.add(tube([[0,HIP-.02,.205,.012],[0,HIP+.25,.225,.014],[0,SH-.03,.17,.012]],{seg:6}),W);B.add(ring(.125,.055,24),tone(c,-.25),[0,SH+.02,.0],{r:[Math.PI/2,0,0]});B.add(ring(.118,.045,24),tone(c,-.12),[0,SH+.075,.0],{r:[Math.PI/2,0,0]});B.add(block(.1,.13,.02,.008),'#ffd23a',[.13,HIP+.2,.215],{r:[0,.3,0]})},
-    legExtra:(P,s)=>{const sk=[];for(let i=0;i<=8;i++){const t=i/8;sk.push([0,-1.6+(t>.8?(t-.8)**2*9:0),-1.55+3.6*t,.17*(t>.9?.6:1)])}P.add(tube(sk,{seg:12,flat:.22}),(x,y,z)=>Math.abs(z-.2)<.5?'#22262e':z>1?W:c)}});
+    legExtra:(P,s)=>{const sk=[];for(let i=0;i<=8;i++){const t=i/8;sk.push([0,-1.6+(t>.8?(t-.8)**2*9:0),-1.9+4.3*t,.225*(t>.9?.6:1)])}P.add(tube(sk,{seg:12,flat:.26}),(x,y,z)=>Math.abs(z-.2)<.5?'#22262e':z>1?W:c)}});
   /* bastons */
   r.arms.forEach((a,i)=>{const s=i?1:-1;a.children[0].add(Part().add(tube([[0,.15,0,.03],[0,-1.5,0,.022]],{seg:7,sub:2}),'#c9d0da').add(ball(8,8),'#22262e',[0,.1,0],{s:[.06,.14,.06]}).add(ring(.12,.025,16),'#22262e',[0,-1.3,0],{r:[Math.PI/2,0,0]}).mesh());const m=a.children[0].children[0];m.position.set(s*.02,-1.2,.1);m.rotation.x=.25});
   r.walk='ski';r.covers=1;r.hat=P=>{P.add(cap(1.12,1.3,1.62,0,1),c,[0,-3.98*1.34,0],{s:[1.36,1.34,1.36]});P.add(tube(Array.from({length:25},(_,k)=>{const a=k/24*TAU,s=Math.sin(a);return[Math.cos(a)*1.02,.42-.26*(1-s)*.5,s*1.0,.1]}),{seg:8}),tone(c,-.15));P.add(new (T().IcosahedronGeometry)(1,1),W,[0,1.44,0],{s:.25});
@@ -468,7 +468,7 @@ centaure(c,f){const B='#a8642f',LB='#d9a066',K='#3b2116',GO='#e8b53c',LE='#6b3f2
   const pota=(s,x,z,back)=>{const l=G(),kn=G(),A=Part(),L=Part(),ky=back?-.32:-.34,kz=back?-.07:.01,gr=-H-ky,cl=(q,y)=>y<gr+.17?'#fff3e0':mix(B,K,.35*smooth(.02,-.08,y));
     A.add(tube(back?[[0,.08,.02,.13],[0,-.06,.05,.13],[0,-.19,.0,.085],[0,-.3,-.065,.055],[0,-.34,-.07,.045]]:[[0,.08,0,.105],[0,-.08,.0,.1],[0,-.2,.012,.072],[0,-.32,.01,.055],[0,-.37,.01,.045]],{seg:16}),(q,y)=>mix(B,K,.35*smooth(-.18,-.34,y)));
     L.add(ball(12,10),mix(B,K,.35),[0,0,back?-.006:.008],{s:[.055,.062,.058]});L.add(tube([[0,.02,0,.05],[0,-.07,0,.041],[0,gr+.14,0,.038],[0,gr+.09,.004,.048],[0,gr+.05,.01,.05]],{seg:14}),cl);
-    L.add(loft([[gr,.074,.084,.024],[gr+.012,.078,.088,.024],[gr+.07,.058,.064,.01],[gr+.085,.04,.042,.005]],{seg:20,sub:3}),(q,y)=>y<gr+.018?'#c9a24a':'#2e1c14');
+    /* ferradura daurada, ben gruixuda */L.add(loft([[gr,.082,.094,.024],[gr+.006,.094,.106,.024],[gr+.034,.094,.106,.024],[gr+.04,.08,.09,.022]],{seg:20,sub:2}),'#f2c230');L.add(loft([[gr+.035,.078,.088,.022],[gr+.08,.06,.066,.01],[gr+.095,.04,.042,.005]],{seg:20,sub:3}),'#2e1c14');
     for(let k=0;k<11;k++){const a=k/11*TA,u=Math.cos(a),v=Math.sin(a);L.add(tube([[u*.034,gr+.15,v*.034,.018],[u*.052,gr+.1,v*.052,.02],[u*.074,gr+.045,v*.074+.008,.002]],{seg:6}),k%2?'#fffaf0':'#efe0c8')}
     l.position.set(x*s,H,z);kn.position.set(0,ky,kz);l.add(A.mesh());kn.add(L.mesh());l.add(kn);h.add(l);r.knees.push(kn);return l};
   r.legs=[-1,1].map(s=>pota(s,.13,.06));r.hind=[-1,1].map(s=>pota(s,.145,-.76,1));

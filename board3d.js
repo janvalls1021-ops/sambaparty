@@ -2592,11 +2592,11 @@ window.Board3D={
     p.spr.dice='wait';await sleep(650);return B;
   },
   async diceHit(B,vals){
-    const THREE=T(),{p,P,o,blocks}=B,face=[1,6,3,4,2,5],J=p.spr.diceStay?0:1/* hi ha skins que el piquen de lluny, sense saltar */,sides={6:[1,6,3,4,2,5],3:[1,1,2,2,3,3],2:[1,2,1,2,1,2]};
+    const THREE=T(),{p,P,o,blocks}=B,face=[1,6,3,4,2,5],J=p.spr.diceStay?0:p.spr.diceUp||1/* hi ha skins que el piquen de lluny, sense saltar */,sides={6:[1,6,3,4,2,5],3:[1,1,2,2,3,3],2:[1,2,1,2,1,2]};
     p.spr.dice='hit';setTimeout(()=>{delete p.spr.dice},900);
     /* ajup-se i salta */
-    await anim(180,k=>{p.g.position.y=P.y-k*.8*J;p.spr.scale.y=17*(1-k*.12*J)});
-    await anim(260,k=>{p.g.position.y=P.y+(-.8+6.2*Math.sin(k*Math.PI/2))*J;p.spr.air=k*J;p.spr.scale.y=17*(J?.88+.24*k:1)});
+    await anim(180,k=>{p.g.position.y=P.y-k*.8*J;p.spr.scale.y=17*(1-k*.12*Math.min(1,J))});
+    await anim(260,k=>{p.g.position.y=P.y+(-.8+6.2*Math.sin(k*Math.PI/2))*J;p.spr.air=k*Math.min(1,J);p.spr.scale.y=17*(J?.88+.24*k:1)});
     cam.shake=.5;
     /* cop: els blocs salten i mostren el número cap a la càmera */
     const target=new THREE.Vector3(P.x+o.x*55,P.y+15,P.z+o.y*55);
@@ -2609,7 +2609,7 @@ window.Board3D={
       m.userData.q0=m.quaternion.clone();m.userData.q1=q;m.userData.y0=m.position.y;
       this.burst(m.position.x,m.position.y,m.position.z,{n:18,col:0xffd166})});
     await Promise.all([
-      anim(260,k=>{p.g.position.y=P.y+5.4*(1-k*k)*J;p.spr.air=(1-k)*J;p.spr.scale.y=17}),
+      anim(260,k=>{p.g.position.y=P.y+5.4*(1-k*k)*J;p.spr.air=(1-k)*Math.min(1,J);p.spr.scale.y=17}),
       anim(520,k=>{blocks.forEach(m=>{m.quaternion.copy(m.userData.q0).slerp(m.userData.q1,ease(k));m.position.y=m.userData.y0+Math.sin(k*Math.PI)*3.5;m.scale.setScalar(1+.25*Math.sin(k*Math.PI))})})]);
     p.g.position.y=P.y;p.spr.scale.y=17;
     await anim(250,k=>blocks.forEach(m=>m.scale.setScalar(1+.3*Math.sin(k*Math.PI))));
@@ -3119,7 +3119,7 @@ window.Board3D={
     this.focus(p,.7); /* mentre avança, la càmera més lluny: es veu on va */
     s.hopN=to;clearTimeout(s._hop);let sn=0;
     /* hi ha skins que no salten: llisquen o leviten arran de terra (gestos.js) */
-    if(gl)await anim(ms||500,k=>{p.g.position.set(a.x+(b.x-a.x)*k,a.y+(b.y-a.y)*k+4*k*(1-k)*up,a.z+(b.z-a.z)*k);s.hopK=k;if(s.snow&&k>sn){sn+=.25;const q=p.g.position;this.burst(q.x,q.y+.4,q.z,{n:4,col:0xffffff,speed:6,up:1,g:8,size:.6,life:.45})}});
+    if(gl)await anim(ms||500,k=>{p.g.position.set(a.x+(b.x-a.x)*k,a.y+(b.y-a.y)*k+4*k*(1-k)*up,a.z+(b.z-a.z)*k);s.hopK=k;if(s.snow&&k>sn){sn+=.25;const q=p.g.position;this.burst(q.x,q.y+.4,q.z,{n:4,col:s.snow===1?0xffffff:s.snow,speed:6,up:1,g:8,size:.6,life:.45})}});
     /* s'ajup, salta estirat amb braços i cames oberts i amorteix la caiguda */
     else await anim(ms||500,k=>{s.hopK=k;if(k<.16){sq(1-Math.sin(k/.16*Math.PI/2)*.2);return}
       const f=Math.min(1,(k-.16)/.66),e=f*f*(3-2*f)*.35+f*.65;p.g.position.set(a.x+(b.x-a.x)*e,a.y+(b.y-a.y)*e+4*f*(1-f)*up,a.z+(b.z-a.z)*e);s.air=Math.sin(Math.min(1,f*1.15)*Math.PI);
