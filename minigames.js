@@ -230,12 +230,12 @@ const FLAGS=[
   /* impossibles: microestats i illes que gairebé ningú coneix, amb opcions igual de desconegudes */
   ['nr','Nauru',4,['Djibouti','Brunei','Sierra Leone']],['tv','Tuvalu',4,['Brunei','Maldives','Kirguizistan']],['pw','Palau',4,['Djibouti','Guinea Bissau','Brunei']],['vu','Vanuatu',4,['Libèria','Illes Marshall','Micronèsia']],
   ['ki','Kiribati',4,['Turkmenistan','Guinea Bissau','Guinea Equatorial']],['sb','Illes Salomó',4,['Lesotho','Burundi','Turkmenistan']],['fm','Micronèsia',4,['Illes Salomó','Vanuatu','Djibouti']],['mh','Illes Marshall',4,['Niue','Kiribati','Palau']],
-  ['to','Tonga',4,['Sierra Leone','Turkmenistan','Timor Oriental']],['ws','Samoa',4,['Eritrea','Lesotho','Tuvalu']],['nu','Niue',4,['Burundi','São Tomé i Príncipe','Mongòlia']],['tk','Tokelau',4,['Djibouti','Lesotho','Bhutan']],
-  ['wf','Wallis i Futuna',4,['Burundi','Lesotho','Illes Salomó']],['st','São Tomé i Príncipe',4,['Burundi','Nauru','Tadjikistan']],['km','Comores',4,['Guinea Bissau','Palau','Tuvalu']],['dj','Djibouti',4,['Tuvalu','Micronèsia','Timor Oriental']],
+  ['to','Tonga',4,['Sierra Leone','Turkmenistan','Timor Oriental']],['ws','Samoa',4,['Eritrea','Lesotho','Tuvalu']],['nu','Niue',4,['Burundi','São Tomé i Príncipe','Mongòlia']],
+  ['st','São Tomé i Príncipe',4,['Burundi','Nauru','Tadjikistan']],['km','Comores',4,['Guinea Bissau','Palau','Tuvalu']],['dj','Djibouti',4,['Tuvalu','Micronèsia','Timor Oriental']],
   ['gq','Guinea Equatorial',4,['Illes Marshall','Burundi','Nauru']],['gw','Guinea Bissau',4,['Kirguizistan','Comores','Niue']],['sl','Sierra Leone',4,['Comores','Libèria','Tadjikistan']],['lr','Libèria',4,['Micronèsia','Guinea Equatorial','Illes Marshall']],
   ['bi','Burundi',4,['Lesotho','Samoa','Djibouti']],['ls','Lesotho',4,['Nauru','Eswatini','Palau']],['sz','Eswatini',4,['Comores','Burundi','Tonga']],['er','Eritrea',4,['São Tomé i Príncipe','Guinea Bissau','Maldives']],
   ['bt','Bhutan',4,['Tadjikistan','Palau','Eswatini']],['kg','Kirguizistan',4,['Tonga','Niue','Bhutan']],['tm','Turkmenistan',4,['Illes Marshall','Guinea Equatorial','Samoa']],['tj','Tadjikistan',4,['Nauru','Palau','Sierra Leone']],
-  ['bn','Brunei',4,['Bhutan','Vanuatu','Wallis i Futuna']],['tl','Timor Oriental',4,['Vanuatu','Tadjikistan','Samoa']],['mv','Maldives',4,['Wallis i Futuna','Palau','Mongòlia']],['mn','Mongòlia',4,['Nauru','Tadjikistan','Lesotho']]
+  ['bn','Brunei',4,['Bhutan','Vanuatu','Nauru']],['tl','Timor Oriental',4,['Vanuatu','Tadjikistan','Samoa']],['mv','Maldives',4,['Comores','Palau','Mongòlia']],['mn','Mongòlia',4,['Nauru','Tadjikistan','Lesotho']]
 ];
 async function banderes(list){
   /* una de fàcil, dues de mitjanes, una de difícil i una d'impossible; a la prova, només la fàcil */
@@ -599,10 +599,10 @@ async function mentider(list){
 
 /* =============== MÉS O MENYS =============== */
 const MM=[
-  {q:'Habitants',u:'hab.',it:[['Madrid',3400000],['Barcelona',1660000],['València',800000],['Bilbao',345000],['Girona',105000],['Lleida',143000],['Andorra la Vella',23000],['Palma',420000],['Sabadell',220000],['París',2100000],['Roma',2750000],['Londres',8900000],['Tòquio',14000000],['Vilafranca del Penedès',41000]]},
+  {q:'Habitants',u:'hab.',it:[['Madrid',3490000],['Barcelona',1730000],['València',850000],['Bilbao',345000],['Girona',109000],['Lleida',148000],['Andorra la Vella',23000],['Palma',438000],['Sabadell',220000],['París',2100000],['Roma',2750000],['Londres',8900000],['Tòquio',14000000],['Vilafranca del Penedès',41000]]},
   {q:'Any',u:'',it:[['Arribada a la Lluna',1969],['Caiguda del mur de Berlín',1989],['Jocs de Barcelona',1992],['Primer iPhone',2007],['Revolució Francesa',1789],['Descobriment d\'Amèrica',1492],['Fi de la 2a Guerra Mundial',1945],['Naixement de Gaudí',1852],['Primer Mundial de futbol',1930],['Inici de WhatsApp',2009],['Titanic s\'enfonsa',1912],['Euro en monedes',2002]]},
-  {q:'Longitud',u:'km',it:[['Nil',6650],['Iangtsé',6300],['Ebre',930],['Danubi',2850],['Tàmesi',346],['Llobregat',170],['Sena',777],['Volga',3530],['Ter',208],['Rin',1230],['Tajo',1007],['Mississipí',3730]]},
-{q:'Velocitat màxima',u:'km/h',it:[['Guepard',110],['Lleó',80],['Cavall',70],['Usain Bolt',44],['Gat',48],['Elefant',40],['Cargol',0.05],['Tortuga',0.3],['Falcó pelegrí en picat',390],['Gallina',14],['Esquirol',20],['Dofí',55]]},
+  {q:'Longitud',u:'km',it:[['Nil',6650],['Iangtsé',6300],['Ebre',910],['Danubi',2850],['Tàmesi',346],['Llobregat',157],['Sena',777],['Volga',3530],['Ter',208],['Rin',1230],['Tajo',1007],['Mississipí',3730]]},
+{q:'Velocitat màxima',u:'km/h',it:[['Guepard',110],['Lleó',80],['Cavall',70],['Usain Bolt',45],['Gat',48],['Elefant',40],['Cargol',0.05],['Tortuga',0.3],['Falcó pelegrí en picat',390],['Gallina',14],['Esquirol',20],['Dofí',55]]},
   {q:'Calories per 100 g',u:'kcal',it:[['Enciam',15],['Poma',52],['Plàtan',89],['Arròs bullit',130],['Pa',265],['Xocolata',546],['Oli d\'oliva',884],['Ou',155],['Patates fregides',312],['Fuet',450],['Iogurt natural',61],['Ametlles',579]]},
   {q:'Any de naixement',u:'',it:[['Leonardo da Vinci',1452],['Cervantes',1547],['Shakespeare',1564],['Mozart',1756],['Napoleó',1769],['Gaudí',1852],['Einstein',1879],['Picasso',1881],['Dalí',1904],['Freddie Mercury',1946],['Messi',1987],['Beethoven',1770]]}
 ];
@@ -933,9 +933,9 @@ EST.push(
 ["En quin any va començar la Primera Guerra Mundial?",1914,"",1],["Quants elements té la taula periòdica?",118,"",2],
 ["Quants metres fa la Pica d'Estats?",3143,"m",2],["Quants cops batega un cor en repòs per minut (aprox.)?",70,"bpm",2],
 ["Quantes Champions ha guanyat el Barça masculí?",5,"",2],["En quin any es va començar a construir la Sagrada Família?",1882,"",2],
-["Quants km té la costa de Catalunya (aprox.)?",580,"km",3],["Quantes comarques té Catalunya?",43,"",2],["Quants municipis té l'Alt Penedès?",27,"",3],
+["Quants km té la costa de Catalunya (aprox.)?",690,"km",3],["Quantes comarques té Catalunya?",43,"",2],["Quants municipis té l'Alt Penedès?",27,"",3],
 ["Quants anys viu una tortuga gegant (aprox.)?",150,"anys",2],
-["Quantes llengües oficials té Suïssa?",4,"",2],["Quantes persones caben al Camp Nou nou (aprox.)?",105000,"",2],
+["Quantes llengües oficials té Suïssa?",4,"",2],["Quantes persones cabran al Camp Nou quan estigui acabat (aprox.)?",105000,"",2],
 ["Quants segons té un dia?",86400,"s",2],["En quin any es va crear Google?",1998,"",2],["Quants ulls té una aranya normalment?",8,"",2],
 ["En quin any va morir Freddie Mercury?",1991,"",2],["Quants km/h va el TGV més ràpid en servei (aprox.)?",320,"km/h",2],
 ["Quants metres fa el Burj Khalifa?",828,"m",3],
@@ -946,7 +946,7 @@ MM.push(
 {q:"Any d'estrena",u:"",it:[["Titanic",1997],["Star Wars",1977],["El Rei Lleó",1994],["Shrek",2001],["Frozen",2013],["Toy Story",1995],["Harry Potter 3",2004],["Avatar",2009],["Jurassic Park",1993],["Barbie",2023],["Matrix",1999],["Coco",2017]]},
 {q:"Pes mitjà",u:"kg",it:[["Balena blava",150000],["Elefant africà",6000],["Hipopòtam",1500],["Girafa",1200],["Os polar",450],["Lleó",190],["Humà",70],["Gos labrador",30],["Gat",4.5],["Gallina",2],["Hàmster",0.1],["Colibrí",0.003]]},
 {q:"Vida mitjana",u:"anys",it:[["Tortuga gegant",150],["Elefant",65],["Humà",80],["Cavall",28],["Gos",12],["Gat",15],["Conill",9],["Hàmster",2.5],["Papallona",0.1],["Lloro",50],["Balena de Groenlàndia",200],["Ratolí",2]]},
-{q:"Distància en línia recta des de Barcelona",u:"km",it:[["Girona",85],["Lleida",132],["Madrid",505],["París",830],["Londres",1140],["Roma",860],["Nova York",6170],["Tòquio",10400],["Sydney",17200],["Vilafranca del Penedès",45],["Andorra la Vella",150]]},
+{q:"Distància en línia recta des de Barcelona",u:"km",it:[["Girona",85],["Lleida",132],["Madrid",505],["París",830],["Londres",1140],["Roma",860],["Nova York",6170],["Tòquio",10400],["Sydney",17200],["Vilafranca del Penedès",40],["Andorra la Vella",136]]},
 {q:"Graus de temperatura de fusió",u:"ºC",it:[["Gel",0],["Xocolata",34],["Plom",327],["Alumini",660],["Or",1064],["Ferro",1538],["Tungstè",3422],["Estany",232],["Cera d'espelma",60],["Plata",962],["Coure",1085]]}
 );
 LIAR.push(
@@ -1122,7 +1122,7 @@ EST.push(
   ['En quin any es va començar a vendre el Monopoly?',1935,'',2],['En quin any va començar la Revolució Francesa?',1789,'',2],['Quants metres fa l\'Estàtua de la Llibertat, amb el pedestal?',93,'m',2],['Quants metres fa la torre de Pisa (aprox.)?',56,'m',2],
   ['Quants episodis té la sèrie Friends?',236,'',2],['Quants episodis té Joc de trons?',73,'',2],['Quants metres fa Montserrat (Sant Jeroni)?',1236,'m',2],
   ['En quin any es va inaugurar el canal de Panamà?',1914,'',3],['En quin any es va fundar la Universitat de Barcelona?',1450,'',3],['En quin any es va fer la primera Exposició Universal de Barcelona?',1888,'',3],['En quin any va caure l\'Imperi Romà d\'Occident?',476,'',3],
-  ['Quants km fa de llarg l\'Ebre?',930,'km',3],['Quants metres feia la Gran Piràmide quan la van construir (aprox.)?',147,'m',3]
+  ['Quants km fa de llarg l\'Ebre?',910,'km',3],['Quants metres feia la Gran Piràmide quan la van construir (aprox.)?',147,'m',3]
 );
 /* preguntes noves (31 de desembre de 2026) */
 EST.push(
